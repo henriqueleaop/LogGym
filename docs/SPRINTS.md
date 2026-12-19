@@ -270,11 +270,11 @@ Feedback do Rhuan e do Henrique sobre a 0.5.0 (19/12/2026). Implementação auto
   - JVM: 347 testes, 1 ignorado. Falham só os 4 de `DataStoreDraftTimerStoreTest`, que falham apenas no Windows e passam na CI/Ubuntu.
   - Instrumentados: 126 testes; um único timeout de idle intermitente em `OnboardingPlanCreationFlowTest` na 2ª rodada (passou na 1ª e em 2 de 2 execuções isoladas).
   - `lintDebug` sem avisos novos de código.
-  - Naquele registro, CI, homologação manual do responsável (cronômetro com tela bloqueada, TalkBack, modo escuro) e teste com o Rhuan estavam pendentes. O merge posterior é comprovado pelo Git; não há novo resultado de CI ou homologação documentado aqui.
+  - Naquele registro, CI, homologação manual do responsável (cronômetro com tela bloqueada, TalkBack, modo escuro) e teste com o Rhuan estavam pendentes. A CI do PR #33 e do merge na main foi aprovada; não há nova homologação documentada aqui.
 
 ### 0.6.1 — patch da S16
 
-Integrado pelo PR #34 (9076dfe).
+Integrado pelo PR #34 (9076dfe), com CI aprovada no PR e na main.
 - A cor da divisão passa a valer também para os treinos já feitos (histórico, mapa e calendário).
 - Paleta com 16 cores, cor automática sem repetição entre divisões e tons do mapa mais fortes.
 - Legenda "menos / mais" removida do mapa.

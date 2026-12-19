@@ -129,3 +129,43 @@ Pontos a refinar antes de implementar:
 | Cor por divisão no mapa de frequência | Implementado na S16 |
 
 Detalhes e regras em [S16-treino-tempo-unilateral](../decisoes/S16-treino-tempo-unilateral.md).
+
+## Mensagens de 19/12/2026 (hlp)
+
+**Backlog registrado, sem implementação autorizada.** Pedidos enviados por mensagem entre 18:42 e 18:58.
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-10 | Calcular a média semanal a partir do primeiro treino registrado |
+| UX-FB-11 | Tirar os tons por carga do mapa de frequência |
+| UX-FB-12 | Alinhar os quadradinhos nas Estatísticas |
+| UX-FB-13 | Expandir enormemente a base de exercícios e agrupá-los |
+| UX-FB-14 | Ter marcações para cada variação (bilateral, unilateral, alternada, polia, halter, máquina, barra) que alterem o cálculo de volume |
+| UX-FB-15 | Opção de descanso entre os lados em exercícios unilaterais |
+| UX-FB-16 | Atalho para editar um exercício pela tela do plano |
+| UX-FB-17 | Opção de trocar um exercício por outro |
+| UX-FB-18 | Após reordenar um exercício no treino em andamento, focar nele, pois a lista volta sozinha ao topo; talvez com um indicativo visual leve e discreto |
+
+Pontos a refinar antes de implementar:
+- **UX-FB-10:** hoje a média divide sempre por 4 (as semanas completas anteriores à atual), mesmo que o primeiro treino seja mais recente. Definir se a janela de 4 semanas continua, limitada ao primeiro treino, ou se a média passa a cobrir todo o período; e como contar a semana do primeiro treino e a atual.
+- **UX-FB-11:** reverte a regra da S16 em que o tom indica a intensidade. Definir se o registro parcial continua com aparência própria.
+- **UX-FB-12:** obter uma captura do desalinhamento e o aparelho em que ocorre.
+- **UX-FB-13:** definir quantidade, fonte do conteúdo e critério de agrupamento (movimento, grupo muscular ou equipamento). Seguir o catálogo nativo versionado e as chaves estáveis (RF-148), sem duplicar exercícios personalizados.
+- **UX-FB-14:** hoje só existe a marcação unilateral, que dobra o volume. Definir a regra de cada variação (por exemplo, se a carga do halter é de um ou dos dois), quais podem ser combinadas e o efeito sobre treinos já feitos. A S1-04 decidiu não ter campo de equipamento, então essa decisão precisa ser revista. Exige migração, backup e paridade entre SQL e Kotlin. Convém decidir junto com o UX-FB-13.
+- **UX-FB-15:** hoje as séries de tempo têm uma troca fixa de 5 s entre os lados. Definir se a opção vale também para carga/repetições, a duração e se a configuração é por exercício ou geral.
+- **UX-FB-16:** a tela do plano já permite editar a meta do exercício; confirmar se o pedido é editar o cadastro (nome, grupos, execução). Exercícios nativos não são editáveis.
+- **UX-FB-17:** definir onde a troca vale (plano, treino em andamento ou ambos), se a meta é mantida e o que acontece com séries já concluídas, preservando os snapshots.
+- **UX-FB-18:** reproduzir a volta ao topo e tratá-la como defeito; o indicativo visual é complementar.
+
+## Pedidos de 19/12/2026 (Rhuan)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-19 | Na edição de um exercício, usar a mesma tela do cadastro de novo exercício, em vez de um modal no centro da tela |
+| UX-FB-20 | Na aba Exercícios, dentro de Planos, deixar em ordem alfabética os botões que filtram por grupo muscular |
+
+Pontos a refinar antes de implementar:
+- **UX-FB-19:** os campos do formulário já são compartilhados (`ExerciseEditorFields`); falta levar a edição para a tela própria. Manter as regras atuais (nativos não editáveis, tipo de registro imutável), o tratamento de alterações não salvas e o retorno à mesma posição, busca e filtro da lista. Planejar junto com o UX-FB-16, que pode abrir a mesma tela.
+- **UX-FB-20:** hoje os botões seguem a ordem fixa de `MuscleGroup`. Ordenar pelo rótulo exibido, considerando acentos, e manter "Todos" em primeiro. Não mudar a ordem do enum, que também define a exibição dos grupos em outras telas. Definir se os chips do cadastro seguem a mesma ordem.
