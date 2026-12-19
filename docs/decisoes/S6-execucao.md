@@ -1,6 +1,6 @@
 # S6 — histórico por identidade, conclusão intencional e backup vigente
 
-Alternativa A aprovada pelo responsável em 25/10/2026: 27 pontos e 12 de reserva. Implementação não inclui navegação inferior. Papéis e tarefas: [S6-IMPLEMENTACAO](../S6-IMPLEMENTACAO.md).
+Alternativa A aprovada pelo responsável em 25/10/2026: 27 pontos e 12 de reserva. Implementação não inclui navegação inferior. Papéis e tarefas: [S6-IMPLEMENTACAO](../implementacao/S6-IMPLEMENTACAO.md).
 
 ## Histórico individual
 

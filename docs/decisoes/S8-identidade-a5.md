@@ -1,6 +1,6 @@
 # S8 — identidade A5 / Índigo técnico
 
-Plano B aprovado em 27/10/2026: 32 pontos, reserva 7; distribuição e aceite em [S8-IMPLEMENTACAO](../S8-IMPLEMENTACAO.md). Originais A5 em `docs/loggym identidade visual`, preservados em commit separado da regularização S7 e do código S8.
+Plano B aprovado em 27/10/2026: 32 pontos, reserva 7; distribuição e aceite em [S8-IMPLEMENTACAO](../implementacao/S8-IMPLEMENTACAO.md). Originais A5 em `docs/loggym identidade visual`, preservados em commit separado da regularização S7 e do código S8.
 
 ## Contrato visual
 
@@ -34,4 +34,4 @@ Capturas antes/depois das seis áreas e onboarding, claro/escuro, com mesma fixt
 
 Mantidos todos os complementos propostos após inspeção. Conteúdo dos containers usa texto aprovado; secondary usa texto secundário aprovado, tertiary compartilha primary (sem terceira cor de destaque). InverseSurface/InverseOnSurface trocam pares de texto/superfície claros/escuros; scrim preto. Erro claro: #B3261E / #FFFFFF, container #F9DEDC / #410E0B; escuro: #FFB4AB / #690005, container #93000A / #FFDAD6. Papéis fixed usam container claro #EAECF1, dim #DCDFE8, texto #292B35 e variante #505F8C em ambos os modos. São extensões técnicas, não alterações da paleta A5.
 
-Com minSdk26, mipmap-anydpi contém os adaptativos normal/round com foreground e monochrome próprios; o Android anterior à 33 ignora a camada opcional. Inflação verificada em API26/33. Dimensões intrínsecas adaptadas apenas para marca interna, com paths/viewport preservados; escala do launcher original intacta. [Resultados e evidências](../S8-IMPLEMENTACAO.md).
+Com minSdk26, mipmap-anydpi contém os adaptativos normal/round com foreground e monochrome próprios; o Android anterior à 33 ignora a camada opcional. Inflação verificada em API26/33. Dimensões intrínsecas adaptadas apenas para marca interna, com paths/viewport preservados; escala do launcher original intacta. [Resultados e evidências](../implementacao/S8-IMPLEMENTACAO.md).

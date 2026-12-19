@@ -60,4 +60,4 @@ Backup/transferência automática do Android excluem banco, preferências e arqu
 
 ## Verificação
 
-Codec/validação, coordenação/flush e regressões da sessão têm testes próprios. `BackupEngineTest` exercita Room/DataStore reais, modalidades, destinos limpos/ocupados, referências fracas, alocadores, erro e interrupção em fronteiras do protocolo e da reversão. `SessionMigrationTest` verifica 1→2→3 e 2→3. Os testes Compose cobrem contratos SAF, confirmação, bloqueio de ações e substituição com recriação da navegação. Evidência automatizada não substitui [homologação manual](../HOMOLOGACAO-S5.md).
+Codec/validação, coordenação/flush e regressões da sessão têm testes próprios. `BackupEngineTest` exercita Room/DataStore reais, modalidades, destinos limpos/ocupados, referências fracas, alocadores, erro e interrupção em fronteiras do protocolo e da reversão. `SessionMigrationTest` verifica 1→2→3 e 2→3. Os testes Compose cobrem contratos SAF, confirmação, bloqueio de ações e substituição com recriação da navegação. Evidência automatizada não substitui [homologação manual](../homologacao/HOMOLOGACAO-S5.md).

@@ -1,0 +1,171 @@
+# Histórico de propostas e feedbacks de UX
+
+Registro cronológico preservado. O [backlog atualizado](../BACKLOG-UX.md) acompanha o estado dos itens e as próximas decisões.
+
+## UX-NAV-01 — navegação principal inferior
+
+**Registro:** 25/10/2026, solicitação do responsável pelo projeto. **Estado:** proposta para refinamento, sem implementação autorizada. É uma nova funcionalidade de UX; não é defeito da Sprint 4 nem parte de seus 32 pontos. A referência visual informada foi o padrão de navegação inferior de apps como o LiftLog.
+
+**Objetivo:** avaliar substituir os botões de navegação principal na lista da Home por uma barra inferior, tornando os destinos principais acessíveis de forma consistente.
+
+### Enquadramento e decisões antes da implementação
+
+A candidatura passa à **Sprint 7**, fora do compromisso e da reserva da Sprint 6. O backup da S5 foi entregue após refinamento para 34 pontos, sem criptografia e com aviso claro. A ordem poderá ser revista pelo responsável após refinamento; este registro não aprova execução nem altera os demais itens do backlog.
+
+- Destinos propostos para avaliação: Início, Planos, Exercícios e Histórico. Recomenda-se manter Configurações como ação na barra superior, evitando uma quinta aba inicialmente. Confirmar quantidade, nomes, ordem e acesso às configurações com o responsável.
+- Recomenda-se mostrar a barra apenas nos destinos principais; onboarding, execução, editores, cadastro contextual e detalhes manteriam navegação focada com Voltar. Confirmar em quais telas a barra aparece antes de implementar.
+- Definir se cada aba retoma seu contexto ou volta à raiz, como o Voltar do sistema percorre a navegação e o que acontece ao selecionar novamente a aba atual. Proposta inicial: restaurar busca/rolagem de cada destino principal, evitar entradas duplicadas e fazer Voltar de um fluxo interno retornar ao seu destino de origem.
+- Definir comportamento com teclado aberto, paisagem, fonte ampliada e recriação. Uma adaptação para navigation rail em telas grandes exige refinamento próprio, sem inclusão automática.
+- Aprovar esboço/contratos e critérios de navegação antes de mudar a Home. A referência a outro aplicativo não define sozinha essas decisões de produto.
+
+### Base existente e impacto técnico previsto
+
+- `HomeScreen` hoje reúne plano ativo, rascunho e botões para Planos, Exercícios, Histórico e Configurações dentro de uma lista. Preservar o conteúdo de treino e as ações Iniciar/Retomar/Descartar; reorganizar somente o acesso aos destinos aprovados.
+- `LogGymNavHost` usa um único `NavHostController` e rotas tipadas em `Routes.kt`. Reutilizar esses contratos e o Material 3 já presente no projeto; avaliar `NavigationBar`/`NavigationBarItem` em uma estrutura comum aos destinos principais, sem criar controladores paralelos por padrão.
+- Derivar a aba selecionada da rota efetiva. Planejar navegação sem duplicações e restauração de estado usando os mecanismos do controlador existente; não introduzir um índice de aba independente da pilha real.
+- As telas possuem seus próprios `Scaffold`s. Coordenar barra compartilhada, barras superiores, padding e insets uma única vez para evitar espaços duplicados, sobreposição com o teclado ou com a navegação do sistema. Preservar tema e tratamento das barras em `MainActivity`/`LogGymApp`.
+- Preservar o escopo dos ViewModels e os estados de busca/rolagem/formulário, inclusive `SavedStateHandle` do seletor/cadastro. A troca de aba não deve criar novos rascunhos, reinicializar preferências ou perder contexto do plano.
+- A execução continua usando as saídas existentes de `SessionViewModel`, que coordenam buffers, debounce e gravações. Não oferecer troca direta de aba que contorne salvamento/erros da sessão. A faixa de descanso e o aviso final de cerca de 5 s mantêm seus timestamps.
+- **Room:** nenhuma mudança de entidade, repositório de dados ou migração prevista. **DataStore:** nenhuma nova preferência necessária para a barra; a escolha de aba não vira configuração persistente automaticamente. Reavaliar esses impactos se as decisões de produto ampliarem o escopo.
+
+### Decomposição e estimativa inicial (histórico)
+
+Revisão no planejamento da S6: **13 pontos**, candidata à S7, sem implementação autorizada. O responsável escolheu cinco abas — Início, Planos, Exercícios, Histórico e Configurações — e Voltar das raízes para Início. Barra somente nas raízes; fluxos internos permanecem focados. A reestimativa considera estados de Configurações/backup e descarte de todas as pilhas salvas na troca de geração. A tabela abaixo preserva a candidatura inicial de 11 pontos; a divisão da S7 será refinada em planejamento próprio. A S6 aprovada contém apenas histórico e automação, 27 pontos e 12 de reserva.
+
+| Candidato | Entrega verificável | Responsabilidade técnica proposta | Pontos |
+| --- | --- | --- | ---: |
+| UX-NAV-01A | Refinar destinos/Voltar/estado e aprovar esboços e contrato de visibilidade | Dev 3 | 3 |
+| UX-NAV-01B | Integrar estrutura comum e rotas, preservando estados e fluxos existentes | Dev 2 | 5 |
+| UX-NAV-01C | Regressão integrada, acessibilidade, documentação e homologação | Dev 1, com Dev 3 na revisão visual | 3 |
+| **Total preliminar** | Estimativa inclui testes; depende das decisões acima | Papéis técnicos, sem pressupor disponibilidade simultânea | **11** |
+
+Confirmar capacidade e reestimar após o refinamento. Não retirar testes nem deslocar entregas aprovadas de S4/S5 para acomodar esta proposta.
+
+### Critérios de aceite propostos
+
+1. Cada item abre o destino correto, indica seleção pela rota e mantém ícone e rótulo compreensíveis. Repetir a seleção não duplica telas.
+2. Voltar, troca de abas, recriação e retorno de editores/cadastro respeitam o contrato aprovado, preservando busca, rolagem e divisão de origem. Onboarding continua concluído uma única vez.
+3. Iniciar/Retomar/Descartar, limpeza, finalização parcial e histórico mantêm os comportamentos homologados. Nenhum caminho ignora falhas de salvamento ou recria o treino em andamento.
+4. Barra e conteúdo respeitam teclado/insets e não cobrem campos, mensagens ou ações. Temas claro/escuro, cores dinâmicas, tela compacta, paisagem e fonte ampliada permanecem utilizáveis.
+5. Alvos de toque de pelo menos 48 dp, rótulos textuais, seleção anunciada e ordem de foco coerente no TalkBack. Estado não depende só de cor; verificar contraste e ausência de foco duplicado.
+6. Banco e preferências existentes permanecem intactos; eventual necessidade real de persistência adicional exige decisão e testes próprios antes da integração.
+
+### Verificações previstas
+
+- JVM: regras de seleção/visibilidade e tratamento de erros, caso sejam extraídas regras próprias; verificar retenção de estado dos ViewModels afetados sem criar testes que apenas repitam callbacks triviais.
+- Compose/instrumentados: percorrer todos os destinos, repetir seleção, usar Voltar, restaurar busca/rolagem, recriar Activity e retornar do cadastro contextual à mesma divisão. Reexecutar os fluxos S3/S4 de treino misto, limpeza, finalização parcial e histórico.
+- Persistência/recuperação: verificar treino existente antes/depois das transições e recuperação após morte do processo, incluindo valores zero/nulos/tempo, descanso por timestamp e preferência de pré-preenchimento aplicada somente a novas sessões.
+- Manual: TalkBack, fonte ampliada, temas/cores dinâmicas, teclado, orientação, área de gestos e navegação do sistema. Registrar cada resultado humano separadamente; nenhum desses testes foi executado por este planejamento.
+- Build, JVM, lint, instrumentação e CI do commit entregue, seguidos de homologação individual e aprovação explícita do responsável antes do merge.
+
+Histórico individual, marcação automática, compactação dos cards, pré-preenchimento por exercício, fotos, distância e kg/lb continuam separados deste item. Navegação inferior não implementa essas funcionalidades implicitamente.
+
+
+## Refinamento aprovado na S7 — 25/10/2026
+
+UX-NAV-01 incorporada ao plano B autorizado: cinco raízes, rótulo Ajustes/título Configurações, Voltar secundário ao Início, estado preservado e invalidação de pilhas após restauração. As recomendações iniciais acima ficam como histórico. Compromisso total S7: 33 pontos e 6 de reserva, incluindo linhas compactas, padronização pontual, duas microinterações e regressão. [Contrato vigente](../decisoes/S7-usabilidade.md).
+
+Estatísticas candidatas à S8, internas à aba Histórico e sem sexta aba, dependem de planejamento próprio. Preferências por exercício, distância, kg/lb e fotos seguem separados.
+
+## Encerramento da entrega S7 — 27/10/2026
+
+UX-NAV-01 foi entregue na S7, integrada pelo PR #16 e homologada individualmente pelo responsável, incluindo o ajuste de cadastro compartilhado. [Evidências e limites](../implementacao/S7-IMPLEMENTACAO.md). As candidaturas e estimativas anteriores permanecem como histórico; demais itens do backlog não são automaticamente aprovados ou concluídos por este encerramento.
+
+## Priorização S8 — 27/10/2026
+
+A S8 foi destinada à identidade A5 e consistência visual (32 pontos/7 de reserva). Estatísticas, antes candidatas à S8, ficam para sprint posterior dentro de Histórico, sem sexta aba e sem execução autorizada. Novas animações de adição/remoção/deslocamento, biblioteca extensa de componentes e matriz ampliada de tablets não entram na reserva. Fotos, distância, kg/lb e preferências individuais continuam separados. [Escopo aprovado](../decisoes/S8-identidade-a5.md).
+
+## S9 — registro rápido e limpeza visual — 10/11/2026
+
+Solicitação do responsável: melhorar a entrada de cargas/repetições na execução e reduzir textos desnecessários. Escolhida a tabela compacta. [Escopo e limites](../decisoes/S9-ux.md).
+
+## S10 — estatísticas básicas no Histórico — 04/12/2026
+
+A candidatura de estatísticas internas ao Histórico (S7/S8) foi planejada como S10, somente nível A: contagens, frequência em janela móvel e duração, sem recordes ou gráficos. [Contrato aprovado](../decisoes/S10-estatisticas.md).
+
+## Feedback de 09/12/2026 (Rhuan)
+
+**Entregue nesta rodada** (branch `fix/feedback-rhuan-dez`): nome da divisão alinhado às ações no editor de plano; arraste para reordenar exercícios dentro da divisão (setas mantidas só para a ordem das divisões; TalkBack conserva "mover para cima/baixo"); atalhos de repetições destacam a faixa da meta com fundo tonal e deixam os valores de fora apenas contornados, sem borda de "marcado", nos temas claro e escuro.
+
+**Backlog registrado, sem implementação autorizada.** O solicitante indicou os itens 4 e 5 como prioritários e de execução rápida.
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-01 | Timer de descanso em segundo plano com notificação |
+| UX-FB-02 | Mensagem breve (toast/snackbar) ao finalizar treino e quando o descanso acabar ou for pulado |
+| UX-FB-03 | Aviso sonoro (canal de mídia) ao fim do descanso |
+| UX-FB-04 | **Prioritário.** "Exercícios livres" numa sessão em andamento, reutilizando o diálogo de adicionar exercício à divisão |
+| UX-FB-05 | **Prioritário.** Com rascunho em andamento, ao alterar a mesma divisão na tela de plano, perguntar se a mudança deve valer também para o treino atual |
+| UX-FB-06 | Excluir treino do histórico |
+| UX-FB-07 | Calendário no histórico com os dias treinados |
+| UX-FB-08 | Estatísticas detalhadas: gráfico de evolução de carga por exercício |
+
+Pontos a refinar antes de implementar: UX-FB-04/05 mexem em snapshots da sessão (preservar identidades históricas e o protocolo de rascunho); UX-FB-01/03 exigem serviço/notificação e permissão `POST_NOTIFICATIONS`; UX-FB-06 precisa definir o efeito sobre estatísticas e pré-preenchimento.
+
+## Pedido de 19/12/2026 (Henrique)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-09 | Filtros e consultas no Histórico. Exemplos: ver só o histórico de cargas de um exercício; responder perguntas como "quantas séries de panturrilha fiz esta semana" (por exercício, grupo muscular, divisão e período) |
+
+Pontos a refinar antes de implementar:
+- **Escopo do filtro:** exercício, grupo muscular, divisão, período, e se é possível combinar filtros.
+- **Apresentação:** lista filtrada, totais ou gráfico.
+- **Relação com outros itens:** o UX-FB-08 (evolução de carga) e o histórico por exercício que já existe na sessão.
+- **Regras de contagem (S16):** a série unilateral conta como 1 série; séries de tempo ficam fora do volume; treinos parciais entram ou não.
+- **Identidade do exercício:** usar a identidade histórica (snapshot), não o nome atual.
+- **Desempenho:** consultas agregadas em SQL.
+
+## Feedback de 19/12/2026 (Rhuan e Henrique) — atendido na S16
+
+| Pedido | Situação |
+| --- | --- |
+| Reordenar exercícios no treino em andamento estava ruim | Implementado na S16 (mesmo componente do editor de plano) |
+| Exercícios de tempo com experiência ruim: sem cronômetro, segundos crus, sem carga | Implementado na S16 (cronômetro, m:ss, carga opcional) |
+| Exercícios unilaterais | Antecipado da S18 e implementado na S16 |
+| Fim do treino ao concluir tudo (som, comemoração, pergunta) | Implementado na S16 |
+| Cor por divisão no mapa de frequência | Implementado na S16 |
+
+Detalhes e regras em [S16-treino-tempo-unilateral](../decisoes/S16-treino-tempo-unilateral.md).
+
+## Mensagens de 19/12/2026 (hlp)
+
+**Backlog registrado, sem implementação autorizada.** Pedidos enviados por mensagem entre 18:42 e 18:58.
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-10 | Calcular a média semanal a partir do primeiro treino registrado |
+| UX-FB-11 | Tirar os tons por carga do mapa de frequência |
+| UX-FB-12 | Alinhar os quadradinhos nas Estatísticas |
+| UX-FB-13 | Expandir enormemente a base de exercícios e agrupá-los |
+| UX-FB-14 | Ter marcações para cada variação (bilateral, unilateral, alternada, polia, halter, máquina, barra) que alterem o cálculo de volume |
+| UX-FB-15 | Opção de descanso entre os lados em exercícios unilaterais |
+| UX-FB-16 | Atalho para editar um exercício pela tela do plano |
+| UX-FB-17 | Opção de trocar um exercício por outro |
+| UX-FB-18 | Após reordenar um exercício no treino em andamento, focar nele, pois a lista volta sozinha ao topo; talvez com um indicativo visual leve e discreto |
+
+Pontos a refinar antes de implementar:
+- **UX-FB-10:** hoje a média divide sempre por 4 (as semanas completas anteriores à atual), mesmo que o primeiro treino seja mais recente. Definir se a janela de 4 semanas continua, limitada ao primeiro treino, ou se a média passa a cobrir todo o período; e como contar a semana do primeiro treino e a atual.
+- **UX-FB-11:** reverte a regra da S16 em que o tom indica a intensidade. Definir se o registro parcial continua com aparência própria.
+- **UX-FB-12:** obter uma captura do desalinhamento e o aparelho em que ocorre.
+- **UX-FB-13:** definir quantidade, fonte do conteúdo e critério de agrupamento (movimento, grupo muscular ou equipamento). Seguir o catálogo nativo versionado e as chaves estáveis (RF-148), sem duplicar exercícios personalizados.
+- **UX-FB-14:** hoje só existe a marcação unilateral, que dobra o volume. Definir a regra de cada variação (por exemplo, se a carga do halter é de um ou dos dois), quais podem ser combinadas e o efeito sobre treinos já feitos. A S1-04 decidiu não ter campo de equipamento, então essa decisão precisa ser revista. Exige migração, backup e paridade entre SQL e Kotlin. Convém decidir junto com o UX-FB-13.
+- **UX-FB-15:** hoje as séries de tempo têm uma troca fixa de 5 s entre os lados. Definir se a opção vale também para carga/repetições, a duração e se a configuração é por exercício ou geral.
+- **UX-FB-16:** a tela do plano já permite editar a meta do exercício; confirmar se o pedido é editar o cadastro (nome, grupos, execução). Exercícios nativos não são editáveis.
+- **UX-FB-17:** definir onde a troca vale (plano, treino em andamento ou ambos), se a meta é mantida e o que acontece com séries já concluídas, preservando os snapshots.
+- **UX-FB-18:** reproduzir a volta ao topo e tratá-la como defeito; o indicativo visual é complementar.
+
+## Pedidos de 19/12/2026 (Rhuan)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-19 | Na edição de um exercício, usar a mesma tela do cadastro de novo exercício, em vez de um modal no centro da tela |
+| UX-FB-20 | Na aba Exercícios, dentro de Planos, deixar em ordem alfabética os botões que filtram por grupo muscular |
+
+Pontos a refinar antes de implementar:
+- **UX-FB-19:** os campos do formulário já são compartilhados (`ExerciseEditorFields`); falta levar a edição para a tela própria. Manter as regras atuais (nativos não editáveis, tipo de registro imutável), o tratamento de alterações não salvas e o retorno à mesma posição, busca e filtro da lista. Planejar junto com o UX-FB-16, que pode abrir a mesma tela.
+- **UX-FB-20:** hoje os botões seguem a ordem fixa de `MuscleGroup`. Ordenar pelo rótulo exibido, considerando acentos, e manter "Todos" em primeiro. Não mudar a ordem do enum, que também define a exibição dos grupos em outras telas. Definir se os chips do cadastro seguem a mesma ordem.

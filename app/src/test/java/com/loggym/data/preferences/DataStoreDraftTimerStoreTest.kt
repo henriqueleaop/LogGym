@@ -1,6 +1,7 @@
 package com.loggym.data.preferences
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.domain.backup.PersistenceCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,8 +14,11 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
 import java.io.File
 
+/** Sob Robolectric o DataStore usa a troca atômica de arquivo do Android 8+; sem ele, o rename legado falha no Windows. */
+@RunWith(AndroidJUnit4::class)
 class DataStoreDraftTimerStoreTest {
 
     @get:Rule
@@ -62,6 +66,11 @@ class DataStoreDraftTimerStoreTest {
             assertEquals(15_000L, resumed.accumulatedMillis)
             assertEquals(60_000L, resumed.activeSinceMillis)
             assertEquals(20L, resumed.elapsedSeconds(65_000L))
+
+            // Nova pausa soma ao que já estava acumulado: 15s + (60s..70s); depois a sessão é retomada.
+            val secondPause = store.pause(sessionId = 1L, startedAtMillis = 1_000L, nowMillis = 70_000L)!!
+            assertEquals(25_000L, secondPause.accumulatedMillis)
+            store.ensureActive(sessionId = 1L, startedAtMillis = 1_000L, nowMillis = 70_000L)
 
             // Outro session_id ou outro started_at_millis reinicia com 0
             val differentStartedAt = store.ensureActive(sessionId = 1L, startedAtMillis = 2_000L, nowMillis = 70_000L)

@@ -1,5 +1,7 @@
 package com.loggym.data.backup
 
+import com.loggym.FAILED_REQUIREMENT
+import com.loggym.assertRejects
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.domain.backup.BackupMode
 import kotlinx.serialization.json.*
@@ -27,7 +29,9 @@ class BackupFormatTest {
         val undo = rewriteBackupHeader(legacy) { JsonObject(it + ("magic" to JsonPrimitive("LOGGYM_UNDO")) + ("previousOnboarding" to JsonPrimitive(true))) }
         val restored = BackupFormat.read(undo.inputStream(), internal = true, header = {}, row = {})
         assertFalse(restored.preferences.autoCompleteEnabled)
-        assertTrue(runCatching { read(undo) }.isFailure)
+        assertRejects<IncompatibleBackupVersion> { read(undo) }
+        val currentUndo = rewriteBackupHeader(encode()) { JsonObject(it + ("magic" to JsonPrimitive("LOGGYM_UNDO"))) }
+        assertRejects<IllegalArgumentException>("Arquivo não é um backup LogGym") { read(currentUndo) }
     }
     @Test fun v2PersistsBothAutomaticPreferenceValuesAndRequiresTheField() {
         for (enabled in listOf(false, true)) {
@@ -38,12 +42,14 @@ class BackupFormatTest {
         }
         val missing = rewriteBackupHeader(encode()) { h -> JsonObject(h + ("preferences" to
             JsonObject(h.getValue("preferences").jsonObject - "autoCompleteEnabled"))) }
-        assertTrue(runCatching { read(missing) }.isFailure)
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(missing) }
     }
     @Test fun rejectsUnknownVersionAndCatalog() {
-        val bytes = encode().toString(Charsets.UTF_8)
-        for (bad in listOf(bytes.replace("\"version\":${BackupFormat.VERSION}", "\"version\":${BackupFormat.VERSION + 1}"), bytes.replace(BackupFormat.catalog, "unknown")))
-            assertTrue(runCatching { read(bad.toByteArray()) }.isFailure)
+        val bytes = encode()
+        val newer = rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(BackupFormat.VERSION + 1))) }
+        assertRejects<IncompatibleBackupVersion> { read(newer) }
+        val unknown = rewriteBackupHeader(bytes) { JsonObject(it + ("catalog" to JsonPrimitive("unknown"))) }
+        assertRejects<IllegalArgumentException>("Catálogo de exercícios mais novo") { read(unknown) }
     }
     /** S16: o hash do catálogo original (v1) é imutável, e arquivos com ele continuam aceitos. */
     @Test fun catalogIsVersionedAndLegacyHashStaysStable() {
@@ -63,30 +69,44 @@ class BackupFormatTest {
         assertEquals(BackupFormat.VERSION, header().version)
     }
     @Test fun requiresFooterAndChecksumAndNoTrailingData() {
-        val bytes = encode()
-        assertTrue(runCatching { read(bytes.copyOf(bytes.size - 2)) }.isFailure)
-        assertTrue(runCatching { read(bytes.toString(Charsets.UTF_8).substringBeforeLast("{\"recordType\":\"end\"").toByteArray()) }.isFailure)
-        assertTrue(runCatching { read(bytes + "{}\n".toByteArray()) }.isFailure)
-        assertTrue(runCatching { read(bytes.toString(Charsets.UTF_8).replace("\"createdAt\":1000", "\"createdAt\":2000").toByteArray()) }.isFailure)
+        val bytes = encode(); val text = bytes.toString(Charsets.UTF_8)
+        read(bytes)
+        assertRejects<IllegalArgumentException>("Registro truncado") { read(bytes.copyOf(bytes.size - 2)) }
+        assertRejects<IllegalArgumentException>("Backup incompleto") { read(text.substringBeforeLast("{\"recordType\":\"end\"").toByteArray()) }
+        assertRejects<IllegalArgumentException>("Dados após o rodapé") { read(bytes + "{}\n".toByteArray()) }
+        val tampered = text.replace("\"createdAt\":1000", "\"createdAt\":2000")
+        assertNotEquals(text, tampered)
+        assertRejects<IllegalArgumentException>("Integridade inválida") { read(tampered.toByteArray()) }
+        val miscounted = text.replace("\"plans\":0", "\"plans\":1")
+        assertNotEquals(text, miscounted)
+        assertRejects<IllegalArgumentException>("Contagens inválidas") { read(miscounted.toByteArray()) }
     }
     @Test fun rejectsDuplicateKeysMissingFieldsAndWrongTypes() {
-        val text = encode().toString(Charsets.UTF_8)
-        listOf(text.replace("\"version\":${BackupFormat.VERSION}", "\"version\":${BackupFormat.VERSION},\"version\":${BackupFormat.VERSION}"),
-            text.replace("\"magic\":\"LOGGYM_BACKUP\",", ""),
-            text.replace("\"prefillEnabled\":false", "\"prefillEnabled\":\"false\""),
-            text.replace(",\"autoCompleteEnabled\":false", ""),
-            text.replace("\"autoCompleteEnabled\":false", "\"autoCompleteEnabled\":\"false\""),
-            text.replace("\"theme\":\"dark\"", "\"theme\":\"pink\""),
-            text.replace("\"floors\":{", "\"unknown\":1,\"floors\":{")).forEach {
-            assertTrue(runCatching { read(it.toByteArray()) }.isFailure)
+        val bytes = encode(); val version = "\"version\":${BackupFormat.VERSION}"
+        assertEquals(BackupPreferences("light", false), read(editBackupText(bytes, "\"theme\":\"dark\"", "\"theme\":\"light\"")).preferences)
+        assertRejects<IllegalArgumentException>("Propriedade duplicada") { read(editBackupText(bytes, version, "$version,$version")) }
+        listOf("\"magic\":\"LOGGYM_BACKUP\"," to "",
+            "\"prefillEnabled\":false" to "\"prefillEnabled\":\"false\"",
+            ",\"autoCompleteEnabled\":false" to "",
+            "\"autoCompleteEnabled\":false" to "\"autoCompleteEnabled\":\"false\"",
+            "\"theme\":\"dark\"" to "\"theme\":\"pink\"",
+            "\"floors\":{" to "\"unknown\":1,\"floors\":{").forEach { (old, new) ->
+            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, old, new)) }
         }
     }
     @Test fun rejectsOversizedRecordAndMalformedUtf8() {
-        assertTrue(runCatching { encode(rows = sequenceOf(BackupRow("exercises", buildJsonObject { put("description", "x".repeat(BackupFormat.MAX_LINE)) }))) }.isFailure)
-        assertTrue(runCatching { read(byteArrayOf(0xc3.toByte(), 0x28, 10)) }.isFailure)
+        val huge = sequenceOf(BackupRow("exercises", buildJsonObject { put("description", "x".repeat(BackupFormat.MAX_LINE)) }))
+        assertRejects<IllegalArgumentException>("Limite de tamanho do backup excedido") { encode(rows = huge) }
+        assertRejects<IllegalArgumentException>("Limite de tamanho excedido") { read(ByteArray(BackupFormat.MAX_LINE + 1) { 'x'.code.toByte() }) }
+        assertRejects<java.nio.charset.CharacterCodingException> { read(byteArrayOf(0xc3.toByte(), 0x28, 10)) }
     }
     @Test fun rejectsSessionsInWithoutHistoryAndUnorderedTables() {
-        assertTrue(runCatching { encode(BackupMode.WITHOUT_HISTORY, sequenceOf(BackupRow("sessions", buildJsonObject {}))) }.isFailure)
-        assertTrue(runCatching { encode(rows = sequenceOf(BackupRow("plans", buildJsonObject {}), BackupRow("exercises", buildJsonObject {}))) }.isFailure)
+        val session = BackupRow("sessions", buildJsonObject {})
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { encode(BackupMode.WITHOUT_HISTORY, sequenceOf(session)) }
+        val mislabeled = editBackupText(encode(rows = sequenceOf(session)), "\"mode\":\"FULL\"", "\"mode\":\"WITHOUT_HISTORY\"")
+        assertRejects<IllegalArgumentException>("Backup sem histórico contém sessões") { read(mislabeled) }
+        assertRejects<IllegalArgumentException>("Registros fora de ordem") {
+            encode(rows = sequenceOf(BackupRow("plans", buildJsonObject {}), BackupRow("exercises", buildJsonObject {})))
+        }
     }
 }

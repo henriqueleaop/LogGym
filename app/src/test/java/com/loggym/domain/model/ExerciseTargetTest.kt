@@ -35,8 +35,10 @@ class ExerciseTargetTest {
 
     @Test
     fun `aceita os limites de descanso e series sem teto - RF-141 e RF-142`() {
-        ExerciseTarget.Repetitions(targetSets = 3, repMin = 6, repMax = 10, rest = Duration.ofSeconds(600))
-        ExerciseTarget.Repetitions(targetSets = 50, repMin = 100, repMax = 300, rest = Duration.ZERO)
+        val longestRest = ExerciseTarget.Repetitions(targetSets = 3, repMin = 6, repMax = 10, rest = Duration.ofSeconds(600))
+        assertEquals(600L, longestRest.rest.seconds)
+        val noCeiling = ExerciseTarget.Repetitions(targetSets = 50, repMin = 100, repMax = 300, rest = Duration.ZERO)
+        assertEquals(listOf(50, 100, 300), listOf(noCeiling.targetSets, noCeiling.repMin, noCeiling.repMax))
     }
 
     @Test

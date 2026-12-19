@@ -1,6 +1,6 @@
 # Dados de demonstração
 
-`loggym-demo-historico.loggym` é um backup completo (formato público vigente) com o plano Push / Pull / Legs ativo e 20 treinos concluídos entre 09/10/2026 e 02/12/2026 (306 séries, carga progressiva). Não contém dados pessoais.
+`loggym-demo-historico.loggym` é um backup completo (formato público v2, importável no app 0.6.1) com o plano Push / Pull / Legs ativo e 20 treinos concluídos entre 09/10/2026 e 02/12/2026 (306 séries, carga progressiva). Não contém dados pessoais.
 
 ## Importar no app
 

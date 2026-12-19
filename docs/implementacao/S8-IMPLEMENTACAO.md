@@ -25,7 +25,7 @@ Resultados consolidados abaixo; referência S7: 193 JVM e 73 instrumentados, lin
 
 ## Resultado local e revisão técnica — 27/10/2026
 
-S8-01 a S8-08 implementadas. Homologação funcional humana **pendente**, conforme [roteiro](HOMOLOGACAO-S8.md). CI do HEAD final será conferida e registrada no PR; não confundir resultados locais com CI, aceite humano ou release.
+S8-01 a S8-08 implementadas. Homologação funcional humana **pendente**, conforme [roteiro](../homologacao/HOMOLOGACAO-S8.md). CI do HEAD final será conferida e registrada no PR; não confundir resultados locais com CI, aceite humano ou release.
 
 | Verificação | Resultado |
 | --- | --- |

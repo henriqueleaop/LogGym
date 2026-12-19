@@ -34,7 +34,7 @@ Após o último refinamento de rótulo, build/lint foram repetidos sem erros (ci
 adb -s emulator-5560 shell am instrument -w com.loggym.test/com.loggym.HiltTestRunner
 ```
 
-O responsável aprovou individualmente os 11 grupos funcionais em 25/10/2026, sem bloqueantes, conforme [registro e roteiro](HOMOLOGACAO-S6.md). O refinamento visual posterior do painel aguarda reteste específico. Merge e release não foram realizados.
+O responsável aprovou individualmente os 11 grupos funcionais em 25/10/2026, sem bloqueantes, conforme [registro e roteiro](../homologacao/HOMOLOGACAO-S6.md). O refinamento visual posterior do painel aguarda reteste específico. Merge e release não foram realizados.
 
 ## Implementação e rastreabilidade
 
@@ -43,7 +43,7 @@ O responsável aprovou individualmente os 11 grupos funcionais em 25/10/2026, se
 - S6-04: `UserSettings`, DataStore e Configurações com flag falsa por ausência. Codec público v2 estrito, erro tipado de versão incompatível e adaptador interno limitado ao undo v1. Dados locais não são redefinidos; teste real de preferências antigas sem a chave nova. Snapshot/rollback incluem a preferência.
 - S6-05/06/07: `SessionViewModel` mantém revisão elegível independente de dirty, rastreia foco e comanda `completed=true`. Só a série em conclusão bloqueia campos/check/remoção; destino continua editável. Borracha e preferência invalidam eventos pendentes; geração antiga não admite comandos. IME Próximo mantém a linha; Concluído ou foco em outra série podem concluir. Histórico, blur, rolagem, ciclo de vida e flush não concluem.
 - S6-08: gates/relógio virtual para escrita antiga, duplicação, destino editável, falha, desmarcação, borracha, preferência, flush e geração; DataStore/Room reais para backup, recuperação e preservação.
-- S6-09: especificação RF-161/162, refinamento RF-80 e RF-154–160, matriz, roadmap e decisão [S6-execucao](decisoes/S6-execucao.md). S5 integrada/aprovada; S7 mantém UX-NAV-01 com cinco abas e Voltar das raízes para Início, sem execução nesta sprint.
+- S6-09: especificação RF-161/162, refinamento RF-80 e RF-154–160, matriz, roadmap e decisão [S6-execucao](../decisoes/S6-execucao.md). S5 integrada/aprovada; S7 mantém UX-NAV-01 com cinco abas e Voltar das raízes para Início, sem execução nesta sprint.
 
 O fluxo Compose combina preferência, pré-preenchimento sem marcação, edição de um campo, teclado, transferência entre séries, histórico com texto inválido e descanso, limpeza, recriação, finalização parcial e detalhe do histórico. A recuperação testa interrupções nas fronteiras Room/DataStore, reversão, undo corrompido, v1 público rejeitado e undo privado S5 válido.
 

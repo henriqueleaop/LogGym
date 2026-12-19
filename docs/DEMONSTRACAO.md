@@ -1,54 +1,57 @@
-# Roteiro de Demonstração — LogGym
+# Roteiro de demonstração
 
-Este roteiro cobre o estado atual do aplicativo (Sprints 1 a 14) em modo totalmente **offline**. A existência deste roteiro não comprova ensaio prévio, homologação coletiva nem entrega de APK assinado definitivo.
+Roteiro atualizado para o código 0.6.1, em modo offline. Duração sugerida de 8 a 10 minutos. Ensaios e aceite humano são registrados nos [documentos de homologação](README.md#verificações-e-pendências-registradas).
 
 ## Preparação
 
-1. Instale o build atual em um aparelho ou emulador (Android 8.0+ / API 26+) e mantenha o dispositivo offline.
-2. **Opcional — dados prontos para apresentação:** para exibir histórico e estatísticas já populados, envie [`docs/demo/loggym-demo-historico.loggym`](demo/loggym-demo-historico.loggym) para o dispositivo e importe via **Ajustes → Backup e restauração → Importar backup** (instruções de importação e regeneração de datas em [`docs/demo/README.md`](demo/README.md)).
-3. **Opcional — teste de recuperação de processo:** tenha o `adb` pronto com o serial do dispositivo para demonstrar sobrevivência a `am kill`.
-4. Ensaie antes da apresentação e confira se o tema do aparelho/app (claro ou escuro) está adequado ao projetor.
+1. Instale o build em aparelho ou emulador Android 8.0+.
+2. Para apresentar histórico já preenchido, copie e importe o [backup de demonstração](demo/README.md) em um ambiente de teste. A importação substitui os dados existentes. Regenere a data final se precisar mostrar atividade nas janelas de 7 e 30 dias.
+3. Mantenha o dispositivo offline e confira o tema adequado à projeção. Ative as notificações e a preferência de som para demonstrar o descanso.
+4. Para a recuperação de processo, tenha o `adb` e o serial do dispositivo disponíveis.
 
-## Sequência sugerida — 8 a 10 minutos
+## Fluxo
 
-### 1. Primeiro acesso, identidade e navegação principal
-- Em instalação limpa, mostrar o **Onboarding** (logotipo A5, aviso de saúde e escolha de um plano pronto ou criação posterior).
-- Apresentar a barra inferior com as cinco abas raiz: **Início**, **Planos**, **Estatísticas**, **Histórico** e **Ajustes**, destacando o feedback visual contido na pílula ao tocar.
+### 1. Primeiro acesso e navegação
 
-### 2. Planos e Biblioteca de exercícios (`Planos | Exercícios`)
-- Abrir a aba **Planos** e alternar entre as sub-abas **Planos** e **Exercícios**.
-- Na sub-aba **Exercícios**, filtrar por busca/grupo muscular, abrir um exercício nativo (sem edição/exclusão, com observação pessoal) e mostrar que busca e filtro permanecem preservados ao alternar sub-abas.
-- Abrir um plano no editor (**PlanEditorScreen**) e mostrar prescrições distintas: carga/repetições (fixas ou faixa), exercício por tempo manual (segundos) e descanso configurável (0 a 600 s com atalhos ±15 s).
+- Em instalação limpa, apresente onboarding, marca A5, aviso de saúde e seleção de plano pronto ou criação posterior.
+- Mostre as abas Início, Planos, Estatísticas, Histórico e Ajustes.
 
-### 3. Tela inicial reformulada (`Início`)
-- Retornar à aba **Início** e exibir os **WorkoutCards** do plano ativo: resumo quantitativo (`exercícios · séries`), lista resumida com botão expansível quando há mais de 5 exercícios e botão **Iniciar**.
-- Tocar no ícone de edição (**lápis**) de uma divisão para abrir o editor já rolado e destacado naquela divisão; voltar para a Home.
+### 2. Prescrição e biblioteca
 
-### 4. Execução do treino, blocos de série, reordenação e descanso
-- Iniciar uma divisão mista (exercício de carga/repetições + exercício por tempo).
-- Mostrar o cabeçalho simplificado (apenas o nome da divisão) e a barra de progresso.
-- Concluir uma série prevista com um toque no bloco (`SetTile`) e editar outra tocando na parte inferior do bloco para abrir a folha inferior (`SetEditorSheet`): registrar `22,5 kg / 8 reps` ou `0 kg` (mostrando que zero é preservado e distinto de campo vazio) e uma duração em segundos (`45 s`).
-- Mostrar o **RestCard** flutuante no rodapé com contagem regressiva e opção **Pular**.
-- Arrastar imediatamente a alça de reordenação de um exercício para alterar a ordem na sessão (sem alterar o plano original) e abrir o **Histórico do exercício** (ícone de relógio) sobre a sessão sem perder edições nem reiniciar o descanso.
-- Rolar até o final da lista e mostrar o **SessionSummaryCard**: `Tempo total`, `Séries` concluídas e `Volume Load` (sem ser encoberto pelo `RestCard`).
+- Em Planos, alterne entre as sub-abas Planos e Exercícios, busque e filtre por grupo muscular.
+- Abra o editor de uma divisão e configure repetições fixas/faixa, duração e descanso de 0 a 600 s.
+- Mostre a cor da divisão e os tipos de execução bilateral/unilateral no cadastro de exercício personalizado.
+- Retorne ao Início e mostre o cartão da divisão e o atalho de edição focada.
 
-### 5. Rascunho, cronômetro ativo e recuperação
-- Tocar em voltar para retornar à **Início** mantendo a sessão em andamento.
-- Mostrar o **DraftCard** na Home (horário de início relativo, progresso pluralizado de séries, barra de progresso, exercícios concluídos em destaque com check e badge `Em andamento` na divisão correspondente, enquanto as demais divisões bloqueiam novo início).
-- Demonstrar que o tempo do treino ficou pausado fora da tela de execução; retomar o treino e confirmar que a contagem continua a partir do tempo acumulado (e que ir para segundo plano ou bloquear a tela mantém o tempo correndo).
-- *(Opcional com `adb`)* Aguardar o salvamento, colocar o app em segundo plano, executar `adb -s <serial> shell am kill com.loggym` e reabrir o app para retomar o mesmo rascunho intacto.
+### 3. Treino em andamento
 
-### 6. Finalização, Estatísticas e Histórico somente leitura
-- Marcar uma série sem valores preenchidos (ou deixar séries pendentes) e tocar em **Finalizar** para mostrar o diálogo de confirmação com contagem exata; confirmar a finalização.
-- Abrir a aba **Estatísticas** e apresentar o resumo geral (`Total`, `Duração média`, `Últimos 7 dias`, `Últimos 30 dias` e último treino).
-- Abrir a aba **Histórico**, tocar na sessão recém-concluída e mostrar o detalhe **somente leitura** com snapshot imutável, distinção entre `0 kg` e valor não informado, e duração manual.
+- Inicie uma divisão com exercícios de carga/repetições e tempo. Mostre a barra de progresso e os blocos de série.
+- Conclua uma série prevista tocando no bloco. Abra a edição para ajustar carga e repetições, incluindo 0 kg e campo vazio.
+- Inicie o cronômetro de uma série de tempo (por exemplo, Prancha); mostre preparação, duração em m:ss e ação Parar. Em exercício unilateral, demonstre os valores por lado ou separados.
+- Mostre descanso, som e ação Pular. Opcionalmente, vá ao segundo plano ou bloqueie a tela para apresentar a notificação, respeitando a permissão do sistema.
+- Use a alça para reordenar exercícios, adicione um exercício livre e consulte o histórico de um movimento pelo ícone de relógio.
+- No menu do exercício, registre uma anotação e mostre o resumo de duração, séries e volume ao final da lista.
 
-### 7. Ajustes e Backup v2
-- Abrir a aba **Ajustes**: demonstrar a troca de aparência (**Sistema / Claro / Escuro**), a preferência de pré-preenchimento do último treino e a conclusão automática opcional (desativada por padrão).
-- Em **Backup e restauração**, abrir o informativo de segurança (arquivo `.loggym` v2 legível, sem criptografia) e demonstrar o diálogo de exportação (**Completo** ou **Sem histórico**).
+### 4. Rascunho e recuperação
 
-## Encerramento e limites honestos
+- Volte ao Início e mostre o cartão de treino em andamento com progresso e exercícios concluídos.
+- Retome e confirme a continuidade da duração ativa. O cronômetro de duração pausa ao sair da tela dentro do app e continua contando em segundo plano.
+- Opcionalmente, aguarde o salvamento, coloque o app em segundo plano, execute `adb -s <serial> shell am kill com.loggym` e reabra o rascunho.
 
-- Reforçar a separação de domínio entre **Exercício** (biblioteca), **Prescrição** (plano/divisão) e **Snapshot de execução** (histórico imutável).
-- Deixar explícito o que **não** faz parte do escopo entregue: notificações/alarme de descanso com o app fechado (Etapa D), distância, fotos de exercícios nativos, alternância kg/lb, sincronização em nuvem e criptografia de backup.
-- Caso o ensaio use build debug ou assinatura provisória, registrar expressamente que a assinatura definitiva de release e o aceite coletivo permanecem pendentes (ver [`docs/RELEASE.md`](RELEASE.md)).
+### 5. Conclusão e consulta
+
+- Finalize uma sessão com séries pendentes e mostre a opção de registro parcial. Alternativamente, conclua todas as séries para apresentar a comemoração e a pergunta de finalização.
+- Mostre o resumo de treino concluído na Home.
+- Em Estatísticas, apresente frequência por cor de divisão, sequência de semanas, média semanal e resumo das janelas de tempo.
+- Em Histórico, filtre pelo calendário, abra o detalhe, mostre a anotação, altere horário ou série no modo de edição e demonstre a opção de marcar parcial.
+- Em Planos, altere a cor da divisão para demonstrar a atualização no calendário e mapa de frequência. Mostre o efeito da configuração unilateral no volume em um exercício personalizado conhecido.
+
+### 6. Ajustes e backup
+
+- Mostre temas Sistema/Claro/Escuro, pré-preenchimento, conclusão automática opcional e som do descanso.
+- Em Backup e restauração, apresente o formato `.loggym` v5, legível e sem criptografia, e as modalidades Completo e Sem histórico.
+- Se demonstrar restauração, use somente os dados de teste preparados e confira o resumo antes de confirmar.
+
+## Encerramento
+
+Explique a relação entre exercício da biblioteca, prescrição e sessão registrada, o funcionamento offline e o backup local. Para as funcionalidades ainda em planejamento, consulte o [backlog](BACKLOG-UX.md), e para a situação da distribuição, consulte [release](RELEASE.md).

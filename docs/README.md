@@ -1,0 +1,65 @@
+# Documentação do LogGym
+
+Este índice reúne as fontes de consulta para desenvolvimento, planejamento e validação. Os registros históricos de cada sprint descrevem o contexto, as versões e as verificações da época. Para o comportamento atual, consulte a arquitetura, a especificação em conjunto com as decisões posteriores e o código.
+
+## Estado do projeto
+
+Referência local em 19/12/2026, após a integração do PR #34 (commit 9076dfe).
+
+| Item | Estado |
+| --- | --- |
+| Aplicativo | 0.6.1 / versionCode 8 no código |
+| Entregas | S1 a S16 e patch 0.6.1 integrados; [cronologia](SPRINTS.md) |
+| Banco | Room v6, migrações 1 → 2 → 3 → 4 → 5 → 6 |
+| Backup | Exportação v5 e importação v2–v5; catálogo nativo v2 |
+| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK |
+| Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
+
+### Verificações e pendências registradas
+
+- S2 a S7 possuem registros de homologação individual nos respectivos documentos. O aceite coletivo e a avaliação abrangente com TalkBack ainda carecem de registro conclusivo.
+- Os roteiros manuais da [S8](homologacao/HOMOLOGACAO-S8.md) e da [S10](homologacao/HOMOLOGACAO-S10.md) permanecem sem fechamento registrado.
+- A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. As falhas no Windows foram corrigidas depois ([Pipeline e testes](PIPELINE-TESTES.md)). A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
+- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 0.6.1. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
+
+## Onde encontrar cada assunto
+
+| Área | Documentos |
+| --- | --- |
+| Produto | [Especificação funcional de referência](../especifica_o_funcional_loggym.md), [backlog de UX e produto](BACKLOG-UX.md) |
+| Planejamento e gestão | [Sprints](SPRINTS.md), [tarefas e política de integração](TAREFAS.md), [pauta S1-04](reunioes/S1-04-pauta.md) |
+| Engenharia | [Arquitetura](ARQUITETURA.md), [decisões por sprint](decisoes/), [rastreabilidade de requisitos](RASTREABILIDADE.md) |
+| Testes e CI | [Pipeline e testes](PIPELINE-TESTES.md) |
+| Validação | [Registros de implementação](implementacao/), [roteiros e registros de homologação](homologacao/) |
+| Entrega e apresentação | [Release](RELEASE.md), [demonstração](DEMONSTRACAO.md), [dados de exemplo](demo/README.md) |
+| Experiência visual | [Identidade A5 e arquivos originais](loggym%20identidade%20visual/README.md) |
+| Histórico de produto | [Propostas de UX e feedbacks na redação original](historico/BACKLOG-UX-REGISTROS.md) |
+
+## Registros por sprint
+
+| Sprint | Decisão | Implementação e verificação | Homologação |
+| --- | --- | --- | --- |
+| S1 | [Biblioteca e regras](decisoes/S1-04.md), [pauta](reunioes/S1-04-pauta.md) | [Planejamento](SPRINTS.md) | — |
+| S2 | [Refinamento S1-04](decisoes/S1-04.md#refinamento-para-a-sprint-2) | [S2](implementacao/S2-IMPLEMENTACAO.md) | [Recuperação](homologacao/S2-06-recuperacao.md) |
+| S3 | [Escopo](SPRINTS.md) | [S3](implementacao/S3-IMPLEMENTACAO.md) | [S3](homologacao/HOMOLOGACAO-S3.md) |
+| S4 | [Refinamento S1-04](decisoes/S1-04.md#refinamento-aprovado-para-a-sprint-4--24102026) | [S4](implementacao/S4-IMPLEMENTACAO.md) | [S4](homologacao/HOMOLOGACAO-S4.md) |
+| S5 | [Backup](decisoes/S5-backup.md) | [S5](implementacao/S5-IMPLEMENTACAO.md) | [S5](homologacao/HOMOLOGACAO-S5.md) |
+| S6 | [Execução](decisoes/S6-execucao.md) | [S6](implementacao/S6-IMPLEMENTACAO.md) | [S6](homologacao/HOMOLOGACAO-S6.md) |
+| S7 | [Usabilidade](decisoes/S7-usabilidade.md) | [S7](implementacao/S7-IMPLEMENTACAO.md) | [S7](homologacao/HOMOLOGACAO-S7.md) |
+| S8 | [Identidade](decisoes/S8-identidade-a5.md) | [S8](implementacao/S8-IMPLEMENTACAO.md) | [S8](homologacao/HOMOLOGACAO-S8.md) |
+| S9 | [UX](decisoes/S9-ux.md) | No registro da decisão | — |
+| S10 | [Estatísticas](decisoes/S10-estatisticas.md) | No registro da decisão | [S10](homologacao/HOMOLOGACAO-S10.md) |
+| S11 | [Execução em blocos](decisoes/S11-execucao-em-blocos.md) | No registro da decisão | — |
+| S12 | [Navegação e estatísticas](decisoes/S12-etapa-a-navegacao-estatisticas.md) | [Sprints](SPRINTS.md) | — |
+| S13 | [Home](decisoes/S13-etapa-b-home.md) | [Sprints](SPRINTS.md) | — |
+| S14 | [Execução do treino](decisoes/S14-etapa-c-execucao.md) | [Sprints](SPRINTS.md) | Relato em Sprints |
+| S15 | [Histórico](decisoes/S15-historico.md) | [Sprints](SPRINTS.md) | — |
+| S16 | [Tempo, unilateral, cor e patch](decisoes/S16-treino-tempo-unilateral.md) | [Sprints](SPRINTS.md) | Pendências em Sprints |
+
+## Manutenção
+
+- Novos pedidos e sugestões entram no backlog com identificador, situação e critérios a refinar.
+- Escopos aprovados entram nas sprints e decisões, relacionando os requisitos afetados.
+- Resultados de execução e testes ficam junto aos registros da entrega; homologações humanas mantêm data, versão, responsável e evidência informada.
+- Integrações e releases são atualizadas com os fatos comprovados. A política de autorização fica em [TAREFAS](TAREFAS.md#aprovação-e-integração-de-pull-requests).
+- Quando uma decisão posterior altera uma regra, indique o novo contrato e preserve o registro original.

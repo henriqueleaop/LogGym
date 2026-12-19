@@ -1,0 +1,71 @@
+package com.loggym.data.local
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.FakeUserPreferences
+import com.loggym.data.repository.SessionRepositoryImpl
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Regra da 0.6.1: o histórico acompanha o "unilateral" do exercício de origem, sem tocar no que não tem origem. */
+@RunWith(AndroidJUnit4::class)
+class NativeCatalogSyncTest {
+    private val database = inMemoryDatabase()
+    private val db get() = database.openHelper.writableDatabase
+    private val sessions = SessionRepositoryImpl(database, database.sessionDao(), database.planDao(), fixedClock, FakeUserPreferences())
+
+    @After fun close() { database.close() }
+
+    private fun idOf(nativeKey: String) = db.query("SELECT id FROM exercises WHERE native_key = ?", arrayOf(nativeKey))
+        .use { check(it.moveToFirst()) { "Nativo ausente: $nativeKey" }; it.getLong(0) }
+
+    /** Treino concluído com uma série de 20 kg × 10 no exercício informado. */
+    private fun completedSession(id: Long, exerciseId: Long?, unilateral: Boolean) {
+        db.execSQL("INSERT INTO sessions (id,status,plan_name,workout_name,started_at,finished_at,is_partial) VALUES ($id,'COMPLETED','P','A',1000,2000,0)")
+        db.execSQL("""INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,position,target_sets,rep_min,rep_max,rest_seconds,tracking_type,is_unilateral)
+            VALUES ($id,$id,$exerciseId,'X','',0,3,8,12,90,'WEIGHT_REPS',${if (unilateral) 1 else 0})""")
+        db.execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed,sides_split) VALUES ($id,$id,0,20,10,1,0)")
+    }
+
+    private suspend fun volume(id: Long) = sessions.observeHistory().first().single { it.id == id }.volumeKg
+
+    @Test fun `treinos feitos acompanham o unilateral do nativo e o volume e recalculado`() = runTest {
+        val unilateral = com.loggym.data.seed.NativeExercises.all.first { it.isUnilateral && it.trackingType.name == "WEIGHT_REPS" }
+        val bilateral = com.loggym.data.seed.NativeExercises.all.first { !it.isUnilateral && it.trackingType.name == "WEIGHT_REPS" }
+        completedSession(1, idOf(unilateral.key), unilateral = false)
+        completedSession(2, idOf(bilateral.key), unilateral = true)
+        assertEquals(200.0, volume(1)!!, 0.0); assertEquals(400.0, volume(2)!!, 0.0)
+
+        NativeCatalogSync.sync(db)
+
+        assertEquals(400.0, volume(1)!!, 0.0)
+        assertEquals(200.0, volume(2)!!, 0.0)
+    }
+
+    @Test fun `snapshot sem exercicio de origem nao muda`() = runTest {
+        completedSession(1, exerciseId = null, unilateral = true)
+        completedSession(2, exerciseId = 99_999, unilateral = true)
+
+        NativeCatalogSync.sync(db)
+
+        assertEquals(400.0, volume(1)!!, 0.0)
+        assertEquals(400.0, volume(2)!!, 0.0)
+    }
+
+    @Test fun `personalizados e observacoes do usuario sao preservados`() = runTest {
+        val native = com.loggym.data.seed.NativeExercises.all.first { it.isUnilateral }
+        db.execSQL("UPDATE exercises SET user_note = 'banco no 3', is_unilateral = 0 WHERE native_key = ?", arrayOf<Any?>(native.key))
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, tracking_type, is_unilateral) VALUES (5000, 'Meu exercício', '', 1, 'WEIGHT_REPS', 1)")
+        val before = database.exerciseDao().observeAll().first()
+
+        NativeCatalogSync.sync(db)
+
+        val after = database.exerciseDao().observeAll().first()
+        assertFalse(before.first { it.nativeKey == native.key }.isUnilateral)
+        assertEquals(before.map { if (it.nativeKey == native.key) it.copy(isUnilateral = true) else it }, after)
+    }
+}

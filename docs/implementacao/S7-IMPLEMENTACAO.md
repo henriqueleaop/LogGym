@@ -1,6 +1,6 @@
 # Sprint 7 — navegação e usabilidade
 
-Implementação do plano B aprovado em 25/10/2026: 33 pontos e 6 de reserva. Base `902a809`, PR #15 integrado; branch `feature/S7-01-navegacao-e-usabilidade`. [Contratos e esboços](decisoes/S7-usabilidade.md). Responsável homologa e faz merge manual; sem release.
+Implementação do plano B aprovado em 25/10/2026: 33 pontos e 6 de reserva. Base `902a809`, PR #15 integrado; branch `feature/S7-01-navegacao-e-usabilidade`. [Contratos e esboços](../decisoes/S7-usabilidade.md). Responsável homologa e faz merge manual; sem release.
 
 | Tarefa | Pontos | Responsabilidade | Entrega |
 | --- | ---: | --- | --- |
@@ -16,7 +16,7 @@ Implementação do plano B aprovado em 25/10/2026: 33 pontos e 6 de reserva. Bas
 
 ## Estado final — 27/10/2026
 
-**S7-01 a S7-08 concluídas**, incluindo o refinamento do cadastro compartilhado. Homologação funcional individual aprovada pelo responsável, que confirmou todos os testes manuais e o reteste do cadastro; [registro](HOMOLOGACAO-S7.md).
+**S7-01 a S7-08 concluídas**, incluindo o refinamento do cadastro compartilhado. Homologação funcional individual aprovada pelo responsável, que confirmou todos os testes manuais e o reteste do cadastro; [registro](../homologacao/HOMOLOGACAO-S7.md).
 
 - Integração manual pelo responsável no [PR #16](https://github.com/antonio-carlosjr/LogGym/pull/16), em 26/10/2026 (America/Sao_Paulo), merge `01268ba2cf18c851fed698e58f0a3774b2ee850f`; branch remota de desenvolvimento excluída.
 - [CI pós-merge aprovada](https://github.com/antonio-carlosjr/LogGym/actions/runs/40427237509) no merge entregue: build/JVM/lint e instrumentados. Referência final das suítes: **193 JVM e 73 instrumentados**; lint sem erros e cinco avisos existentes de dependências.
@@ -44,7 +44,7 @@ A nova ferramenta Android usa nomes como `platforms/android-37.0`; a tentativa c
 
 Primeira regressão: build debug compilado; 193 JVM executados, um robô legado da S1 falhou ao tocar Iniciar durante transição. Diagnóstico da árvore mostrou Home e ação disponíveis; o robô passou a concluir a transição antes do toque e aguardar a navegação observável. Nenhuma assertiva de rascunho foi retirada.
 
-Resultados finais, medição e CI serão registrados após execução, sem presumir aprovação antecipada. [Homologação humana S7](HOMOLOGACAO-S7.md) permanece distinta das verificações técnicas.
+Resultados finais, medição e CI serão registrados após execução, sem presumir aprovação antecipada. [Homologação humana S7](../homologacao/HOMOLOGACAO-S7.md) permanece distinta das verificações técnicas.
 
 ## Fora desta entrega
 
@@ -123,7 +123,7 @@ Cobertura: `Sprint4FlowTest` conserva plano novo/cadastro contextual; `Sprint7Na
 
 Build debug, **193 JVM (zero falhas/erros/ignorados)**, lint (**0 erros/5 avisos existentes**) e APK instrumentado aprovados. Corrigido import da extensão `hasRoute` conforme a biblioteca atual durante compilação. O teste novo explicitou foco no campo antes de Voltar para testar fechamento de IME, sem confundir com retorno à Home; mantém todas as assertivas.
 
-Primeira suíte completa: 72/73 em AVD isolado API 37 `LogGymS6Test`; falha intermitente no teste existente `cancelPreviewPreservesSavedLibraryContextAndUnlocksTabs`, que observou a busca vazia ao reabrir. Repetição isolada passou (1/1). Nenhum teste ignorado nem regra de backup/navegação alterada para ocultar falha. Nova rodada completa e CI do HEAD serão informadas no PR. [Reteste humano](HOMOLOGACAO-S7.md) continua pendente; não há aceite coletivo, merge ou publicação de release.
+Primeira suíte completa: 72/73 em AVD isolado API 37 `LogGymS6Test`; falha intermitente no teste existente `cancelPreviewPreservesSavedLibraryContextAndUnlocksTabs`, que observou a busca vazia ao reabrir. Repetição isolada passou (1/1). Nenhum teste ignorado nem regra de backup/navegação alterada para ocultar falha. Nova rodada completa e CI do HEAD serão informadas no PR. [Reteste humano](../homologacao/HOMOLOGACAO-S7.md) continua pendente; não há aceite coletivo, merge ou publicação de release.
 
 Revalidação local final do ajuste: **73/73 instrumentados aprovados** em API 37, incluindo os dois cenários novos; 121,121 s. Não somar repetições à contagem. Logs ignorados: `build/s7-shared-create-build.log`, `build/s7-shared-create-full.log` (primeira rodada), `build/s7-shared-create-cancel-retest.log` e `build/s7-shared-create-full-final.log`. Suíte anterior preservada; aprovação humana deste ajuste e resultado da CI do novo HEAD ficam separados e serão acompanhados no PR #16.
 

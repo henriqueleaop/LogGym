@@ -10,7 +10,9 @@ Registro: 19/12/2026. Implementação autorizada pelo responsável (plano aprova
 4. Ao concluir a última série nada acontecia: o descanso começava à toa.
 5. As divisões (Push, Pull, Legs…) não tinham identidade visual no mapa de frequência nem no calendário.
 
-## Decisões
+## Decisões da 0.6.0
+
+A seção do [patch 0.6.1](#ajustes-da-061-feedback-do-henrique-19122026) atualiza os contratos de cor, unilateral e anotação.
 
 ### A — Reordenação
 - O estado do editor de plano virou componente compartilhado (`ui/components/ExerciseReorderState`).

@@ -70,4 +70,28 @@ class SettingsViewModelTest {
         vm.setRestSound(true)
         assertTrue(vm.uiState.awaitFirst { it.settings?.restSoundEnabled == true }.settings!!.restSoundEnabled)
     }
+
+    @Test fun prefillPreferenceIsPersisted() = runTest {
+        val preferences = FakeUserPreferences()
+        val vm = SettingsViewModel(preferences)
+        assertTrue(vm.uiState.awaitFirst { it.settings != null }.settings!!.prefillEnabled)
+        vm.setPrefill(false)
+        assertFalse(vm.uiState.awaitFirst { it.settings?.prefillEnabled == false }.settings!!.prefillEnabled)
+        assertFalse(preferences.settings.value.prefillEnabled)
+    }
+
+    @Test fun loadFailureIsReportedWithoutInventingDefaultsAndCanRetry() = runTest {
+        var fail = true
+        val stored = FakeUserPreferences()
+        val preferences = object : com.loggym.domain.repository.UserPreferencesRepository by stored {
+            override val settings = kotlinx.coroutines.flow.flow {
+                if (fail) throw java.io.IOException()
+                emit(stored.settings.value.copy(themeMode = ThemeMode.DARK))
+            }
+        }
+        val vm = SettingsViewModel(preferences)
+        assertNull(vm.uiState.awaitFirst { it.failed }.settings)
+        fail = false; vm.retry()
+        assertEquals(ThemeMode.DARK, vm.uiState.awaitFirst { it.settings != null }.settings!!.themeMode)
+    }
 }

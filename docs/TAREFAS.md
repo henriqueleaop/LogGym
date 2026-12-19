@@ -1,6 +1,6 @@
 # Divisão de tarefas
 
-Este documento detalha o [planejamento em 3 sprints](SPRINTS.md) em tarefas para uma equipe de **3 pessoas**.
+Este documento reúne a política de trabalho e as decomposições históricas de tarefas do MVP e das sprints posteriores. Consulte as [entregas integradas](SPRINTS.md) e o [backlog atual](BACKLOG-UX.md) para o estado dos pedidos. As estimativas e autorizações de cada seção foram registradas no contexto da respectiva sprint.
 
 ## Papéis
 
@@ -84,7 +84,7 @@ Revisão independente continua opcional internamente. Os registros históricos n
 
 ## Sprint 2: Execução do treino
 
-Implementação detalhada e rastreabilidade: [S2-IMPLEMENTACAO.md](S2-IMPLEMENTACAO.md). S2-10 foi reduzida a tempo manual; distância segue pendente. Código S2-01 a S2-09 e S2-10 parcial implementado; build e 103 testes JVM/14 instrumentados aprovados localmente em 24/10/2026, com CI remota verde para o mesmo commit. O usuário informou aprovação dos testes manuais restantes, incluindo recuperação de treino misto, finalização e pré-preenchimento; a S2-06 tem as evidências locais anteriores no [roteiro de recuperação](reunioes/S2-06-recuperacao.md). **Aceite individual formalizado pelo usuário; somente aprovação coletiva pendente, sem bloquear o desenvolvimento local da Sprint 3.**
+Implementação detalhada e rastreabilidade: [S2-IMPLEMENTACAO.md](implementacao/S2-IMPLEMENTACAO.md). S2-10 foi reduzida a tempo manual; distância segue pendente. Código S2-01 a S2-09 e S2-10 parcial implementado; build e 103 testes JVM/14 instrumentados aprovados localmente em 24/10/2026, com CI remota verde para o mesmo commit. O usuário informou aprovação dos testes manuais restantes, incluindo recuperação de treino misto, finalização e pré-preenchimento; a S2-06 tem as evidências locais anteriores no [roteiro de recuperação](homologacao/S2-06-recuperacao.md). **Aceite individual formalizado pelo usuário; somente aprovação coletiva pendente, sem bloquear o desenvolvimento local da Sprint 3.**
 
 | ID | Tarefa | RFs | Responsável | Pts | Depende de |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -110,7 +110,7 @@ A carga acima é a estimativa original, sem a ampliação de tempo. Não represe
 
 ## Sprint 3: Histórico e entrega
 
-Implementação e situação de cada entrega em [S3-IMPLEMENTACAO.md](S3-IMPLEMENTACAO.md). Tarefas originais preservadas; melhorias leves incorporadas ao polimento e à S3-UX-01. Aceite funcional individual das correções finais informado pelo usuário em 24/10/2026, sem bloqueantes. O responsável aprovou expressamente o PR #12 e seu merge conforme a nova política, condicionados à CI do commit atualizado e às condições técnicas; consultar o registro de integração no PR. TalkBack, assinatura definitiva sob custódia da equipe e ensaio humano permanecem pendentes. Não foi atribuído aceite coletivo nem testes não relatados ao usuário; aprovação coletiva não é requisito interno para integrar o código pela política vigente.
+Implementação e situação de cada entrega em [S3-IMPLEMENTACAO.md](implementacao/S3-IMPLEMENTACAO.md). Tarefas originais preservadas; melhorias leves incorporadas ao polimento e à S3-UX-01. Aceite funcional individual das correções finais informado pelo usuário em 24/10/2026, sem bloqueantes. O responsável aprovou expressamente o PR #12 e seu merge conforme a nova política, condicionados à CI do commit atualizado e às condições técnicas; consultar o registro de integração no PR. TalkBack, assinatura definitiva sob custódia da equipe e ensaio humano permanecem pendentes. Não foi atribuído aceite coletivo nem testes não relatados ao usuário; aprovação coletiva não é requisito interno para integrar o código pela política vigente.
 
 | ID | Tarefa | RFs | Responsável | Pts | Depende de |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -174,7 +174,7 @@ Os papéis são áreas de responsabilidade, sem pressupor três profissionais si
 
 Contratos precedem telas; S4-02/S4-01 alteram o formulário compartilhado em sequência. Configurações reutilizam DataStore; pré-preenchimento é lido antes da transação de criação. Cadastro compartilha campos e validações existentes. Borracha usa o mutex da sessão e transação Room, sem flush dos valores a apagar; observação antiga é cancelada/aguardada e retomada após o commit. Banco permanece v2, sem migração.
 
-Situação, testes e limites: [S4-IMPLEMENTACAO.md](S4-IMPLEMENTACAO.md). Aceite manual: [HOMOLOGACAO-S4.md](HOMOLOGACAO-S4.md). A implementação e a CI não equivalem à homologação individual ou à autorização de merge.
+Situação, testes e limites: [S4-IMPLEMENTACAO.md](implementacao/S4-IMPLEMENTACAO.md). Aceite manual: [HOMOLOGACAO-S4.md](homologacao/HOMOLOGACAO-S4.md). A implementação e a CI não equivalem à homologação individual ou à autorização de merge.
 
 Em 25/10/2026, o responsável aprovou individualmente os sete grupos funcionais da S4, sem defeitos bloqueantes, e posteriormente autorizou expressamente o merge commit do PR #13, a sincronização local e o registro da CI pós-merge. Implementação e homologação funcional individual concluídas; o [registro de integração do PR #13](https://github.com/antonio-carlosjr/LogGym/pull/13) consolida execução efetiva, HEAD integrado, hash do merge, ancestralidade e CI. Não registrar aprovação coletiva ou cumprimento de critérios humanos/release não confirmados. A autorização cobre este encerramento documental; não autoriza novos PRs, publicação de release ou implementação da S5.
 
@@ -191,7 +191,7 @@ Compromisso refinado de **34 pontos e 5 de reserva**; substitui a candidatura de
 | S5-05 | Configurações/SAF, acessibilidade, regressão, AGENTS e documentação | 5 | Dev 3 |
 | Total | Reserva adicional: 5 | **34** | **Dev 1: 12; Dev 2: 12; Dev 3: 10** |
 
-Completo inclui histórico e rascunho; sem histórico não inclui sessões e remove as atuais ao restaurar, com aviso explícito. Ambas as modalidades aguardam edições válidas inclusive debounce; não confirmam formulários com Salvar explícito. Drenar participantes antes da exclusão global. IDs/snapshots/zeros/nulos preservados. Migração Room 2→3 acrescenta journal; undo durável permite reverter dados e preferências. Não presumir atomicidade conjunta Room/DataStore nem liberar telas com recuperação pendente. Checksum não autentica nem cifra. Contratos em [decisão S5](decisoes/S5-backup.md), resultados em [implementação](S5-IMPLEMENTACAO.md) e relato de aceite individual/refinamento final em [homologação](HOMOLOGACAO-S5.md).
+Completo inclui histórico e rascunho; sem histórico não inclui sessões e remove as atuais ao restaurar, com aviso explícito. Ambas as modalidades aguardam edições válidas inclusive debounce; não confirmam formulários com Salvar explícito. Drenar participantes antes da exclusão global. IDs/snapshots/zeros/nulos preservados. Migração Room 2→3 acrescenta journal; undo durável permite reverter dados e preferências. Não presumir atomicidade conjunta Room/DataStore nem liberar telas com recuperação pendente. Checksum não autentica nem cifra. Contratos em [decisão S5](decisoes/S5-backup.md), resultados em [implementação](implementacao/S5-IMPLEMENTACAO.md) e relato de aceite individual/refinamento final em [homologação](homologacao/HOMOLOGACAO-S5.md).
 
 ## Backlog posterior preservado
 
@@ -200,7 +200,7 @@ Completo inclui histórico e rascunho; sem histórico não inclui sessões e rem
 - Compactação dos cards (3 pontos), sem reduzir legibilidade ou alvos de toque.
 - Pré-preenchimento por exercício (5–8 pontos a refinar), sem colunas/maps de override antecipados na S4.
 - Fotos, distância e kg/lb continuam pendentes; configurações não os incluem automaticamente.
-- **UX-NAV-01:** avaliar navegação principal inferior, com destinos, estado, Voltar e acessibilidade refinados antes da execução. Nova proposta de UX, fora da S4 e do backup comprometido para S5. Candidata à Sprint 6; referência preliminar de 11 pontos, sem aprovação de execução. Ver [BACKLOG-UX.md](BACKLOG-UX.md).
+- **UX-NAV-01:** avaliar navegação principal inferior, com destinos, estado, Voltar e acessibilidade refinados antes da execução. Nova proposta de UX, fora da S4 e do backup comprometido para S5. Candidata à Sprint 6; referência preliminar de 11 pontos, sem aprovação de execução. Ver [BACKLOG-UX.md](historico/BACKLOG-UX-REGISTROS.md).
 
 Essas expansões não ocupam automaticamente a reserva da S4 nem o pacote de backup da S5. Pendências humanas/release da S3 permanecem separadas.
 
@@ -221,7 +221,7 @@ Base `35370e2`, integração do PR #14 e aprovação final da S5 confirmadas pel
 | S6-09 | Regressão combinada, documentação e homologação | 3 | Dev 3 |
 | Total | Reserva adicional: 12 sobre referência de 39 | **27** | **Dev 1: 9; Dev 2: 10; Dev 3: 8** |
 
-Responsabilidades técnicas, sem pressupor três profissionais simultâneos ou velocidade fixa em duas semanas. A preferência/formato passou de 5 para 3 pontos ao retirar importação pública v1, mantendo integralmente recuperação e testes do formato vigente. Contratos/critério de aceite em [decisão S6](decisoes/S6-execucao.md), resultados em [implementação](S6-IMPLEMENTACAO.md), [homologação](HOMOLOGACAO-S6.md) individual aprovada, com reteste visual final pendente.
+Responsabilidades técnicas, sem pressupor três profissionais simultâneos ou velocidade fixa em duas semanas. A preferência/formato passou de 5 para 3 pontos ao retirar importação pública v1, mantendo integralmente recuperação e testes do formato vigente. Contratos/critério de aceite em [decisão S6](decisoes/S6-execucao.md), resultados em [implementação](implementacao/S6-IMPLEMENTACAO.md), [homologação](homologacao/HOMOLOGACAO-S6.md) individual aprovada, com reteste visual final pendente.
 
 UX-NAV-01 é candidata à S7 (13 pontos; referência anterior 11), com cinco abas e Voltar das raízes para Início. Não implementá-la nem usar a reserva automaticamente. Compactação, preferências individuais, fotos, distância e kg/lb permanecem separados.
 
@@ -230,11 +230,11 @@ UX-NAV-01 é candidata à S7 (13 pontos; referência anterior 11), com cinco aba
 
 Plano B aprovado em 25/10/2026: 33 pontos e 6 de reserva (referência 39). S7-01 contratos 3; S7-02 navegação 5; S7-03 estado/gerações 5; S7-04 linhas 5; S7-05 adaptação/acessibilidade 3; S7-06 padronização 5; S7-07 microinterações 2; S7-08 regressão/documentação 5. Dev 1: 10; Dev 2: 10; Dev 3: 13 — responsabilidades técnicas, não disponibilidade simultânea.
 
-Cinco raízes com rótulo Ajustes/título Configurações, séries em linhas e remoção direta. Sem alterações de dados/formato. [Contratos](decisoes/S7-usabilidade.md), [resultados](S7-IMPLEMENTACAO.md) e [homologação individual aprovada](HOMOLOGACAO-S7.md). A candidatura UX-NAV-01 anterior foi incorporada a este compromisso. S6 integrada/homologada individualmente, inclusive refinamento final, conforme contexto do responsável; registros históricos preservados.
+Cinco raízes com rótulo Ajustes/título Configurações, séries em linhas e remoção direta. Sem alterações de dados/formato. [Contratos](decisoes/S7-usabilidade.md), [resultados](implementacao/S7-IMPLEMENTACAO.md) e [homologação individual aprovada](homologacao/HOMOLOGACAO-S7.md). A candidatura UX-NAV-01 anterior foi incorporada a este compromisso. S6 integrada/homologada individualmente, inclusive refinamento final, conforme contexto do responsável; registros históricos preservados.
 
 Reserva para correções; não incorporar estatísticas, kg/lb, distância, fotos ou preferências por exercício. Codex implementa/testa/revisa e entrega PR; responsável homologa e faz merge manualmente.
 
-Encerramento S7 em 27/10/2026: tarefas S7-01 a S7-08 e refinamento do cadastro concluídos, testes manuais aprovados pelo responsável e integração pelo PR #16 realizada, com CI pós-merge verde. Hash, evidências e limites em [S7-IMPLEMENTACAO](S7-IMPLEMENTACAO.md) e [HOMOLOGACAO-S7](HOMOLOGACAO-S7.md). Não inclui aceite coletivo ou conclusão das pendências de release.
+Encerramento S7 em 27/10/2026: tarefas S7-01 a S7-08 e refinamento do cadastro concluídos, testes manuais aprovados pelo responsável e integração pelo PR #16 realizada, com CI pós-merge verde. Hash, evidências e limites em [S7-IMPLEMENTACAO](implementacao/S7-IMPLEMENTACAO.md) e [HOMOLOGACAO-S7](homologacao/HOMOLOGACAO-S7.md). Não inclui aceite coletivo ou conclusão das pendências de release.
 
 
 ## Sprint 8 — identidade A5 e consistência visual
@@ -254,7 +254,7 @@ Alternativa B aprovada e implementação autorizada em 27/10/2026: **32 pontos +
 
 Área total: Dev 1: 11; Dev 2: 10; Dev 3: 11. Ordem: regularização → baseline → tema/recursos → marca → telas → regressão/PR. Reserva para correções, sem novas funcionalidades/animações. Preservar S7 e originais A5 em commits separados. Mudança de escala do ícone exige aprovação prévia. Sem mudanças em Room/DataStore/backup/domínio. Estatísticas antes candidatas à S8 são adiadas, sem apagar a proposta histórica.
 
-[Contrato](decisoes/S8-identidade-a5.md), [implementação/evidências](S8-IMPLEMENTACAO.md) e [homologação humana pendente](HOMOLOGACAO-S8.md). Responsável homologa e faz merge manualmente; sem auto-merge/release.
+[Contrato](decisoes/S8-identidade-a5.md), [implementação/evidências](implementacao/S8-IMPLEMENTACAO.md) e [homologação humana pendente](homologacao/HOMOLOGACAO-S8.md). Responsável homologa e faz merge manualmente; sem auto-merge/release.
 
 ## Sprint 10 — estatísticas básicas no Histórico
 

@@ -2,6 +2,8 @@
 
 Abaixo encontra-se a especificação funcional consolidada do aplicativo **LogGym**, estruturada para organizar as premissas, requisitos funcionais, regras arquiteturais e lacunas de produto. 
 
+Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.6.1, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1.
+
 Para facilitar a leitura e o rastreio das decisões, foram utilizadas as seguintes marcações de origem:
 * **[D]** = Definido explicitamente no contexto original.
 * **[I]** = Preenchido por inferência ou senso comum para fechar o MVP.
@@ -394,7 +396,7 @@ RF-73/RF-74 descrevem os campos disponíveis para carga/repetições; exercício
 
 Marcar campos incompletos é permitido com aviso persistente na série e snackbar. Nulos são preservados; zero não representa ausência. Duração preenchida deve ser positiva; carga/repetições preenchidas seguem ≥ 0. Finalização confirma tanto séries pendentes quanto marcadas incompletas. Entrada inválida impede check e saída/finalização até correção ou descarte.
 
-Carga continua em kg na S2 e significa peso de um halter/lado conforme o equipamento. RF-139/kg-lb segue pendente de refinamento posterior, sem inclusão automática na S3. Recuperação garante dados já persistidos; digitação interrompida antes de debounce/commit pode não ser recuperada. Contratos e testes estão em [docs/S2-IMPLEMENTACAO.md](docs/S2-IMPLEMENTACAO.md).
+Carga continua em kg na S2 e significa peso de um halter/lado conforme o equipamento. RF-139/kg-lb segue pendente de refinamento posterior, sem inclusão automática na S3. Recuperação garante dados já persistidos; digitação interrompida antes de debounce/commit pode não ser recuperada. Contratos e testes estão em [registro de implementação S2](docs/implementacao/S2-IMPLEMENTACAO.md).
 
 ## 22. Entrega e limites da Sprint 3
 

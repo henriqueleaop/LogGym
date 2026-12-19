@@ -19,7 +19,7 @@ S2-01 a S2-09 e S2-10 parcial: carga/repetições e tempo manual em segundos. Di
 | S2-03 | Check/desmarcar, extras e remoção só de desmarcadas | tela e repositório de sessão |
 | S2-04 | Debounce independente de 500 ms, revisões, escrita serial e check atômico | ViewModel; `saveSetAndSetCompleted` |
 | S2-05 | Snapshot, rascunho único, pré-preenchimento, rollback, descarte e reabertura | `SessionRepositoryTest` (JVM/dispositivo) |
-| S2-06 | Roteiro de interrupções e registro de evidências | `reunioes/S2-06-recuperacao.md` |
+| S2-06 | Roteiro de interrupções e registro de evidências | [Roteiro S2-06](../homologacao/S2-06-recuperacao.md) |
 | S2-07 | Timestamps, recálculo ao retomar, atualização de 1 s e pular | `RestTimer`, ViewModel e tela |
 | S2-08 | Finalização parcial e atômica, bloqueio de sessão sem checks | repositório/ViewModel |
 | S2-09 | Retomar pela home, voltar salvando, descartar com confirmação | home, navegação e sessão |
@@ -50,7 +50,7 @@ O encerramento da sprint depende de testes aprovados, evidências manuais e CI v
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`. A execução local não publica PR nem comprova o resultado futuro do GitHub Actions.
 
-A verificação fora da instrumentação também foi executada: kill em background, recriação de Activity, reinício do emulador, descanso expirado, perda esperada da última digitação não salva, recuperação de séries completas/incompletas/extras/removidas, finalização parcial, pré-preenchimento e descarte. Resultados em [S2-06](reunioes/S2-06-recuperacao.md#execução-local--22102026).
+A verificação fora da instrumentação também foi executada: kill em background, recriação de Activity, reinício do emulador, descanso expirado, perda esperada da última digitação não salva, recuperação de séries completas/incompletas/extras/removidas, finalização parcial, pré-preenchimento e descarte. Resultados em [S2-06](../homologacao/S2-06-recuperacao.md#execução-local--22102026).
 
 ### Revalidação automatizada e CI — 24/10/2026
 
@@ -58,7 +58,7 @@ No commit `cb58fbb981646a29cdd733658b665a4d5e21ed0c`, `assembleDebug testDebugUn
 
 ### Validação manual informada pelo usuário — relato de 24/10/2026
 
-O usuário informou que **todos os 9 cenários manuais restantes passaram**: início do treino; zeros e cargas decimais; validação de exercícios por tempo; salvamento imediato ao marcar; marcação, desmarcação e séries incompletas; cronômetro de descanso; adição e remoção de séries extras; cancelamento da finalização; e descarte. Informou também que já havia confirmado persistência de cargas, repetições e marcações; recuperação de treino misto após encerramento do processo; finalização somente das séries marcadas; e pré-preenchimento correto no treino seguinte. A recuperação do treino misto complementa o [registro S2-06](reunioes/S2-06-recuperacao.md#confirmação-adicional-informada-pelo-usuário--24102026).
+O usuário informou que **todos os 9 cenários manuais restantes passaram**: início do treino; zeros e cargas decimais; validação de exercícios por tempo; salvamento imediato ao marcar; marcação, desmarcação e séries incompletas; cronômetro de descanso; adição e remoção de séries extras; cancelamento da finalização; e descarte. Informou também que já havia confirmado persistência de cargas, repetições e marcações; recuperação de treino misto após encerramento do processo; finalização somente das séries marcadas; e pré-preenchimento correto no treino seguinte. A recuperação do treino misto complementa o [registro S2-06](../homologacao/S2-06-recuperacao.md#confirmação-adicional-informada-pelo-usuário--24102026).
 
 Esta seção registra **o relato recebido em 24/10/2026**; a data exata da execução, o dispositivo e capturas/logs adicionais desses testes manuais não foram informados. Os critérios funcionais da Sprint 2 estão validados individualmente conforme esse relato, e os testes automatizados e a CI estão verdes. **O aceite formal coletivo da equipe ainda não foi confirmado; a Sprint 2 não deve ser registrada como homologada pela equipe até essa confirmação.**
 

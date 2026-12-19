@@ -60,8 +60,8 @@ A lista do Histórico era uma sequência de cartões com quatro linhas empilhada
 | RF-175 | Edição de horários e séries de treino concluído | `SessionRepositoryTest.completedSessionTimesAndSets…`, `HistoryViewModelTest.detailEditsTimesAndSetValues…`, `resolveTimesMovesEarlierEndToNextDay` |
 | RF-174 | Detalhe resumido com séries compactas | `HistoryFormatTest`, E2E atualizados (`SessionHistoryAndStatisticsFlowTest`, `AutoCompleteAndExerciseHistoryFlowTest`, `PrescriptionClearAndPrefillFlowTest`) |
 
-## Limites
+## Limites ao fim da S15
 
-- **Fica para a S16:** heatmap, sequências, rota do histórico com data e volume calculado em Kotlin.
+- Heatmap e sequências foram antecipados no item 9. A cor por divisão e o volume por tipo de execução evoluíram na [S16](S16-treino-tempo-unilateral.md). A navegação direta do mapa ao histórico segue sem implementação registrada.
 - **Sem desfazer** após excluir.
 - Edição não inclui adicionar, trocar ou reordenar exercícios. A edição não tem desfazer além de editar de novo.

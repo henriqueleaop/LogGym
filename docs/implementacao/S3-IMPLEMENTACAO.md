@@ -4,7 +4,7 @@
 
 Código da Sprint 3 implementado, contemplando as tarefas originais e a melhoria leve S3-UX-01. Etapas humanas de acessibilidade, demonstração e release permanecem discriminadas abaixo. Sem alterações no esquema Room v2, nas regras de check manual, no pré-preenchimento ou nas prescrições. As propostas da Sprint 4 não foram implementadas. O aceite individual da Sprint 2 foi formalizado pelo usuário; a aprovação coletiva não impede o desenvolvimento local autorizado.
 
-**Estado:** implementação concluída e homologação funcional individual relatada/aprovada. Em 24/10/2026, o responsável aprovou explicitamente o PR #12 e autorizou seu merge, incluindo a nova política de integração. A aprovação na conversa e a revisão técnica pelo Codex substituem a antiga exigência interna de revisão independente, conforme [TAREFAS.md](TAREFAS.md#aprovação-e-integração-de-pull-requests). A CI do commit atualizado e demais condições técnicas continuam obrigatórias. O [registro de integração do PR #12](https://github.com/antonio-carlosjr/LogGym/pull/12) consolida o resultado efetivo, CI e hash de merge; a integração está concluída quando esse registro indicar `MERGED`. Entrega definitiva e verificações humanas específicas permanecem separadas, sem aceite coletivo presumido.
+**Estado:** implementação concluída e homologação funcional individual relatada/aprovada. Em 24/10/2026, o responsável aprovou explicitamente o PR #12 e autorizou seu merge, incluindo a nova política de integração. A aprovação na conversa e a revisão técnica pelo Codex substituem a antiga exigência interna de revisão independente, conforme [TAREFAS.md](../TAREFAS.md#aprovação-e-integração-de-pull-requests). A CI do commit atualizado e demais condições técnicas continuam obrigatórias. O [registro de integração do PR #12](https://github.com/antonio-carlosjr/LogGym/pull/12) consolida o resultado efetivo, CI e hash de merge; a integração está concluída quando esse registro indicar `MERGED`. Entrega definitiva e verificações humanas específicas permanecem separadas, sem aceite coletivo presumido.
 
 | Tarefa | Implementação/evidência | Situação |
 | --- | --- | --- |
@@ -12,12 +12,12 @@ Código da Sprint 3 implementado, contemplando as tarefas originais e a melhoria
 | S3-02 | `HistoryDetailViewModel`, `HistoryDetailScreen`; somente COMPLETED, snapshots, zero/nulos e tempo manual | Implementada |
 | S3-03 | `SessionRepositoryTest`: alterações/exclusões após conclusão, histórico filtrado e ordenado | JVM e dispositivo aprovados |
 | S3-04 | `Sprint3FlowTest`: onboarding → plano → treino misto parcial → histórico → detalhe | Fluxo aprovado no emulador |
-| S3-05 | Assinatura externa em `app/build.gradle.kts`; scripts de chave/build; [procedimento](RELEASE.md) | Pipeline e assinatura de teste verificados; chave definitiva depende do custodiante |
+| S3-05 | Assinatura externa em `app/build.gradle.kts`; scripts de chave/build; [procedimento](../RELEASE.md) | Pipeline e assinatura de teste verificados; chave definitiva depende do custodiante |
 | S3-06 | `strings.xml` com plurais; erros de carga e escrita recuperáveis, formulários preservados; preferências de testes isoladas | Implementada |
 | S3-07 | Ícone adaptativo/monocromático, superfície do seletor, estado textual e visual das séries; superfícies neutras na Home e no descanso | Implementada; correções escuras aprovadas individualmente |
 | S3-08 | Rótulos, estado de check, cabeçalhos, cores do tema; testes de temas/fonte e alvo de Pular | Parte técnica implementada; TalkBack e avaliação humana abrangente de acessibilidade pendentes |
-| S3-09 | [Matriz RF](RASTREABILIDADE.md), README, planejamento e registro desta entrega | Documentada |
-| S3-10 | [Roteiro de demonstração](DEMONSTRACAO.md) | Roteiro e ensaio técnico automatizado prontos; ensaio humano pendente |
+| S3-09 | [Matriz RF](../RASTREABILIDADE.md), README, planejamento e registro desta entrega | Documentada |
+| S3-10 | [Roteiro de demonstração](../DEMONSTRACAO.md) | Roteiro e ensaio técnico automatizado prontos; ensaio humano pendente |
 | S3-UX-01 | Faixa fixa superior; aviso derivado de `rest_ends_at + 5 s`; nenhuma escrita para ocultar | Implementada |
 
 ## Regressão e resultados
@@ -58,7 +58,7 @@ Verificação local dessa revisão: `assembleDebug`, 115 testes JVM e lint aprov
 
 O usuário, responsável pela validação manual, aprovou no emulador: aparência do card “Treino em andamento” no tema escuro; aparência da faixa de descanso no tema escuro; desaparecimento de “Descanso concluído” após aproximadamente 5 segundos; e funcionamento geral que efetivamente testou. Não identificou defeitos bloqueantes. Esse relato complementa a validação funcional geral da Sprint 3 anteriormente informada, sem comprovar cada cenário do roteiro. O usuário autorizou expressamente o encerramento técnico e o merge do PR #12, desde que satisfeitos os requisitos obrigatórios do repositório.
 
-Data do registro: 24/10/2026. Responsável: usuário que realizou e relatou os testes. Versão descrita: revisão local da Sprint 3 com superfícies neutras e aviso de 5 segundos. Data/hora exata da execução, identificação do APK, dispositivo/API e capturas individuais não foram informados. Não atribuir ao usuário testes de TalkBack, assinatura definitiva, ensaio ou demais cenários não explicitamente confirmados. O [registro de homologação](HOMOLOGACAO-S3.md#validação-individual-informada--24102026) distingue os resultados relatados dos critérios ainda abertos.
+Data do registro: 24/10/2026. Responsável: usuário que realizou e relatou os testes. Versão descrita: revisão local da Sprint 3 com superfícies neutras e aviso de 5 segundos. Data/hora exata da execução, identificação do APK, dispositivo/API e capturas individuais não foram informados. Não atribuir ao usuário testes de TalkBack, assinatura definitiva, ensaio ou demais cenários não explicitamente confirmados. O [registro de homologação](../homologacao/HOMOLOGACAO-S3.md#validação-individual-informada--24102026) distingue os resultados relatados dos critérios ainda abertos.
 
 ### Pendências distintas da implementação
 
@@ -78,4 +78,4 @@ A consulta remota anterior à integração retornou `main.protected=false`, sem 
 
 ## Artefato de assinatura de validação
 
-`app/build/outputs/apk/signing-validation/loggym-signing-validation.apk` foi gerado com certificado **LogGym Signing Validation Only**, de curta duração. A chave privada aleatória foi criada fora do repositório e apagada no `finally`; senhas não foram registradas em arquivos, logs ou conversa. O APK foi instalado somente na instância descartável. **Não distribuir este APK.** A chave definitiva da equipe não foi criada automaticamente: siga [RELEASE.md](RELEASE.md), escolha a senha no terminal e faça backup protegido. Essa participação não bloqueou as demais entregas.
+`app/build/outputs/apk/signing-validation/loggym-signing-validation.apk` foi gerado com certificado **LogGym Signing Validation Only**, de curta duração. A chave privada aleatória foi criada fora do repositório e apagada no `finally`; senhas não foram registradas em arquivos, logs ou conversa. O APK foi instalado somente na instância descartável. **Não distribuir este APK.** A chave definitiva da equipe não foi criada automaticamente: siga [RELEASE.md](../RELEASE.md), escolha a senha no terminal e faça backup protegido. Essa participação não bloqueou as demais entregas.

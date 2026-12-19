@@ -1,8 +1,33 @@
-# Planejamento do MVP em 3 sprints
+# Sprints e histórico de entregas
 
 O ponto de partida é a estrutura inicial: domínio, banco Room, repositórios, onboarding e home. A partir dela, o restante da [especificação funcional](../especifica_o_funcional_loggym.md) (RF-01 a RF-148, com requisitos parciais e pendentes identificados na matriz de rastreabilidade) fica dividido em três sprints de **2 semanas**. A ordem segue o fluxo da seção 15: **prescrever → executar → consultar**.
 
-A divisão das tarefas entre os integrantes está em [`TAREFAS.md`](TAREFAS.md).
+A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo preserva as metas, limites e autorizações registradas em cada momento. O estado atual está no [índice](README.md) e os próximos pedidos estão no [backlog](BACKLOG-UX.md).
+
+## Resumo das integrações
+
+| Entrega | PR de integração / merge | Escopo |
+| --- | --- | --- |
+| S1 | Fundação inicial | Biblioteca, templates e planos |
+| S2 | cb58fbb | Execução e recuperação de rascunho |
+| S3 | #12 / 526ed1c | Histórico e robustez |
+| S4 | #13 / cd9d8ea | Prescrição, cadastro, limpeza, configurações |
+| S5 | #14 / 35370e2 | Backup e restauração |
+| S6 | #15 / 902a809 | Histórico individual e conclusão automática |
+| S7 | #16 / 01268ba | Navegação e usabilidade |
+| S8 | #17 / 75ac437 | Identidade A5 |
+| S9 | #18 / 4112c9d | Registro rápido e limpeza visual |
+| S10 | #19, #20 / bc6bedb, 9f28f77 | Estatísticas básicas |
+| S11 | #21, #22 / 4f2b45c, de3244d | Execução em blocos |
+| S12 | #23 / 1e0fcf6 | Navegação e Estatísticas |
+| S13 | #24 / ed635d9 | Home |
+| S14 | #25 / 8874501 | Execução, reordenação, volume e duração ativa |
+| Refinamentos pós-S14 | #26–#31 | Limpeza, feedbacks, rascunho, descanso e notificações |
+| S15 | #32 / 4bae2f1 | Histórico por calendário, edição, parcial e frequência |
+| S16 | #33 / 0174898 | Tempo, unilateral, conclusão e cor |
+| 0.6.1 | #34 / 9076dfe | Cor e unilateral retroativos, anotação |
+
+Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
 ## Já concluído (estrutura inicial)
 
@@ -36,7 +61,7 @@ A divisão das tarefas entre os integrantes está em [`TAREFAS.md`](TAREFAS.md).
 
 ## Sprint 2: Execução do treino — aceite individual formalizado; aceite coletivo pendente
 
-Escopo fechado: S2-01 a S2-09 e **tempo manual**, sem distância/fotos. Contratos, rastreabilidade e critérios estão em [S2-IMPLEMENTACAO.md](S2-IMPLEMENTACAO.md). Build, 103 testes JVM e 14 instrumentados foram aprovados localmente em 24/10/2026; a CI remota do mesmo commit também passou. O usuário informou aprovação dos cenários manuais restantes, inclusive recuperação de treino misto, finalização e pré-preenchimento. A [S2-06](reunioes/S2-06-recuperacao.md) contém as evidências locais anteriores e distingue a confirmação adicional informada pelo usuário. **O usuário formalizou seu aceite individual; somente a aprovação coletiva permanece pendente e não bloqueia o desenvolvimento local da Sprint 3.**
+Escopo fechado: S2-01 a S2-09 e **tempo manual**, sem distância/fotos. Contratos, rastreabilidade e critérios estão em [S2-IMPLEMENTACAO.md](implementacao/S2-IMPLEMENTACAO.md). Build, 103 testes JVM e 14 instrumentados foram aprovados localmente em 24/10/2026; a CI remota do mesmo commit também passou. O usuário informou aprovação dos cenários manuais restantes, inclusive recuperação de treino misto, finalização e pré-preenchimento. A [S2-06](homologacao/S2-06-recuperacao.md) contém as evidências locais anteriores e distingue a confirmação adicional informada pelo usuário. **O usuário formalizou seu aceite individual; somente a aprovação coletiva permanece pendente e não bloqueia o desenvolvimento local da Sprint 3.**
 
 **Objetivo:** registrar um treino completo que resista a interrupções.
 
@@ -60,7 +85,7 @@ Os dois critérios foram confirmados na validação manual informada pelo usuár
 
 ## Sprint 3: Histórico, robustez e entrega — código concluído; aceite funcional individual; integração aprovada pelo responsável
 
-**Objetivo:** consultar o passado com isolamento garantido e entregar um MVP polido. As dez tarefas originais e S3-UX-01 compõem 32 pontos (Dev 1: 10, Dev 2: 11, Dev 3: 11), com reserva de 7 pontos sobre a capacidade conservadora de 39. Implementação, evidências e pendências estão em [S3-IMPLEMENTACAO.md](S3-IMPLEMENTACAO.md).
+**Objetivo:** consultar o passado com isolamento garantido e entregar um MVP polido. As dez tarefas originais e S3-UX-01 compõem 32 pontos (Dev 1: 10, Dev 2: 11, Dev 3: 11), com reserva de 7 pontos sobre a capacidade conservadora de 39. Implementação, evidências e pendências estão em [S3-IMPLEMENTACAO.md](implementacao/S3-IMPLEMENTACAO.md).
 
 Em 24/10/2026, o usuário aprovou as correções escuras da Home e da faixa, o aviso de 5 segundos e o funcionamento que testou, sem bloqueantes. Aprovou explicitamente o PR #12 e seu merge, incluindo a nova política de aprovação pelo responsável na conversa. CI final verde e condições técnicas continuam obrigatórias; revisão independente não é mais requisito interno. O resultado efetivo e o hash da integração são consolidados no [PR #12](https://github.com/antonio-carlosjr/LogGym/pull/12). TalkBack, APK com assinatura definitiva e ensaio humano continuam pendentes; não registrar esses critérios nem publicação como realizados. Não há aceite coletivo atribuído à equipe.
 
@@ -86,9 +111,9 @@ Em 24/10/2026, o usuário aprovou as correções escuras da Home e da faixa, o a
 
 A Sprint 4 aprovada abaixo substitui a candidatura anterior de 29 pontos. Histórico individual e marcação automática permanecem adiados; os demais itens aprovados são rastreados nas tarefas, sem alterar o escopo histórico da Sprint 3.
 
-## Fora do escopo
+## Fora do escopo do MVP original
 
-Seção 18 da especificação, mais a decisão pendente 4: alarme de descanso com o app fechado, gráficos e PRs, sincronização, supersets e RPE, edição do histórico.
+Seção 18 da especificação original e decisão pendente 4 à época: alarme de descanso com o app fechado, gráficos e PRs, sincronização, supersets e RPE, edição do histórico. Descanso em segundo plano e edição do histórico foram entregues posteriormente.
 
 ## Riscos
 
@@ -97,38 +122,38 @@ Seção 18 da especificação, mais a decisão pendente 4: alarme de descanso co
 
 ## Sprint 4 — implementação e homologação funcional individual concluídas; integração autorizada
 
-Pacote aprovado: descanso livre de 0 a 600 s mantendo ±15; repetições fixas/faixa; cadastro pela seleção; borracha por exercício; configurações de tema e pré-preenchimento. São 32 pontos e 7 de reserva sobre a referência provisória de 39; os papéis Dev 1/2/3 são áreas técnicas, sem presumir execução humana simultânea. Consulte [tarefas](TAREFAS.md#sprint-4--prescrição-cadastro-limpeza-e-configurações), [implementação](S4-IMPLEMENTACAO.md) e [homologação](HOMOLOGACAO-S4.md).
+Pacote aprovado: descanso livre de 0 a 600 s mantendo ±15; repetições fixas/faixa; cadastro pela seleção; borracha por exercício; configurações de tema e pré-preenchimento. São 32 pontos e 7 de reserva sobre a referência provisória de 39; os papéis Dev 1/2/3 são áreas técnicas, sem presumir execução humana simultânea. Consulte [tarefas](TAREFAS.md#sprint-4--prescrição-cadastro-limpeza-e-configurações), [implementação](implementacao/S4-IMPLEMENTACAO.md) e [homologação](homologacao/HOMOLOGACAO-S4.md).
 
 As tarefas S4-04/histórico individual e S4-06/marcação automática ficam no backlog; cards compactos, preferências por exercício, fotos, distância e kg/lb também continuam fora desta entrega. Não há migração Room: banco v2 e snapshots preservados. Merge final exige aprovação explícita após o resumo técnico e CI verde.
 
-Em 25/10/2026, o responsável confirmou os sete grupos funcionais da Sprint 4, incluindo regressão completa, sem defeitos bloqueantes, e posteriormente autorizou expressamente o merge commit do PR #13, a sincronização e a CI pós-merge. Consulte os limites da evidência em [HOMOLOGACAO-S4.md](HOMOLOGACAO-S4.md). O [registro do PR #13](https://github.com/antonio-carlosjr/LogGym/pull/13) consolida o resultado da integração, o hash do merge e a CI pós-merge; a integração está concluída quando indicar `MERGED`. Não foi atribuído aceite coletivo. TalkBack, avaliação abrangente de acessibilidade, assinatura definitiva e ensaio humanos não foram confirmados por esse relato. Encerramento técnico é distinto dessas pendências e da entrega de release; a Sprint 5 não foi iniciada.
+Em 25/10/2026, o responsável confirmou os sete grupos funcionais da Sprint 4, incluindo regressão completa, sem defeitos bloqueantes, e posteriormente autorizou expressamente o merge commit do PR #13, a sincronização e a CI pós-merge. Consulte os limites da evidência em [HOMOLOGACAO-S4.md](homologacao/HOMOLOGACAO-S4.md). O [registro do PR #13](https://github.com/antonio-carlosjr/LogGym/pull/13) consolida o resultado da integração, o hash do merge e a CI pós-merge; a integração está concluída quando indicar `MERGED`. Não foi atribuído aceite coletivo. TalkBack, avaliação abrangente de acessibilidade, assinatura definitiva e ensaio humanos não foram confirmados por esse relato. Encerramento técnico é distinto dessas pendências e da entrega de release. Naquele registro, a Sprint 5 ainda não havia sido iniciada.
 
 ## Sprint 5 — integrada e aprovada individualmente
 
 Planejamento refinado aprovado e implementação autorizada em 25/10/2026: **34 pontos e 5 de reserva**, substituindo a candidatura de 26 pontos. Backup completo (histórico/rascunho) ou sem histórico (nenhuma sessão), nas Configurações via SAF. Salvamento aguardável das edições precede a captura. Validação integral, confirmação da substituição e recuperação entre Room e DataStore com undo/journal. Sem criptografia/senha, com aviso de conteúdo legível.
 
-O responsável confirmou a aprovação individual, incluindo o refinamento visual final, e integrou o PR #14 em `35370e2720d364e612dcaa7b7a392a0d5d08be02`, com CI pós-merge aprovada. Consulte [implementação](S5-IMPLEMENTACAO.md) e [homologação](HOMOLOGACAO-S5.md). Sem aceite coletivo ou cumprimento de pendências anteriores de TalkBack abrangente, assinatura definitiva/custódia e ensaio presumidos.
+O responsável confirmou a aprovação individual, incluindo o refinamento visual final, e integrou o PR #14 em `35370e2720d364e612dcaa7b7a392a0d5d08be02`, com CI pós-merge aprovada. Consulte [implementação](implementacao/S5-IMPLEMENTACAO.md) e [homologação](homologacao/HOMOLOGACAO-S5.md). Sem aceite coletivo ou cumprimento de pendências anteriores de TalkBack abrangente, assinatura definitiva/custódia e ensaio presumidos.
 
 ## Sprint 6 — histórico individual e marcação automática
 
 Alternativa A autorizada: **27 pontos e 12 de reserva**, áreas técnicas Dev 1: 9; Dev 2: 10; Dev 3: 8. Histórico paginado por identidade/tipo em painel sobre a execução; automação opcional desativada por padrão, após edição efetiva e conclusão intencional. Backup público vigente v2, sem importação pública v1; recuperação privada de undo S5 pendente preservada. Room permanece v3, sem migração ou redefinição dos dados locais.
 
-Ver [implementação](S6-IMPLEMENTACAO.md), [decisão técnica](decisoes/S6-execucao.md) e [homologação individual final aprovada](HOMOLOGACAO-S6.md). Codex entrega PR; responsável homologa e faz merge manualmente no GitHub. Sem navegação inferior ou release nesta entrega.
+Ver [implementação](implementacao/S6-IMPLEMENTACAO.md), [decisão técnica](decisoes/S6-execucao.md) e [homologação individual final aprovada](homologacao/HOMOLOGACAO-S6.md). Codex entrega PR; responsável homologa e faz merge manualmente no GitHub. Sem navegação inferior ou release nesta entrega.
 
 ## Proposta posterior — navegação principal inferior
 
-[UX-NAV-01](BACKLOG-UX.md#ux-nav-01--navegação-principal-inferior) fica candidata à **Sprint 7**, fora da S6/reserva, sem execução autorizada. Referência revisada: 13 pontos (anterior: 11). Decisões confirmadas: cinco abas e Voltar das raízes para Início; integrar estados/insets e testar invalidação das pilhas salvas após restauração antes de executar.
+[UX-NAV-01](historico/BACKLOG-UX-REGISTROS.md#ux-nav-01--navegação-principal-inferior) fica candidata à **Sprint 7**, fora da S6/reserva, sem execução autorizada. Referência revisada: 13 pontos (anterior: 11). Decisões confirmadas: cinco abas e Voltar das raízes para Início; integrar estados/insets e testar invalidação das pilhas salvas após restauração antes de executar.
 
 
 ## Sprint 7 — concluída e homologada individualmente
 
 Plano B aprovado em 25/10/2026: 33 pontos e 6 de reserva (referência 39). S7-01 contratos 3; S7-02 navegação 5; S7-03 estado/gerações 5; S7-04 linhas 5; S7-05 adaptação/acessibilidade 3; S7-06 padronização 5; S7-07 microinterações 2; S7-08 regressão/documentação 5. Dev 1: 10; Dev 2: 10; Dev 3: 13 — responsabilidades técnicas, não disponibilidade simultânea.
 
-Cinco raízes com rótulo Ajustes/título Configurações, séries em linhas e remoção direta. Sem alterações de dados/formato. [Contratos](decisoes/S7-usabilidade.md), [resultados](S7-IMPLEMENTACAO.md) e [homologação individual aprovada](HOMOLOGACAO-S7.md). A candidatura UX-NAV-01 anterior foi incorporada a este compromisso. S6 integrada/homologada individualmente, inclusive refinamento final, conforme contexto do responsável; registros históricos preservados.
+Cinco raízes com rótulo Ajustes/título Configurações, séries em linhas e remoção direta. Sem alterações de dados/formato. [Contratos](decisoes/S7-usabilidade.md), [resultados](implementacao/S7-IMPLEMENTACAO.md) e [homologação individual aprovada](homologacao/HOMOLOGACAO-S7.md). A candidatura UX-NAV-01 anterior foi incorporada a este compromisso. S6 integrada/homologada individualmente, inclusive refinamento final, conforme contexto do responsável; registros históricos preservados.
 
 Reserva para correções; não incorporar estatísticas, kg/lb, distância, fotos ou preferências por exercício. Codex implementa/testa/revisa e entrega PR; responsável homologa e faz merge manualmente.
 
-Encerramento S7 em 27/10/2026: tarefas S7-01 a S7-08 e refinamento do cadastro concluídos, testes manuais aprovados pelo responsável e integração pelo PR #16 realizada, com CI pós-merge verde. Hash, evidências e limites em [S7-IMPLEMENTACAO](S7-IMPLEMENTACAO.md) e [HOMOLOGACAO-S7](HOMOLOGACAO-S7.md). Não inclui aceite coletivo ou conclusão das pendências de release.
+Encerramento S7 em 27/10/2026: tarefas S7-01 a S7-08 e refinamento do cadastro concluídos, testes manuais aprovados pelo responsável e integração pelo PR #16 realizada, com CI pós-merge verde. Hash, evidências e limites em [S7-IMPLEMENTACAO](implementacao/S7-IMPLEMENTACAO.md) e [HOMOLOGACAO-S7](homologacao/HOMOLOGACAO-S7.md). Não inclui aceite coletivo ou conclusão das pendências de release.
 
 
 ## Sprint 8 — identidade A5 e consistência visual
@@ -148,7 +173,7 @@ Alternativa B aprovada e implementação autorizada em 27/10/2026: **32 pontos +
 
 Área total: Dev 1: 11; Dev 2: 10; Dev 3: 11. Ordem: regularização → baseline → tema/recursos → marca → telas → regressão/PR. Reserva para correções, sem novas funcionalidades/animações. Preservar S7 e originais A5 em commits separados. Mudança de escala do ícone exige aprovação prévia. Sem mudanças em Room/DataStore/backup/domínio. Estatísticas antes candidatas à S8 são adiadas, sem apagar a proposta histórica.
 
-[Contrato](decisoes/S8-identidade-a5.md), [implementação/evidências](S8-IMPLEMENTACAO.md) e [homologação humana pendente](HOMOLOGACAO-S8.md). Responsável homologa e faz merge manualmente; sem auto-merge/release.
+[Contrato](decisoes/S8-identidade-a5.md), [implementação/evidências](implementacao/S8-IMPLEMENTACAO.md) e [homologação humana pendente](homologacao/HOMOLOGACAO-S8.md). Responsável homologa e faz merge manualmente; sem auto-merge/release.
 
 ## Sprint 9 — refinamento de UX e registro rápido no treino (integrada — PR #18)
 
@@ -156,7 +181,7 @@ Solicitada pelo responsável em 10/11/2026; pontuação a definir. Prioridade: r
 
 ## Sprint 10 — estatísticas básicas (integrada — PRs #19 e #20)
 
-Planejamento aprovado pelo responsável em 04/12/2026: **16 pontos**, somente nível A (contagens, frequência e duração). Resumo geral fixo e compacto (`RF-169`: total de treinos, últimos 7 e 30 dias em janela móvel, duração média e último treino — originalmente no topo do Histórico e migrado na Sprint 12 para a aba dedicada `Estatísticas`) e resumo por exercício no painel individual (`RF-170`: sessões e última execução). Sem recordes/melhor marca, gráficos, volume ou estatísticas musculares; seção 18 da especificação inalterada. Somente leitura: sem mudanças em Room v3, DataStore, backup v2 ou protocolos. [Contrato](decisoes/S10-estatisticas.md) e [roteiro](HOMOLOGACAO-S10.md). Integrada pelos PRs #19 (`bc6bedb`) e #20 (`9f28f77`).
+Planejamento aprovado pelo responsável em 04/12/2026: **16 pontos**, somente nível A (contagens, frequência e duração). Resumo geral fixo e compacto (`RF-169`: total de treinos, últimos 7 e 30 dias em janela móvel, duração média e último treino — originalmente no topo do Histórico e migrado na Sprint 12 para a aba dedicada `Estatísticas`) e resumo por exercício no painel individual (`RF-170`: sessões e última execução). Sem recordes/melhor marca, gráficos, volume ou estatísticas musculares; seção 18 da especificação inalterada. Somente leitura: sem mudanças em Room v3, DataStore, backup v2 ou protocolos. [Contrato](decisoes/S10-estatisticas.md) e [roteiro](homologacao/HOMOLOGACAO-S10.md). Integrada pelos PRs #19 (`bc6bedb`) e #20 (`9f28f77`).
 
 ## Sprint 11 — execução do treino em blocos de série (integrada — PRs #21 e #22)
 
@@ -192,11 +217,24 @@ Aprovada, homologada individualmente pelo responsável e concluída em 07/12/202
 - **Resumo da sessão e `Volume Load` (`SessionMetrics.kt`, `SessionSummaryCard`):** último item da lista com tempo total, séries concluídas e `Volume Load` (`Σ carga × repetições` apenas em séries concluídas de `WEIGHT_REPS` com ambos valores preenchidos; distingue `null` → `—` de `0 kg`), sem sobreposição com o `RestCard` flutuante.
 - **Cronômetro de rascunho (`DataStoreDraftTimerStore` / `draft_session_timer`):** DataStore local dedicado que continua contando em segundo plano e com tela bloqueada, pausa e persiste o acumulado apenas ao sair da tela de execução dentro do app, e limpa o registro ao finalizar, descartar ou concluir restauração de backup.
 
-Integrada pelo PR #25 (`8874501`). A Etapa D (notificações/alarme de descanso com app fechado) e a publicação de release permanecem fora do escopo entregue.
+Integrada pelo PR #25 (`8874501`). A Etapa D (notificações e alarme de descanso) e a publicação de release estavam fora do escopo da S14; veja as entregas seguintes.
 
-## Sprint 15 — Histórico 2.0: calendário, registro parcial e exclusão (em desenvolvimento)
+## Refinamentos e entregas entre S14 e S15
 
-Primeira entrega do roadmap S15–S20, com implementação autorizada pelo responsável em 18/12/2026. Push, PR e merge ainda não estão autorizados. [Contrato](decisoes/S15-historico.md).
+| PR | Merge | Entrega |
+| --- | --- | --- |
+| #26 | 260ceff | Consolidação de helpers, formatadores, recursos e documentação |
+| #27 | 0320ce7 | Feedback de 09/12: alinhamento de ações, reordenação de exercícios e contraste da meta; versão 0.2.0 |
+| #28 | eab27bf | UX-FB-04/05, exercícios livres e sincronização da divisão com o rascunho mediante confirmação; versão 0.3.0 |
+| #29 | e97f3e4 | UX-FB-01/02/03, descanso em segundo plano, serviço/notificações, preferência de som, feedback de conclusão/descarte e navbar responsiva |
+| #30 | bb89d50 | Preparação da versão 0.4.0 |
+| #31 | 4bce4fa | Som de mídia com foco temporário/ducking, remoção do snackbar redundante de descanso e sincronização do contador; versão 0.4.1 |
+
+Evidência técnica nos commits e nos testes [PlanReorderFreeExerciseAndDraftSyncTest](../app/src/androidTest/java/com/loggym/e2e/PlanReorderFreeExerciseAndDraftSyncTest.kt), [RestFeedbackAndNavbarTest](../app/src/androidTest/java/com/loggym/e2e/RestFeedbackAndNavbarTest.kt), [RestTimerCoordinatorTest](../app/src/test/java/com/loggym/data/rest/RestTimerCoordinatorTest.kt) e [RestTimerSynchronizationTest](../app/src/test/java/com/loggym/data/rest/RestTimerSynchronizationTest.kt). Esses PRs também entregam o acompanhamento do descanso em segundo plano previsto após a Etapa C. O estado dos pedidos foi atualizado no [backlog](BACKLOG-UX.md).
+
+## Sprint 15 — Histórico 2.0 (integrada — PR #32)
+
+Primeira entrega do roadmap S15–S20, com implementação autorizada pelo responsável em 18/12/2026. Integrada pelo PR #32 (4bae2f1), versão 0.5.0 (versionCode 6). [Contrato](decisoes/S15-historico.md).
 
 - **Histórico por mês:** calendário mensal no topo, filtro por dia e lista compacta com métricas por treino.
 - **Registro parcial** (`sessions.is_partial`): conta presença e fica fora da duração média.
@@ -206,9 +244,9 @@ Primeira entrega do roadmap S15–S20, com implementação autorizada pelo respo
 - **Frequência nas Estatísticas** (antecipado da S16): mapa das últimas 17 semanas (completo/parcial), dias na semana, semanas seguidas e média semanal das 4 semanas anteriores. Sem navegação a partir do mapa.
 - **Dados:** Room **v4** e backup público **v3**; arquivos v2 continuam importáveis.
 
-## Sprint 16 — Treino em andamento: reordenação, séries de tempo, unilateral, fim do treino e cor por divisão (em desenvolvimento)
+## Sprint 16 — Treino em andamento (integrada — PR #33)
 
-Feedback do Rhuan e do Henrique sobre a 0.5.0 (19/12/2026). Implementação autorizada; push, PR, merge e release ainda não estão autorizados. [Contrato](decisoes/S16-treino-tempo-unilateral.md).
+Feedback do Rhuan e do Henrique sobre a 0.5.0 (19/12/2026). Implementação autorizada e integrada pelo PR #33 (0174898). [Contrato](decisoes/S16-treino-tempo-unilateral.md).
 
 - **Reordenação estável na sessão:** mesmo componente do editor de plano; os cards recolhem durante o arraste.
 - **Séries de tempo com cronômetro:**
@@ -232,9 +270,11 @@ Feedback do Rhuan e do Henrique sobre a 0.5.0 (19/12/2026). Implementação auto
   - JVM: 347 testes, 1 ignorado. Falham só os 4 de `DataStoreDraftTimerStoreTest`, que falham apenas no Windows e passam na CI/Ubuntu.
   - Instrumentados: 126 testes; um único timeout de idle intermitente em `OnboardingPlanCreationFlowTest` na 2ª rodada (passou na 1ª e em 2 de 2 execuções isoladas).
   - `lintDebug` sem avisos novos de código.
-  - Pendentes: CI, homologação manual do responsável (cronômetro com tela bloqueada, TalkBack, modo escuro) e teste com o Rhuan.
+  - Naquele registro, CI, homologação manual do responsável (cronômetro com tela bloqueada, TalkBack, modo escuro) e teste com o Rhuan estavam pendentes. A CI do PR #33 e do merge na main foi aprovada; não há nova homologação documentada aqui.
 
 ### 0.6.1 — patch da S16
+
+Integrado pelo PR #34 (9076dfe), com CI aprovada no PR e na main.
 - A cor da divisão passa a valer também para os treinos já feitos (histórico, mapa e calendário).
 - Paleta com 16 cores, cor automática sem repetição entre divisões e tons do mapa mais fortes.
 - Legenda "menos / mais" removida do mapa.

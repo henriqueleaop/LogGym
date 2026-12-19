@@ -1,5 +1,6 @@
 package com.loggym.data.repository
 
+import com.loggym.assertRejects
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -184,7 +185,7 @@ class SessionRepositoryTest {
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
     }
 
-    @Test fun exerciseNoteIsSavedTrimmedAndClearedInDraftAndHistory() = runBlocking {
+    @Test fun exerciseNoteIsSavedTrimmedAndClearedInDraftAndHistory(): Unit = runBlocking {
         val session = start()
         val id = session.exercises[0].id
         assertTrue(sessions.setExerciseNote(id, "  Falhei na 1ª e reduzi a carga  "))
@@ -196,7 +197,7 @@ class SessionRepositoryTest {
         assertNull(sessions.observeSession(session.id).first()!!.exercises[0].note)
         assertNull(start().exercises[0].note) // o próximo treino começa sem anotação
         assertFalse(sessions.setExerciseNote(9_999, "x"))
-        assertTrue(runCatching { sessions.setExerciseNote(id, "x".repeat(com.loggym.domain.model.InputRules.SESSION_NOTE_MAX_LENGTH + 1)) }.isFailure)
+        assertRejects<IllegalArgumentException> { sessions.setExerciseNote(id, "x".repeat(com.loggym.domain.model.InputRules.SESSION_NOTE_MAX_LENGTH + 1)) }
     }
 
     @Test fun mixedSessionFinishesAndPrefillsOnlyCompletedValues() = runBlocking {
@@ -235,7 +236,7 @@ class SessionRepositoryTest {
             override val settings = kotlinx.coroutines.flow.flow<com.loggym.domain.model.UserSettings> { throw java.io.IOException() }
         }
         val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, broken)
-        assertTrue(runCatching { repository.startSession(workoutId) }.isFailure)
+        assertRejects<java.io.IOException> { repository.startSession(workoutId) }
         assertNull(sessions.observeDraft().first())
         val existing = start()
         assertEquals(StartSessionResult.DraftAlreadyExists(existing.id), repository.startSession(workoutId))
@@ -468,7 +469,7 @@ class SessionRepositoryTest {
         sessions.finishSession(done.id)
         // Horários: término antes do início é rejeitado; o válido é gravado.
         val newStart = clock.now.minusSeconds(7_200); val newEnd = clock.now.minusSeconds(3_600)
-        assertTrue(runCatching { sessions.updateCompletedSessionTimes(done.id, newEnd, newStart) }.isFailure)
+        assertRejects<IllegalArgumentException>("O término não pode anteceder o início") { sessions.updateCompletedSessionTimes(done.id, newEnd, newStart) }
         assertTrue(sessions.updateCompletedSessionTimes(done.id, newStart, newEnd))
         sessions.observeSession(done.id).first()!!.let { assertEquals(newStart, it.startedAt); assertEquals(newEnd, it.finishedAt) }
         // Séries: edição mantém concluída; adicionar copia a última; não remove a única restante.
@@ -545,7 +546,7 @@ class SessionRepositoryTest {
         db.openHelper.writableDatabase.execSQL("""CREATE TRIGGER fail_clear BEFORE UPDATE ON session_sets
             WHEN OLD.session_exercise_id = ${exercise.id} AND OLD.position = 1
             BEGIN SELECT RAISE(ABORT, 'clear failure'); END""")
-        assertTrue(runCatching { sessions.clearExerciseSets(exercise.id) }.isFailure)
+        assertRejects<android.database.SQLException>("clear failure") { sessions.clearExerciseSets(exercise.id) }
         assertEquals(snapshot, draft())
         db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_clear")
         assertTrue(sessions.clearExerciseSets(exercise.id))
