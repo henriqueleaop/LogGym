@@ -19,7 +19,7 @@ Referência local em 19/12/2026, após a integração do PR #34 (commit 9076dfe)
 
 - S2 a S7 possuem registros de homologação individual nos respectivos documentos. O aceite coletivo e a avaliação abrangente com TalkBack ainda carecem de registro conclusivo.
 - Os roteiros manuais da [S8](homologacao/HOMOLOGACAO-S8.md) e da [S10](homologacao/HOMOLOGACAO-S10.md) permanecem sem fechamento registrado.
-- A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
+- A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. As falhas no Windows foram corrigidas depois ([Pipeline e testes](PIPELINE-TESTES.md)). A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
 - A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 0.6.1. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
 
 ## Onde encontrar cada assunto
@@ -29,6 +29,7 @@ Referência local em 19/12/2026, após a integração do PR #34 (commit 9076dfe)
 | Produto | [Especificação funcional de referência](../especifica_o_funcional_loggym.md), [backlog de UX e produto](BACKLOG-UX.md) |
 | Planejamento e gestão | [Sprints](SPRINTS.md), [tarefas e política de integração](TAREFAS.md), [pauta S1-04](reunioes/S1-04-pauta.md) |
 | Engenharia | [Arquitetura](ARQUITETURA.md), [decisões por sprint](decisoes/), [rastreabilidade de requisitos](RASTREABILIDADE.md) |
+| Testes e CI | [Pipeline e testes](PIPELINE-TESTES.md) |
 | Validação | [Registros de implementação](implementacao/), [roteiros e registros de homologação](homologacao/) |
 | Entrega e apresentação | [Release](RELEASE.md), [demonstração](DEMONSTRACAO.md), [dados de exemplo](demo/README.md) |
 | Experiência visual | [Identidade A5 e arquivos originais](loggym%20identidade%20visual/README.md) |
