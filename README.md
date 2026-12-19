@@ -1,6 +1,6 @@
 # LogGym
 
-[![Android CI](https://github.com/antonio-carlosjr/LogGym/actions/workflows/android.yml/badge.svg)](https://github.com/antonio-carlosjr/LogGym/actions/workflows/android.yml)
+[![Android CI](https://github.com/henriqueleaop/LogGym/actions/workflows/android.yml/badge.svg)](https://github.com/henriqueleaop/LogGym/actions/workflows/android.yml)
 
 Aplicativo Android para registrar treinos de musculação, com armazenamento local, usuário único e funcionamento offline.
 
@@ -45,7 +45,9 @@ Para os testes instrumentados, conecte um emulador ou dispositivo:
 ./gradlew connectedDebugAndroidTest
 ~~~
 
-No Windows, use `gradlew.bat`. A [CI](.github/workflows/android.yml) executa build, testes e lint no Ubuntu, além da instrumentação em emulador API 35.
+No Windows, use `gradlew.bat`. A [CI](.github/workflows/android.yml) executa build, testes e lint no Ubuntu, além da instrumentação em emulador API 35. Mudanças só de documentação não disparam a CI. As regras para escrever testes estão em [Pipeline e testes](docs/PIPELINE-TESTES.md).
+
+O desenvolvimento até a 0.6.1 ocorreu no [repositório de origem](https://github.com/antonio-carlosjr/LogGym), onde permanecem os PRs #1 a #35 e as releases publicadas.
 
 ## Documentação
 
