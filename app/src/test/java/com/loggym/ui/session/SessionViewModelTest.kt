@@ -1,5 +1,8 @@
 package com.loggym.ui.session
 
+import com.loggym.assertRejects
+import com.loggym.domain.backup.PreparationException
+import com.loggym.domain.backup.PreparationFailure
 import com.loggym.TestViewModelStore
 import com.loggym.domain.logic.RestTimer
 import com.loggym.domain.logic.SetValues
@@ -181,11 +184,12 @@ class SessionViewModelTest {
     @Test fun invalidOrFailedFlushBlocksSnapshotAndPreservesBuffersForRetry() = runTest(dispatcher) {
         runCurrent(); vm.edit(10) { it.copy(weight = "invalid") }
         var captured = false
-        assertTrue(runCatching { persistence.capture { captured = true } }.isFailure)
+        assertEquals(PreparationFailure.INVALID_INPUT, assertRejects<PreparationException> { persistence.capture { captured = true } }.reason)
         assertFalse(captured); assertEquals("invalid", vm.uiState.value.entries[10L]!!.weight)
         assertFalse(vm.uiState.value.busy)
         vm.edit(10) { it.copy(weight = "12,5") }; repository.failWrites = true
-        assertTrue(runCatching { persistence.capture { captured = true } }.isFailure); assertTrue(vm.uiState.value.dirty)
+        assertEquals(PreparationFailure.STORAGE, assertRejects<PreparationException> { persistence.capture { captured = true } }.reason)
+        assertFalse(captured); assertTrue(vm.uiState.value.dirty)
         repository.failWrites = false; persistence.capture { captured = true }; assertTrue(captured)
     }
     @Test fun exportDrainsAlreadyAcceptedClearWithoutRestoringOldValues() = runTest(dispatcher) {
