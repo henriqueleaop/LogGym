@@ -1,13 +1,18 @@
 name: Android CI
 
+# Mudanças só de documentação não afetam o build nem os testes.
 on:
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Em PR, um commit novo substitui a execução anterior; na main, todo merge é verificado até o fim.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -34,19 +39,20 @@ jobs:
         run: ./gradlew assembleDebug testDebugUnitTest lintDebug --console=plain
 
       - name: Publicar relatórios de teste
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
             app/build/reports/tests/
+            app/build/test-results/
             app/build/reports/lint-results-debug.*
           retention-days: 7
 
   instrumented:
     name: Testes instrumentados (emulador)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -65,6 +71,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # A compilação aproveita o tempo de download e boot do emulador; o script abaixo espera o resultado dela.
+      - name: Compilar APKs em segundo plano
+        run: |
+          nohup bash -c './gradlew assembleDebug assembleDebugAndroidTest --console=plain; echo $? > "$RUNNER_TEMP/apks.exit"' \
+            > "$RUNNER_TEMP/apks.log" 2>&1 &
+
       - name: Fluxo de ponta a ponta no emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -73,12 +85,14 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: ./gradlew connectedDebugAndroidTest --console=plain
+          script: bash .github/scripts/testes-instrumentados.sh
 
       - name: Publicar relatórios instrumentados
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: androidTest-reports
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
           retention-days: 7
