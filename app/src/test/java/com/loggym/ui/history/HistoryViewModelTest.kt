@@ -97,6 +97,20 @@ class HistoryViewModelTest {
         assertEquals(com.loggym.R.string.history_deleted, vm.message.value)
     }
 
+    @Test fun clearingTheDayAndAdvancingTheMonthRestoreTheFullList() = runTest {
+        repository.history.value = listOf(summary(2, "2026-12-10T20:00:00Z"), summary(1, "2026-11-08T12:00:00Z"))
+        val vm = list()
+        vm.uiState.awaitFirst { !it.isLoading }
+        vm.selectDate(LocalDate.of(2026, 11, 8))
+        assertEquals(listOf(1L), vm.uiState.awaitFirst { it.selectedDate != null }.visible.map { it.id })
+        vm.clearDate()
+        assertEquals(YearMonth.of(2026, 11), vm.uiState.awaitFirst { it.selectedDate == null }.month)
+        vm.nextMonth()
+        assertEquals(listOf(2L), vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 12) }.visible.map { it.id })
+        vm.nextMonth() // não passa do mês atual
+        assertEquals(YearMonth.of(2026, 12), vm.uiState.value.month)
+    }
+
     @Test fun togglePartialFromList() = runTest {
         repository.history.value = listOf(summary(1, "2026-12-08T12:00:00Z"))
         val vm = list()
@@ -165,6 +179,27 @@ class HistoryViewModelTest {
         vm.stopEditing(); assertFalse(vm.editing.value); assertNull(vm.editDialog.value)
     }
 
+    @Test fun detailSavesNoteAndAddsSetsOnlyInEditMode() = runTest {
+        repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, emptyList())
+        val vm = detail()
+        vm.uiState.awaitFirst { it.session != null }
+        vm.openNote(3); assertNull(vm.editDialog.value)
+        vm.addSet(3); assertTrue(repository.addedSets.isEmpty())
+
+        vm.startEditing()
+        vm.addSet(3); vm.busy.awaitFirst { !it }
+        assertEquals(listOf(3L), repository.addedSets)
+        vm.openNote(3); assertEquals(HistoryEditDialog.Note(3), vm.editDialog.value)
+        vm.saveNote(3, "  Falhei na última  "); vm.editDialog.awaitFirst { it == null }
+        vm.openNote(3); vm.saveNote(3, "   "); vm.editDialog.awaitFirst { it == null }
+        assertEquals(listOf(3L to "Falhei na última", 3L to null), repository.notes)
+
+        // Falha ao gravar mantém o diálogo aberto para nova tentativa.
+        repository.fail = true
+        vm.openNote(3); vm.saveNote(3, "x"); vm.operationFailed.awaitFirst { it }
+        assertEquals(HistoryEditDialog.Note(3), vm.editDialog.value)
+    }
+
     @Test fun resolveTimesMovesEarlierEndToNextDay() {
         val zone = java.time.ZoneId.of("America/Sao_Paulo")
         val date = java.time.LocalDate.of(2026, 12, 10)
@@ -200,7 +235,9 @@ class HistoryViewModelTest {
         override suspend fun saveSetAndSetCompleted(setId: Long, values: SetValues, completed: Boolean) = Unit
         override suspend fun addSet(sessionExerciseId: Long) = Unit
         override suspend fun clearExerciseSets(sessionExerciseId: Long) = false
-        override suspend fun setExerciseNote(sessionExerciseId: Long, note: String?) = false
+        val notes = mutableListOf<Pair<Long, String?>>()
+        val addedSets = mutableListOf<Long>()
+        override suspend fun setExerciseNote(sessionExerciseId: Long, note: String?): Boolean { notes += sessionExerciseId to note; return !fail }
         override suspend fun reorderExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>) = false
         override suspend fun addExerciseToSession(sessionId: Long, exerciseId: Long, target: ExerciseTarget): Long? = null
         override suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget) = false
@@ -225,7 +262,7 @@ class HistoryViewModelTest {
             session.value = session.value?.copy(startedAt = startedAt, finishedAt = finishedAt); return true
         }
         override suspend fun updateCompletedSet(setId: Long, values: com.loggym.domain.logic.SetValues): Boolean { lastSetValues = setId to values; return true }
-        override suspend fun addCompletedSet(sessionExerciseId: Long): Long? = 99L
+        override suspend fun addCompletedSet(sessionExerciseId: Long): Long? { addedSets += sessionExerciseId; return 99L }
         override suspend fun removeCompletedSet(setId: Long): Boolean = removable
         override suspend fun setSessionPartial(sessionId: Long, partial: Boolean): Boolean {
             history.value = history.value.map { if (it.id == sessionId) it.copy(isPartial = partial) else it }

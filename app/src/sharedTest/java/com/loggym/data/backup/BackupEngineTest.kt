@@ -1,5 +1,7 @@
 package com.loggym.data.backup
 
+import com.loggym.FAILED_REQUIREMENT
+import com.loggym.assertRejects
 import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
@@ -209,7 +211,7 @@ class BackupEngineTest {
     @Test fun invalidFileNeverChangesExistingData() = runBlocking {
         fixture(); val before = sessions.observeDraft().first(); val settings = preferences.snapshot()
         val t = exported(BackupMode.FULL); engine.file(t, "import").appendText("{}\n")
-        assertTrue(runCatching { engine.restore(t) }.isFailure)
+        assertRejects<IllegalArgumentException>("Dados após o rodapé") { engine.restore(t) }
         assertEquals(before, sessions.observeDraft().first()); assertEquals(settings, preferences.snapshot())
     }
     @Test fun handledFailureAfterRoomAndAfterPreferencesRevertsBothStores() = runBlocking {
@@ -244,10 +246,10 @@ class BackupEngineTest {
         fixture(); val t = exported(BackupMode.FULL)
         preferences.setThemeMode(ThemeMode.LIGHT)
         engine.checkpoint = { if (it == "preferences_applied") throw IOException(); if (it == "rollback_room") throw ProcessDeath() }
-        assertTrue(runCatching { engine.restore(t) }.isFailure)
+        assertRejects<ProcessDeath> { engine.restore(t) }
         val undo = engine.file(t, "undo"); val bytes = undo.readBytes(); undo.appendText("corrupt")
         val reopened = BackupEngine(context, db, preferences, coordinator, clock)
-        assertTrue(runCatching { reopened.recover() }.isFailure); assertEquals(PersistencePhase.BLOCKED, coordinator.phase.value)
+        assertRejects<IllegalStateException>("Cópia de recuperação indisponível") { reopened.recover() }; assertEquals(PersistencePhase.BLOCKED, coordinator.phase.value)
         undo.writeBytes(bytes); reopened.recover(); assertEquals(ThemeMode.LIGHT, preferences.snapshot().settings.themeMode)
     }
     @Test fun dataStoreFailureRevertsRoomAndInterruptedRollbackAfterPreferencesCanRetry() = runBlocking {
@@ -262,7 +264,7 @@ class BackupEngineTest {
         }
         val attempt = BackupEngine(context, db, failing, coordinator, clock)
         attempt.checkpoint = { if (it == "rollback_preferences") throw ProcessDeath() }
-        assertTrue(runCatching { attempt.restore(t) }.isFailure)
+        assertRejects<ProcessDeath> { attempt.restore(t) }
         assertEquals(PersistencePhase.BLOCKED, coordinator.phase.value)
         restart()
         assertEquals(ThemeMode.LIGHT, preferences.snapshot().settings.themeMode)
@@ -288,7 +290,7 @@ class BackupEngineTest {
         val header = engine.file(t, "import").inputStream().use { BackupFormat.read(it, header = {}, row = rows::add) }
         val changed = rows.map { row -> if (row.table != "session_sets") row else row.copy(values = kotlinx.serialization.json.JsonObject(row.values + ("reps" to kotlinx.serialization.json.JsonPrimitive(-1)))) }
         engine.file(t, "import").outputStream().use { BackupFormat.write(it, header, changed.asSequence()) }
-        assertTrue(runCatching { summary(t) }.isFailure)
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { summary(t) }
         assertEquals(before, sessions.observeDraft().first())
     }
     @Test fun previousJournalCannotBeReportedAsSuccessfulNewImport() = runBlocking {
@@ -298,7 +300,7 @@ class BackupEngineTest {
         db.withTransaction {
             db.openHelper.writableDatabase.execSQL("INSERT INTO restore_journal(id,operation_id,undo_sha256,phase,protocol_version) VALUES (1,?,'old','COMMITTED',1)", arrayOf(old))
         }
-        assertTrue(runCatching { engine.restore(t) }.isFailure)
+        assertRejects<IllegalStateException>("Conclua a recuperação anterior") { engine.restore(t) }
         assertEquals(ThemeMode.LIGHT, preferences.snapshot().settings.themeMode)
         engine.recover()
         assertEquals(PersistencePhase.READY, coordinator.phase.value)

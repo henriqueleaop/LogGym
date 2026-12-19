@@ -1,5 +1,6 @@
 package com.loggym.domain.backup
 
+import com.loggym.assertRejects
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
@@ -39,7 +40,7 @@ class PersistenceCoordinatorTest {
     @Test fun staleGenerationCannotWriteAfterRestoreAndFailureBlocksNormalWrites() = runTest {
         val c = PersistenceCoordinator(); val stale = c.context(); c.restore { c.write {} }
         assertTrue(runCatching { withContext(stale) { c.write { error("obsoleto") } } }.exceptionOrNull() is CancellationException)
-        assertTrue(runCatching { c.restore { throw IllegalStateException() } }.isFailure)
+        assertRejects<IllegalStateException>("simulada") { c.restore { throw IllegalStateException("simulada") } }
         assertEquals(PersistencePhase.BLOCKED, c.phase.value); c.recover {}; assertEquals(PersistencePhase.READY, c.phase.value)
     }
 }

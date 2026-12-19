@@ -209,6 +209,56 @@ class HomeViewModelTest {
         assertEquals(2, extraCompleted.exercises[2].completedSetCount)
     }
 
+    @Test
+    fun `inicio recusado informa o motivo e nao abre treino nem cria rascunho`() = runTest {
+        val inactive = plans.createPlan("Inativo")
+        val outsideId = plans.addWorkout(inactive, "Fora")
+        var opened = 0
+        viewModel.startWorkout(outsideId) { opened++ }
+        viewModel.uiState.awaitFirst { it.message == R.string.no_active_plan_warning && !it.isBusy }
+        viewModel.onMessageShown()
+
+        plans.setActivePlan(plans.createPlan("Ativo"))
+        viewModel.startWorkout(outsideId) { opened++ }
+        viewModel.uiState.awaitFirst { it.message == R.string.wrong_workout_warning && !it.isBusy }
+
+        assertEquals(0, opened)
+        assertNull(sessions.observeDraft().first())
+    }
+
+    @Test
+    fun `falha ao iniciar ou descartar e informada e libera a tela`() = runTest {
+        val broken = object : com.loggym.StubSessionRepository() {
+            override suspend fun startSession(workoutId: Long): com.loggym.domain.model.StartSessionResult = throw java.io.IOException()
+            override suspend fun discardSession(sessionId: Long) = false
+        }
+        val vm = HomeViewModel(plans, broken)
+        vm.startWorkout(1) { error("não deve abrir") }
+        vm.uiState.awaitFirst { it.message == R.string.session_start_error && !it.isBusy }
+        vm.discardDraft(1)
+        vm.uiState.awaitFirst { it.message == R.string.session_discard_error && !it.isBusy }
+    }
+
+    @Test
+    fun `resumo do treino finalizado aparece ate ser fechado`() = runTest {
+        val planId = plans.createPlan("P"); plans.setActivePlan(planId)
+        val workoutId = plans.addWorkout(planId, "Push")
+        val exerciseId = (exercises.createCustom(ExerciseDraft("Supino B5")) as SaveExerciseResult.Saved).exerciseId
+        plans.addExerciseToWorkout(workoutId, exerciseId, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
+        sessions.startSession(workoutId)
+        val draft = sessions.observeDraft().first()!!
+        sessions.saveSetAndSetCompleted(draft.exercises.single().sets.single().id, SetValues(60.0, 10), true)
+        sessions.finishSession(draft.id)
+
+        assertNull(viewModel.uiState.awaitFirst { !it.isLoading }.finished)
+        viewModel.showFinished(draft.id)
+        val summary = viewModel.uiState.awaitFirst { it.finished != null }.finished!!
+        assertEquals(draft.id, summary.session.id)
+        assertEquals(600.0, summary.session.volumeKg!!, 0.0)
+        viewModel.dismissFinished()
+        assertNull(viewModel.uiState.awaitFirst { it.finished == null }.finished)
+    }
+
     private class FakePreferences : UserPreferencesRepository {
         override val onboardingCompleted: Flow<Boolean> = MutableStateFlow(true)
         override val settings: Flow<UserSettings> = MutableStateFlow(UserSettings())
