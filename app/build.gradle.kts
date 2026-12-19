@@ -28,6 +28,16 @@ val validateReleaseCredentials = tasks.register("validateReleaseCredentials") {
     }
 }
 
+// O Gradle resolve (e a CI guarda em cache) os jars do Android usados pelo Robolectric. Por padrão, ele os baixa durante
+// os testes, e uma falha de rede vira falha de teste. Ao atualizar o Robolectric, atualize também as versões no catálogo.
+// Uma configuração por API: são versões do mesmo módulo, e numa só o Gradle manteria apenas a maior.
+val robolectricSdks = listOf(libs.robolectric.android.all.api26, libs.robolectric.android.all.api33, libs.robolectric.android.all.api35)
+    .map { sdk -> configurations.detachedConfiguration(dependencies.create(sdk.get())).apply { isTransitive = false } }
+val prepareRobolectricSdks = tasks.register<Sync>("prepareRobolectricSdks") {
+    from(robolectricSdks)
+    into(layout.buildDirectory.dir("robolectric-sdks"))
+}
+
 android {
     namespace = "com.loggym"
     compileSdk = 37
@@ -75,6 +85,11 @@ android {
     testOptions {
         // Robolectric precisa dos recursos Android nos testes da JVM.
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.dependsOn(prepareRobolectricSdks)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", prepareRobolectricSdks.get().destinationDir.path)
+        }
         animationsDisabled = true
     }
 
