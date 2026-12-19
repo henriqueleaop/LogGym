@@ -12,15 +12,15 @@ Referência local em 19/12/2026, após a integração do PR #34 (commit 9076dfe)
 | Entregas | S1 a S16 e patch 0.6.1 integrados; [cronologia](SPRINTS.md) |
 | Banco | Room v6, migrações 1 → 2 → 3 → 4 → 5 → 6 |
 | Backup | Exportação v5 e importação v2–v5; catálogo nativo v2 |
-| Distribuição | Tags locais de v0.2.0 a v0.6.0; estado da publicação da 0.6.1 a confirmar no GitHub |
+| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
 ### Verificações e pendências registradas
 
 - S2 a S7 possuem registros de homologação individual nos respectivos documentos. O aceite coletivo e a avaliação abrangente com TalkBack ainda carecem de registro conclusivo.
 - Os roteiros manuais da [S8](homologacao/HOMOLOGACAO-S8.md) e da [S10](homologacao/HOMOLOGACAO-S10.md) permanecem sem fechamento registrado.
-- A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. O patch 0.6.1 está integrado, sem resultado de CI ou homologação específico registrado nas docs.
-- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi registrada na 0.2.0. As condições atuais de custódia, publicação e aceite precisam de confirmação própria.
+- A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
+- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 0.6.1. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
 
 ## Onde encontrar cada assunto
 
