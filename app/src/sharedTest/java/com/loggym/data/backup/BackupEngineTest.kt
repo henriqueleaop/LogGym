@@ -431,6 +431,8 @@ class BackupEngineTest {
     }
     @Test fun v1PublicImportNeverChangesLocalDataButInterruptedS5UndoStillRecovers() = runBlocking {
         val plan = fixture()
+        // A cópia S5 (v1) só representa cores da paleta antiga; uma delas volta idêntica da recuperação.
+        plans.observePlan(plan).first()!!.workouts.forEach { plans.setWorkoutColor(it.id, com.loggym.domain.model.LegacyWorkoutColors.light[it.position + 2]) }
         val t = exported(BackupMode.FULL)
         val source = engine.file(t, "import")
         source.writeBytes(rewriteBackupHeader(source.readBytes(), ::s5Header))
@@ -451,6 +453,28 @@ class BackupEngineTest {
         assertEquals("Destino anterior", plans.observePlan(plan).first()!!.name)
         assertEquals(!settings.settings.prefillEnabled, preferences.snapshot().settings.prefillEnabled)
         assertEquals(original, sessions.observeDraft().first())
+    }
+
+    /** UX-FB-25: backup v8 guarda índice ou automática; a importação grava o RGB que era exibido, como a migração 9→10. */
+    @Test fun v8BackupColorsBecomeTheRgbTheyShowed() = runBlocking {
+        val plan = fixture()
+        val workouts = plans.observePlan(plan).first()!!.workouts
+        plans.setWorkoutColor(workouts[0].id, com.loggym.domain.model.LegacyWorkoutColors.light[7])
+        val t = exported(BackupMode.FULL)
+        engine.file(t, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(8))) }) }
+        assertTrue(engine.file(t, "import").readText().contains("\"color\":7"))
+        assertTrue(engine.restore(t))
+        val after = plans.observePlan(plan).first()!!.workouts
+        assertEquals(com.loggym.domain.model.LegacyWorkoutColors.light[7], after[0].color)
+        after.drop(1).forEach { assertEquals(com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, it.position, it.name), it.color) }
+        val sql = db.openHelper.writableDatabase
+        fun count(query: String) = sql.query(query).use { it.moveToFirst(); it.getLong(0) }
+        assertEquals(0L, count("SELECT COUNT(*) FROM workouts WHERE color IS NULL") + count("SELECT COUNT(*) FROM sessions WHERE workout_color IS NULL"))
+        assertTrue(count("SELECT COUNT(*) FROM sessions s JOIN workouts w ON w.id = s.source_workout_id") > 0)
+        assertEquals(0L, count("SELECT COUNT(*) FROM sessions s JOIN workouts w ON w.id = s.source_workout_id WHERE s.workout_color <> w.color"))
+        // Exportar de novo produz v9 com as mesmas cores.
+        val again = engine.file(exported(BackupMode.FULL), "import").readText()
+        assertTrue(again.contains("\"color\":${com.loggym.domain.model.LegacyWorkoutColors.light[7]}"))
     }
 
     @Test fun committedRestoreInvalidatesDraftTimerEvenWithIdenticalSessionIdAndStartedAt() = runBlocking {

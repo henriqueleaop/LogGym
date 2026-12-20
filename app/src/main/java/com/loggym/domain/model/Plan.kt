@@ -21,8 +21,8 @@ data class Workout(
     val name: String,
     val position: Int,
     val exercises: List<WorkoutExercise>,
-    /** S16: índice da paleta; nulo = automática. */
-    val color: Int? = null,
+    /** UX-FB-25: cor RGB (`0xRRGGBB`) da divisão. */
+    val color: Int = WorkoutColors.palette.first(),
 )
 
 /** Prescrição de um exercício em uma divisão específica (seção 19, conceito 2). */

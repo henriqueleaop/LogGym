@@ -577,16 +577,18 @@ class SessionRepositoryTest {
     }
 
     /** 0.6.1: trocar a cor da divisão atualiza os treinos já feitos (histórico e estatísticas). */
-    @Test fun changingWorkoutColorUpdatesItsSessions() = runBlocking {
+    @Test fun changingWorkoutColorUpdatesItsSessions(): Unit = runBlocking {
         val first = start()
         sessions.saveSetAndSetCompleted(first.exercises[0].sets[0].id, SetValues(10.0, 8), true)
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(first.id, partial = true))
-        plans.setWorkoutColor(workoutId, 11)
-        assertEquals(11, sessions.observeHistory().first().single().workoutColor)
+        plans.setWorkoutColor(workoutId, 0x123456)
+        assertEquals(0x123456, sessions.observeHistory().first().single().workoutColor)
         val draft = start()
-        assertEquals(11, db.sessionDao().getSessionEntity(draft.id)!!.workoutColor)
-        plans.setWorkoutColor(workoutId, null)
-        assertEquals(0, sessions.observeHistory().first().single().workoutColor) // automática: 1ª divisão do plano
+        assertEquals(0x123456, db.sessionDao().getSessionEntity(draft.id)!!.workoutColor)
+        plans.setWorkoutColor(workoutId, 0xC0479A)
+        assertEquals(0xC0479A, sessions.observeHistory().first().single().workoutColor)
+        assertEquals(0xC0479A, db.sessionDao().getSessionEntity(draft.id)!!.workoutColor)
+        assertRejects<IllegalArgumentException>("Cor inválida") { plans.setWorkoutColor(workoutId, 0x1000000) }
     }
 
     @Test fun changingExerciseToUnilateralUpdatesVolumeOfPastSessions() = runBlocking {

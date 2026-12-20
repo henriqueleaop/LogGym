@@ -127,7 +127,8 @@ class SessionRepositoryImpl @Inject constructor(
                 sourceWorkoutId = workout.workout.id,
                 workoutName = workout.workout.name,
                 startedAt = clock.instant(),
-                workoutColor = workout.workout.color,
+                workoutColor = workout.workout.color
+                    ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, workout.workout.position, workout.workout.name),
             ),
         )
         workout.exercises

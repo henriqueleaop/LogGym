@@ -95,10 +95,11 @@ sealed interface PlanEditorDialog {
         val workoutId: Long?,
         val name: String = "",
         val showBlankError: Boolean = false,
-        /** Nula = automática, exibida como [automaticColor]. */
-        val color: Int? = null,
-        val savedColor: Int? = null,
-        val automaticColor: Int = 0,
+        /** UX-FB-25: cor RGB escolhida e a gravada; a criação usa a primeira cor livre da paleta. */
+        val color: Int = com.loggym.domain.model.WorkoutColors.palette.first(),
+        val savedColor: Int = color,
+        /** Cores das divisões do plano fora da paleta, oferecidas na grade. */
+        val planColors: List<Int> = emptyList(),
     ) : PlanEditorDialog
 
     /** RF-43. */
@@ -210,10 +211,11 @@ class PlanEditorViewModel @Inject constructor(
     fun openRenameWorkout(workout: Workout) {
         _dialog.value = PlanEditorDialog.WorkoutName(workoutId = workout.id, name = workout.name,
             color = workout.color, savedColor = workout.color,
-            automaticColor = com.loggym.domain.model.WorkoutColors.resolve(null, workout.position, workout.name))
+            planColors = plan?.workouts.orEmpty().map { it.color }.distinct())
     }
 
-    fun onWorkoutColorChange(color: Int?) {
+    fun onWorkoutColorChange(color: Int) {
+        if (!com.loggym.domain.model.WorkoutColors.isValid(color)) return
         _dialog.update { if (it is PlanEditorDialog.WorkoutName) it.copy(color = color) else it }
     }
 

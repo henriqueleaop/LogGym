@@ -56,11 +56,14 @@ interface PlanDao {
     suspend fun renameWorkout(workoutId: Long, name: String)
 
     @Query("UPDATE workouts SET color = :color WHERE id = :workoutId")
-    suspend fun setWorkoutColor(workoutId: Long, color: Int?)
+    suspend fun setWorkoutColor(workoutId: Long, color: Int)
 
     /** 0.6.1: a cor escolhida vale para todos os treinos da divisão (histórico e estatísticas), inclusive rascunho. */
     @Query("UPDATE sessions SET workout_color = :color WHERE source_workout_id = :workoutId")
-    suspend fun setSessionsWorkoutColor(workoutId: Long, color: Int?)
+    suspend fun setSessionsWorkoutColor(workoutId: Long, color: Int)
+
+    @Query("SELECT color FROM workouts WHERE plan_id = :planId AND color IS NOT NULL")
+    suspend fun getWorkoutColors(planId: Long): List<Int>
 
     @Query("DELETE FROM workouts WHERE id = :workoutId")
     suspend fun deleteWorkout(workoutId: Long)

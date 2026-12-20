@@ -140,7 +140,7 @@ class BackupEngine @Inject constructor(
             return staging.withTransaction {
                 val sql = staging.openHelper.writableDatabase
                 val header = source.inputStream().use { input ->
-                    BackupFormat.read(input, header = {}, row = { BackupData.insert(sql, it) })
+                    BackupData.import(sql, input)
                 }
                 BackupData.validate(sql, header, token)
             }
@@ -186,7 +186,7 @@ class BackupEngine @Inject constructor(
                     val previous = BackupData.floors(db)
                     BackupData.clearBusiness(db)
                     val imported = source.inputStream().use { input ->
-                        BackupFormat.read(input, header = {}, row = { BackupData.insert(db, it) })
+                        BackupData.import(db, input)
                     }
                     BackupData.restoreFloors(db, imported.floors, previous)
                     // S16: backup de catálogo anterior recebe os nativos/metadados vigentes dentro da mesma transação.
@@ -228,7 +228,7 @@ class BackupEngine @Inject constructor(
             val floors = BackupData.floors(db)
             BackupData.clearBusiness(db)
             val old = FileInputStream(previous).use { input ->
-                BackupFormat.read(input, internal = true, header = {}, row = { BackupData.insert(db, it) })
+                BackupData.import(db, input, internal = true)
             }
             BackupData.restoreFloors(db, old.floors, floors)
             old

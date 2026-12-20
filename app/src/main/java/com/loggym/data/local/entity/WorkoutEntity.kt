@@ -23,6 +23,6 @@ data class WorkoutEntity(
     @ColumnInfo(name = "plan_id") val planId: Long,
     val name: String,
     val position: Int,
-    /** S16: índice da paleta de cores da divisão; nulo = cor automática estável. */
+    /** UX-FB-25: cor RGB (`0xRRGGBB`); nula só em bases anteriores à migração 9→10. */
     val color: Int? = null,
 )

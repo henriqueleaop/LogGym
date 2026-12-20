@@ -95,13 +95,22 @@ class LogGymIdentityTest {
         assertFalse("Tema nativo noturno não deve herdar Theme.Material.Light", nightIsLight)
         assertEquals(0xFF191B25u, nightBg.toUInt())
     }
-    /** Células do mapa precisam de contraste com a superfície, e cada cor precisa ser única. */
+    /**
+     * Células do mapa precisam de contraste com a superfície, e cada cor precisa ser única. UX-FB-25: a paleta nova
+     * é a mesma nos dois temas; as cores anteriores à S20 mantêm a variante escura.
+     */
     @Test fun workoutPaletteIsDistinctAndReadableInBothThemes() {
-        for ((dark, colors) in listOf(false to WorkoutPalette.light, true to WorkoutPalette.dark)) {
+        val palette = com.loggym.domain.model.WorkoutColors.palette
+        val legacy = com.loggym.domain.model.LegacyWorkoutColors.light
+        for (dark in listOf(false, true)) {
             val surface = logGymColorScheme(context.resources, dark).surface
+            val colors = (palette + legacy).map { WorkoutPalette.color(it, dark) }
             assertEquals(colors.size, colors.toSet().size)
             for (color in colors) assertTrue("$color", contrast(color, surface) >= 3)
         }
+        assertEquals(palette.map { WorkoutPalette.color(it, false) }, palette.map { WorkoutPalette.color(it, true) })
+        assertEquals(Color(0xFF9FA8DA), WorkoutPalette.color(0x3F51B5, true))
+        assertEquals(Color(0xFF123456), WorkoutPalette.color(0x123456, true))
     }
     private fun contrast(a:Color,b:Color):Double {
         fun luminance(c:Color):Double {

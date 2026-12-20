@@ -615,8 +615,40 @@
     <string name="workout_edit_title">Editar divisão</string>
     <string name="workout_name_placeholder">Nome da divisão</string>
     <string name="workout_color">Cor</string>
-    <string name="workout_color_option">Cor %1$d</string>
-    <string name="workout_color_auto">Automática</string>
+    <string name="workout_color_custom_option">Cor personalizada %1$s</string>
+    <string name="workout_color_custom_add">Escolher cor personalizada</string>
+    <string name="workout_color_custom_title">Cor personalizada</string>
+    <string name="workout_color_sv">Saturação e brilho</string>
+    <string name="workout_color_sv_state">Saturação %1$d%%, brilho %2$d%%</string>
+    <string name="workout_color_hue">Matiz</string>
+    <string name="workout_color_hex">Código (#RRGGBB)</string>
+    <string name="workout_color_hex_invalid">Use 6 dígitos de 0–9 e A–F, como #3F51B5.</string>
+    <string-array name="workout_palette_names">
+        <item>Vermelho</item>
+        <item>Laranja</item>
+        <item>Âmbar</item>
+        <item>Oliva</item>
+        <item>Verde-limão</item>
+        <item>Verde</item>
+        <item>Esmeralda</item>
+        <item>Verde-azulado</item>
+        <item>Ciano</item>
+        <item>Azul-celeste</item>
+        <item>Azul</item>
+        <item>Índigo</item>
+        <item>Violeta</item>
+        <item>Roxo</item>
+        <item>Orquídea</item>
+        <item>Magenta</item>
+        <item>Rosa</item>
+        <item>Carmim</item>
+        <item>Marrom</item>
+        <item>Areia</item>
+        <item>Ardósia</item>
+        <item>Malva</item>
+        <item>Cinza</item>
+        <item>Grafite</item>
+    </string-array>
     <string name="set_timer_start_for">Iniciar cronômetro da série %1$d de %2$s</string>
     <string name="exercise_custom_header">Personalizados</string>
     <string name="exercise_family_of">Variação de %1$s</string>

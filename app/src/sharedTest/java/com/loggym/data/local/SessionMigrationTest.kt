@@ -27,9 +27,37 @@ class SessionMigrationTest {
     @Test fun migrationPreservesV6DraftHistoryAndForeignKeys() = migrate(6)
     @Test fun migrationPreservesV7DraftHistoryAndForeignKeys() = migrate(7)
     @Test fun migrationPreservesV8DraftHistoryAndForeignKeys() = migrate(8)
-    private fun migrate(version: Int) = runBlocking {
+    @Test fun migrationPreservesV9DraftHistoryAndForeignKeys() = migrate(9)
+
+    /** UX-FB-25: 9→10 troca índice e "automática" pela cor exata que cada divisão e treino exibia. */
+    @Test fun migration9To10KeepsTheDisplayedWorkoutColors() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val name = "sprint2-migration-test.db"
+        val name = "s20-color-migration-test.db"
+        createOld(context, name, 9) {
+            execSQL("INSERT INTO plans (id,name,is_active,created_at) VALUES (1,'Plano',1,1000)")
+            execSQL("INSERT INTO workouts (id,plan_id,name,position,color) VALUES (1,1,'A',0,5), (2,1,'B',1,NULL), (3,1,'C',17,NULL), (4,1,'D',3,99)")
+            val sessions = listOf(
+                "(1,1,'A',5)", "(2,2,'B',NULL)", "(3,3,'C',NULL)", "(4,NULL,'Removida',NULL)", "(5,99,'Sumiu',NULL)", "(6,NULL,'Fixa',19)")
+            sessions.forEach { values ->
+                val (id, source, workout, color) = values.trim('(', ')').split(',')
+                execSQL("INSERT INTO sessions (id,status,source_plan_id,plan_name,source_workout_id,workout_name,started_at,finished_at,workout_color) " +
+                    "VALUES ($id,'COMPLETED',1,'Plano',$source,$workout,1000,2000,$color)")
+            }
+        }
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10).build()
+        try {
+            val workouts = db.planDao().getWorkoutWithExercises(1)!!.workout.color to (2L..4L).map { db.planDao().getWorkoutWithExercises(it)!!.workout.color }
+            assertEquals(LegacyWorkoutColors.light[5], workouts.first)
+            assertEquals(listOf(LegacyWorkoutColors.light[1], LegacyWorkoutColors.light[1], LegacyWorkoutColors.light[3]), workouts.second)
+            val colors = (1L..6L).map { db.sessionDao().getSessionEntity(it)!!.workoutColor }
+            assertEquals(listOf(LegacyWorkoutColors.light[5], LegacyWorkoutColors.light[1], LegacyWorkoutColors.light[1],
+                LegacyWorkoutColors.toRgb(null, null, "Removida"), LegacyWorkoutColors.toRgb(null, null, "Sumiu"), LegacyWorkoutColors.light[19]), colors)
+            // A mesma regra da tela antes da migração (índice gravado, posição da divisão de origem, senão o nome).
+            assertEquals(LegacyWorkoutColors.light[Math.floorMod("removida".hashCode().toLong() * 2_654_435_761L, 16L).toInt()], colors[3])
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+    /** Cria a base no esquema [version] exportado e grava [seed] sem migrações. */
+    private fun createOld(context: Context, name: String, version: Int, seed: SupportSQLiteDatabase.() -> Unit) {
         context.deleteDatabase(name)
         val schemaPath = "com.loggym.data.local.LogGymDatabase/$version.json"
         val stream = try { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets.open(schemaPath) } catch (_: java.io.IOException) {
@@ -56,8 +84,13 @@ class SessionMigrationTest {
                 },
             ).build(),
         )
-        try {
-            helper.writableDatabase.apply {
+        try { helper.writableDatabase.seed() } finally { helper.close() }
+    }
+
+    private fun migrate(version: Int) = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "sprint2-migration-test.db"
+        createOld(context, name, version) {
                 execSQL("INSERT INTO exercises (id,name,muscle_groups,is_custom) VALUES (1,'Halter','',1)")
                 execSQL("INSERT INTO plans (id,name,is_active,created_at) VALUES (1,'Plano',1,1000)")
                 execSQL("INSERT INTO workouts (id,plan_id,name,position) VALUES (1,1,'A',0)")
@@ -65,9 +98,8 @@ class SessionMigrationTest {
                 execSQL("INSERT INTO sessions (id,status,source_plan_id,plan_name,source_workout_id,workout_name,started_at,finished_at,rest_started_at,rest_ends_at) VALUES (1,'DRAFT',1,'Plano',1,'A',1000,NULL,1000,91000), (2,'COMPLETED',1,'Plano',1,'A',1000,2000,NULL,NULL)")
                 execSQL("INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,position,target_sets,rep_min,rep_max,rest_seconds) VALUES (1,1,1,'Halter','',0,3,8,12,90), (2,2,1,'Halter','',0,3,8,12,90)")
                 execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed) VALUES (1,1,0,22.5,8,1), (2,2,0,25,10,1)")
-            }
-        } finally { helper.close() }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).addCallback(BackupRevisionCallback()).build()
+        }
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).addCallback(BackupRevisionCallback()).build()
         try {
             val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences())
             val draft = repository.observeDraft().first()!!
@@ -89,10 +121,11 @@ class SessionMigrationTest {
             assertFalse(set.sidesSplit)
             assertNull(set.weightKgRight); assertNull(set.repsRight); assertNull(set.durationSecondsRight)
             assertNull(draft.setTimer)
-            assertNull(history.workoutColor)
+            // UX-FB-25: a cor automática vira o RGB que já era exibido (1ª divisão do plano).
+            assertEquals(0x3F51B5, history.workoutColor)
             // 0.6.1: sem anotação nos treinos existentes.
             assertNull(history.exercises.single().note)
-            assertNull(db.planDao().getWorkoutWithExercises(1)!!.workout.color)
+            assertEquals(0x3F51B5, db.planDao().getWorkoutWithExercises(1)!!.workout.color)
             // v7: variação não informada, sem descanso entre lados e preenchimento conforme os ajustes.
             val item = history.exercises.single()
             assertNull(item.equipment); assertFalse(item.isAlternating); assertNull(item.target.sideRestSeconds)

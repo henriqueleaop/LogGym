@@ -19,6 +19,8 @@ internal object BackupData {
             db.query("SELECT ${columns.joinToString { "`${it.name}`" }} FROM `$table` ORDER BY id").use { c ->
                 while (c.moveToNext()) yield(BackupRow(table, buildJsonObject {
                     columns.forEachIndexed { i, column -> put(column.name, when {
+                        // UX-FB-25: a v9 exige cor; uma nula (não migrada) sai com a cor que já era exibida.
+                        c.isNull(i) && column.name in COLOR_COLUMNS -> JsonPrimitive(missingColor(db, table, c, columns))
                         c.isNull(i) -> JsonNull
                         column.type == "TEXT" -> JsonPrimitive(c.getString(i))
                         column.type == "REAL" -> JsonPrimitive(c.getDouble(i))
@@ -26,6 +28,16 @@ internal object BackupData {
                     }) }
                 }))
             }
+        }
+    }
+    private val COLOR_COLUMNS = setOf("color", "workout_color")
+    private fun missingColor(db: SupportSQLiteDatabase, table: String, c: Cursor, columns: List<BackupColumns.Column>): Int {
+        fun index(name: String) = columns.indexOfFirst { it.name == name }
+        return if (table == "workouts") LegacyWorkoutColors.toRgb(null, c.getInt(index("position")), c.getString(index("name")))
+        else {
+            val source = index("source_workout_id").takeIf { !c.isNull(it) }?.let { c.getLong(it) }
+            val position = source?.let { id -> db.query("SELECT position FROM workouts WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getInt(0) else null } }
+            LegacyWorkoutColors.toRgb(null, position, c.getString(index("workout_name")))
         }
     }
     fun floors(db: SupportSQLiteDatabase): Map<String, Long> = BackupFormat.tables.associateWith { table ->
@@ -63,7 +75,12 @@ internal object BackupData {
         listOf("confirmed_side", "set_timer_side").forEach { key -> row.values[key]?.takeIf { it != JsonNull }?.let { SetSide.valueOf(it.jsonPrimitive.content) } }
         row.values["equipment"]?.takeIf { it != JsonNull }?.let { require(Equipment.fromKey(it.jsonPrimitive.content) != null) }
         row.values["primary_group"]?.takeIf { it != JsonNull }?.let { require(MuscleGroup.fromKey(it.jsonPrimitive.content) != null) }
-        listOf("color", "workout_color").forEach { key -> require(long(key) == null || long(key)!! in 0L until com.loggym.domain.model.WorkoutColors.COUNT.toLong()) }
+        // UX-FB-25: até a v8 a cor era índice da paleta (nulo = automática); da v9 em diante, RGB obrigatório.
+        for (key in listOf("color", "workout_color")) if (columns.any { it.name == key }) {
+            val color = long(key)
+            if (row.version >= BackupFormat.RGB_COLORS_SINCE) require(color != null && color in 0L..com.loggym.domain.model.WorkoutColors.MAX_RGB.toLong()) { "Cor inválida" }
+            else require(color == null || color in 0L until com.loggym.domain.model.LegacyWorkoutColors.COUNT.toLong()) { "Cor inválida" }
+        }
         listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id").forEach { key ->
             require(long(key) == null || long(key)!! > 0)
         }
@@ -82,6 +99,11 @@ internal object BackupData {
         row.values["user_note"]?.takeIf { it != JsonNull }?.let { require(it.jsonPrimitive.content.length <= InputRules.USER_NOTE_MAX_LENGTH) }
         db.execSQL("INSERT INTO `${row.table}` (${columns.joinToString { "`${it.name}`" }}) VALUES (${columns.joinToString { "?" }})", values.toTypedArray())
     }
+    /** Lê e grava as linhas do arquivo; até a v8, converte as cores para RGB com a regra da migração 9→10. */
+    fun import(db: SupportSQLiteDatabase, input: java.io.InputStream, internal: Boolean = false): BackupHeader =
+        BackupFormat.read(input, internal = internal, header = {}, row = { insert(db, it) }).also { header ->
+            if (header.version < BackupFormat.RGB_COLORS_SINCE) com.loggym.data.local.LegacyWorkoutColorConversion.convert(db)
+        }
     fun clearBusiness(db: SupportSQLiteDatabase) { BackupFormat.tables.asReversed().forEach { db.execSQL("DELETE FROM `$it`") } }
     fun restoreFloors(db: SupportSQLiteDatabase, imported: Map<String, Long>, previous: Map<String, Long>) {
         for (table in BackupFormat.tables) {

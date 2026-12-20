@@ -40,9 +40,11 @@ object BackupFormat {
      * UX-FB-13/14/15: v6 acrescenta variações, grupo principal, descanso entre lados e preenchimento por exercício.
      * S18: v7 acrescenta a confirmação por lado e a origem do descanso e do cronômetro em andamento.
      * S19: v8 acrescenta o som do descanso às preferências, antes perdido ao restaurar ou reverter.
+     * S20: v9 grava a cor da divisão e do treino em RGB, sempre preenchida; até a v8 era índice da paleta ou nulo.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 8
+    const val VERSION = 9
+    const val RGB_COLORS_SINCE = 9
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024

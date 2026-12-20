@@ -51,7 +51,7 @@ fun WorkoutWithExercises.toDomain() = Workout(
     planId = workout.planId,
     name = workout.name,
     position = workout.position,
-    color = workout.color,
+    color = workout.color ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, workout.position, workout.name),
     exercises = exercises
         .map { item ->
             val prescription = item.workoutExercise
@@ -72,7 +72,7 @@ fun SessionEntity.toSummary() = SessionSummary(
     startedAt = startedAt,
     finishedAt = finishedAt,
     isPartial = isPartial,
-    workoutColor = com.loggym.domain.model.WorkoutColors.resolve(workoutColor, workoutName),
+    workoutColor = workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, null, workoutName),
 )
 
 fun com.loggym.data.local.dao.SessionHistoryRow.toSummary() = SessionSummary(
@@ -85,7 +85,7 @@ fun com.loggym.data.local.dao.SessionHistoryRow.toSummary() = SessionSummary(
     exerciseCount = exerciseCount,
     completedSetCount = completedSets,
     volumeKg = volumeKg?.let { java.math.BigDecimal.valueOf(it).setScale(2, java.math.RoundingMode.HALF_UP).toDouble() },
-    workoutColor = com.loggym.domain.model.WorkoutColors.resolve(workoutColor, workoutPosition, workoutName),
+    workoutColor = workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, workoutPosition, workoutName),
 )
 
 internal fun com.loggym.data.local.dao.HistoryExerciseRow.toDomain(): com.loggym.domain.logic.HistoryExerciseTotals {

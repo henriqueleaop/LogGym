@@ -217,16 +217,40 @@ class UnilateralAndCatalogFlowTest {
         capture("16-divisao")
         compose.onNodeWithContentDescription("Editar Costas").performClick()
         compose.onNodeWithTag("workout-edit-dialog").assertExists()
-        val cells = WorkoutColors.displayOrder.map { compose.onNodeWithTag("workout-color-$it").fetchSemanticsNode().boundsInRoot }
-        assertEquals(List(4) { 5 }, cells.groupBy { it.top }.values.map { it.size })
+        // UX-FB-25: 24 cores e o "+" em 5 colunas, sem "Automática"; a atual vem marcada na própria amostra.
+        val tags = WorkoutColors.palette.map { "workout-color-" + WorkoutColors.toHex(it).drop(1) } + "workout-color-custom"
+        val cells = tags.map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+        assertEquals(List(5) { 5 }, cells.groupBy { it.top }.values.map { it.size })
+        assertTrue(compose.onAllNodesWithText("Automática").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("workout-color-" + WorkoutColors.toHex(workout.color).drop(1)).assertIsSelected()
         capture("17-editar-divisao")
         compose.onNode(hasSetTextAction()).performTextReplacement("")
         compose.onNodeWithText("Nome da divisão").assertExists()
         compose.onNode(hasSetTextAction()).performTextReplacement("Dorsal")
-        compose.onNodeWithTag("workout-color-17").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("workout-color-0781B3").performScrollTo().performClick().assertIsSelected()
+
+        // "+": cancelar não muda nada; salvar seleciona a cor personalizada na grade.
+        compose.onNodeWithTag("workout-color-custom").performScrollTo().performClick()
+        compose.onNodeWithTag("custom-color-dialog").assertExists()
+        compose.onNodeWithTag("custom-color-hex").performTextReplacement("#12345")
+        compose.onNodeWithTag("custom-color-save").assertIsNotEnabled()
+        compose.onNodeWithText("Use 6 dígitos de 0–9 e A–F, como #3F51B5.").assertExists()
+        compose.onNodeWithTag("custom-color-cancel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("workout-color-0781B3").assertIsSelected()
+        compose.onNodeWithTag("workout-color-custom").performScrollTo().performClick()
+        compose.onNodeWithTag("custom-color-hex").performTextReplacement("#123456")
+        capture("17b-cor-personalizada")
+        compose.onNodeWithTag("custom-color-save").assertIsEnabled().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("workout-color-123456").performScrollTo().assertIsSelected()
+        compose.onNodeWithContentDescription("Cor personalizada #123456").assertExists()
         compose.onNodeWithText("Salvar").performClick()
         compose.waitForNode("Dorsal")
-        assertEquals("Dorsal" to 17, runBlocking { plans.observePlan(planId).first()!!.workouts.single() }.let { it.name to it.color })
+        assertEquals("Dorsal" to 0x123456, runBlocking { plans.observePlan(planId).first()!!.workouts.single() }.let { it.name to it.color })
+        // Ao reabrir, a cor personalizada continua na grade e selecionada.
+        compose.onNodeWithContentDescription("Editar Dorsal").performClick()
+        compose.onNodeWithTag("workout-color-123456").performScrollTo().assertIsSelected()
     }
 
     @Test fun planMenuEditsTheCustomExerciseAndTheRowEditsTheTarget() {

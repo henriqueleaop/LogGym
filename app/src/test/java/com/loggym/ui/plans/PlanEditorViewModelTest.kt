@@ -65,26 +65,40 @@ class PlanEditorViewModelTest {
     fun `lapis edita nome e cor da divisao juntos`() = runTest {
         plans.addWorkout(planId, "A")
         val workout = awaitPlan { it.workouts.isNotEmpty() }.workouts.single()
+        val first = com.loggym.domain.model.WorkoutColors.palette[0]
+        assertEquals(first, workout.color) // UX-FB-25: já nasce com a primeira cor livre
 
         viewModel.openRenameWorkout(workout)
-        viewModel.onWorkoutColorChange(17)
+        viewModel.onWorkoutColorChange(0x0781B3)
         viewModel.onWorkoutNameChange("Outro")
         viewModel.dismissDialog()
-        assertEquals("A" to null, awaitPlan { true }.workouts.single().let { it.name to it.color })
+        assertEquals("A" to first, awaitPlan { true }.workouts.single().let { it.name to it.color })
 
         viewModel.openRenameWorkout(workout)
-        viewModel.onWorkoutColorChange(17)
+        viewModel.onWorkoutColorChange(0x0781B3)
         viewModel.onWorkoutNameChange("Treino A")
         viewModel.saveWorkoutName()
         val saved = awaitPlan { it.workouts.single().name == "Treino A" }.workouts.single()
-        assertEquals(17, saved.color)
+        assertEquals(0x0781B3, saved.color)
         viewModel.dialog.awaitFirst { it == null }
 
+        // Cor personalizada; valor fora do RGB é ignorado.
         viewModel.openRenameWorkout(saved)
-        assertEquals(17, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
-        viewModel.onWorkoutColorChange(null)
+        assertEquals(0x0781B3, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
+        viewModel.onWorkoutColorChange(0x1000000)
+        viewModel.onWorkoutColorChange(-1)
+        assertEquals(0x0781B3, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
+        viewModel.onWorkoutColorChange(0x123456)
         viewModel.saveWorkoutName()
-        assertEquals(null, awaitPlan { it.workouts.single().color == null }.workouts.single().color)
+        assertEquals(0x123456, awaitPlan { it.workouts.single().color == 0x123456 }.workouts.single().color)
+        viewModel.dialog.awaitFirst { it == null }
+
+        // A segunda divisão recebe a próxima cor livre, e a grade oferece as cores do plano.
+        plans.addWorkout(planId, "B")
+        val both = awaitPlan { it.workouts.size == 2 }.workouts
+        assertEquals(first, both[1].color)
+        viewModel.openRenameWorkout(both[1])
+        assertEquals(listOf(0x123456, first), (viewModel.dialog.value as PlanEditorDialog.WorkoutName).planColors)
     }
 
     @Test
