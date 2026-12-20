@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -124,7 +125,7 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
         }
         if (config.frequency == AutoBackupFrequency.PERIODIC) Choices(AutoBackupConfig.INTERVALS, config.intervalHours, enabled,
             label = { stringResource(R.string.auto_backup_hours, it) },
-            description = { if (it == 1) stringResource(R.string.auto_backup_hour_description) else stringResource(R.string.auto_backup_hours_description, it) },
+            description = { pluralStringResource(R.plurals.auto_backup_hours_description, it, it) },
             onSelect = { hours -> viewModel.configure { it.copy(intervalHours = hours) } })
     }
 

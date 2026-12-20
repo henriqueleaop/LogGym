@@ -76,8 +76,10 @@
     <string name="auto_backup_periodic">Em intervalos</string>
     <string name="auto_backup_periodic_help">O Android pode adiar a gravação para economizar bateria.</string>
     <string name="auto_backup_hours">%1$d h</string>
-    <string name="auto_backup_hours_description">A cada %1$d horas</string>
-    <string name="auto_backup_hour_description">A cada 1 hora</string>
+    <plurals name="auto_backup_hours_description">
+        <item quantity="one">A cada %1$d hora</item>
+        <item quantity="other">A cada %1$d horas</item>
+    </plurals>
     <string name="auto_backup_content">Conteúdo</string>
     <string name="auto_backup_full_help">Tudo, inclusive histórico e treino em andamento.</string>
     <string name="auto_backup_without_history_help">Planos, exercícios e configurações.</string>
