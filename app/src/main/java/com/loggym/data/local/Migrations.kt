@@ -85,3 +85,15 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         db.execSQL("ALTER TABLE `sessions` ADD COLUMN `rest_between_sides` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * S18: confirmação explícita por lado e origem do descanso. Só colunas nulas: série unilateral concluída continua
+ * significando os dois lados confirmados, e série pendente começa sem lado confirmado, mesmo com valores preenchidos.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `session_sets` ADD COLUMN `confirmed_side` TEXT")
+        db.execSQL("ALTER TABLE `sessions` ADD COLUMN `rest_set_id` INTEGER")
+        db.execSQL("ALTER TABLE `sessions` ADD COLUMN `set_timer_side` TEXT")
+    }
+}

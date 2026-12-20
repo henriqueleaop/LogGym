@@ -1,5 +1,6 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.SetSide
 import java.time.Instant
 
 /**
@@ -17,6 +18,8 @@ data class SetTimer(
     val sides: Int = 1,
     /** UX-FB-15: zero passa direto ao outro lado. */
     val switchSeconds: Int = SWITCH_SECONDS,
+    /** S18: lado único cronometrado (o outro já foi confirmado ou será feito depois). */
+    val side: SetSide? = null,
 ) {
     sealed interface Phase {
         data class Preparing(val secondsLeft: Long) : Phase
@@ -40,7 +43,7 @@ data class SetTimer(
             val inSecond = afterFirst - switchMillis
             return Phase.Counting(1, ceilSeconds(targetMillis - inSecond), inSecond.toFloat() / targetMillis)
         }
-        return Phase.Counting(0, ceilSeconds(targetMillis - elapsed), elapsed.toFloat() / targetMillis)
+        return Phase.Counting(if (side == SetSide.RIGHT) 1 else 0, ceilSeconds(targetMillis - elapsed), elapsed.toFloat() / targetMillis)
     }
 
     /** Tempo efetivo de cada lado (arredondado ao segundo), descontando preparação e troca; o extra fica no último lado. */
@@ -66,12 +69,14 @@ data class SetTimer(
         const val PREPARE_SECONDS = 3L
         const val SWITCH_SECONDS = 5
 
-        fun start(setId: Long, now: Instant, targetSeconds: Int, sides: Int = 1, switchSeconds: Int = SWITCH_SECONDS): SetTimer = SetTimer(
+        fun start(setId: Long, now: Instant, targetSeconds: Int, sides: Int = 1, switchSeconds: Int = SWITCH_SECONDS,
+            side: SetSide? = null): SetTimer = SetTimer(
             setId = setId,
             startedAt = Instant.ofEpochMilli(now.toEpochMilli()).plusSeconds(PREPARE_SECONDS),
             targetSeconds = targetSeconds.coerceAtLeast(1),
             sides = sides.coerceIn(1, 2),
             switchSeconds = switchSeconds.coerceAtLeast(0),
+            side = side,
         )
 
         private fun ceilSeconds(millis: Long) = (millis + 999L) / 1_000L

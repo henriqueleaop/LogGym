@@ -34,6 +34,7 @@ fun ExerciseEntity.toDomain() = Exercise(
     isAlternating = isAlternating,
     primaryGroup = primaryGroup,
     prefillOverride = prefillOverride,
+    catalog = nativeKey?.let { com.loggym.data.seed.NativeExercises.byKey[it]?.catalog },
 )
 
 fun PlanEntity.toSummary() = PlanSummary(id = id, name = name, isActive = isActive)
@@ -107,6 +108,7 @@ fun SessionWithExercises.toDomain() = Session(
     setTimer = setTimerOf(session, exercises),
     workoutColor = session.workoutColor,
     restBetweenSides = session.restBetweenSides,
+    restSetId = session.restSetId,
 )
 
 internal fun SessionExerciseWithSets.toDomain() = SessionExercise(
@@ -135,16 +137,18 @@ private fun SessionSetEntity.toDomain() = SessionSet(
     weightKgRight = weightKgRight,
     repsRight = repsRight,
     durationSecondsRight = durationSecondsRight,
+    confirmedSide = confirmedSide.takeUnless { isCompleted },
 )
 
-/** Os lados do cronômetro vêm do snapshot do exercício dono da série (2 se unilateral). */
+/** Unilateral sem lado definido conta os dois em sequência; com lado definido, só ele. */
 private fun setTimerOf(session: SessionEntity, exercises: List<SessionExerciseWithSets>): com.loggym.domain.logic.SetTimer? {
     val setId = session.setTimerSetId ?: return null
     val startedAt = session.setTimerStartedAt ?: return null
     val target = session.setTimerTargetSeconds ?: return null
     val owner = exercises.firstOrNull { e -> e.sets.any { it.id == setId && !it.isCompleted } } ?: return null
-    return com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (owner.exercise.isUnilateral) 2 else 1,
-        session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS)
+    return com.loggym.domain.logic.SetTimer(setId, startedAt, target,
+        if (owner.exercise.isUnilateral && session.setTimerSide == null) 2 else 1,
+        session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS, session.setTimerSide)
 }
 
 private fun restTimerOf(session: SessionEntity): RestTimer? {

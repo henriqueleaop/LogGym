@@ -65,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.domain.model.SetSide
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.SessionSummaryMetrics
 import com.loggym.domain.model.*
@@ -86,7 +87,7 @@ private data class ExerciseFocusRequest(val id: Long, val headerTop: Float, val 
 
 /** Tempo que a rolagem acompanha a expansão dos cards depois de soltar. */
 private const val FOCUS_FOLLOW_NANOS = 700_000_000L
-private const val FOCUS_HIGHLIGHT_MILLIS = 2_000L
+private const val FOCUS_HIGHLIGHT_MILLIS = 1_600L
 /** O cabeçalho para na metade de cima da tela, para as séries também ficarem visíveis. */
 private const val FOCUS_MAX_VIEWPORT_FRACTION = 0.4f
 
@@ -108,6 +109,7 @@ fun SessionScreen(
     var historyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var noteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingSide by rememberSaveable { mutableStateOf<SetSide?>(null) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val selectedHistory = state.session?.exercises?.firstOrNull { it.id == historyId }
@@ -187,9 +189,6 @@ fun SessionScreen(
             reorder.cancel()
         }
     }
-    LaunchedEffect(state.error) {
-        if (state.error != null) reorder.clearPending()
-    }
     // Ao recolher os cards, mantém o cabeçalho arrastado sob o dedo compensando a rolagem.
     var dragAnchorTop by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(reorder.draggedId) {
@@ -205,10 +204,19 @@ fun SessionScreen(
     // continuar onde foi solto, com a borda destacada por instantes.
     var focusRequest by remember { mutableStateOf<ExerciseFocusRequest?>(null) }
     var highlightedId by remember { mutableStateOf<Long?>(null) }
+    // Exercício movido e a ordem esperada; o destaque só aparece quando a ordem gravada é essa.
+    var moved by remember(state.session?.id) { mutableStateOf<Pair<Long, List<Long>>?>(null) }
+    LaunchedEffect(state.error, state.busy) {
+        if (state.error != null && !state.busy) { reorder.clearPending(); moved = null }
+    }
+    LaunchedEffect(moved, state.session?.exercises?.map { it.id }) {
+        val (id, order) = moved ?: return@LaunchedEffect
+        if (state.session?.exercises?.map { it.id } == order) { moved = null; highlightedId = id }
+    }
     LaunchedEffect(focusRequest) {
         val request = focusRequest ?: return@LaunchedEffect
         val (top, bottom) = viewportBounds ?: return@LaunchedEffect
-        val target = request.headerTop.coerceIn(top, top + (bottom - top) * FOCUS_MAX_VIEWPORT_FRACTION)
+        val target = request.headerTop.coerceIn(top + with(density) { LogGymSpacing.medium.toPx() }, top + (bottom - top) * FOCUS_MAX_VIEWPORT_FRACTION)
         val start = withFrameNanos { it }
         do {
             val now = withFrameNanos { it }
@@ -216,31 +224,40 @@ fun SessionScreen(
             if (kotlin.math.abs(delta) > 0.5f) listState.scrollBy(delta)
         } while (now - start < FOCUS_FOLLOW_NANOS)
     }
-    LaunchedEffect(focusRequest, highlightedId) {
+    LaunchedEffect(highlightedId) {
         if (highlightedId != null) {
             kotlinx.coroutines.delay(FOCUS_HIGHLIGHT_MILLIS)
             highlightedId = null
         }
     }
-    fun focusExercise(id: Long, moved: Boolean) {
+    fun focusExercise(id: Long, newOrder: List<Long>?) {
         focusRequest = headerTops[id]?.let { ExerciseFocusRequest(id, it, (focusRequest?.token ?: 0) + 1) }
-        highlightedId = id.takeIf { moved }
+        highlightedId = null
+        moved = newOrder?.let { id to it }
     }
     val displayedExercises = state.session?.let { reorder.displayed(it.exercises) { e -> e.id } }.orEmpty()
     val currentDisplayedIds by rememberUpdatedState(displayedExercises.map { it.id })
     val persistedIds by rememberUpdatedState(state.session?.exercises?.map { it.id }.orEmpty())
 
     /** Leva os valores da folha ao ViewModel pelo mesmo caminho da digitação (debounce/protocolo S6). */
-    fun applyDraft(exercise: SessionExercise, set: SessionSet, draft: SetDraft) {
+    fun applyDraft(exercise: SessionExercise, set: SessionSet, side: SetSide?, draft: SetDraft) {
+        if (side != null) { viewModel.editSide(set.id, side, draft.side, draft.applyWeightToNext); return }
         if (set.isCompleted) return
-        viewModel.edit(set.id) { it.copy(weight = draft.weight, reps = draft.reps, duration = draft.duration,
-            sidesSplit = draft.sidesSplit, weightRight = draft.weightRight, repsRight = draft.repsRight,
-            durationRight = draft.durationRight) }
+        viewModel.edit(set.id) { it.copy(weight = draft.weight, reps = draft.reps, duration = draft.duration) }
         if (draft.applyWeightToNext && exercise.trackingType == TrackingType.WEIGHT_REPS) {
             exercise.sets.dropWhile { it.id != set.id }.drop(1).filter { !it.isCompleted }.forEach { next ->
                 viewModel.edit(next.id) { it.copy(weight = draft.weight) }
             }
         }
+    }
+    fun openEditor(target: SetTarget) { editingSide = target.side; editingId = target.set.id }
+    /** Lado em contagem no cronômetro de tempo, para destacar o bloco certo. */
+    val counting = state.session?.let { s ->
+        val timer = s.setTimer ?: return@let null
+        val phase = state.setTimerPhase
+        val set = s.exercises.firstNotNullOfOrNull { e -> e.sets.firstOrNull { it.id == timer.setId } } ?: return@let null
+        SetTarget(set, timer.side ?: if (phase is com.loggym.domain.logic.SetTimer.Phase.Preparing ||
+            (phase as? com.loggym.domain.logic.SetTimer.Phase.Counting)?.side == 0) SetSide.LEFT else SetSide.RIGHT)
     }
 
     Scaffold(
@@ -330,7 +347,11 @@ fun SessionScreen(
                 }
                 if (setTimer == null) state.remainingSeconds?.let { seconds ->
                     val total = state.session?.restTimer?.let { Duration.between(it.startedAt, it.endsAt).seconds } ?: 0L
-                    RestCard(seconds, total, state.session?.restBetweenSides == true, !state.busy, viewModel::skipRest)
+                    val sides = state.session?.restBetweenSides == true
+                    val next = state.session?.takeIf { sides }?.let { s ->
+                        s.exercises.firstNotNullOfOrNull { e -> e.sets.firstOrNull { it.id == s.restSetId } }?.confirmedSide?.other
+                    }
+                    RestCard(seconds, total, sides, next, !state.busy, viewModel::skipRest)
                 }
                 if (state.allDone && !state.celebrate && state.remainingSeconds == null && state.dialog == null) {
                     Button(onClick = viewModel::requestFinish, enabled = !state.busy,
@@ -391,14 +412,20 @@ fun SessionScreen(
                                     onDragStart = {
                                         focus.clearFocus()
                                         keyboard?.hide()
+                                        focusRequest = null; highlightedId = null; moved = null
                                         dragAnchorTop = headerTops[exercise.id]
                                         reorder.start(exercise.id, currentDisplayedIds)
                                     },
-                                    onDragEnd = { focusExercise(exercise.id, moved = reorder.end(persistedIds)) },
-                                    onDragCancel = { reorder.cancel(); focusExercise(exercise.id, moved = false) },
+                                    onDragEnd = { focusExercise(exercise.id, if (reorder.end(persistedIds)) reorder.pendingOrder else null) },
+                                    onDragCancel = { reorder.cancel(); focusExercise(exercise.id, null) },
                                     highlighted = highlightedId == exercise.id,
                                     onMove = { delta ->
-                                        focusExercise(exercise.id, moved = true)
+                                        val order = persistedIds.toMutableList()
+                                        val from = order.indexOf(exercise.id)
+                                        if (from >= 0 && from + delta in order.indices) {
+                                            order.add(from + delta, order.removeAt(from))
+                                            focusExercise(exercise.id, order)
+                                        }
                                         viewModel.moveExercise(exercise.id, delta)
                                     },
                                     onOpenHistory = {
@@ -411,21 +438,25 @@ fun SessionScreen(
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
                                 ) {
                                     SetTilesRow(exercise, state.entries, state.busy, state.autoCompleting,
-                                        onPrimary = { set ->
+                                        onPrimary = { target ->
+                                            val (set, side) = target
                                             val entry = state.entries[set.id] ?: SetEntry.from(set)
-                                            val timerSetId = state.session?.setTimer?.setId
+                                            val done = if (side == null) set.isCompleted else set.isConfirmed(side)
+                                            val type = exercise.trackingType
                                             when {
                                                 // S16: série de tempo pendente: toque inicia o cronômetro; tocar de novo para.
-                                                exercise.trackingType == com.loggym.domain.model.TrackingType.TIME && !set.isCompleted ->
-                                                    if (timerSetId == set.id) viewModel.stopSetTimer() else viewModel.startSetTimer(set.id)
-                                                !set.isCompleted && entry.readyToComplete(exercise.trackingType) -> viewModel.toggle(set.id)
-                                                else -> editingId = set.id
+                                                type == TrackingType.TIME && !done ->
+                                                    if (state.session?.setTimer?.setId == set.id) viewModel.stopSetTimer()
+                                                    else viewModel.startSetTimer(set.id, side)
+                                                !done && side != null && entry.side(side).readyToConfirm(type) -> viewModel.confirmSide(set.id, side)
+                                                !done && side == null && entry.readyToComplete(type) -> viewModel.toggle(set.id)
+                                                else -> openEditor(target)
                                             }
                                         },
-                                        onEdit = { set -> editingId = set.id },
+                                        onEdit = ::openEditor,
                                         onRemove = { set -> viewModel.remove(set.id) },
                                         onAdd = { viewModel.add(exercise.id) },
-                                        onSideRest = { set -> viewModel.startSideRest(set.id) })
+                                        counting = counting)
                                 }
                             }
                         }
@@ -491,20 +522,31 @@ fun SessionScreen(
     }
     if (editing != null) {
         val (exercise, set, index) = editing
-        val entry = state.entries[set.id] ?: SetEntry.from(set)
-        val following = exercise.sets.dropWhile { it.id != set.id }.drop(1).filter { !it.isCompleted }
+        val side = if (exercise.isUnilateral) editingSide ?: SetSide.LEFT else null
+        fun textOf(item: SessionSet) = (state.entries[item.id] ?: SetEntry.from(item)).side(side ?: SetSide.LEFT)
+        val entry = textOf(set)
+        val following = exercise.sets.dropWhile { it.id != set.id }.drop(1)
+            .filter { if (side == null) !it.isCompleted else !it.isConfirmed(side) }
         // Propaga a carga por padrão só quando as próximas séries ainda não têm carga própria.
-        val applyDefault = following.all { next -> (state.entries[next.id] ?: SetEntry.from(next)).weight.let { it.isBlank() || it == entry.weight } }
-        key(set.id) {
+        val applyDefault = following.all { next -> textOf(next).weight.let { it.isBlank() || it == entry.weight } }
+        key(set.id, side) {
             SetEditorSheet(exercise, set, index, entry, state.busy, applyDefault,
-                onDismiss = { draft -> applyDraft(exercise, set, draft); editingId = null },
-                onSave = { draft -> applyDraft(exercise, set, draft); viewModel.finishEditing(set.id); editingId = null },
-                onComplete = { draft -> applyDraft(exercise, set, draft); viewModel.toggle(set.id); editingId = null },
-                onUncomplete = { viewModel.toggle(set.id) },
+                onDismiss = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
+                onSave = { draft -> applyDraft(exercise, set, side, draft); viewModel.finishEditing(set.id, side); editingId = null },
+                onComplete = { draft ->
+                    if (side != null) viewModel.confirmSide(set.id, side, draft.side, draft.applyWeightToNext)
+                    else { applyDraft(exercise, set, null, draft); viewModel.toggle(set.id) }
+                    editingId = null
+                },
+                onUncomplete = { if (side != null) viewModel.unconfirmSide(set.id, side) else viewModel.toggle(set.id) },
                 onRemove = { viewModel.remove(set.id); editingId = null },
                 onStartTimer = if (exercise.trackingType == TrackingType.TIME && !set.isCompleted) {
-                    { applyDraft(exercise, set, SetDraft(entry.weight, entry.reps, entry.duration, false)); viewModel.startSetTimer(set.id); editingId = null }
-                } else null)
+                    { draft ->
+                        applyDraft(exercise, set, side, draft.copy(applyWeightToNext = false))
+                        viewModel.startSetTimer(set.id, side); editingId = null
+                    }
+                } else null,
+                side = side)
         }
     }
     noteId?.let { id ->
@@ -551,6 +593,9 @@ fun SessionScreen(
                     SessionDialog.FINISH -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
                         val pending = state.session?.pendingSetCount ?: 0
                         if (pending > 0) Text(resources.getQuantityString(R.plurals.pending_sets, pending, pending))
+                        val half = state.session?.halfDoneSetCount ?: 0
+                        if (half > 0) Text(resources.getQuantityString(R.plurals.half_done_sets, half, half),
+                            color = MaterialTheme.colorScheme.error)
                         if (state.incompleteCount > 0) Text(resources.getQuantityString(R.plurals.incomplete_sets, state.incompleteCount, state.incompleteCount))
                         // S15: registro parcial — conta presença, fica fora das métricas; pode ser alterado no histórico.
                         Row(
@@ -620,24 +665,27 @@ fun SessionScreen(
 
 /** Descanso em cartão flutuante com progresso; derivado do instante persistido (RF-87 a RF-95). */
 @Composable
-private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, enabled: Boolean, onSkip: () -> Unit) {
+private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, nextSide: SetSide?, enabled: Boolean, onSkip: () -> Unit) {
+    val title = stringResource(if (betweenSides) R.string.side_rest_title else R.string.rest_title)
     val description = stringResource(R.string.rest_remaining, seconds / 60, seconds % 60)
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface, shadowElevation = 6.dp, tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth().testTag("rest-banner")) {
         Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).semantics(mergeDescendants = true) {
+                val next = nextSide?.let { stringResource(R.string.side_rest_next, stringResource(it.label()).lowercase()) }
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
                     liveRegion = LiveRegionMode.Polite
-                    if (seconds > 0) contentDescription = description
-                }, verticalAlignment = Alignment.CenterVertically) {
+                    if (seconds > 0) contentDescription = listOfNotNull(title, description, next).joinToString(". ")
+                }) {
                     if (seconds == 0L) Text(stringResource(if (betweenSides) R.string.side_rest_finished else R.string.rest_finished), style = MaterialTheme.typography.titleLarge)
                     else {
+                        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60),
                             style = MaterialTheme.typography.displaySmall)
-                        Spacer(Modifier.width(LogGymSpacing.medium))
-                        Text(stringResource(if (betweenSides) R.string.side_rest_short else R.string.rest_title).uppercase(), style = MaterialTheme.typography.labelLarge,
-                            letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    next?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 TextButton(onClick = onSkip, enabled = enabled, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
@@ -674,7 +722,7 @@ private fun SetTimerCard(exerciseName: String, timer: com.loggym.domain.logic.Se
             Triple("${phase.secondsLeft}", stringResource(R.string.set_timer_prepare), null)
         is com.loggym.domain.logic.SetTimer.Phase.Counting -> Triple(
             com.loggym.ui.util.formatSetDuration(phase.remainingSeconds.toInt()),
-            if (timer.sides == 2) stringResource(if (phase.side == 0) R.string.set_timer_side_left else R.string.set_timer_side_right)
+            if (timer.sides == 2 || timer.side != null) stringResource(if (phase.side == 0) R.string.set_timer_side_left else R.string.set_timer_side_right)
             else com.loggym.ui.util.formatSetDuration(timer.targetSeconds), phase.progress)
         is com.loggym.domain.logic.SetTimer.Phase.Switching ->
             Triple("${phase.secondsLeft}", stringResource(R.string.set_timer_switch), null)

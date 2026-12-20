@@ -375,6 +375,7 @@ private fun EditSetSheet(exercise: SessionExercise, set: SessionSet, number: Int
                 Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
                     if (timed) {
                         LabeledField(stringResource(R.string.history_edit_duration_label), durationRight, { durationRight = it }, KeyboardType.Number, error != null, Modifier.weight(1f))
+                        LabeledField(stringResource(R.string.history_edit_weight_label), weightRight, { weightRight = it }, KeyboardType.Decimal, error != null, Modifier.weight(1f))
                     } else {
                         LabeledField(stringResource(R.string.history_edit_weight_label), weightRight, { weightRight = it }, KeyboardType.Decimal, error != null, Modifier.weight(1f))
                         LabeledField(stringResource(R.string.history_edit_reps_label), repsRight, { repsRight = it }, KeyboardType.Number, error != null, Modifier.weight(1f))
@@ -388,7 +389,7 @@ private fun EditSetSheet(exercise: SessionExercise, set: SessionSet, number: Int
                 }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { onSave(com.loggym.ui.session.SetEntry(weight, reps, duration, split,
-                    if (split && !timed) weightRight else "", if (split) repsRight else "", if (split) durationRight else "")) }, enabled = !busy, modifier = Modifier.testTag("history-set-save")) {
+                    if (split) weightRight else "", if (split) repsRight else "", if (split) durationRight else "")) }, enabled = !busy, modifier = Modifier.testTag("history-set-save")) {
                     Text(stringResource(R.string.ui_salvar))
                 }
             }

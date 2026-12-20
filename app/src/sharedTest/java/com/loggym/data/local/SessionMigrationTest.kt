@@ -25,6 +25,7 @@ class SessionMigrationTest {
     @Test fun migrationPreservesV4DraftHistoryAndForeignKeys() = migrate(4)
     @Test fun migrationPreservesV5DraftHistoryAndForeignKeys() = migrate(5)
     @Test fun migrationPreservesV6DraftHistoryAndForeignKeys() = migrate(6)
+    @Test fun migrationPreservesV7DraftHistoryAndForeignKeys() = migrate(7)
     private fun migrate(version: Int) = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "sprint2-migration-test.db"
@@ -65,7 +66,7 @@ class SessionMigrationTest {
                 execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed) VALUES (1,1,0,22.5,8,1), (2,2,0,25,10,1)")
             }
         } finally { helper.close() }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build()
         try {
             val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences())
             val draft = repository.observeDraft().first()!!
@@ -98,6 +99,9 @@ class SessionMigrationTest {
             val exercise = db.exerciseDao().getById(1)!!
             assertNull(exercise.equipment); assertFalse(exercise.isAlternating); assertNull(exercise.primaryGroup); assertNull(exercise.prefillOverride)
             assertEquals(250.0, repository.observeHistory().first().single().volumeKg!!, 0.0)
+            // v8: série já concluída vale como os dois lados confirmados; nada é preenchido retroativamente.
+            assertNull(set.confirmedSide); assertTrue(SetSide.entries.all(set::isConfirmed))
+            assertNull(draft.restSetId); assertEquals(0, draft.halfDoneSetCount)
             db.openHelper.writableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
         } finally { db.close(); context.deleteDatabase(name) }
     }

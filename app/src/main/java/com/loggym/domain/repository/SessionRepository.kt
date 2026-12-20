@@ -1,9 +1,11 @@
 package com.loggym.domain.repository
 
 import com.loggym.domain.logic.SetValues
+import com.loggym.domain.logic.SideValues
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
+import com.loggym.domain.model.SetSide
 import com.loggym.domain.model.SessionSummary
 import com.loggym.domain.model.StartSessionResult
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +50,7 @@ interface SessionRepository {
     /** 0.6.1: grava (ou apaga, com nulo/branco) a anotação do exercício no treino, em rascunho ou concluído. */
     suspend fun setExerciseNote(sessionExerciseId: Long, note: String?): Boolean
 
-    /** Limpa apenas a ocorrência do exercício em um rascunho, sem alterar séries ou descanso. */
+    /** Limpa as séries do exercício no rascunho; descanso ou cronômetro originado nelas é encerrado. */
     suspend fun clearExerciseSets(sessionExerciseId: Long): Boolean
 
     /** Reordena os exercícios apenas do rascunho atual, sem alterar a ordem original do plano. */
@@ -74,10 +76,15 @@ interface SessionRepository {
     suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget): Long? = null
 
     /**
-     * UX-FB-15: descanso entre os lados de uma série de carga unilateral. Não conclui a série nem substitui o descanso
-     * entre séries. Retorna false quando o exercício não tem esse descanso ou a série já foi concluída.
+     * S18: confirma um lado de uma série unilateral do rascunho, com os valores executados. O primeiro lado inicia o
+     * descanso entre lados; o segundo conclui a série (uma única vez) e inicia o descanso normal. Tudo em uma transação.
+     * Com [propagateWeight], a carga também vai para o mesmo lado das próximas séries pendentes do exercício.
+     * Repetir a confirmação não tem efeito: retorna false, sem reiniciar o descanso.
      */
-    suspend fun startSideRest(setId: Long): Boolean = false
+    suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean = false): Boolean = false
+
+    /** S18: desfaz a confirmação de um lado, preservando os valores e o outro lado; a série volta a pendente. */
+    suspend fun unconfirmSide(setId: Long, side: SetSide): Boolean = false
 
     /** UX-FB-05: reordena os exercícios do rascunho conforme a divisão, mantendo exercícios livres ao final. */
     suspend fun reorderDraftExercisesByExerciseIds(sessionId: Long, orderedExerciseIds: List<Long>): Boolean
@@ -88,10 +95,14 @@ interface SessionRepository {
     /** RF-92: encerra manualmente o descanso. */
     suspend fun skipRest(sessionId: Long)
 
-    /** S16: inicia o cronômetro de uma série de tempo pendente (encerra o descanso); false se não for possível. */
-    suspend fun startSetTimer(setId: Long): Boolean = false
+    /**
+     * S16: inicia o cronômetro de uma série de tempo pendente (encerra o descanso); false se não for possível.
+     * S18 (unilateral): pela esquerda conta os dois lados em sequência; pela direita, ou com um lado já confirmado, só
+     * o lado que falta.
+     */
+    suspend fun startSetTimer(setId: Long, side: SetSide? = null): Boolean = false
 
-    /** S16: para o cronômetro e conclui a série com o tempo real (por lado no unilateral), iniciando o descanso. */
+    /** S16: para o cronômetro e registra o tempo real; no unilateral confirma só os lados que chegaram a contar. */
     suspend fun stopSetTimer(sessionId: Long) = Unit
 
     /** S16: descarta o cronômetro sem registrar. */

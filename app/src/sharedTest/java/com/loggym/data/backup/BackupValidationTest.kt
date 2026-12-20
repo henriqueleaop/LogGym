@@ -61,12 +61,12 @@ class BackupValidationTest {
     }
     @Test fun rejectsMissingColumnsWrongTypesAndUntrustedTableNames(): Unit = runBlocking {
         database.withTransaction {
-            val source = row("exercises", "id" to 500, "name" to "Personalizado", "muscle_groups" to "", "description" to null,
+            val source = row("exercises", "id" to 5000, "name" to "Personalizado", "muscle_groups" to "", "description" to null,
                 "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS")
             isolated { BackupData.insert(db, source) }
             assertRejects<IllegalArgumentException>("Campos inválidos em exercises") { BackupData.insert(db, source.copy(values = JsonObject(source.values - "name"))) }
             assertRejects<NoSuchElementException> { BackupData.insert(db, source.copy(table = "exercises; DROP TABLE plans")) }
-            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { BackupData.insert(db, source.with("id" to "500")) }
+            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { BackupData.insert(db, source.with("id" to "5000")) }
         }
     }
     /** Cada caso parte da linha válida e muda um único campo: a rejeição só pode vir dele. */
@@ -106,7 +106,8 @@ class BackupValidationTest {
                 "UPDATE sessions SET status='DRAFT', finished_at=NULL, rest_started_at=1000, rest_ends_at=601001",
                 "UPDATE session_sets SET is_completed=0", "DELETE FROM session_sets",
                 "UPDATE session_sets SET duration_seconds=30", "UPDATE session_sets SET sides_split=0, reps_right=8",
-                "UPDATE session_exercises SET rep_min=13").forEach { mutation ->
+                "UPDATE session_exercises SET rep_min=13", "UPDATE session_sets SET confirmed_side='LEFT'",
+                "UPDATE sessions SET rest_set_id=1").forEach { mutation ->
                 isolated {
                     db.execSQL(mutation)
                     try { assertRejects<IllegalArgumentException> { BackupData.validate(db, header(), "test") } }

@@ -28,8 +28,12 @@ data class Session(
     val workoutColor: Int? = null,
     /** UX-FB-15: [restTimer] é o descanso entre os lados de uma série. */
     val restBetweenSides: Boolean = false,
+    /** S18: série que originou [restTimer]. */
+    val restSetId: Long? = null,
 ) {
     val completedSetCount: Int get() = exercises.sumOf { it.completedSetCount }
+    /** Séries unilaterais com só um lado confirmado: ainda não contam como série. */
+    val halfDoneSetCount: Int get() = exercises.sumOf { e -> if (e.isUnilateral) e.sets.count { it.confirmedSide != null } else 0 }
     val pendingSetCount: Int get() = exercises.sumOf { exercise -> exercise.sets.count { !it.isCompleted } }
 }
 
@@ -68,7 +72,11 @@ data class SessionSet(
     val weightKgRight: Double? = null,
     val repsRight: Int? = null,
     val durationSecondsRight: Int? = null,
-)
+    /** S18: único lado confirmado de uma série unilateral pendente; a série concluída tem os dois. */
+    val confirmedSide: SetSide? = null,
+) {
+    fun isConfirmed(side: SetSide): Boolean = isCompleted || confirmedSide == side
+}
 
 data class SessionSummary(
     val id: Long,

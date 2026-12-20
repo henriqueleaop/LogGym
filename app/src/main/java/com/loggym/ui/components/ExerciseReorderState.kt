@@ -53,7 +53,9 @@ internal class ExerciseReorderState(
 
     private val heights = mutableStateMapOf<Long, Int>()
     private var localOrder by mutableStateOf<List<Long>?>(null)
-    private var pendingOrder by mutableStateOf<List<Long>?>(null)
+    /** Ordem enviada para gravação e ainda não confirmada pelo repositório. */
+    var pendingOrder by mutableStateOf<List<Long>?>(null)
+        private set
     private var autoscrollJob: Job? = null
     private var settleJob: Job? = null
     private var lastDragDirection: Int = 0

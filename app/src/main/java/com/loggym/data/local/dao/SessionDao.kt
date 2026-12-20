@@ -195,7 +195,7 @@ interface SessionDao {
 
     @Query("""
         UPDATE session_sets SET weight_kg = NULL, reps = NULL, duration_seconds = NULL, is_completed = 0,
-            sides_split = 0, weight_kg_right = NULL, reps_right = NULL, duration_seconds_right = NULL
+            sides_split = 0, weight_kg_right = NULL, reps_right = NULL, duration_seconds_right = NULL, confirmed_side = NULL
         WHERE session_exercise_id = :sessionExerciseId AND session_exercise_id IN (
             SELECT se.id FROM session_exercises se INNER JOIN sessions s ON s.id = se.session_id
             WHERE s.status = 'DRAFT'
@@ -320,7 +320,7 @@ interface SessionDao {
 
     @Query(
         """
-        UPDATE session_sets SET is_completed = :completed
+        UPDATE session_sets SET is_completed = :completed, confirmed_side = :confirmedSide
         WHERE id = :setId AND session_exercise_id IN (
             SELECT se.id FROM session_exercises se
             INNER JOIN sessions s ON s.id = se.session_id
@@ -328,7 +328,7 @@ interface SessionDao {
         )
         """,
     )
-    suspend fun updateSetCompleted(setId: Long, completed: Boolean): Int
+    suspend fun updateSetCompleted(setId: Long, completed: Boolean, confirmedSide: com.loggym.domain.model.SetSide? = null): Int
 
     @Query(
         """
@@ -342,16 +342,17 @@ interface SessionDao {
     )
     suspend fun deleteUncompletedSet(setId: Long): Int
 
-    @Query("UPDATE sessions SET rest_started_at = :startedAt, rest_ends_at = :endsAt, rest_between_sides = :betweenSides WHERE id = :sessionId AND status = 'DRAFT'")
-    suspend fun updateRest(sessionId: Long, startedAt: Instant?, endsAt: Instant?, betweenSides: Boolean = false)
+    @Query("UPDATE sessions SET rest_started_at = :startedAt, rest_ends_at = :endsAt, rest_between_sides = :betweenSides, rest_set_id = :setId WHERE id = :sessionId AND status = 'DRAFT'")
+    suspend fun updateRest(sessionId: Long, startedAt: Instant?, endsAt: Instant?, betweenSides: Boolean = false, setId: Long? = null)
 
     /** S16: cronômetro da série de tempo (um por treino); nulos encerram. */
     @Query("""
         UPDATE sessions SET set_timer_set_id = :setId, set_timer_started_at = :startedAt, set_timer_target_seconds = :targetSeconds,
-            set_timer_switch_seconds = :switchSeconds
+            set_timer_switch_seconds = :switchSeconds, set_timer_side = :side
         WHERE id = :sessionId AND status = 'DRAFT'
     """)
-    suspend fun updateSetTimer(sessionId: Long, setId: Long?, startedAt: Instant?, targetSeconds: Int?, switchSeconds: Int? = null)
+    suspend fun updateSetTimer(sessionId: Long, setId: Long?, startedAt: Instant?, targetSeconds: Int?, switchSeconds: Int? = null,
+        side: com.loggym.domain.model.SetSide? = null)
 
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     suspend fun getSessionEntity(sessionId: Long): SessionEntity?
@@ -397,7 +398,7 @@ interface SessionDao {
     @Query(
         """
         UPDATE sessions
-        SET status = 'COMPLETED', finished_at = :finishedAt, rest_started_at = NULL, rest_ends_at = NULL, rest_between_sides = 0,
+        SET status = 'COMPLETED', finished_at = :finishedAt, rest_started_at = NULL, rest_ends_at = NULL, rest_between_sides = 0, rest_set_id = NULL, set_timer_side = NULL,
             set_timer_switch_seconds = NULL, is_partial = :partial, set_timer_set_id = NULL, set_timer_started_at = NULL, set_timer_target_seconds = NULL
         WHERE id = :sessionId AND status = 'DRAFT'
         """,

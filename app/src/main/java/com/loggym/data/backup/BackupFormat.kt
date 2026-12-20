@@ -32,9 +32,10 @@ object BackupFormat {
      * S15: v3 acrescenta `sessions.is_partial`. S16: v4 acrescenta unilateral, cronômetro de série e cor da divisão.
      * 0.6.1: v5 acrescenta a anotação do exercício no treino (`session_exercises.note`).
      * UX-FB-13/14/15: v6 acrescenta variações, grupo principal, descanso entre lados e preenchimento por exercício.
+     * S18: v7 acrescenta a confirmação por lado e a origem do descanso e do cronômetro em andamento.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 6
+    const val VERSION = 7
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024

@@ -43,4 +43,12 @@ class SetTimerTest {
         assertEquals(700L, timer.nextTickDelayMillis(at(3_300)))
         assertEquals(300L, timer.nextTickDelayMillis(at(1_700)))
     }
+
+    /** S18: cronometrar só o direito conta um lado, sem troca, e identifica o lado certo. */
+    @Test fun singleSideCountsOnceAndReportsItsSide() {
+        val timer = SetTimer.start(1, t0, targetSeconds = 20, side = com.loggym.domain.model.SetSide.RIGHT)
+        assertEquals(timer.startedAt.plusSeconds(20), timer.targetReachedAt)
+        assertEquals(1, (timer.phase(timer.startedAt.plusSeconds(5)) as SetTimer.Phase.Counting).side)
+        assertEquals(listOf(23), timer.sideDurations(timer.startedAt.plusSeconds(23)))
+    }
 }

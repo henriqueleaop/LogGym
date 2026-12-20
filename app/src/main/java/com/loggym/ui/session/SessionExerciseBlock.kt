@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -41,6 +40,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.loggym.R
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.summary
@@ -116,6 +121,10 @@ internal fun SessionExerciseBlock(
         if (canReorder && exerciseIndex > 0) add(CustomAccessibilityAction(moveUpLabel) { onMove(-1); true })
         if (canReorder && exerciseIndex < lastIndex) add(CustomAccessibilityAction(moveDownLabel) { onMove(1); true })
     }
+    val movedLabel = stringResource(R.string.exercise_moved, exercise.name, exerciseIndex + 1)
+    val glow by animateFloatAsState(if (highlighted) 1f else 0f, tween(if (highlighted) 180 else 450), label = "moved-glow")
+    val glowFill = MaterialTheme.colorScheme.primaryContainer
+    val glowBorder = MaterialTheme.colorScheme.primary
     var menu by remember { mutableStateOf(false) }
     Box(
         Modifier
@@ -123,6 +132,16 @@ internal fun SessionExerciseBlock(
             .zIndex(when { isDragging -> 2f; isSettling -> 1f; else -> 0f })
             .onSizeChanged { reorder.onMeasured(exercise.id, it.height) }
             .drawBehind {
+                // Destaque do exercício movido: moldura tonal com folga em volta do bloco, sem mudar a altura dele.
+                if (glow > 0f) {
+                    val outset = 10.dp.toPx()
+                    val inset = 3.dp.toPx()
+                    val topLeft = Offset(-outset, inset)
+                    val area = Size(size.width + outset * 2, size.height - inset * 2)
+                    val radius = CornerRadius(18.dp.toPx())
+                    drawRoundRect(glowFill.copy(alpha = 0.32f * glow), topLeft, area, radius)
+                    drawRoundRect(glowBorder.copy(alpha = 0.85f * glow), topLeft, area, radius, Stroke(2.dp.toPx()))
+                }
                 if (exerciseIndex > 0 && !isDragging && !isSettling) {
                     val stroke = 1.dp.toPx()
                     drawLine(dividerColor, Offset(0f, stroke / 2f), Offset(size.width, stroke / 2f), stroke)
@@ -131,8 +150,10 @@ internal fun SessionExerciseBlock(
             .padding(vertical = if (isAnyDragging) LogGymSpacing.extraSmall else LogGymSpacing.medium)
             .testTag("exercise-block-${exercise.id}"),
     ) {
-        if (highlighted) Box(Modifier.matchParentSize().testTag("exercise-focus-${exercise.id}")
-            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f), ExerciseReorderDefaults.DragShape))
+        if (highlighted) Box(Modifier.matchParentSize().testTag("exercise-focus-${exercise.id}").semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = movedLabel
+        })
         if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().testTag("exercise-drag-placeholder-${exercise.id}"))
         Surface(
             Modifier.fillMaxWidth().graphicsLayer {

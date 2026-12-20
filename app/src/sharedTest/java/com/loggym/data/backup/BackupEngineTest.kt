@@ -225,6 +225,43 @@ class BackupEngineTest {
         assertEquals(Equipment.DUMBBELLS, db.exerciseDao().getAll().single { it.nativeKey == "supino_reto_halteres" }.equipment)
     }
 
+    /** S18: treino parado entre os lados volta igual; arquivo v6, sem as colunas novas, vira série pendente sem perder valores. */
+    @Test fun halfConfirmedDraftSurvivesBackupAndV6FilesStillRestore() = runBlocking {
+        fixture()
+        val id = (exercises.createCustom(ExerciseDraft("Serrote", isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val added = sessions.addExerciseToSession(sessions.observeDraft().first()!!.id, id,
+            ExerciseTarget.Repetitions(2, 8, 12, java.time.Duration.ofSeconds(90), sideRestSeconds = 120))!!
+        suspend fun draft() = sessions.observeDraft().first()!!
+        val set = draft().exercises.single { it.id == added }.sets[0].id
+        assertTrue(sessions.confirmSide(set, SetSide.LEFT, com.loggym.domain.logic.SideValues(15.0, 10)))
+        val before = draft()
+        assertTrue(before.restBetweenSides)
+        assertTrue(engine.restore(exported(BackupMode.FULL)))
+        // Restaurar encerra cronômetros; confirmação e valores continuam.
+        assertEquals(before.exercises, draft().exercises)
+        assertEquals(SetSide.LEFT, draft().exercises.flatMap { it.sets }.single { it.id == set }.confirmedSide)
+
+        val t = exported(BackupMode.FULL)
+        val file = engine.file(t, "import")
+        val newColumns = BackupColumns.all.values.flatten().filter { it.since == 7 }.map { it.name }.toSet()
+        assertEquals(setOf("confirmed_side", "rest_set_id", "set_timer_side"), newColumns)
+        val lines = file.readText().trimEnd('\n').split('\n').map { line ->
+            val obj = BackupFormat.json.parseToJsonElement(line).jsonObject
+            if (obj.getValue("recordType").jsonPrimitive.content in setOf("header", "end")) line
+            else JsonObject(obj + ("data" to JsonObject(obj.getValue("data").jsonObject - newColumns))).toString()
+        }
+        val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+        val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
+        val footer = JsonObject(end + ("data" to JsonObject(end.getValue("data").jsonObject + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
+        file.writeBytes(rewriteBackupHeader(body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)) {
+            JsonObject(it + ("version" to JsonPrimitive(6)))
+        })
+        assertTrue(engine.restore(t))
+        val restored = draft().exercises.flatMap { it.sets }.single { it.id == set }
+        assertNull(restored.confirmedSide); assertFalse(restored.isCompleted)
+        assertEquals(15.0 to 10, restored.weightKg to restored.reps)
+    }
+
     /** Exercício que deixou de ser unilateral mantém séries divididas: o backup precisa continuar exportável. */
     @Test fun splitSetsOfAFormerUnilateralExerciseStillExport() = runBlocking {
         fixture()

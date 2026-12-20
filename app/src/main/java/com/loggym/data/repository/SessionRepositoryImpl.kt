@@ -18,6 +18,9 @@ import com.loggym.data.mapper.toSummary
 import com.loggym.domain.logic.RestTimer
 import com.loggym.domain.logic.SetPrefill
 import com.loggym.domain.logic.SetValues
+import com.loggym.domain.logic.SideValues
+import com.loggym.domain.model.SetSide
+import com.loggym.domain.rest.TimerKind
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
@@ -132,13 +135,80 @@ class SessionRepositoryImpl @Inject constructor(
         check(before?.isCompleted == false) { "Desmarque a série para editar." }
         // Uma série já dividida continua válida se o exercício deixou de ser unilateral.
         values.validate(exercise.trackingType, exercise.isUnilateral || before.sidesSplit)
-        sessionDao.updateSetValues(setId, values.weightKg, values.reps, values.durationSeconds, values.sidesSplit, values.weightKgRight, values.repsRight, values.durationSecondsRight)
-        Unit
+        // S18: digitação no lado pendente nunca altera o lado já confirmado.
+        val confirmed = before.confirmedSide.takeIf { exercise.isUnilateral }
+        saveValues(setId, if (confirmed == null) values else values.withSide(confirmed, before.values().side(confirmed)))
     }
     }
 
+    private suspend fun saveValues(setId: Long, values: SetValues) {
+        sessionDao.updateSetValues(setId, values.weightKg, values.reps, values.durationSeconds, values.sidesSplit,
+            values.weightKgRight, values.repsRight, values.durationSecondsRight)
+    }
+
+    /** Aviso ao serviço de descanso, enviado só depois do commit; [timer] nulo encerra o que estiver ativo. */
+    private class RestNotice(val sessionId: Long, val workoutName: String, val exerciseName: String, val timer: RestTimer?,
+        val kind: TimerKind)
+
+    private fun send(notice: RestNotice?) {
+        when {
+            notice == null -> Unit
+            notice.timer == null -> restTimerController.onRestCleared(notice.sessionId)
+            else -> restTimerController.onRestStarted(notice.sessionId, notice.workoutName, notice.exerciseName, notice.timer, notice.kind)
+        }
+    }
+
+    /**
+     * Descanso que segue uma confirmação: entre lados ou entre séries. Substitui o descanso anterior e encerra o
+     * cronômetro da própria série; se outra série estiver sendo cronometrada, ela prevalece e nenhum descanso começa.
+     * Deve ser chamada dentro de uma transação.
+     */
+    private suspend fun startRestAfter(exercise: SessionExerciseEntity, setId: Long, betweenSides: Boolean,
+        from: java.time.Instant = clock.instant()): RestNotice? {
+        val sessionId = exercise.sessionId
+        val timedSet = sessionDao.getSessionEntity(sessionId)?.setTimerSetId?.takeIf { sessionDao.getSet(it)?.isCompleted == false }
+        if (timedSet != null && timedSet != setId) {
+            sessionDao.updateRest(sessionId, null, null)
+            return null
+        }
+        if (timedSet != null) sessionDao.updateSetTimer(sessionId, null, null, null)
+        val seconds = when {
+            betweenSides -> exercise.sideRest()
+            // S16: concluir a última série do treino não inicia descanso (o próximo passo é finalizar).
+            sessionDao.countPendingSets(sessionId) == 0 -> 0
+            else -> exercise.restSeconds
+        }
+        val timer = RestTimer.start(from, Duration.ofSeconds(seconds.toLong()))
+        sessionDao.updateRest(sessionId, timer?.startedAt, timer?.endsAt, betweenSides && timer != null, setId.takeIf { timer != null })
+        return RestNotice(sessionId, sessionDao.getWorkoutName(sessionId).orEmpty(), exercise.exerciseName, timer,
+            if (betweenSides) TimerKind.SIDES else TimerKind.REST)
+    }
+
+    /** Sem valor: nenhum descanso entre lados na carga; nas séries de tempo, a troca de 5 s anterior à configuração. */
+    private fun SessionExerciseEntity.sideRest(): Int =
+        sideRestSeconds ?: if (trackingType == TrackingType.TIME) com.loggym.domain.logic.SetTimer.SWITCH_SECONDS else 0
+
+    /**
+     * Encerra o descanso ou o cronômetro cuja série de origem foi desmarcada, limpa ou removida, para não haver alarme
+     * tardio. Deve ser chamada dentro de uma transação; retorna true se algo foi encerrado.
+     */
+    private suspend fun reconcileTimers(sessionId: Long): Boolean {
+        val session = sessionDao.getSessionEntity(sessionId) ?: return false
+        var cleared = false
+        session.restSetId?.let { id ->
+            val origin = sessionDao.getSet(id)
+            val valid = if (session.restBetweenSides) origin?.confirmedSide != null else origin?.isCompleted == true
+            if (!valid) { sessionDao.updateRest(sessionId, null, null); cleared = true }
+        }
+        session.setTimerSetId?.let { id ->
+            if (sessionDao.getSet(id)?.isCompleted != false) { sessionDao.updateSetTimer(sessionId, null, null, null); cleared = true }
+        }
+        return cleared
+    }
+
     override suspend fun saveSetAndSetCompleted(setId: Long, values: SetValues, completed: Boolean) {
-        var restUpdate: Triple<Long, Pair<String, String>, RestTimer?>? = null
+        var notice: RestNotice? = null
+        var clearedIn: Long? = null
         coordinator.write {
             database.withTransaction {
                 val exercise = requireNotNull(sessionDao.getExerciseOfSet(setId))
@@ -146,30 +216,64 @@ class SessionRepositoryImpl @Inject constructor(
                 val before = requireNotNull(sessionDao.getSet(setId))
                 values.validate(exercise.trackingType, exercise.isUnilateral || before.sidesSplit)
                 if (before.isCompleted == completed) return@withTransaction
-                sessionDao.updateSetValues(setId, values.weightKg, values.reps, values.durationSeconds, values.sidesSplit, values.weightKgRight, values.repsRight, values.durationSecondsRight)
+                saveValues(setId, values)
                 check(sessionDao.updateSetCompleted(setId, completed) > 0)
-                if (completed) {
-                    // S16: concluir a última série do treino não inicia descanso (o próximo passo é finalizar).
-                    val timer = if (sessionDao.countPendingSets(exercise.sessionId) == 0) null
-                        else RestTimer.start(clock.instant(), Duration.ofSeconds(exercise.restSeconds.toLong()))
-                    sessionDao.updateRest(exercise.sessionId, timer?.startedAt, timer?.endsAt)
-                    val workoutName = sessionDao.getWorkoutName(exercise.sessionId).orEmpty()
-                    restUpdate = Triple(exercise.sessionId, workoutName to exercise.exerciseName, timer)
+                if (completed) notice = startRestAfter(exercise, setId, betweenSides = false)
+                else if (reconcileTimers(exercise.sessionId)) clearedIn = exercise.sessionId
+            }
+        }
+        send(notice)
+        clearedIn?.let(restTimerController::onRestCleared)
+    }
+
+    override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean): Boolean {
+        var notice: RestNotice? = null
+        val confirmed = coordinator.write {
+            database.withTransaction {
+                val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction false
+                if (sessionDao.countDraftExercise(exercise.id) == 0 || !exercise.isUnilateral) return@withTransaction false
+                val before = requireNotNull(sessionDao.getSet(setId))
+                if (before.isCompleted || before.confirmedSide == side) return@withTransaction false
+                val completes = recordSide(exercise, before, side, values)
+                if (propagateWeight && exercise.trackingType == TrackingType.WEIGHT_REPS) {
+                    sessionDao.getSessionExercisesWithSets(exercise.sessionId).first { it.exercise.id == exercise.id }.sets
+                        .filter { it.position > before.position && !it.isCompleted }
+                        .forEach { saveValues(it.id, it.values().withSideWeight(side, values.weightKg, it.confirmedSide)) }
                 }
+                notice = startRestAfter(exercise, setId, betweenSides = !completes)
+                true
             }
         }
-        restUpdate?.let { (sessionId, names, timer) ->
-            if (timer != null) {
-                restTimerController.onRestStarted(
-                    sessionId = sessionId,
-                    workoutName = names.first,
-                    exerciseName = names.second,
-                    restTimer = timer,
-                )
-            } else {
-                restTimerController.onRestCleared(sessionId)
+        send(notice)
+        return confirmed
+    }
+
+    /** Grava o lado executado e a confirmação; retorna true se a série ficou completa. Dentro de uma transação. */
+    private suspend fun recordSide(exercise: SessionExerciseEntity, set: SessionSetEntity, side: SetSide, values: SideValues): Boolean {
+        val completes = set.confirmedSide == side.other
+        val next = set.values().withSide(side, values)
+            .let { if (exercise.trackingType == TrackingType.WEIGHT_REPS) it.suggestingWeight(side, set.confirmedSide) else it }
+        next.validate(exercise.trackingType, unilateral = true)
+        saveValues(set.id, next)
+        check(sessionDao.updateSetCompleted(set.id, completes, side.takeUnless { completes }) > 0)
+        return completes
+    }
+
+    override suspend fun unconfirmSide(setId: Long, side: SetSide): Boolean {
+        var clearedIn: Long? = null
+        val undone = coordinator.write {
+            database.withTransaction {
+                val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction false
+                if (sessionDao.countDraftExercise(exercise.id) == 0) return@withTransaction false
+                val before = requireNotNull(sessionDao.getSet(setId))
+                if (!before.isCompleted && before.confirmedSide != side) return@withTransaction false
+                check(sessionDao.updateSetCompleted(setId, false, side.other.takeIf { before.isCompleted }) > 0)
+                if (reconcileTimers(exercise.sessionId)) clearedIn = exercise.sessionId
+                true
             }
         }
+        clearedIn?.let(restTimerController::onRestCleared)
+        return undone
     }
 
     override suspend fun addSet(sessionExerciseId: Long) = coordinator.write { database.withTransaction {
@@ -193,7 +297,23 @@ class SessionRepositoryImpl @Inject constructor(
     }
     }
 
-    override suspend fun removeSet(setId: Long): Boolean = coordinator.write { sessionDao.deleteUncompletedSet(setId) > 0
+    override suspend fun removeSet(setId: Long): Boolean = reconcilingWrite {
+        val sessionId = sessionDao.getExerciseOfSet(setId)?.sessionId
+        (sessionDao.deleteUncompletedSet(setId) > 0) to sessionId
+    }
+
+    /** Executa [block] em uma transação e encerra descanso/cronômetro que perdeu a série de origem. */
+    private suspend fun reconcilingWrite(block: suspend () -> Pair<Boolean, Long?>): Boolean {
+        var clearedIn: Long? = null
+        val result = coordinator.write {
+            database.withTransaction {
+                val (changed, sessionId) = block()
+                if (changed && sessionId != null && reconcileTimers(sessionId)) clearedIn = sessionId
+                changed
+            }
+        }
+        clearedIn?.let(restTimerController::onRestCleared)
+        return result
     }
 
     override suspend fun setExerciseNote(sessionExerciseId: Long, note: String?): Boolean = coordinator.write {
@@ -202,11 +322,10 @@ class SessionRepositoryImpl @Inject constructor(
         sessionDao.setExerciseNote(sessionExerciseId, cleaned) > 0
     }
 
-    override suspend fun clearExerciseSets(sessionExerciseId: Long): Boolean = coordinator.write { database.withTransaction {
-        if (sessionDao.countDraftExercise(sessionExerciseId) == 0) return@withTransaction false
+    override suspend fun clearExerciseSets(sessionExerciseId: Long): Boolean = reconcilingWrite {
+        if (sessionDao.countDraftExercise(sessionExerciseId) == 0) return@reconcilingWrite false to null
         sessionDao.clearExerciseSets(sessionExerciseId)
-        true
-    }
+        true to sessionDao.getSessionExercise(sessionExerciseId)?.sessionId
     }
 
     override suspend fun reorderExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>): Boolean = coordinator.write {
@@ -295,12 +414,8 @@ class SessionRepositoryImpl @Inject constructor(
                 val item = current.firstOrNull { it.exercise.id == sessionExerciseId } ?: return@withTransaction null
                 val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
                 require(exercise.trackingType == target.trackingType)
-                val (completed, pending) = item.sets.partition { it.isCompleted }
-                val timerSetId = sessionDao.getSessionEntity(sessionId)?.setTimerSetId
-                if (timerSetId != null && pending.any { it.id == timerSetId }) {
-                    sessionDao.updateSetTimer(sessionId, null, null, null)
-                    stoppedTimer = true
-                }
+                // Série com um lado confirmado fica no original: nada executado se perde.
+                val (completed, pending) = item.sets.partition { it.isCompleted || it.confirmedSide != null }
                 // A anotação acompanha o lugar do exercício só quando o original sai do treino.
                 val inserted = insertDraftExercise(sessionId, exercise, target, current.size, prefillEnabled,
                     note = item.exercise.note.takeIf { completed.isEmpty() }, skipSets = completed.size)
@@ -314,6 +429,7 @@ class SessionRepositoryImpl @Inject constructor(
                     order.add(index + 1, inserted)
                 }
                 order.forEachIndexed { position, id -> sessionDao.updateSessionExercisePosition(sessionId, id, position) }
+                stoppedTimer = reconcileTimers(sessionId)
                 inserted
             }
         }
@@ -325,13 +441,13 @@ class SessionRepositoryImpl @Inject constructor(
         sessionId: Long,
         exerciseId: Long,
         target: ExerciseTarget,
-    ): Boolean = coordinator.write {
+    ): Boolean {
         val prefillEnabled = preferences.settings.first().prefillEnabled
-        database.withTransaction {
-            if (sessionDao.countDraft(sessionId) == 0) return@withTransaction false
+        return reconcilingWrite {
+            if (sessionDao.countDraft(sessionId) == 0) return@reconcilingWrite false to null
             val matching = sessionDao.getSessionExercisesWithSets(sessionId)
                 .filter { it.exercise.exerciseId == exerciseId && it.exercise.trackingType == target.trackingType }
-            if (matching.isEmpty()) return@withTransaction false
+            if (matching.isEmpty()) return@reconcilingWrite false to null
             val previous = if (database.exerciseDao().getById(exerciseId)?.prefillOverride ?: prefillEnabled) {
                 sessionDao.getLastCompletedSets(exerciseId, target.trackingType)
                     .map { it.values().fitTo(matching.first().exercise.isUnilateral) }
@@ -374,13 +490,13 @@ class SessionRepositoryImpl @Inject constructor(
                         val toRemove = sortedSets.size - target.targetSets
                         // Nunca remove séries já concluídas (preserva histórico registrado no treino atual).
                         sortedSets.asReversed()
-                            .filter { !it.isCompleted }
+                            .filter { !it.isCompleted && it.confirmedSide == null }
                             .take(toRemove)
                             .forEach { set -> sessionDao.deleteUncompletedSet(set.id) }
                     }
                 }
             }
-            true
+            true to sessionId
         }
     }
 
@@ -429,9 +545,10 @@ class SessionRepositoryImpl @Inject constructor(
         }
         if (remainingIds.isEmpty()) {
             sessionDao.updateRest(sessionId, startedAt = null, endsAt = null)
+            sessionDao.updateSetTimer(sessionId, null, null, null)
             return true
         }
-        return false
+        return reconcileTimers(sessionId)
     }
 
     override suspend fun reorderDraftExercisesByExerciseIds(
@@ -465,81 +582,73 @@ class SessionRepositoryImpl @Inject constructor(
         return coordinator.write { sessionDao.updateDraftWorkoutName(sessionId, trimmed) > 0 }
     }
 
-    override suspend fun startSetTimer(setId: Long): Boolean {
-        var started: Pair<SessionExerciseEntity, com.loggym.domain.logic.SetTimer>? = null
+    override suspend fun startSetTimer(setId: Long, side: SetSide?): Boolean {
+        var notice: RestNotice? = null
         coordinator.write {
             database.withTransaction {
                 val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction
                 if (sessionDao.countDraftExercise(exercise.id) == 0 || exercise.trackingType != TrackingType.TIME) return@withTransaction
                 val set = sessionDao.getSet(setId) ?: return@withTransaction
-                if (set.isCompleted) return@withTransaction
-                val target = set.durationSeconds ?: exercise.targetDurationSeconds ?: return@withTransaction
-                val timer = com.loggym.domain.logic.SetTimer.start(setId, clock.instant(), target, if (exercise.isUnilateral) 2 else 1,
-                    exercise.sideRestSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS)
+                if (set.isCompleted || (exercise.isUnilateral && side != null && set.confirmedSide == side)) return@withTransaction
+                val only = if (exercise.isUnilateral) set.confirmedSide?.other ?: side?.takeIf { it == SetSide.RIGHT } else null
+                val target = set.values().side(only ?: SetSide.LEFT).durationSeconds ?: exercise.targetDurationSeconds ?: return@withTransaction
+                val timer = com.loggym.domain.logic.SetTimer.start(setId, clock.instant(), target,
+                    if (exercise.isUnilateral && only == null) 2 else 1, exercise.sideRest(), only)
                 sessionDao.updateRest(exercise.sessionId, startedAt = null, endsAt = null)
-                sessionDao.updateSetTimer(exercise.sessionId, setId, timer.startedAt, timer.targetSeconds, timer.switchSeconds)
-                started = exercise to timer
+                sessionDao.updateSetTimer(exercise.sessionId, setId, timer.startedAt, timer.targetSeconds, timer.switchSeconds, only)
+                notice = RestNotice(exercise.sessionId, sessionDao.getWorkoutName(exercise.sessionId).orEmpty(), exercise.exerciseName,
+                    RestTimer(timer.startedAt, timer.targetReachedAt), TimerKind.SET)
             }
         }
-        val (exercise, timer) = started ?: return false
-        restTimerController.onRestCleared(exercise.sessionId)
-        restTimerController.onRestStarted(
-            sessionId = exercise.sessionId,
-            workoutName = sessionDao.getWorkoutName(exercise.sessionId).orEmpty(),
-            exerciseName = exercise.exerciseName,
-            restTimer = RestTimer(timer.startedAt, timer.targetReachedAt),
-            kind = com.loggym.domain.rest.TimerKind.SET,
-        )
+        val started = notice ?: return false
+        restTimerController.onRestCleared(started.sessionId)
+        send(started)
         return true
     }
 
     override suspend fun stopSetTimer(sessionId: Long) {
-        val session = sessionDao.getSessionEntity(sessionId) ?: return
-        val setId = session.setTimerSetId ?: return
-        val startedAt = session.setTimerStartedAt
-        val target = session.setTimerTargetSeconds
-        val exercise = sessionDao.getExerciseOfSet(setId)
-        val set = sessionDao.getSet(setId)
-        if (startedAt == null || target == null || exercise == null || set == null || set.isCompleted) {
-            cancelSetTimer(sessionId); return
+        var notice: RestNotice? = null
+        val recorded = coordinator.write {
+            database.withTransaction {
+                val session = sessionDao.getSessionEntity(sessionId) ?: return@withTransaction true
+                val setId = session.setTimerSetId ?: return@withTransaction true
+                val startedAt = session.setTimerStartedAt ?: return@withTransaction false
+                val target = session.setTimerTargetSeconds ?: return@withTransaction false
+                val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction false
+                val set = sessionDao.getSet(setId)?.takeIf { !it.isCompleted } ?: return@withTransaction false
+                val only = session.setTimerSide
+                val timer = com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (exercise.isUnilateral && only == null) 2 else 1,
+                    session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS, only)
+                val now = clock.instant()
+                val durations = timer.sideDurations(now)
+                if (durations.first() <= 0) return@withTransaction false
+                if (!exercise.isUnilateral) {
+                    saveValues(setId, set.values().copy(durationSeconds = durations.first(), sidesSplit = false,
+                        weightKgRight = null, durationSecondsRight = null))
+                    check(sessionDao.updateSetCompleted(setId, true) > 0)
+                    notice = startRestAfter(exercise, setId, betweenSides = false)
+                    return@withTransaction true
+                }
+                val first = only ?: SetSide.LEFT
+                var completes = recordSide(exercise, set, first, set.values().side(first).copy(durationSeconds = durations.first()))
+                val second = durations.getOrNull(1)?.takeIf { it > 0 }
+                if (!completes && second != null) {
+                    val half = requireNotNull(sessionDao.getSet(setId))
+                    completes = recordSide(exercise, half, first.other, half.values().side(first.other).copy(durationSeconds = second))
+                }
+                // Parado durante a troca: o descanso entre lados já corria desde o fim do primeiro lado.
+                val from = if (!completes && timer.phase(now) is com.loggym.domain.logic.SetTimer.Phase.Switching)
+                    startedAt.plusSeconds(target.toLong()) else now
+                notice = startRestAfter(exercise, setId, betweenSides = !completes, from = from)
+                true
+            }
         }
-        val timer = com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (exercise.isUnilateral) 2 else 1,
-            session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS)
-        val sides = timer.sideDurations(clock.instant())
-        val first = sides[0]
-        if (first <= 0) { cancelSetTimer(sessionId); return }
-        val right = sides.getOrNull(1)?.takeIf { it > 0 }
-        // Parado antes do lado direito começar: registra um valor único (editável depois).
-        val values = set.values().copy(durationSeconds = first, sidesSplit = right != null,
-            durationSecondsRight = right, weightKgRight = null)
-        // Primeiro registra (e inicia o descanso); só então limpa o cronômetro — uma interrupção entre os dois deixa
-        // um cronômetro de série já concluída, que o mapeamento ignora e o próximo início substitui.
-        saveSetAndSetCompleted(setId, values, true)
-        coordinator.write { sessionDao.updateSetTimer(sessionId, null, null, null) }
+        if (recorded) send(notice) else cancelSetTimer(sessionId)
     }
 
     override suspend fun cancelSetTimer(sessionId: Long) {
         coordinator.write { sessionDao.updateSetTimer(sessionId, null, null, null) }
         restTimerController.onRestCleared(sessionId)
-    }
-
-    override suspend fun startSideRest(setId: Long): Boolean {
-        var started: Pair<SessionExerciseEntity, RestTimer>? = null
-        coordinator.write {
-            database.withTransaction {
-                val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction
-                if (sessionDao.countDraftExercise(exercise.id) == 0 || !exercise.isUnilateral ||
-                    exercise.trackingType != TrackingType.WEIGHT_REPS || sessionDao.getSet(setId)?.isCompleted != false) return@withTransaction
-                if (sessionDao.getSessionEntity(exercise.sessionId)?.setTimerSetId != null) return@withTransaction
-                val timer = RestTimer.start(clock.instant(), Duration.ofSeconds((exercise.sideRestSeconds ?: 0).toLong())) ?: return@withTransaction
-                sessionDao.updateRest(exercise.sessionId, timer.startedAt, timer.endsAt, betweenSides = true)
-                started = exercise to timer
-            }
-        }
-        val (exercise, timer) = started ?: return false
-        restTimerController.onRestStarted(exercise.sessionId, sessionDao.getWorkoutName(exercise.sessionId).orEmpty(),
-            exercise.exerciseName, timer, com.loggym.domain.rest.TimerKind.SIDES)
-        return true
     }
 
     override suspend fun skipRest(sessionId: Long) {
