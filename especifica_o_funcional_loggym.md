@@ -2,7 +2,7 @@
 
 Abaixo encontra-se a especificação funcional consolidada do aplicativo **LogGym**, estruturada para organizar as premissas, requisitos funcionais, regras arquiteturais e lacunas de produto. 
 
-Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.7.0, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17) reviu o equipamento, o volume por variação e o tamanho do catálogo.
+Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.8.0, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17) reviu o equipamento, o volume por variação e o tamanho do catálogo.
 
 Para facilitar a leitura e o rastreio das decisões, foram utilizadas as seguintes marcações de origem:
 * **[D]** = Definido explicitamente no contexto original.
@@ -179,7 +179,7 @@ As metas de séries, repetições e descanso pertencem à **relação do exercí
 | **RF-77** | A quantidade de repetições deve ser um número inteiro não negativo. | `[I]` |
 | **RF-78** | O usuário deve poder alterar os valores pré-preenchidos antes de concluir a série. | `[I]` |
 | **RF-79** | Cada série deve possuir um estado indicando se foi concluída. | `[D]` |
-| **RF-80** | O usuário pode marcar explicitamente uma série por check; comportamento padrão manual. A automação opcional segue RF-162. | `[D]` |
+| **RF-80** | O usuário pode marcar explicitamente uma série por check; comportamento padrão manual. A automação opcional segue RF-162 (removida na S19; ver RF-212). | `[D]` |
 | **RF-81** | Uma série não marcada como concluída não deve ser considerada executada no registro final. | `[I]` |
 | **RF-82** | O usuário deve poder desmarcar uma série marcada acidentalmente. | `[I]` |
 | **RF-83** | O usuário deve poder adicionar uma série extra durante uma sessão. | `[I]` |
@@ -439,7 +439,7 @@ Refinamento aprovado em 25/10/2026. Regras e limites na [decisão S5](docs/decis
 | ID | Requisito |
 | --- | --- |
 | RF-161 | Consultar histórico por identidade original/tipo em painel sobre a execução, paginado em 25 sessões e agrupado por ocorrência, usando snapshots sem alterar buffers/posição/descanso. |
-| RF-162 | Preferência persistente de conclusão automática, desativada por padrão. Uma alteração efetiva basta; todos os valores aplicáveis devem estar preenchidos/válidos. Concluído ou foco em outra série podem concluir; pré-preenchimento, blur, histórico, debounce e ciclo de vida não. Desmarcação exige nova edição; duplicações/limpeza não podem produzir check/reinício indevido. |
+| RF-162 | Preferência persistente de conclusão automática, desativada por padrão. Uma alteração efetiva basta; todos os valores aplicáveis devem estar preenchidos/válidos. Concluído ou foco em outra série podem concluir; pré-preenchimento, blur, histórico, debounce e ciclo de vida não. Desmarcação exige nova edição; duplicações/limpeza não podem produzir check/reinício indevido. **Removida na S19 (RF-212).** |
 
 Refinamento de RF-154 a RF-160: formato público vigente v2, com preferência automática obrigatória booleana. Sem leitor público v1/conversão; versões incompatíveis são rejeitadas antes de modificar dados. Adaptador privado de undo v1 existe apenas para recuperação de journal S5 pendente, com SHA validado. Manter integralmente os limites, validações, substituição e recuperação entre Room/DataStore. Room v3 e dados locais existentes permanecem preservados. [Decisão S6](docs/decisoes/S6-execucao.md).
 
@@ -507,3 +507,21 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. |
 
 [Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).
+
+## Backup automático — S19
+
+| RF | Requisito |
+| --- | --- |
+| RF-202 | O usuário pode ligar o backup automático, desligado por padrão, que grava um arquivo `.loggym` em uma pasta ou arquivo escolhido pelo seletor do sistema, sem login. Ligar sem destino abre a escolha; cancelar não muda nada. |
+| RF-203 | O backup automático grava após finalizar um treino, a cada alteração salva ou em intervalos de 1, 6, 12 ou 24 horas, com conteúdo completo ou sem histórico. |
+| RF-204 | O usuário define o nome do arquivo e, em pasta, quantas cópias anteriores manter (nenhuma, 3 ou 7). O app só apaga arquivos que ele mesmo criou ou que o usuário mandou substituir. |
+| RF-205 | A gravação pode exigir rede sem cobrança por dados (destino remoto) e aparelho carregando. Sem conexão, o destino remoto aguarda. |
+| RF-206 | "Fazer backup agora" grava na hora, também com o automático desligado. |
+| RF-207 | O destino sempre contém um backup íntegro: falhas e interrupções não substituem a última cópia conferida, e só é informado "Arquivo gravado no destino" depois da conferência. |
+| RF-208 | Alterações feitas durante uma gravação não se perdem: continuam pendentes e geram outra gravação. A gravação automática não atrasa o registro do treino. |
+| RF-209 | Após restaurar um backup, a gravação automática fica pausada até o usuário confirmar. |
+| RF-210 | A tela mostra a situação do backup automático e explica o que falta: destino, acesso, conexão, carregador ou confirmação. |
+| RF-211 | O arquivo de backup inclui a preferência do som do descanso (formato v8). Arquivos v2–v7 continuam importáveis. |
+| RF-212 | A conclusão de uma série é sempre explícita, por "Concluir série" ou pelo toque de conclusão. Salvar ou fechar a edição guarda os valores sem concluir. A opção de conclusão automática (RF-162) foi removida. |
+
+[Contrato S19](docs/decisoes/S19-backup-automatico.md). O RF-211 complementa o backup da S5. A seção 18 continua valendo para sincronização: o backup automático é de mão única.

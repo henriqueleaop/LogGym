@@ -11,7 +11,6 @@ interface UserPreferencesRepository {
     val settings: Flow<UserSettings>
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setPrefillEnabled(enabled: Boolean)
-    suspend fun setAutoCompleteEnabled(enabled: Boolean)
     suspend fun setRestSoundEnabled(enabled: Boolean) = Unit
     /** RF-08: o onboarding só aparece até ser concluído. */
     val onboardingCompleted: Flow<Boolean>

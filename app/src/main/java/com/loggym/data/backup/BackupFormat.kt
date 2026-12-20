@@ -13,8 +13,14 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 
+/**
+ * [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido.
+ * [autoCompleteEnabled]: a conclusão automática foi removida; o campo continua no formato para que v2–v8 sigam
+ * compatíveis, é gravado como falso e ignorado na importação.
+ */
 @Serializable
-data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false)
+data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false,
+    val restSoundEnabled: Boolean? = null)
 class IncompatibleBackupVersion : IllegalArgumentException("Versão de backup incompatível")
 @Serializable
 data class BackupHeader(val magic: String = "LOGGYM_BACKUP", val version: Int = BackupFormat.VERSION,
@@ -33,9 +39,10 @@ object BackupFormat {
      * 0.6.1: v5 acrescenta a anotação do exercício no treino (`session_exercises.note`).
      * UX-FB-13/14/15: v6 acrescenta variações, grupo principal, descanso entre lados e preenchimento por exercício.
      * S18: v7 acrescenta a confirmação por lado e a origem do descanso e do cronômetro em andamento.
+     * S19: v8 acrescenta o som do descanso às preferências, antes perdido ao restaurar ou reverter.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 7
+    const val VERSION = 8
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
@@ -61,6 +68,7 @@ object BackupFormat {
 
     fun write(output: OutputStream, header: BackupHeader, rows: Sequence<BackupRow>) {
         require(header.version == VERSION) { "Somente o formato vigente pode ser exportado" }
+        requireNotNull(header.preferences.restSoundEnabled) { "Preferência de som ausente" }
         val digest = MessageDigest.getInstance("SHA-256")
         var size = 0L
         var count = 0
@@ -123,7 +131,7 @@ object BackupFormat {
                     if (version !in SUPPORTED_VERSIONS && !legacyUndo) throw IncompatibleBackupVersion()
                     require(data.jsonObject.keys == setOf("magic", "version", "mode", "createdAt", "appVersion", "catalog", "floors", "preferences", "previousOnboarding"))
                     require(data.jsonObject.getValue("preferences").jsonObject.keys ==
-                        if (legacyUndo) setOf("theme", "prefillEnabled") else setOf("theme", "prefillEnabled", "autoCompleteEnabled"))
+                        setOfNotNull("theme", "prefillEnabled", "autoCompleteEnabled".takeUnless { legacyUndo }, "restSoundEnabled".takeIf { version >= 8 }))
                     val fields = data.jsonObject
                     for (key in listOf("magic", "mode", "appVersion", "catalog")) require(fields.getValue(key).jsonPrimitive.isString)
                     for (key in listOf("version", "createdAt")) require(fields.getValue(key).jsonPrimitive.let { !it.isString && it.longOrNull != null })
@@ -132,6 +140,7 @@ object BackupFormat {
                     require(prefs.getValue("theme").jsonPrimitive.isString)
                     require(prefs.getValue("prefillEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
                     if (!legacyUndo) require(prefs.getValue("autoCompleteEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
+                    if (version >= 8) require(prefs.getValue("restSoundEnabled").let { it != JsonNull && it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } }) { "Preferência de som inválida" }
                     require(fields.getValue("previousOnboarding").let { it == JsonNull || it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } })
                     metadata = json.decodeFromJsonElement<BackupHeader>(data)
                     require(catalogVersionOf(metadata.catalog) != null) { "Catálogo de exercícios mais novo que o deste app: atualize o LogGym" }

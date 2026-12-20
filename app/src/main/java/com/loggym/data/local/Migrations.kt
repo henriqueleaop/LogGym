@@ -97,3 +97,10 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE `sessions` ADD COLUMN `set_timer_side` TEXT")
     }
 }
+
+/** S19: só a tabela dos contadores; os gatilhos são instalados a cada abertura ([BackupRevisionTriggers]). */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `backup_revision` (`id` INTEGER NOT NULL, `catalog` INTEGER NOT NULL DEFAULT 0, `history` INTEGER NOT NULL DEFAULT 0, `finished` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))")
+    }
+}

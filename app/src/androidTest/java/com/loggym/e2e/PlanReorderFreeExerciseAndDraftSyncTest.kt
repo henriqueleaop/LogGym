@@ -249,7 +249,6 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
             SessionViewModel(
                 repository = sessions,
                 clock = clock,
-                preferences = preferences,
                 draftTimerStore = draftTimerStore,
                 exerciseRepository = exercisesRepo,
             ),
@@ -422,7 +421,6 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
             SessionViewModel(
                 repository = sessions,
                 clock = clock,
-                preferences = preferences,
                 draftTimerStore = draftTimerStore,
                 exerciseRepository = exercisesRepo,
             ),

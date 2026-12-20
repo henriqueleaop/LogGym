@@ -63,7 +63,6 @@ class SessionGesturesAndActionsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, LogGymDatabase::class.java).build()
         preferences = FakeUserPreferences()
-        preferences.setAutoCompleteEnabled(true)
         val exercises = ExerciseRepositoryImpl(db, db.exerciseDao())
         plans = PlanRepositoryImpl(db, db.planDao(), db.exerciseDao(), clock)
         sessions = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, preferences)
@@ -89,14 +88,14 @@ class SessionGesturesAndActionsTest {
         sessions.updateSetValues(draft.exercises[1].sets[0].id, SetValues(32.0, 8))
         sessions.updateSetValues(draft.exercises[2].sets[0].id, SetValues(durationSeconds = 45))
 
-        vm = models.retain(SessionViewModel(sessions, clock, preferences = preferences))
+        vm = models.retain(SessionViewModel(sessions, clock))
         val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
         compose.setContent {
             var open by remember { mutableStateOf(true) }
             LogGymTheme(darkTheme = dark.value) {
                 if (open) SessionScreen(onBack = { open = false }, viewModel = vm, historyViewModel = historyVm)
                 else Button(onClick = {
-                    vm = models.retain(SessionViewModel(sessions, clock, preferences = preferences))
+                    vm = models.retain(SessionViewModel(sessions, clock))
                     open = true
                 }) { Text("Retomar teste") }
             }

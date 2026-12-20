@@ -45,7 +45,7 @@ class BackupEngineTest {
     private fun token() = UUID.randomUUID().toString().also { tokens.add(it) }
     @Before fun setup() = runBlocking {
         coordinator = PersistenceCoordinator()
-        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(NativeExerciseSeedCallback()).build()
+        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
         store = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = preferenceScope) {
             java.io.File(context.filesDir, "$name.preferences_pb")
         }
@@ -276,6 +276,35 @@ class BackupEngineTest {
         assertEquals(18.0, restored.weightKgRight!!, 0.0)
     }
 
+    /** S19: o som do descanso volta pelo v8; arquivo v7 não informa e mantém o do aparelho; a reversão repõe o anterior. */
+    @Test fun restSoundSurvivesRestoreRollbackAndLegacyFiles() = runBlocking {
+        fixture()
+        suspend fun sound() = preferences.snapshot().settings.restSoundEnabled
+        preferences.setRestSoundEnabled(false)
+        val v8 = exported(BackupMode.FULL); val v7 = exported(BackupMode.FULL)
+        engine.file(v7, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(7))) }) }
+        preferences.setRestSoundEnabled(true)
+        assertTrue(engine.restore(v7)); assertTrue(sound())
+        assertTrue(engine.restore(v8)); assertFalse(sound())
+
+        val silent = exported(BackupMode.FULL)
+        preferences.setRestSoundEnabled(true)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(silent)); assertTrue(sound())
+    }
+    /** S19: com a tela aberta, uma segunda chamada (worker ou Activity recriada) não pode bloquear nem apagar arquivos em uso. */
+    @Test fun recoveryRunsOncePerProcessWithoutDisturbingOpenScreens() = runBlocking {
+        val phases = mutableListOf<PersistencePhase>()
+        val watcher = launch(Dispatchers.Unconfined) { coordinator.phase.collect { phases += it } }
+        val before = token(); engine.file(before, "export").writeText("órfão")
+        listOf(async(Dispatchers.IO) { engine.recover() }, async(Dispatchers.IO) { engine.recover() }).awaitAll()
+        assertFalse(engine.file(before, "export").exists())
+        val inUse = token(); engine.file(inUse, "export").writeText("em uso")
+        phases.clear(); engine.recover()
+        assertTrue(engine.file(inUse, "export").exists())
+        assertTrue(phases.none { it == PersistencePhase.RECOVERING })
+        watcher.cancel()
+    }
     @Test fun withoutHistoryRemovesDestinationDraftAndHistoryButKeepsPlansAndPreferences() = runBlocking {
         fixture(); val t = exported(BackupMode.WITHOUT_HISTORY)
         assertEquals(0L, summary(t).sessions); assertFalse(summary(t).hasDraft); assertEquals(0L, summary(t).sets)
@@ -388,25 +417,16 @@ class BackupEngineTest {
         engine.recover()
         assertEquals(PersistencePhase.READY, coordinator.phase.value)
     }
-    @Test fun bothModalitiesRestoreAutomaticPreferenceAndPreserveItsValueOnRollback() = runBlocking {
+    @Test fun automaticCompletionInTheFileIsIgnoredOnRestore() = runBlocking {
         fixture()
         for (mode in BackupMode.entries) {
-            preferences.setAutoCompleteEnabled(true)
             val t = exported(mode)
-            preferences.setAutoCompleteEnabled(false)
-            engine.checkpoint = { if (it == "preferences_applied") throw IOException() }
-            assertFalse(engine.restore(t))
-            assertFalse(preferences.snapshot().settings.autoCompleteEnabled)
-            engine.checkpoint = {}
-            val retry = exported(mode)
-            preferences.setAutoCompleteEnabled(true)
-            assertTrue(engine.restore(retry))
-            assertFalse(preferences.snapshot().settings.autoCompleteEnabled)
-            preferences.setAutoCompleteEnabled(true)
-            val enabled = exported(mode)
-            preferences.setAutoCompleteEnabled(false)
-            assertTrue(engine.restore(enabled))
-            assertTrue(preferences.snapshot().settings.autoCompleteEnabled)
+            val source = engine.file(t, "import")
+            source.writeBytes(rewriteBackupHeader(source.readBytes()) { h -> JsonObject(h + ("preferences" to
+                JsonObject(h.getValue("preferences").jsonObject + ("autoCompleteEnabled" to JsonPrimitive(true))))) })
+            val before = preferences.snapshot().settings
+            assertTrue(engine.restore(t))
+            assertEquals(before, preferences.snapshot().settings)
         }
     }
     @Test fun v1PublicImportNeverChangesLocalDataButInterruptedS5UndoStillRecovers() = runBlocking {
@@ -421,7 +441,7 @@ class BackupEngineTest {
 
         val applying = exported(BackupMode.FULL)
         plans.renamePlan(plan, "Destino anterior")
-        preferences.setAutoCompleteEnabled(false)
+        preferences.setPrefillEnabled(!settings.settings.prefillEnabled)
         engine.checkpoint = { if (it == "room_applied") throw ProcessDeath() }
         assertTrue(runCatching { engine.restore(applying) }.exceptionOrNull() is ProcessDeath)
         val undo = engine.file(applying, "undo")
@@ -429,7 +449,7 @@ class BackupEngineTest {
         db.withTransaction { db.openHelper.writableDatabase.execSQL("UPDATE restore_journal SET undo_sha256=? WHERE id=1", arrayOf(engine.hash(undo))) }
         restart()
         assertEquals("Destino anterior", plans.observePlan(plan).first()!!.name)
-        assertFalse(preferences.snapshot().settings.autoCompleteEnabled)
+        assertEquals(!settings.settings.prefillEnabled, preferences.snapshot().settings.prefillEnabled)
         assertEquals(original, sessions.observeDraft().first())
     }
 

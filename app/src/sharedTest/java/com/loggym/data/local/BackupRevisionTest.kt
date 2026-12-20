@@ -1,0 +1,117 @@
+package com.loggym.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.room.withTransaction
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.FakeUserPreferences
+import com.loggym.data.backup.BackupColumns
+import com.loggym.data.repository.*
+import com.loggym.domain.logic.SetValues
+import com.loggym.domain.model.*
+import com.loggym.domain.repository.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import java.time.*
+
+/** S19: cada origem de alteração precisa contar exatamente no grupo certo, e nenhuma operação sem efeito pode contar. */
+@RunWith(AndroidJUnit4::class)
+class BackupRevisionTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val name = "backup-revision-test.db"
+    private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
+    private lateinit var db: LogGymDatabase
+    private lateinit var plans: PlanRepositoryImpl
+    private lateinit var sessions: SessionRepositoryImpl
+    private lateinit var exercises: ExerciseRepositoryImpl
+
+    @Before fun setup() { context.deleteDatabase(name); open() }
+    @After fun close() { db.close(); context.deleteDatabase(name) }
+
+    private fun open() {
+        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name)
+            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+        plans = PlanRepositoryImpl(db, db.planDao(), db.exerciseDao(), clock)
+        sessions = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, FakeUserPreferences())
+        exercises = ExerciseRepositoryImpl(db, db.exerciseDao())
+    }
+
+    private enum class Counts { CATALOG, HISTORY, HISTORY_AND_FINISHED, NOTHING }
+
+    private suspend fun <T> expect(counts: Counts, label: String, action: suspend () -> T): T {
+        val before = db.backupRevisionDao().get()!!
+        val result = action()
+        val after = db.backupRevisionDao().get()!!
+        assertEquals("cadastro: $label", counts == Counts.CATALOG, after.catalog > before.catalog)
+        assertEquals("histórico: $label", counts in setOf(Counts.HISTORY, Counts.HISTORY_AND_FINISHED), after.history > before.history)
+        assertEquals("finalização: $label", if (counts == Counts.HISTORY_AND_FINISHED) 1L else 0L, after.finished - before.finished)
+        return result
+    }
+
+    @Test fun everyOriginCountsOnceInItsOwnGroupAndNoOpsDoNotCount() = runBlocking {
+        val exercise = (expect(Counts.CATALOG, "criar exercício") { exercises.createCustom(ExerciseDraft("Remada teste")) } as SaveExerciseResult.Saved).exerciseId
+        expect(Counts.NOTHING, "nome repetido é recusado") { exercises.createCustom(ExerciseDraft("Remada teste")) }
+        expect(Counts.CATALOG, "observação") { exercises.updateUserNote(exercise, "Banco 3") }
+        expect(Counts.NOTHING, "mesma observação") { exercises.updateUserNote(exercise, "Banco 3") }
+        expect(Counts.CATALOG, "pré-preenchimento por exercício") { exercises.updatePrefillOverride(exercise, true) }
+        val plan = expect(Counts.CATALOG, "criar plano") { plans.createPlan("Plano") }
+        expect(Counts.CATALOG, "ativar plano") { plans.setActivePlan(plan) }
+        val workout = expect(Counts.CATALOG, "criar divisão") { plans.addWorkout(plan, "A") }
+        val second = plans.addWorkout(plan, "B")
+        expect(Counts.CATALOG, "reordenar divisões") { plans.reorderWorkouts(listOf(second, workout)) }
+        val item = expect(Counts.CATALOG, "prescrever") { plans.addExerciseToWorkout(workout, exercise, ExerciseTarget.Repetitions(2, 8, 12, Duration.ofSeconds(60))) }
+        expect(Counts.CATALOG, "alterar meta") { plans.updateWorkoutExercise(item, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(60))) }
+
+        expect(Counts.HISTORY, "iniciar treino") { sessions.startSession(workout) }
+        var draft = sessions.observeDraft().first()!!
+        val set = draft.exercises.single().sets.first().id
+        expect(Counts.HISTORY, "preencher série") { sessions.updateSetValues(set, SetValues(20.0, 10)) }
+        expect(Counts.HISTORY, "concluir série") { sessions.saveSetAndSetCompleted(set, SetValues(20.0, 10), true) }
+        expect(Counts.HISTORY, "pular descanso") { sessions.skipRest(draft.id) }
+        expect(Counts.NOTHING, "pular descanso sem descanso") { sessions.skipRest(draft.id) }
+        expect(Counts.HISTORY, "anotar") { sessions.setExerciseNote(draft.exercises.single().id, "Subir a carga") }
+        expect(Counts.HISTORY_AND_FINISHED, "finalizar") { sessions.finishSession(draft.id) }
+        val done = sessions.observeHistory().first().single().id
+        expect(Counts.HISTORY, "marcar como parcial") { sessions.setSessionPartial(done, true) }
+        expect(Counts.HISTORY, "excluir treino") { sessions.deleteCompletedSession(done) }
+        expect(Counts.HISTORY, "desfazer exclusão não é nova finalização") { sessions.undoDeleteCompletedSession() }
+
+        sessions.startSession(workout)
+        draft = sessions.observeDraft().first()!!
+        expect(Counts.HISTORY, "descartar") { sessions.discardSession(draft.id) }
+        expect(Counts.CATALOG, "excluir plano em cascata") { plans.deletePlan(plan) }
+    }
+
+    @Test fun rolledBackTransactionDoesNotCountAndReopeningTheAppKeepsTheRevision() = runBlocking {
+        val exercise = (exercises.createCustom(ExerciseDraft("Remada teste")) as SaveExerciseResult.Saved).exerciseId
+        val before = db.backupRevisionDao().get()!!
+        runCatching { db.withTransaction { db.exerciseDao().updateUserNote(exercise, "Perdida"); error("falha depois da escrita") } }
+        assertEquals(before, db.backupRevisionDao().get())
+        db.close(); open()
+        // A sincronização do catálogo roda a cada abertura e não pode parecer uma alteração do usuário.
+        assertEquals(before, db.backupRevisionDao().get())
+    }
+
+    @Test fun everyExportedColumnIsWatchedAndOutdatedTriggersAreReplacedOnOpen() = runBlocking {
+        val sql = db.openHelper.writableDatabase
+        BackupColumns.all.forEach { (table, columns) ->
+            val body = trigger("backup_revision_${table}_update")
+            columns.forEach { assertTrue("$table.${it.name}", body.contains("OLD.`${it.name}` IS NOT NEW.`${it.name}`")) }
+        }
+        val expected = trigger("backup_revision_plans_update")
+        sql.execSQL("DROP TRIGGER backup_revision_plans_update")
+        sql.execSQL("CREATE TRIGGER backup_revision_plans_update AFTER UPDATE ON plans WHEN OLD.name IS NOT NEW.name BEGIN UPDATE backup_revision SET catalog = catalog + 1 WHERE id = 1; END")
+        sql.execSQL("DROP TRIGGER backup_revision_plans_insert")
+        db.close(); open()
+        assertEquals(expected, trigger("backup_revision_plans_update"))
+        expect(Counts.CATALOG, "gatilho reposto") { plans.createPlan("Novo") }
+        Unit
+    }
+
+    private fun trigger(name: String) = db.openHelper.writableDatabase
+        .query("SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?", arrayOf(name)).use { check(it.moveToFirst()) { name }; it.getString(0) }
+}

@@ -29,7 +29,6 @@ class DataStoreUserPreferencesRepository(
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
     private val themeKey = stringPreferencesKey("theme_mode")
     private val prefillKey = booleanPreferencesKey("prefill_enabled")
-    private val autoCompleteKey = booleanPreferencesKey("auto_complete_enabled")
     private val restSoundKey = booleanPreferencesKey("rest_sound_enabled")
 
     override suspend fun snapshot(): PersistedPreferences {
@@ -38,7 +37,6 @@ class DataStoreUserPreferencesRepository(
             UserSettings(
                 themeMode = ThemeMode.fromKey(data[themeKey]),
                 prefillEnabled = data[prefillKey] ?: true,
-                autoCompleteEnabled = data[autoCompleteKey] ?: false,
                 restSoundEnabled = data[restSoundKey] ?: true,
             ),
             data[onboardingCompletedKey] ?: false,
@@ -49,7 +47,6 @@ class DataStoreUserPreferencesRepository(
             it.clear()
             it[themeKey] = snapshot.settings.themeMode.key
             it[prefillKey] = snapshot.settings.prefillEnabled
-            it[autoCompleteKey] = snapshot.settings.autoCompleteEnabled
             it[restSoundKey] = snapshot.settings.restSoundEnabled
             it[onboardingCompletedKey] = snapshot.onboardingCompleted
         }
@@ -59,7 +56,6 @@ class DataStoreUserPreferencesRepository(
         UserSettings(
             themeMode = ThemeMode.fromKey(it[themeKey]),
             prefillEnabled = it[prefillKey] ?: true,
-            autoCompleteEnabled = it[autoCompleteKey] ?: false,
             restSoundEnabled = it[restSoundKey] ?: true,
         )
     }
@@ -68,9 +64,6 @@ class DataStoreUserPreferencesRepository(
     }
     override suspend fun setPrefillEnabled(enabled: Boolean) = coordinator.write {
         store.edit { it[prefillKey] = enabled }; Unit
-    }
-    override suspend fun setAutoCompleteEnabled(enabled: Boolean) = coordinator.write {
-        store.edit { it[autoCompleteKey] = enabled }; Unit
     }
     override suspend fun setRestSoundEnabled(enabled: Boolean) = coordinator.write {
         store.edit { it[restSoundKey] = enabled }; Unit

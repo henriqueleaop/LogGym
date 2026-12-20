@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 0.7.0, que inclui a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 0.8.0, que inclui a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md) e a [S19](decisoes/S19-backup-automatico.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 
@@ -26,6 +26,7 @@ A UI delega o acesso aos dados aos ViewModels e aos contratos de repositórios.
 | data/seed, data/mapper | Catálogo de exercícios, templates e transformação de entidades |
 | data/repository, data/preferences | Repositórios, DataStore de preferências e de tempo do rascunho |
 | data/backup, data/rest | Formato, validação, restauração, alarmes, serviço e som |
+| domain/backup/auto, data/backup/auto | Regras, configuração local, destinos SAF, gravação segura e agendamento do backup automático |
 | ui/navigation, ui/theme, ui/components | Destinos tipados, identidade visual e componentes comuns |
 | ui/onboarding, ui/home, ui/plans, ui/exercises | Primeiro acesso, plano ativo, prescrições e biblioteca |
 | ui/session, ui/history, ui/statistics, ui/settings | Execução, histórico, métricas, preferências e backup |
@@ -90,17 +91,27 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | 0.6.1 | v6 | v5 | Anotação da ocorrência do exercício |
 | S17 / 0.7.0 | v7 | v6 | Equipamento, alternada, grupo principal, pré-preenchimento por exercício e descanso entre lados |
 | S18 / 0.7.0 | v8 | v7 | Lado confirmado da série pendente e origem do descanso |
+| S19 / 0.8.0 | v9 | v8 | Contadores de alteração para o backup automático; som do descanso no backup |
 
-- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→8, sem fallback destrutivo.
-- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v7 e importa v2–v7; [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
+- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→9, sem fallback destrutivo.
+- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v8 e importa v2–v8; [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
 - Backup completo inclui histórico e rascunho. Backup sem histórico omite todas as sessões. Restaurar substitui integralmente os dados após validação, resumo e confirmação.
 - O arquivo JSONL é legível, sem criptografia. SHA-256 detecta corrupção; limites de 64 MiB por arquivo, 1 MiB por registro e 500 mil registros.
 - O [protocolo S5](decisoes/S5-backup.md) continua sendo a base de coordenação: participantes e flush aguardável, geração, staging, journal e undo durável. Room e DataStore são armazenamentos distintos; respeitar o protocolo nas operações que coordenam os dois.
+
+### Backup automático (S19)
+
+- **Alteração:** gatilhos SQLite contam, na mesma transação, cada mudança nas colunas exportadas (`backup_revision`). Preferências entram como assinatura. Pendente é sempre o atual diferente do publicado.
+- **Captura:** o automático lê sem transação nem mutex global e confere a revisão antes e depois; leitura com mudança no meio é descartada. O manual segue o protocolo S5.
+- **Gravação:** `AutoBackupPublisher` grava em pasta (temporário, conferência, promoção e retenção) ou em arquivo único (regravação conferida, com cópia íntegra local para reparo). A revisão registrada é a do arquivo.
+- **Agendamento:** `AutoBackupManager` observa dados e configuração e agenda trabalhos únicos ou periódicos no WorkManager, com reconciliação a cada 6 h. A época invalida trabalhos antigos.
+- **Configuração:** DataStore `auto_backup`, local ao aparelho, fora de exportação, undo e restauração.
 
 ## Testes e integração
 
 - app/src/test contém testes de domínio, ViewModels, repositórios e Robolectric.
 - app/src/sharedTest reúne testes usados tanto na JVM quanto no dispositivo, inclusive preservação de migrações e backup.
 - app/src/androidTest contém testes de fluxo Compose e integração em ambiente Android.
+- O backup automático é testado com destino em memória (`FakeDocumentStore`), provedor de documentos com falhas no Robolectric e `work-testing`; os testes de tela usam destino e agenda simulados pelo `TestDatabaseModule`.
 - A [CI](../.github/workflows/android.yml) executa assembleDebug, testDebugUnitTest, lintDebug e connectedDebugAndroidTest.
 - A [matriz de rastreabilidade](RASTREABILIDADE.md) aponta para os contratos e testes. A [política de integração](TAREFAS.md#aprovação-e-integração-de-pull-requests) rege a entrega.

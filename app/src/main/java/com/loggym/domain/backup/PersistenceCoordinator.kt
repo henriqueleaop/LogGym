@@ -14,6 +14,8 @@ enum class PersistencePhase { READY, PREPARING, CAPTURING, RESTORING, RECOVERING
 fun interface PreparedWrites { fun release() }
 fun interface PendingWrites { suspend fun prepare(): PreparedWrites }
 enum class PreparationFailure { INVALID_INPUT, STORAGE, OWNER_CHANGED }
+/** Há restauração, recuperação ou bloqueio: quem pediu a leitura deve tentar de novo depois. */
+class PersistenceBusyException : IllegalStateException("Persistência indisponível")
 class PreparationException(val reason: PreparationFailure) : IllegalStateException(reason.name)
 
 /** Ordem: comandos aceitos → mutexes dos editores/flush → mutex global. Nunca o inverso. */
@@ -65,6 +67,15 @@ class PersistenceCoordinator @Inject constructor() {
                 throw error
             }
         }
+    }
+    /**
+     * S19: leitura exclusiva e curta do que já está salvo, para o backup automático. Ao contrário de [capture], não pede
+     * que os editores salvem, não muda a fase e não impede a edição: o que estiver sendo digitado entra na próxima leitura.
+     */
+    suspend fun <T> readCommitted(block: suspend () -> T): T = gate.withLock {
+        // Durante PREPARING ainda não há troca de dados; as demais fases seguram o mutex ou deixam o estado incerto.
+        if (state.value !in setOf(PersistencePhase.READY, PersistencePhase.PREPARING)) throw PersistenceBusyException()
+        block()
     }
     suspend fun <T> capture(block: suspend () -> T): T = prepared(false, block)
     suspend fun <T> restore(block: suspend () -> T): T = prepared(true, block)

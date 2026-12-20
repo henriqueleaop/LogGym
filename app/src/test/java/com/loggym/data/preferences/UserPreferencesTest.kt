@@ -23,7 +23,7 @@ class UserPreferencesTest {
             } }
             val repository = DataStoreUserPreferencesRepository(store)
             assertEquals(com.loggym.domain.repository.PersistedPreferences(
-                com.loggym.domain.model.UserSettings(com.loggym.domain.model.ThemeMode.DARK, false, false), true), repository.snapshot())
+                com.loggym.domain.model.UserSettings(com.loggym.domain.model.ThemeMode.DARK, false), true), repository.snapshot())
             assertFalse(store.data.first().contains(androidx.datastore.preferences.core.booleanPreferencesKey("auto_complete_enabled")))
         } finally { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel(); file.delete() }
     }
@@ -32,9 +32,7 @@ class UserPreferencesTest {
         val first = DataStoreUserPreferencesRepository(context)
         assertFalse(first.onboardingCompleted.first())
         assertEquals(com.loggym.domain.model.UserSettings(), first.settings.first())
-        assertFalse(first.settings.first().autoCompleteEnabled)
         assertTrue(first.settings.first().restSoundEnabled)
-        first.setAutoCompleteEnabled(true)
         first.setRestSoundEnabled(false)
         first.setThemeMode(com.loggym.domain.model.ThemeMode.DARK)
         first.setPrefillEnabled(false)
@@ -43,7 +41,6 @@ class UserPreferencesTest {
         assertTrue(reopened.onboardingCompleted.first())
         assertEquals(com.loggym.domain.model.ThemeMode.DARK, reopened.settings.first().themeMode)
         assertFalse(reopened.settings.first().prefillEnabled)
-        assertTrue(reopened.settings.first().autoCompleteEnabled)
         assertFalse(reopened.settings.first().restSoundEnabled)
     }
 }

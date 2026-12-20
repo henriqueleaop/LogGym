@@ -114,11 +114,10 @@ fun SessionScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val selectedHistory = state.session?.exercises?.firstOrNull { it.id == historyId }
     val closeHistory = {
-        viewModel.setHistoryOpen(false); historyViewModel.close(); historyId = null
+        historyViewModel.close(); historyId = null
     }
     LaunchedEffect(historyId, selectedHistory?.exerciseId, selectedHistory?.trackingType) {
         if (historyId != null && !state.isLoading && selectedHistory == null) { closeHistory(); return@LaunchedEffect }
-        viewModel.setHistoryOpen(historyId != null)
         selectedHistory?.exerciseId?.let { historyViewModel.open(it, selectedHistory.trackingType) }
     }
     val snackbar = remember { SnackbarHostState() }
@@ -378,10 +377,6 @@ fun SessionScreen(
                 Text(resources.getString(error), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = viewModel::retry, enabled = !state.busy) { Text(resources.getString(R.string.retry)) }
             } }
-            state.preferenceError?.let { error -> item {
-                Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = viewModel::retryPreference) { Text(stringResource(R.string.retry)) }
-            } }
             val session = state.session
             if (!state.isLoading && session == null) item {
                 Text(resources.getString(R.string.ui_nenhum_treino_em_andamento))
@@ -429,7 +424,6 @@ fun SessionScreen(
                                         viewModel.moveExercise(exercise.id, delta)
                                     },
                                     onOpenHistory = {
-                                        viewModel.setHistoryOpen(true)
                                         focus.clearFocus(); keyboard?.hide(); historyId = exercise.id
                                     },
                                     onClear = { viewModel.requestClearExercise(exercise.id) },
@@ -437,7 +431,7 @@ fun SessionScreen(
                                     onReplace = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceExercise(exercise.id) },
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
                                 ) {
-                                    SetTilesRow(exercise, state.entries, state.busy, state.autoCompleting,
+                                    SetTilesRow(exercise, state.entries, state.busy,
                                         onPrimary = { target ->
                                             val (set, side) = target
                                             val entry = state.entries[set.id] ?: SetEntry.from(set)
@@ -532,7 +526,7 @@ fun SessionScreen(
         key(set.id, side) {
             SetEditorSheet(exercise, set, index, entry, state.busy, applyDefault,
                 onDismiss = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
-                onSave = { draft -> applyDraft(exercise, set, side, draft); viewModel.finishEditing(set.id, side); editingId = null },
+                onSave = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
                 onComplete = { draft ->
                     if (side != null) viewModel.confirmSide(set.id, side, draft.side, draft.applyWeightToNext)
                     else { applyDraft(exercise, set, null, draft); viewModel.toggle(set.id) }

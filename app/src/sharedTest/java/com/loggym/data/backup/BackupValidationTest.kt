@@ -27,7 +27,7 @@ class BackupValidationTest {
     }
     @After fun close() { database.close() }
     private fun header() = BackupHeader(mode = BackupMode.FULL, createdAt = 1000, catalog = BackupFormat.catalog,
-        floors = BackupData.floors(db), preferences = BackupPreferences("system", true))
+        floors = BackupData.floors(db), preferences = BackupPreferences("system", true, restSoundEnabled = true))
     @Test fun nativeCatalogAndEmptyPlansAreValid() = runBlocking {
         database.withTransaction { assertEquals(0L, BackupData.validate(db, header(), "test").plans) }
     }

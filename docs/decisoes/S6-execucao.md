@@ -12,6 +12,8 @@ Abrir/fechar não chama flush, não exige corrigir entrada inválida, não muda 
 
 ## Conclusão automática opcional
 
+> **Removida na S19** (20/12/2026), a pedido do responsável: a conclusão passou a ser sempre explícita. Ver [S19](S19-backup-automatico.md#remoção-da-conclusão-automática). O texto abaixo é o registro original.
+
 `auto_complete_enabled` no Preferences DataStore, padrão falso. Ausência de chave é falso; erro de leitura desabilita automação e apresenta retry sem impedir check manual. Mudar preferência não reescreve séries nem torna valores antigos elegíveis.
 
 Edição efetiva é mudança real no texto de um campo aplicável. Uma alteração basta, mesmo que os demais valores venham do pré-preenchimento. Callback idêntico, seleção de texto, pré-preenchimento, cópia de extra, emissões de Room ou retomada não habilitam conclusão. Elegibilidade usa revisão própria, separada da revisão reconhecida pelo autossalvamento; persistir por debounce não a consome.

@@ -1,6 +1,5 @@
 package com.loggym.e2e
 
-import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -8,34 +7,22 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.loggym.MainActivity
 import com.loggym.data.backup.BackupEngine
-import com.loggym.data.local.LogGymDatabase
+import com.loggym.data.backup.auto.FakeDocumentStore
+import com.loggym.domain.backup.auto.*
 import com.loggym.domain.backup.*
 import com.loggym.domain.repository.*
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.*
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import java.io.File
-import java.time.Clock
 import javax.inject.Inject
-import javax.inject.Singleton
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class BackupRestoreNavigationTest {
-    @Module @InstallIn(SingletonComponent::class)
-    object EngineModule {
-        @Provides @Singleton fun engine(@ApplicationContext context: Context, database: LogGymDatabase,
-            preferences: UserPreferencesRepository, coordinator: PersistenceCoordinator, clock: Clock) =
-            BackupEngine(context, database, preferences, coordinator, clock)
-    }
     @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     @Inject lateinit var backup: BackupRepository
@@ -43,6 +30,8 @@ class BackupRestoreNavigationTest {
     @Inject lateinit var plans: PlanRepository
     @Inject lateinit var preferences: UserPreferencesRepository
     @Inject lateinit var coordinator: PersistenceCoordinator
+    @Inject lateinit var documents: FakeDocumentStore
+    @Inject lateinit var automatic: AutoBackupController
     private lateinit var file: File
     @Before fun setup() {
         hilt.inject()
@@ -134,5 +123,26 @@ class BackupRestoreNavigationTest {
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("contexto antigo")
         assertEquals(0L, coordinator.generation.value)
+    }
+
+    /** S19: o destino só recebe os dados restaurados depois que a pessoa confirma na tela de configuração. */
+    @Test fun automaticBackupWaitsForConfirmationAfterRestoring() {
+        val name = "LogGym-backup.loggym"
+        runBlocking {
+            assertTrue(automatic.chooseDestination(DestinationKind.FOLDER, FakeDocumentStore.FOLDER, enable = true))
+            assertEquals(ManualBackupResult.WRITTEN, automatic.backupNow())
+        }
+        val original = documents.named(name)!!
+        restore(BackupMode.FULL)
+        tab("settings")
+        compose.waitForNode("Pausado após a restauração. Para voltar a gravar, confirme que o destino pode receber os dados restaurados.")
+        assertArrayEquals(original, documents.named(name))
+        compose.clickNode("Configurar backup automático")
+        compose.clickNode("Gravar dados restaurados")
+        compose.waitForNode("Arquivo gravado no destino")
+        assertFalse(original.contentEquals(documents.named(name)))
+        compose.clickNode("Voltar")
+        compose.onNodeWithTag("tab-settings").assertIsSelected()
+        compose.waitForNode("Fazer backup agora")
     }
 }

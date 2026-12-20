@@ -2,6 +2,8 @@ package com.loggym.e2e
 
 import android.content.Context
 import androidx.room.Room
+import com.loggym.data.backup.auto.*
+import com.loggym.domain.backup.auto.*
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.NativeExerciseSeedCallback
 import com.loggym.data.local.dao.ExerciseDao
@@ -49,8 +51,38 @@ class RecordingRestSoundPlayer : RestSoundPlayer {
 
 /** Mesmo grafo do app, com banco em memória e a mesma carga inicial. */
 @Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [DatabaseModule::class, RepositoryModule::class])
+@TestInstallIn(components = [SingletonComponent::class], replaces = [DatabaseModule::class, RepositoryModule::class, com.loggym.di.AutoBackupModule::class])
 object TestDatabaseModule {
+
+    // Destino e agenda simulados: nenhum teste de tela grava fora do app nem deixa trabalho na fila do aparelho.
+    @Provides @Singleton
+    fun provideAutoBackupStore(): AutoBackupStore = InMemoryAutoBackupStore()
+
+    @Provides @Singleton
+    fun provideFakeDocuments(): FakeDocumentStore = FakeDocumentStore()
+
+    @Provides @Singleton
+    fun provideDocuments(impl: FakeDocumentStore): DocumentStore = impl
+
+    @Provides @Singleton
+    fun provideDestinationResolver(): DestinationResolver = object : DestinationResolver {
+        override suspend fun resolve(kind: DestinationKind, uri: String) =
+            AutoBackupDestination(kind, uri, "Backups", "", remote = false).takeIf { uri == FakeDocumentStore.FOLDER }
+        override fun release(uri: String) = Unit
+    }
+
+    @Provides @Singleton
+    fun provideAutoBackupScheduler(): AutoBackupScheduler = object : AutoBackupScheduler {
+        override fun publish(state: AutoBackupState, delayMillis: Long, mode: ScheduleMode) = Unit
+        override fun cancelPublish() = Unit
+        override suspend fun periodic(state: AutoBackupState) = Unit
+        override fun cancelPeriodic() = Unit
+        override fun reconcile() = Unit
+        override fun cancelReconcile() = Unit
+    }
+
+    @Provides @Singleton
+    fun provideAutoBackupController(impl: AutoBackupManager): AutoBackupController = impl
 
     @Provides @Singleton
     fun provideBackup(impl: com.loggym.data.backup.BackupRepositoryImpl): com.loggym.domain.backup.BackupRepository = impl
@@ -96,6 +128,7 @@ object TestDatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): LogGymDatabase =
         Room.inMemoryDatabaseBuilder(context, LogGymDatabase::class.java)
+            .addCallback(com.loggym.data.local.BackupRevisionCallback())
             .addCallback(NativeExerciseSeedCallback())
             .build()
 

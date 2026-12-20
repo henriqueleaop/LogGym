@@ -30,4 +30,7 @@ data class HistoryDetailRoute(val sessionId: Long)
 data object SettingsRoute
 
 @Serializable
+data object AutoBackupRoute
+
+@Serializable
 data class ExerciseEditorRoute(val exerciseId: Long? = null)

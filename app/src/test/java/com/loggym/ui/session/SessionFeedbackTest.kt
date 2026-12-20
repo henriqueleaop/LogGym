@@ -169,7 +169,6 @@ class SessionFeedbackTest {
             SessionViewModel(
                 repository = repo,
                 clock = clock,
-                preferences = prefs,
                 draftTimerStore = FakeDraftTimerStore(),
                 restTimerController = coordinator,
             ),
@@ -221,7 +220,6 @@ class SessionFeedbackTest {
             SessionViewModel(
                 repository = repo,
                 clock = clock,
-                preferences = prefs,
                 draftTimerStore = FakeDraftTimerStore(),
                 restTimerController = coordinator,
             ),
@@ -315,7 +313,6 @@ class SessionFeedbackTest {
             SessionViewModel(
                 repository = repo,
                 clock = clock,
-                preferences = prefs,
                 draftTimerStore = FakeDraftTimerStore(),
                 restTimerController = coordinator,
             ),
@@ -408,7 +405,6 @@ class SessionFeedbackTest {
             SessionViewModel(
                 repository = repo,
                 clock = clock,
-                preferences = prefs,
                 draftTimerStore = FakeDraftTimerStore(),
                 restTimerController = coordinator,
             ),

@@ -40,6 +40,7 @@ import com.loggym.ui.plans.PlansScreen
 import com.loggym.ui.session.SessionExitOutcome
 import com.loggym.ui.session.SessionScreen
 import com.loggym.ui.session.SessionViewModel
+import com.loggym.ui.settings.AutoBackupScreen
 import com.loggym.ui.settings.SettingsScreen
 import com.loggym.ui.statistics.StatisticsScreen
 
@@ -288,8 +289,9 @@ fun LogGymNavHost(
             })
         }
         composable<SettingsRoute> { entry -> RootEntry(entry, locks) {
-            SettingsScreen()
+            SettingsScreen(onConfigureAutoBackup = { navController.navigate(AutoBackupRoute) { launchSingleTop = true } })
         } }
+        composable<AutoBackupRoute> { AutoBackupScreen(onBack = navigateBack) }
     }
     // Composto depois do NavHost: Voltar das raízes salva estado em vez de usar o pop padrão.
     BackHandler(enabled = selected != null && !keyboardOpen && (selected != TopLevelDestination.HOME || locked)) {

@@ -42,7 +42,7 @@ class SessionSetTilesTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
                 LogGymTheme {
                     Column(Modifier.width(320.dp)) {
-                        SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
+                        SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false,
                             onPrimary = { events += "primary-${it.set.id}" }, onEdit = { events += "edit-${it.set.id}" },
                             onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
                     }
@@ -82,7 +82,7 @@ class SessionSetTilesTest {
                 LogGymTheme {
                     // Como na lista do treino: a altura não limita as linhas em telas pequenas.
                     Column(Modifier.width(width.value).verticalScroll(rememberScrollState())) {
-                        SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
+                        SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false,
                             onPrimary = { events += "primary-${it.set.id}-${it.side}" }, onEdit = { events += "edit-${it.set.id}-${it.side}" },
                             onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
                     }
@@ -131,7 +131,7 @@ class SessionSetTilesTest {
         compose.setContent {
             LogGymTheme(darkTheme = dark.value) {
                 Column(Modifier.width(320.dp)) {
-                    SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
+                    SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false,
                         onPrimary = { events += "primary-${it.set.id}" }, onEdit = { events += "edit-${it.set.id}" },
                         onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
                 }
@@ -185,9 +185,9 @@ class SessionSetTilesTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
                 LogGymTheme {
                     Column(Modifier.width(widthDp.value)) {
-                        SetTilesRow(repExercise, repSets.associate { it.id to SetEntry.from(it) }, false, emptySet(), {}, {}, {}, {})
-                        SetTilesRow(wideExercise, wideSets.associate { it.id to SetEntry.from(it) }, false, emptySet(), {}, {}, {}, {})
-                        SetTilesRow(timedExercise, timedSets.associate { it.id to SetEntry.from(it) }, false, emptySet(), {}, {}, {}, {})
+                        SetTilesRow(repExercise, repSets.associate { it.id to SetEntry.from(it) }, false, {}, {}, {}, {})
+                        SetTilesRow(wideExercise, wideSets.associate { it.id to SetEntry.from(it) }, false, {}, {}, {}, {})
+                        SetTilesRow(timedExercise, timedSets.associate { it.id to SetEntry.from(it) }, false, {}, {}, {}, {})
                     }
                 }
             }

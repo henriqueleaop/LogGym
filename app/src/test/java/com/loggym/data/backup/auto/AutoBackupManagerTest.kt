@@ -1,0 +1,197 @@
+package com.loggym.data.backup.auto
+
+import com.loggym.FakeUserPreferences
+import com.loggym.data.backup.BackupEngine
+import com.loggym.data.local.LogGymDatabase
+import com.loggym.data.local.inMemoryDatabase
+import com.loggym.data.local.testContext
+import com.loggym.data.repository.ExerciseRepositoryImpl
+import com.loggym.domain.backup.PersistenceCoordinator
+import com.loggym.domain.backup.auto.*
+import com.loggym.domain.repository.ExerciseDraft
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Clock
+import java.time.ZoneOffset
+
+/** S19: cada modo agenda só o que lhe cabe. As esperas usam tempo virtual; o banco responde em tempo real. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class AutoBackupManagerTest {
+    private class FakeScheduler : AutoBackupScheduler {
+        val calls = mutableListOf<String>()
+        override fun publish(state: AutoBackupState, delayMillis: Long, mode: ScheduleMode) { calls += "publish ${delayMillis / 1000} $mode e${state.epoch}" }
+        override fun cancelPublish() { calls += "cancelPublish" }
+        override suspend fun periodic(state: AutoBackupState) { calls += "periodic ${state.config.intervalHours} e${state.epoch}" }
+        override fun cancelPeriodic() { calls += "cancelPeriodic" }
+        override fun reconcile() { calls += "reconcile" }
+        override fun cancelReconcile() { calls += "cancelReconcile" }
+        val published get() = calls.filter { it.startsWith("publish") }
+    }
+    private class FakeResolver : DestinationResolver {
+        var usable = true
+        val released = mutableListOf<String>()
+        override suspend fun resolve(kind: DestinationKind, uri: String) = if (usable) AutoBackupDestination(kind, uri, "Destino", "", false) else null
+        override fun release(uri: String) { released += uri }
+    }
+    private val time = TestCoroutineScheduler()
+    private val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(time))
+    private val store = InMemoryAutoBackupStore()
+    private val preferences = FakeUserPreferences()
+    private val scheduler = FakeScheduler()
+    private val documents = FakeDocumentStore()
+    private val resolver = FakeResolver()
+    private lateinit var db: LogGymDatabase
+    private lateinit var revisions: BackupRevisionSource
+    private lateinit var exercises: ExerciseRepositoryImpl
+    private lateinit var publisher: AutoBackupPublisher
+    private lateinit var manager: AutoBackupManager
+    private val state get() = store.value.value
+
+    @Before fun setup() {
+        db = inMemoryDatabase(); revisions = BackupRevisionSource(db, preferences)
+        val coordinator = PersistenceCoordinator()
+        exercises = ExerciseRepositoryImpl(db, db.exerciseDao(), coordinator)
+        val engine = BackupEngine(testContext, db, preferences, coordinator, Clock.systemUTC(), autoBackup = store)
+        publisher = AutoBackupPublisher(testContext, store, engine, revisions, documents, Clock.systemUTC(), ZoneOffset.UTC)
+        manager = AutoBackupManager(store, revisions, publisher, scheduler, resolver, documents, flowOf(DeviceConditions(true, true, true)), scope)
+    }
+    @After fun close() { scope.cancel(); db.close(); java.io.File(testContext.noBackupFilesDir, "auto-backup").deleteRecursively() }
+
+    private var created = 0
+    private suspend fun edit() { exercises.createCustom(ExerciseDraft("Exercício ${++created}")) }
+    private suspend fun enable(frequency: AutoBackupFrequency) {
+        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, FakeDocumentStore.FOLDER, enable = false))
+        manager.configure { it.copy(enabled = true, frequency = frequency) }
+    }
+    /** Deixa o banco avisar e as corrotinas do gerenciador reagirem, sem avançar as esperas. */
+    private suspend fun settle(condition: () -> Boolean) = withContext(Dispatchers.Default) {
+        withTimeout(5_000) { while (true) { time.runCurrent(); if (condition()) break; delay(5) } }
+    }
+    /** Pedidos manuais rodam no escopo do gerenciador, para sobreviver à tela. */
+    private suspend fun <T> manual(request: suspend () -> T): T = coroutineScope {
+        val result = async(Dispatchers.Default) { request() }
+        settle { result.isCompleted }; result.await()
+    }
+    private suspend fun quiet() = withContext(Dispatchers.Default) { repeat(30) { time.runCurrent(); delay(5) } }
+
+    @Test fun disabledInstallationSchedulesNothing() = runBlocking {
+        manager.start(); settle { "cancelReconcile" in scheduler.calls }
+        edit(); preferences.setPrefillEnabled(false); quiet()
+        assertTrue(scheduler.published.isEmpty()); assertFalse("reconcile" in scheduler.calls)
+        assertTrue(documents.log.isEmpty())
+    }
+
+    @Test fun changesAreGroupedByAPauseButAlreadyDurableFromTheFirstOne() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE); publisher.publish(state.epoch)
+        manager.start(); settle { "reconcile" in scheduler.calls }; quiet()
+        assertTrue("em dia ao abrir", scheduler.published.isEmpty())
+        repeat(3) { index ->
+            edit(); settle { scheduler.published.size == index + 1 }
+            assertEquals("publish 90 KEEP e${state.epoch}", scheduler.published.last())
+            time.advanceTimeBy(AutoBackupManager.QUIET_MILLIS - 1_000)
+        }
+        quiet(); assertEquals(3, scheduler.published.size)
+        time.advanceTimeBy(1_001); quiet()
+        assertEquals("publish 0 REPLACE e${state.epoch}", scheduler.published.last()); assertEquals(4, scheduler.published.size)
+    }
+
+    @Test fun afterWorkoutReactsOnlyToFinishing() = runBlocking {
+        enable(AutoBackupFrequency.AFTER_WORKOUT); manager.start(); settle { "reconcile" in scheduler.calls }
+        edit(); preferences.setPrefillEnabled(false); quiet(); time.advanceTimeBy(100_000); quiet()
+        assertTrue(scheduler.published.isEmpty())
+        db.openHelper.writableDatabase.execSQL("UPDATE backup_revision SET finished = finished + 1")
+        db.invalidationTracker.refreshAsync()
+        settle { scheduler.published.isNotEmpty() }
+        assertEquals(listOf("publish 0 REPLACE e${state.epoch}"), scheduler.published)
+    }
+
+    @Test fun periodicModeLeavesOnlyTheIntervalAndSwitchingReplacesSchedules() = runBlocking {
+        enable(AutoBackupFrequency.PERIODIC); manager.configure { it.copy(intervalHours = 6) }
+        manager.start(); settle { "periodic 6 e${state.epoch}" in scheduler.calls }
+        edit(); quiet(); time.advanceTimeBy(100_000); quiet()
+        assertTrue(scheduler.published.isEmpty())
+        scheduler.calls.clear()
+        manager.configure { it.copy(frequency = AutoBackupFrequency.EVERY_CHANGE) }
+        settle { scheduler.published.isNotEmpty() }; assertTrue("cancelPeriodic" in scheduler.calls)
+        scheduler.calls.clear()
+        manager.configure { it.copy(frequency = AutoBackupFrequency.PERIODIC) }
+        settle { scheduler.calls.any { it.startsWith("periodic") } }
+        assertTrue("o envio por alteração deixa de valer", "cancelPublish" in scheduler.calls)
+        scheduler.calls.clear()
+        manager.configure { it.copy(enabled = false) }; settle { scheduler.calls.size >= 3 }
+        assertEquals(listOf("cancelPublish", "cancelPeriodic", "cancelReconcile"), scheduler.calls)
+        time.advanceTimeBy(100_000); edit(); quiet(); assertTrue("a espera em curso também foi cancelada", scheduler.published.isEmpty())
+    }
+
+    @Test fun reopeningOrReconcilingRestoresALostScheduleWithoutResettingBackoff() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE); edit()
+        manager.start(); settle { scheduler.published.isNotEmpty() }
+        assertEquals(listOf("publish 0 KEEP e${state.epoch}"), scheduler.published)
+        scheduler.calls.clear(); manager.reconcile()
+        assertEquals(listOf("publish 0 KEEP e${state.epoch}"), scheduler.published)
+        assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch))
+        scheduler.calls.clear(); manager.reconcile()
+        assertTrue("em dia não regrava", scheduler.published.isEmpty())
+    }
+
+    @Test fun failuresRetryWithoutBeingRescheduledAndUserProblemsStop() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE); publisher.publish(state.epoch)
+        manager.start(); settle { "reconcile" in scheduler.calls }
+        edit(); settle { scheduler.published.isNotEmpty() }; time.advanceTimeBy(20_000); quiet(); scheduler.calls.clear()
+        documents.before = { if (it == "create") throw java.io.IOException("simulada") }
+        assertEquals(WorkDecision.RETRY, manager.runScheduled(state.epoch)); quiet()
+        assertTrue("a espera crescente é do WorkManager", scheduler.published.isEmpty())
+        documents.before = {}; documents.granted = false
+        assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch))
+        settle { "cancelReconcile" in scheduler.calls }
+    }
+
+    @Test fun changeDuringPublicationAndStaleWorkBothLeadToANewOne() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE)
+        var once = true
+        documents.before = { if (it == "write" && once) { once = false; edit() } }
+        assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch))
+        assertEquals(listOf("publish 15 AFTER_CURRENT e${state.epoch}"), scheduler.published)
+        scheduler.calls.clear(); documents.log.clear()
+        assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch - 1))
+        assertTrue("trabalho antigo não toca no destino", documents.log.isEmpty())
+        assertEquals(listOf("publish 15 AFTER_CURRENT e${state.epoch}"), scheduler.published)
+    }
+
+    @Test fun refusedDestinationChangesNothingAndReplacingReleasesTheOldPermission() = runBlocking {
+        resolver.usable = false
+        assertFalse(manager.chooseDestination(DestinationKind.FILE, "content://x", enable = true))
+        assertEquals(AutoBackupState(), state)
+        resolver.usable = true
+        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, "content://x", enable = true)); assertTrue(state.config.enabled)
+        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, "content://x", enable = false)); assertTrue(resolver.released.isEmpty())
+        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, "content://y", enable = false)); assertEquals(listOf("content://x"), resolver.released)
+        assertTrue(state.config.enabled)
+    }
+
+    @Test fun existingFileIsReplacedOnlyByExplicitChoiceAndStaysAsPreviousCopy() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE)
+        val other = "outro".toByteArray(); documents.files["${FakeDocumentStore.FOLDER}/LogGym-backup.loggym"] = FakeDocumentStore.Content("LogGym-backup.loggym", other)
+        assertEquals(ManualBackupResult.FAILED, manual { manager.backupNow() }); assertEquals(AutoBackupFailure.NAME_TAKEN, state.failure)
+        assertArrayEquals(other, documents.named("LogGym-backup.loggym"))
+        assertEquals(ManualBackupResult.WRITTEN, manual { manager.replaceExisting() })
+        assertEquals(1, documents.files.values.count { it.bytes.contentEquals(other) }); assertEquals(1, state.previousDocuments.size)
+    }
+
+    @Test fun confirmingARestorePublishesTheRestoredData() = runBlocking {
+        enable(AutoBackupFrequency.AFTER_WORKOUT)
+        store.update { AutoBackupRules.restoreFinished(AutoBackupRules.restoreStarted(it), true) }
+        assertEquals(ManualBackupResult.FAILED, manual { manager.backupNow() }); assertTrue(documents.files.isEmpty())
+        assertEquals(ManualBackupResult.WRITTEN, manual { manager.confirmRestored() })
+        assertFalse(state.onHold); assertEquals(listOf("LogGym-backup.loggym"), documents.names)
+        assertEquals(AutoBackupStatus.UP_TO_DATE, manager.overview.first().status)
+    }
+}

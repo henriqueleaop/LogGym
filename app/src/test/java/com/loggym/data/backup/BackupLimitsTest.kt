@@ -12,7 +12,7 @@ class BackupLimitsTest {
         override fun write(bytes: ByteArray, offset: Int, length: Int) {}
     }
     private val header = BackupHeader(mode = BackupMode.FULL, createdAt = 1000, catalog = BackupFormat.catalog,
-        floors = BackupFormat.tables.associateWith { 1L }, preferences = BackupPreferences("system", true))
+        floors = BackupFormat.tables.associateWith { 1L }, preferences = BackupPreferences("system", true, restSoundEnabled = true))
     @Test fun exportRejectsTooManyRecordsInsteadOfTruncating() {
         val row = BackupRow("exercises", buildJsonObject {})
         val failure = runCatching { BackupFormat.write(discard, header, generateSequence { row }.take(BackupFormat.MAX_ROWS + 1)) }.exceptionOrNull()

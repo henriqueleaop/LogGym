@@ -1,0 +1,113 @@
+package com.loggym.ui.settings
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.R
+import com.loggym.domain.backup.auto.*
+import com.loggym.ui.components.LoadError
+import com.loggym.ui.components.LoadingState
+import com.loggym.ui.components.SectionHeading
+import com.loggym.ui.theme.LogGymSpacing
+import com.loggym.ui.util.formatSessionDate
+import java.time.Instant
+
+/** Resumo em Ajustes; as opções ficam na tela própria. */
+@Composable
+internal fun AutoBackupSummary(viewModel: AutoBackupViewModel, enabled: Boolean, onConfigure: () -> Unit) {
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val task by viewModel.task.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    HorizontalDivider()
+    SectionHeading(stringResource(R.string.auto_backup_title))
+    val overview = ui.overview
+    if (ui.failed) { LoadError(viewModel::retry); return }
+    if (overview == null) { LoadingState(); return }
+    AutoBackupStatusPanel(overview, message)
+    if (overview.state.config.destination != null) Button(onClick = viewModel::backupNow,
+        enabled = enabled && task == null && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+    OutlinedButton(onClick = onConfigure, enabled = enabled, modifier = Modifier.testTag("auto-backup-configure")) {
+        Text(stringResource(R.string.auto_backup_configure))
+    }
+}
+
+/** Situações em que gravar agora exige antes uma decisão não têm como dar certo pelo botão comum. */
+internal val AutoBackupOverview.canWriteNow get() =
+    state.config.destination != null && !state.onHold && status != AutoBackupStatus.RUNNING && status != AutoBackupStatus.NAME_TAKEN
+
+@Composable
+internal fun AutoBackupStatusPanel(overview: AutoBackupOverview, message: AutoBackupMessage?) {
+    val status = overview.status
+    val attention = status in ATTENTION
+    val color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+        Row(Modifier.fillMaxWidth().testTag("auto-backup-status").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            when {
+                status == AutoBackupStatus.RUNNING -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                status == AutoBackupStatus.UP_TO_DATE -> Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                attention -> Icon(Icons.Filled.Warning, null, tint = color)
+                else -> Icon(Icons.Filled.Info, null, tint = color)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(status.labelRes(overview.state.config.enabled)), style = MaterialTheme.typography.bodyLarge,
+                    color = if (attention) color else MaterialTheme.colorScheme.onSurface)
+                overview.state.lastSuccessAt?.let {
+                    Text(stringResource(R.string.auto_backup_last_success, Instant.ofEpochMilli(it).formatSessionDate()),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        // O estado acima já explica sucesso e falhas do destino; aqui entra só o que ele não diz.
+        message?.labelRes(status)?.let {
+            Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium,
+                color = if (message == AutoBackupMessage.WRITTEN) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+private val ATTENTION = setOf(AutoBackupStatus.NO_DESTINATION, AutoBackupStatus.RESTORE_CONFIRMATION, AutoBackupStatus.ACCESS_LOST,
+    AutoBackupStatus.DESTINATION_MISSING, AutoBackupStatus.NAME_TAKEN, AutoBackupStatus.FAILED)
+
+@StringRes
+private fun AutoBackupStatus.labelRes(enabled: Boolean): Int = when (this) {
+    AutoBackupStatus.DISABLED -> R.string.auto_backup_status_disabled
+    AutoBackupStatus.NO_DESTINATION -> R.string.auto_backup_status_no_destination
+    AutoBackupStatus.RUNNING -> R.string.auto_backup_status_running
+    AutoBackupStatus.RESTORE_CONFIRMATION -> R.string.auto_backup_status_restore
+    AutoBackupStatus.ACCESS_LOST -> R.string.auto_backup_status_access_lost
+    AutoBackupStatus.DESTINATION_MISSING -> R.string.auto_backup_status_missing
+    AutoBackupStatus.NAME_TAKEN -> R.string.auto_backup_status_name_taken
+    AutoBackupStatus.FAILED -> if (enabled) R.string.auto_backup_status_failed else R.string.auto_backup_status_failed_manual
+    AutoBackupStatus.WAITING_CONNECTION -> R.string.auto_backup_status_connection
+    AutoBackupStatus.WAITING_UNMETERED -> R.string.auto_backup_status_unmetered
+    AutoBackupStatus.WAITING_CHARGER -> R.string.auto_backup_status_charger
+    AutoBackupStatus.PENDING -> R.string.auto_backup_status_pending
+    AutoBackupStatus.UP_TO_DATE -> R.string.auto_backup_status_up_to_date
+    AutoBackupStatus.NOT_YET -> R.string.auto_backup_status_not_yet
+}
+
+@StringRes
+private fun AutoBackupMessage.labelRes(status: AutoBackupStatus): Int? = when (this) {
+    AutoBackupMessage.WRITTEN -> R.string.auto_backup_written.takeUnless { status == AutoBackupStatus.UP_TO_DATE || status in ATTENTION }
+    AutoBackupMessage.INVALID_INPUT -> R.string.auto_backup_invalid_input
+    AutoBackupMessage.BUSY -> R.string.auto_backup_busy
+    AutoBackupMessage.NOT_WRITTEN -> R.string.auto_backup_status_failed_manual.takeUnless { status in ATTENTION }
+    AutoBackupMessage.DESTINATION_REFUSED -> R.string.auto_backup_destination_refused
+    AutoBackupMessage.SAVE_FAILED -> R.string.operation_failed
+}

@@ -17,7 +17,7 @@ Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e 
 
 RF-135, RF-136 e RF-139 foram deixados fora da S17 por decisão do responsável.
 
-Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
+O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md), ainda em homologação. Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 

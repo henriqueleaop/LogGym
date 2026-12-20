@@ -270,3 +270,7 @@ Planejamento aprovado em 04/12/2026: **16 pontos**, nível A. Implementação co
 | S10-06 | RFs novos, rastreabilidade e roteiro de homologação | 1 |
 
 Ordem: consultas → contrato → telas → regressão/documentação. Sem mudanças em Room/DataStore/backup/domínio de escrita. Distribuição por área técnica a definir pelo responsável. [Contrato](decisoes/S10-estatisticas.md). Responsável homologa e faz merge manualmente; sem auto-merge/release.
+
+## Sprint 19 — backup automático
+
+Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na branch `feature/S19-backup-automatico`: contadores no Room v9, formato v8 e recuperação única, captura e gravação segura, agendamento e restauração, telas e documentação. [Contrato](decisoes/S19-backup-automatico.md), [implementação](implementacao/S19-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S19.md). Push, abertura do [PR #6](https://github.com/henriqueleaop/LogGym/pull/6), versão 0.8.0 (versionCode 10) e merge após a CI verde foram autorizados pelo Rhuan em 20/12/2026. A homologação humana da S19 continua pendente, e a release é publicada manualmente pelo responsável.
