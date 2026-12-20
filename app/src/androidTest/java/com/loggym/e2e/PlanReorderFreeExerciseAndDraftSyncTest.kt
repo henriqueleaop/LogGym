@@ -348,7 +348,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         }
 
         // 1) Alterar OUTRA divisão (Pull) não mostra o diálogo de aplicar ao treino.
-        compose.onNodeWithContentDescription("Renomear Pull").performClick()
+        compose.onNodeWithContentDescription("Editar Pull").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Costas")
         compose.onNodeWithText("Salvar").performClick()
         compose.waitForIdle()

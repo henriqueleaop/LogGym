@@ -2,6 +2,10 @@ package com.loggym.ui.plans
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -184,8 +188,14 @@ fun PlanEditorScreen(
             onConfirm = viewModel::saveRenamePlan,
             onDismiss = viewModel::dismissDialog,
         )
-        is PlanEditorDialog.WorkoutName -> NameDialog(
-            title = if (current.workoutId == null) resources.getString(R.string.ui_nova_divisao) else resources.getString(R.string.ui_renomear_divisao),
+        is PlanEditorDialog.WorkoutName -> if (current.workoutId != null) WorkoutEditDialog(
+            dialog = current,
+            onNameChange = viewModel::onWorkoutNameChange,
+            onColorChange = viewModel::onWorkoutColorChange,
+            onConfirm = viewModel::saveWorkoutName,
+            onDismiss = viewModel::dismissDialog,
+        ) else NameDialog(
+            title = resources.getString(R.string.ui_nova_divisao),
             label = resources.getString(R.string.ui_nome_da_divisao_ex_push_treino_a),
             name = current.name,
             showBlankError = current.showBlankError,
@@ -410,20 +420,16 @@ private fun WorkoutCard(
         ) {
             // O nome divide a linha com as ações; só empilha em telas muito estreitas ou fonte ampliada.
             com.loggym.ui.components.AdaptiveActionHeader(
-                workout.name, 192.dp,
+                workout.name, 220.dp,
                 Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 minTitleWidth = 72.dp,
+                // Só identifica a divisão no mapa e no calendário; a edição é pelo lápis.
+                leading = {
+                    val color = com.loggym.domain.model.WorkoutColors.resolve(workout.color, workout.position, workout.name)
+                    Box(Modifier.padding(end = 12.dp).size(16.dp).testTag("plan-workout-color-${workout.id}")
+                        .background(com.loggym.ui.theme.WorkoutPalette.color(color), CircleShape))
+                },
             ) {
-                // S16: cor da divisão (mapa de frequência e calendário).
-                var pickingColor by remember(workout.id) { mutableStateOf(false) }
-                val resolved = com.loggym.domain.model.WorkoutColors.resolve(workout.color, workout.position, workout.name)
-                IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("plan-workout-color-${workout.id}"),
-                    onClick = { pickingColor = true }) {
-                    Box(Modifier.size(20.dp).background(com.loggym.ui.theme.WorkoutPalette.color(resolved), CircleShape)
-                        .semantics { contentDescription = resources.getString(R.string.workout_color_change, workout.name) })
-                }
-                if (pickingColor) WorkoutColorDialog(workout.name, workout.color, resolved,
-                    onPick = { viewModel.setWorkoutColor(workout, it); pickingColor = false }, onDismiss = { pickingColor = false })
                 IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), onClick = { viewModel.moveWorkout(workout, -1) }, enabled = !isFirst) {
                     Icon(Icons.Filled.KeyboardArrowUp, contentDescription = resources.getString(R.string.ui_mover_1_s_para_cima, workout.name))
                 }
@@ -431,7 +437,7 @@ private fun WorkoutCard(
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = resources.getString(R.string.ui_mover_1_s_para_baixo, workout.name))
                 }
                 IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), onClick = { viewModel.openRenameWorkout(workout) }) {
-                    Icon(Icons.Filled.Edit, contentDescription = resources.getString(R.string.ui_renomear_1_s, workout.name))
+                    Icon(Icons.Filled.Edit, contentDescription = resources.getString(R.string.workout_edit, workout.name))
                 }
                 IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), onClick = { viewModel.requestDeleteWorkout(workout) }) {
                     Icon(Icons.Filled.Delete, contentDescription = resources.getString(R.string.ui_excluir_1_s_2, workout.name))
@@ -768,39 +774,67 @@ private fun ApplyToDraftDialog(
     )
 }
 
-/** S16: cores fixas da paleta (16 desde a 0.6.1) ou "Automática" (estável pelo nome da divisão). */
+/** S18: nome e cor da divisão no mesmo lugar, salvos juntos. */
 @Composable
-private fun WorkoutColorDialog(name: String, current: Int?, resolved: Int, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+private fun WorkoutEditDialog(
+    dialog: PlanEditorDialog.WorkoutName,
+    onNameChange: (String) -> Unit,
+    onColorChange: (Int?) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val nameLabel = stringResource(R.string.workout_name_placeholder)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.workout_color_title, name)) },
+        modifier = Modifier.safeDrawingPadding().testTag("workout-edit-dialog"),
+        properties = androidx.compose.ui.window.DialogProperties(decorFitsSystemWindows = false),
+        title = { Text(stringResource(R.string.workout_edit_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                (0 until com.loggym.domain.model.WorkoutColors.COUNT).chunked(4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { index ->
-                            val selected = current == index
-                            val label = stringResource(R.string.workout_color_option, index + 1)
-                            Box(Modifier.size(48.dp).clip(CircleShape)
-                                .background(com.loggym.ui.theme.WorkoutPalette.color(index))
-                                .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                                .clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClickLabel = label) { onPick(index) }
-                                .testTag("workout-color-$index")
-                                .semantics { contentDescription = label; this.selected = selected },
-                                contentAlignment = Alignment.Center) {
-                                if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.surface)
-                            }
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onPick(null) }.testTag("workout-color-auto"),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RadioButton(selected = current == null, onClick = { onPick(null) })
-                    Box(Modifier.size(16.dp).background(com.loggym.ui.theme.WorkoutPalette.color(resolved), CircleShape))
-                    Text(stringResource(R.string.workout_color_auto))
-                }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = dialog.name,
+                    onValueChange = onNameChange,
+                    placeholder = { Text(nameLabel) },
+                    singleLine = true,
+                    isError = dialog.showBlankError,
+                    supportingText = if (dialog.showBlankError) ({ Text(stringResource(R.string.ui_informe_um_nome)) }) else null,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
+                )
+                Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
+                WorkoutColorPicker(dialog.color, dialog.automaticColor, onColorChange)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ui_salvar)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
     )
+}
+
+/** Paleta fixa em 5 colunas × 4 linhas, por matiz, ou "Automática" (pela posição da divisão). */
+@Composable
+private fun WorkoutColorPicker(current: Int?, automatic: Int, onPick: (Int?) -> Unit) {
+    com.loggym.domain.model.WorkoutColors.displayOrder.chunked(5).forEachIndexed { row, colors ->
+        Row(Modifier.fillMaxWidth()) {
+            colors.forEachIndexed { column, index ->
+                val selected = current == index
+                val label = stringResource(R.string.workout_color_option, row * 5 + column + 1)
+                Box(Modifier.weight(1f).height(48.dp).clip(CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClickLabel = label) { onPick(index) }
+                    .testTag("workout-color-$index")
+                    .semantics { contentDescription = label; this.selected = selected },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(40.dp).background(com.loggym.ui.theme.WorkoutPalette.color(index), CircleShape)
+                        .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
+                        contentAlignment = Alignment.Center) {
+                        if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.surface)
+                    }
+                }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onPick(null) }.testTag("workout-color-auto"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        RadioButton(selected = current == null, onClick = { onPick(null) })
+        Box(Modifier.size(16.dp).background(com.loggym.ui.theme.WorkoutPalette.color(automatic), CircleShape))
+        Text(stringResource(R.string.workout_color_auto))
+    }
 }

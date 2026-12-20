@@ -36,5 +36,11 @@ class TrainingDayDetailsTest {
         assertEquals(listOf(0, 1, 2), (0..2).map { WorkoutColors.resolve(null, it, "x") })
         assertEquals(7, WorkoutColors.resolve(7, 0, "x"))
         assertEquals(WorkoutColors.resolve(null, "Push"), WorkoutColors.resolve(null, null, "Push"))
+        // S18: a paleta tem 20 cores, mas a automática segue nas 16 publicadas, para nada mudar sozinho.
+        assertEquals(19, WorkoutColors.resolve(19, 0, "x"))
+        assertEquals(0, WorkoutColors.resolve(null, 16, "x"))
+        assertEquals(Math.floorMod("push".hashCode().toLong() * 2_654_435_761L, 16L).toInt(), WorkoutColors.resolve(null, "Push"))
+        assertEquals((0 until WorkoutColors.COUNT).toList(), WorkoutColors.displayOrder.sorted())
+        assertEquals(20, WorkoutColors.COUNT)
     }
 }

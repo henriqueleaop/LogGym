@@ -167,8 +167,8 @@ class HomeScreenTest {
         compose.onNodeWithTag("plan-editor-workout-highlighted-$w4").assertExists()
 
         // Edita a 4ª divisão no editor para confirmar fluxo normal de edição.
-        compose.onNodeWithContentDescription("Renomear Core D").performClick()
-        waitFor("Renomear divisão")
+        compose.onNodeWithContentDescription("Editar Core D").performClick()
+        waitFor("Editar divisão")
         compose.onNode(hasSetTextAction()).performTextReplacement("Core D Editado")
         click("Salvar")
         waitFor("Core D Editado")

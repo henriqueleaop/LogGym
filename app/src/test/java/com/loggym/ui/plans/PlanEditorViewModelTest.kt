@@ -60,6 +60,33 @@ class PlanEditorViewModelTest {
         viewModel.dialog.awaitFirst { it == null }
     }
 
+    /** S18: nome e cor só são gravados ao salvar; cancelar não muda nada. */
+    @Test
+    fun `lapis edita nome e cor da divisao juntos`() = runTest {
+        plans.addWorkout(planId, "A")
+        val workout = awaitPlan { it.workouts.isNotEmpty() }.workouts.single()
+
+        viewModel.openRenameWorkout(workout)
+        viewModel.onWorkoutColorChange(17)
+        viewModel.onWorkoutNameChange("Outro")
+        viewModel.dismissDialog()
+        assertEquals("A" to null, awaitPlan { true }.workouts.single().let { it.name to it.color })
+
+        viewModel.openRenameWorkout(workout)
+        viewModel.onWorkoutColorChange(17)
+        viewModel.onWorkoutNameChange("Treino A")
+        viewModel.saveWorkoutName()
+        val saved = awaitPlan { it.workouts.single().name == "Treino A" }.workouts.single()
+        assertEquals(17, saved.color)
+        viewModel.dialog.awaitFirst { it == null }
+
+        viewModel.openRenameWorkout(saved)
+        assertEquals(17, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
+        viewModel.onWorkoutColorChange(null)
+        viewModel.saveWorkoutName()
+        assertEquals(null, awaitPlan { it.workouts.single().color == null }.workouts.single().color)
+    }
+
     @Test
     fun `renomear plano e divisao - RF-25 e RF-42`() = runTest {
         plans.addWorkout(planId, "A")

@@ -165,7 +165,6 @@
     <string name="ui_renomear_plano">Renomear plano</string>
     <string name="ui_nome_do_plano">Nome do plano</string>
     <string name="ui_nova_divisao">Nova divisão</string>
-    <string name="ui_renomear_divisao">Renomear divisão</string>
     <string name="ui_nome_da_divisao_ex_push_treino_a">Nome da divisão (ex.: Push, Treino A)</string>
     <string name="ui_a_divisao_e_a_configuracao_dos_exercicios_dela_serao_removidas_o_historico_">A divisão e seus exercícios serão removidos. O histórico não muda.</string>
     <string name="ui_plano_ativo">Plano ativo</string>
@@ -174,7 +173,6 @@
     <string name="ui_adicionar_divisao">Adicionar divisão</string>
     <string name="ui_mover_1_s_para_cima">Mover %1$s para cima</string>
     <string name="ui_mover_1_s_para_baixo">Mover %1$s para baixo</string>
-    <string name="ui_renomear_1_s">Renomear %1$s</string>
     <string name="ui_excluir_1_s_2">Excluir %1$s</string>
     <string name="ui_adicionar_exercicio">Adicionar exercício</string>
     <string name="ui_remover_1_s">Remover %1$s</string>
@@ -537,8 +535,10 @@
     <string name="history_set_sides">Esquerda e direita: %1$s</string>
     <string name="history_set_per_side">por lado</string>
     <string name="activity_top_workout">Divisão mais frequente: %1$s</string>
-    <string name="workout_color_change">Cor de %1$s</string>
-    <string name="workout_color_title">Cor de %1$s</string>
+    <string name="workout_edit">Editar %1$s</string>
+    <string name="workout_edit_title">Editar divisão</string>
+    <string name="workout_name_placeholder">Nome da divisão</string>
+    <string name="workout_color">Cor</string>
     <string name="workout_color_option">Cor %1$d</string>
     <string name="workout_color_auto">Automática</string>
     <string name="set_timer_start_for">Iniciar cronômetro da série %1$d de %2$s</string>

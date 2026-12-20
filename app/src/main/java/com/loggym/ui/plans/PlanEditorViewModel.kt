@@ -87,11 +87,15 @@ sealed interface PlanEditorDialog {
     /** RF-25. */
     data class RenamePlan(val name: String, val showBlankError: Boolean = false) : PlanEditorDialog
 
-    /** RF-41/RF-42: [workoutId] nulo cria uma nova divisão. */
+    /** RF-41/RF-42: [workoutId] nulo cria uma nova divisão. Na edição, nome e cor são salvos juntos. */
     data class WorkoutName(
         val workoutId: Long?,
         val name: String = "",
         val showBlankError: Boolean = false,
+        /** Nula = automática, exibida como [automaticColor]. */
+        val color: Int? = null,
+        val savedColor: Int? = null,
+        val automaticColor: Int = 0,
     ) : PlanEditorDialog
 
     /** RF-43. */
@@ -201,7 +205,13 @@ class PlanEditorViewModel @Inject constructor(
     }
 
     fun openRenameWorkout(workout: Workout) {
-        _dialog.value = PlanEditorDialog.WorkoutName(workoutId = workout.id, name = workout.name)
+        _dialog.value = PlanEditorDialog.WorkoutName(workoutId = workout.id, name = workout.name,
+            color = workout.color, savedColor = workout.color,
+            automaticColor = com.loggym.domain.model.WorkoutColors.resolve(null, workout.position, workout.name))
+    }
+
+    fun onWorkoutColorChange(color: Int?) {
+        _dialog.update { if (it is PlanEditorDialog.WorkoutName) it.copy(color = color) else it }
     }
 
     fun onWorkoutNameChange(name: String) {
@@ -220,6 +230,7 @@ class PlanEditorViewModel @Inject constructor(
                 planRepository.addWorkout(planId, dialog.name)
                 _dialog.value = null
             } else {
+                if (dialog.color != dialog.savedColor) planRepository.setWorkoutColor(dialog.workoutId, dialog.color)
                 planRepository.renameWorkout(dialog.workoutId, dialog.name)
                 val draft = activeDraftForWorkout(dialog.workoutId)
                 _dialog.value = if (draft != null && draft.workoutName != trimmed) {
@@ -245,11 +256,6 @@ class PlanEditorViewModel @Inject constructor(
     }
 
     /** RF-44. */
-    fun setWorkoutColor(workout: Workout, color: Int?) {
-        if (workout.color == color) return
-        operations.launch { planRepository.setWorkoutColor(workout.id, color) }
-    }
-
     fun moveWorkout(workout: Workout, offset: Int) {
         val workouts = plan?.workouts ?: return
         val reordered = workouts.moved(workouts.indexOfFirst { it.id == workout.id }, offset) ?: return
