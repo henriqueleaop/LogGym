@@ -57,7 +57,4 @@ object WorkoutPalette {
         val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
         return (if (darkTheme) dark else light)[Math.floorMod(index, WorkoutColors.COUNT)]
     }
-
-    /** Opacidade da célula por nível de intensidade (1–4). */
-    fun levelAlpha(level: Int): Float = when (level) { 1 -> 0.45f; 2 -> 0.65f; 3 -> 0.85f; else -> 1f }
 }

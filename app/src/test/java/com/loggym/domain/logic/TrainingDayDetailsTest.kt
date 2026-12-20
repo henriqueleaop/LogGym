@@ -21,22 +21,10 @@ class TrainingDayDetailsTest {
         assertEquals(2, details.getValue(day(1)).color)
     }
 
-    @Test fun levelsFollowQuartilesAndHandleTiesSingleDayAndTimeOnlyDays() {
-        val load = (1..8).associate { day(it) to TrainingDays.DayLoad(it * 1000.0, 10) } +
-            mapOf(day(20) to TrainingDays.DayLoad(null, 4))
-        val levels = TrainingDays.levels(load)
-        assertEquals(1, levels.getValue(day(1)))
-        assertEquals(4, levels.getValue(day(8)))
-        assertTrue(levels.getValue(day(4)) in 2..3)
-        assertEquals(4, levels.getValue(day(20))) // único dia sem volume: comparado só com dias sem volume
-        val tied = TrainingDays.levels(mapOf(day(1) to TrainingDays.DayLoad(500.0, 1), day(2) to TrainingDays.DayLoad(500.0, 1)))
-        assertEquals(setOf(4), tied.values.toSet())
-        assertTrue(TrainingDays.levels(emptyMap()).isEmpty())
-    }
-
-    @Test fun partialDayStaysAtMinimumLevel() {
-        val details = TrainingDays.details(listOf(session(1, 1, "Push", 100.0), session(2, 2, "Pull", 9000.0, partial = true)), zone)
-        assertEquals(1, details.getValue(day(2)).level)
+    @Test fun dayIsPartialOnlyWhenEverySessionIs() {
+        val details = TrainingDays.details(listOf(session(1, 1, "Push", 100.0), session(2, 1, "Core", 10.0, partial = true),
+            session(3, 2, "Pull", 9000.0, partial = true)), zone)
+        assertEquals(TrainingDayStatus.COMPLETE, details.getValue(day(1)).status)
         assertEquals(TrainingDayStatus.PARTIAL, details.getValue(day(2)).status)
     }
 

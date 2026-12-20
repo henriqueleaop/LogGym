@@ -41,7 +41,6 @@ class StatisticsViewModel @Inject constructor(
                 activity = sessions.takeIf { it.isNotEmpty() }?.let {
                     val today = TrainingDays.dayOf(clock.instant(), zone)
                     val start = ActivityStatistics.gridStart(today)
-                    // Intensidade relativa aos dias treinados do próprio período exibido.
                     val inGrid = it.filter { session -> !TrainingDays.dayOf(session.startedAt, zone).isBefore(start) }
                     ActivityStatistics.summary(TrainingDays.statuses(it, zone), today, details = TrainingDays.details(inGrid, zone))
                 },

@@ -43,4 +43,16 @@ class ActivityStatisticsTest {
         assertEquals(1, s.thisWeekDays)
         assertEquals(0, ActivityStatistics.summary(emptyMap(), today).weekStreak)
     }
+
+    @Test fun averageStartsAtTheWeekOfTheFirstTraining() {
+        fun average(vararg days: String) =
+            ActivityStatistics.summary(days.associate { d(it) to TrainingDayStatus.COMPLETE }, today).averageDaysPerWeek
+        // Primeiro treino numa quinta: a semana dele (07/12) já conta, e só ela.
+        assertEquals(2.0, average("2026-12-10", "2026-12-12", "2026-12-15"), 1e-9)
+        // Duas semanas completas, a segunda vazia: a semana sem treino entra na conta.
+        assertEquals(1.5, average("2026-11-30", "2026-12-01", "2026-12-02"), 1e-9)
+        // Primeiro treino nesta semana: não há semana completa para dividir.
+        assertEquals(3.0, average("2026-12-14", "2026-12-16", "2026-12-18"), 1e-9)
+        assertEquals(0.0, average(), 1e-9)
+    }
 }
