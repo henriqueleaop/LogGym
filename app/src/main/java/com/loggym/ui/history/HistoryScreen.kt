@@ -29,6 +29,7 @@ import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.OperationError
 import com.loggym.ui.components.TrainingMonthCalendar
+import com.loggym.ui.components.monthTitle
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDayMonth
 import com.loggym.ui.util.sessionDurationSeconds
@@ -107,9 +108,16 @@ fun HistoryScreen(
                         item(key = "filter-summary") { HistoryFilterSummary(state.filter, filtered) }
                         if (filtered.sessions.isEmpty()) item(key = "filter-empty") {
                             EmptyState(stringResource(R.string.history_filter_empty), Modifier.padding(top = 0.dp))
-                        } else items(filtered.sessions, key = { "filtered-${it.id}" }) { session ->
+                        } else filtered.sessions.groupBy { java.time.YearMonth.from(TrainingDays.dayOf(it.startedAt, ZoneId.systemDefault())) }.forEach { (month, sessions) ->
+                            // O resultado pode cruzar meses, e cada linha mostra só o dia.
+                            item(key = "filtered-month-$month") {
+                                Text(month.monthTitle(), Modifier.padding(top = LogGymSpacing.small).semantics { heading() },
+                                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            items(sessions, key = { "filtered-${it.id}" }) { session ->
                             HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
                                 onTogglePartial = { viewModel.togglePartial(session) }, onDelete = { viewModel.requestDelete(session) })
+                            }
                         }
                         return@LazyColumn
                     }

@@ -56,7 +56,9 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
     }
     val exerciseTitle = stringResource(R.string.history_filter_exercise)
     val exerciseLabel = filter.exerciseId?.let { id -> state.exerciseOptions.firstOrNull { it.first == id }?.second ?: exerciseTitle }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("history-filters"),
+    val scroll = rememberScrollState()
+    LaunchedEffect(filter.isActive) { if (!filter.isActive) scroll.scrollTo(0) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).testTag("history-filters"),
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = Alignment.CenterVertically) {
         FilterButton("period", stringResource(R.string.history_filter_period), periodLabel) { open = "period" }
         FilterButton("group", stringResource(R.string.history_filter_group), filter.group?.label()) { open = "group" }
@@ -152,8 +154,8 @@ private fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (
 /** Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume. */
 @Composable
 internal fun HistoryFilterSummary(filter: HistoryFilter, result: HistoryFilterResult) {
-    OutlinedCard(Modifier.fillMaxWidth().testTag("history-filter-summary"), colors = LogGymCardDefaults.colors()) {
-        Column(Modifier.padding(LogGymSpacing.screen).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
+        Column(Modifier.fillMaxWidth().testTag("history-filter-summary").padding(LogGymSpacing.screen).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
             Text(pluralStringResource(R.plurals.history_sets, result.setCount, result.setCount), style = MaterialTheme.typography.headlineMedium)
             val sessions = pluralStringResource(R.plurals.history_month_count, result.sessions.size, result.sessions.size)

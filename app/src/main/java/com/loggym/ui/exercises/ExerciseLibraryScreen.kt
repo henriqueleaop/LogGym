@@ -172,7 +172,7 @@ internal fun ExerciseDetailsDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                val groups = exercise.muscleGroups.labels()
+                val groups = exercise.muscleGroups.labels(exercise.mainGroup)
                 if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
                 Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
                     exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })

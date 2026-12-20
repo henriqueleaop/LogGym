@@ -45,5 +45,5 @@ fun rememberSortedMuscleGroups(): List<MuscleGroup> {
 
 /** Rótulos em ordem fixa, separados por vírgula. */
 @Composable
-fun Set<MuscleGroup>.labels(): String =
-    sortedBy { it.ordinal }.map { stringResource(it.labelRes()) }.joinToString(", ")
+fun Set<MuscleGroup>.labels(main: MuscleGroup? = null): String =
+    sortedWith(compareBy({ it != main }, { it.ordinal })).map { stringResource(it.labelRes()) }.joinToString(", ")
