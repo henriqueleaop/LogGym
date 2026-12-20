@@ -4,14 +4,14 @@ Este índice reúne as fontes de consulta para desenvolvimento, planejamento e v
 
 ## Estado do projeto
 
-Referência local em 19/12/2026. A S17 está implementada na branch `feat/melhorias-backlog`, sem integração nem mudança de versão.
+Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) estão implementadas, sem integração nem mudança de versão.
 
 | Item | Estado |
 | --- | --- |
 | Aplicativo | 0.6.1 / versionCode 8 no código |
-| Entregas | S1 a S16 e patch 0.6.1 integrados; S17 aguarda homologação e integração; [cronologia](SPRINTS.md) |
-| Banco | Room v7, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 |
-| Backup | Exportação v6 e importação v2–v6; catálogo nativo v3 |
+| Entregas | S1 a S16 e patch 0.6.1 integrados; S17 e S18 aguardam homologação e integração; [cronologia](SPRINTS.md) |
+| Banco | Room v8, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 |
+| Backup | Exportação v7 e importação v2–v7; catálogo nativo v3 |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
@@ -56,6 +56,7 @@ Referência local em 19/12/2026. A S17 está implementada na branch `feat/melhor
 | S15 | [Histórico](decisoes/S15-historico.md) | [Sprints](SPRINTS.md) | — |
 | S16 | [Tempo, unilateral, cor e patch](decisoes/S16-treino-tempo-unilateral.md) | [Sprints](SPRINTS.md) | Pendências em Sprints |
 | S17 | [Melhorias do backlog](decisoes/S17-melhorias-backlog.md) | [Sprints](SPRINTS.md) | [Roteiro pendente](homologacao/HOMOLOGACAO-S17.md) |
+| S18 | [Execução por lado e catálogo](decisoes/S18-refinamentos-treino-catalogo.md) | [S18](implementacao/S18-IMPLEMENTACAO.md) | [Roteiro pendente](homologacao/HOMOLOGACAO-S18.md) |
 
 ## Manutenção
 

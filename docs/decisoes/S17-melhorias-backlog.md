@@ -2,6 +2,8 @@
 
 Registro: 19/12/2026. Plano aprovado pelo responsável (Rhuan) e implementado na branch `feat/melhorias-backlog`, sobre a 0.6.1. A aprovação do plano não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
+> Biblioteca por grupo, botão de descanso entre lados e menu do plano foram substituídos pela [S18](S18-refinamentos-treino-catalogo.md). O texto abaixo preserva a entrega original.
+
 ## Decisões do responsável
 
 - **Fora do escopo:** RF-135 (fotos), RF-136 (distância) e RF-139 (kg/lb) continuam no [backlog](../BACKLOG-UX.md).

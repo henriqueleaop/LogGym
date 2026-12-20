@@ -27,6 +27,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S16 | #33 / 0174898 | Tempo, unilateral, conclusão e cor |
 | 0.6.1 | #34 / 9076dfe | Cor e unilateral retroativos, anotação |
 | S17 | Não integrada | Variações, catálogo, troca de exercício, filtros e evolução |
+| S18 | Não integrada | Execução por lado, exercícios pai e reordenação |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -301,3 +302,13 @@ Plano aprovado pelo Rhuan em 19/12/2026 e implementado na branch `feat/melhorias
   - Mutações: 18 regras quebradas, uma por vez. Duas não tinham teste válido (recusar a troca no plano entre tipos diferentes e bloquear o descanso entre lados em exercício bilateral); ganharam testes, que passaram a detectá-las. Uma sobrevive por ser equivalente: a exclusão das séries de tempo em `SET_VOLUME_SQL`, pois elas não têm repetições.
   - `lintDebug` falhou algumas vezes por erro interno (`FileNotFoundException`) quando executado junto com a compilação dos testes, e passou isolado. A CI usa uma única invocação; se a falha aparecer lá, separar os passos.
 - **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S17.md) pendente, inclusive a revisão técnica do catálogo.
+
+## Sprint 18 — Execução por lado, catálogo e reordenação (implementada, sem integração)
+
+Pedido do Rhuan em 20/12/2026, na branch `claude/refinamentos-treino-catalogo`, criada da S17. [Contrato](decisoes/S18-refinamentos-treino-catalogo.md).
+
+- **Treino:** blocos E e D, confirmação por lado, descansos automáticos e destaque do exercício movido.
+- **Exercícios:** 652 variações em 71 exercícios pai, a partir do catálogo do Henrique Leão.
+- **Dados:** Room **v8** e backup público **v7**. Arquivos v2–v6 continuam importáveis.
+- **Verificação:** resultados e matriz V01–V20 no [registro de implementação](implementacao/S18-IMPLEMENTACAO.md).
+- **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S18.md) pendente.

@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 0.6.1 com a [S17](decisoes/S17-melhorias-backlog.md), ainda sem mudança de versão. A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 0.6.1 com a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), ainda sem mudança de versão. A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 
@@ -61,7 +61,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - Um único plano ativo e um único rascunho são garantidos pelos repositórios dentro das transações.
 - `sessions.status` vale `DRAFT` ou `COMPLETED`. Finalizar remove séries não concluídas e exercícios sem séries e atualiza o status atomicamente. Descartar remove o rascunho.
 - Desde a S15, sessões concluídas permitem editar horários, editar/adicionar/remover séries, alternar o registro parcial e excluir o treino. A S16 acrescentou anotação por exercício no patch 0.6.1. A S17 acrescentou incluir, trocar e reordenar exercícios e desfazer a exclusão, com a cópia só em memória. As operações respeitam os filtros por status e o coordenador. [Decisão S15](decisoes/S15-historico.md).
-- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v3 tem 220 exercícios e atualiza execução, equipamento e grupo principal por NativeCatalogSync, idempotente na criação, abertura e restauração do banco.
+- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v3 tem 652 exercícios em 71 famílias, lidos de arquivos TSV, e atualiza execução, equipamento e grupo principal por NativeCatalogSync, idempotente na criação, abertura e restauração do banco.
 
 ### Séries, pré-preenchimento e volume
 
@@ -89,9 +89,10 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | S16 / 0.6.0 | v5 | v4 | Tempo, unilateral e cor por divisão |
 | 0.6.1 | v6 | v5 | Anotação da ocorrência do exercício |
 | S17 | v7 | v6 | Equipamento, alternada, grupo principal, pré-preenchimento por exercício e descanso entre lados |
+| S18 | v8 | v7 | Lado confirmado da série pendente e origem do descanso |
 
-- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→7, sem fallback destrutivo.
-- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v6 e importa v2–v6; [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
+- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→8, sem fallback destrutivo.
+- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v7 e importa v2–v7; [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
 - Backup completo inclui histórico e rascunho. Backup sem histórico omite todas as sessões. Restaurar substitui integralmente os dados após validação, resumo e confirmação.
 - O arquivo JSONL é legível, sem criptografia. SHA-256 detecta corrupção; limites de 64 MiB por arquivo, 1 MiB por registro e 500 mil registros.
 - O [protocolo S5](decisoes/S5-backup.md) continua sendo a base de coordenação: participantes e flush aguardável, geração, staging, journal e undo durável. Room e DataStore são armazenamentos distintos; respeitar o protocolo nas operações que coordenam os dois.

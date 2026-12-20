@@ -489,4 +489,18 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-190 | O pré-preenchimento pode ser definido por exercício: preferência geral, sempre ou nunca. |
 | RF-191 | Tocar em um dia treinado do mapa de frequência abre o histórico nesse dia. |
 
-[Contrato S17](docs/decisoes/S17-melhorias-backlog.md). RF-135, RF-136 (distância) e RF-139 continuam pendentes.
+[Contrato S17](docs/decisoes/S17-melhorias-backlog.md). A S18 substitui o RF-182 e complementa o RF-185. RF-135, RF-136 (distância) e RF-139 continuam pendentes.
+
+## Refinamentos — S18
+
+| RF | Requisito |
+| --- | --- |
+| RF-192 | A biblioteca e os seletores apresentam exercícios pai em ordem alfabética, com suas variações. O pai não pode ser executado nem prescrito. Cada família tem um único grupo principal. |
+| RF-193 | A busca encontra variações por nome, apelido, pai e etiqueta, sem diferenciar acento e maiúscula. |
+| RF-194 | Em exercício unilateral, cada lado é exibido, editado, confirmado e corrigido separadamente. A série é concluída e contada uma vez, quando os dois lados estão confirmados. |
+| RF-195 | Confirmar o primeiro lado inicia o descanso entre lados; confirmar o segundo inicia o descanso entre séries, exceto na última série do treino. |
+| RF-196 | Descanso entre lados vazio ou zero desativa o intervalo. |
+| RF-197 | Exercícios personalizados têm ações diretas de editar e excluir na biblioteca. No plano, a linha edita a meta e o menu edita o cadastro. |
+| RF-198 | Após reordenar, o exercício movido permanece à vista e é destacado por instantes, somente se a nova ordem foi gravada. |
+
+[Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).

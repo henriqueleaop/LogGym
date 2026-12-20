@@ -1,6 +1,6 @@
 # Backlog de UX e produto
 
-Situação em 19/12/2026, após a implementação da [S17](decisoes/S17-melhorias-backlog.md) na branch `feat/melhorias-backlog`, ainda sem integração. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
+Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), ainda sem integração. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
 
 ## Propostas em aberto
 
@@ -39,6 +39,19 @@ O texto original e os pontos refinados estão no [registro histórico](historico
 | Limites da S15 | Adicionar, trocar e reordenar exercícios em treino concluído; desfazer exclusão |
 | Backlog S4–S7 | Pré-preenchimento por exercício |
 | Backlog S4–S7 | Compactação dos cards: reavaliada, sem necessidade de mudança |
+
+## Implementados na S18, aguardando homologação e integração
+
+Pedido do Rhuan em 20/12/2026, sobre a S17. Regras na [decisão S18](decisoes/S18-refinamentos-treino-catalogo.md).
+
+| Item | Resultado |
+| --- | --- |
+| Reordenação | Destaque com folga em volta do bloco, só depois de gravar a ordem |
+| Catálogo | 652 variações em 71 exercícios pai, com busca por apelido e etiqueta |
+| Biblioteca | Lápis e lixeira nos personalizados |
+| Menu do plano | Edita o cadastro; a linha edita a meta |
+| Meta | Campo "Entre lados (s)", com erro imediato |
+| Unilateral | Blocos E e D, confirmação por lado e descansos automáticos |
 
 ## Feedbacks entregues
 
