@@ -1,0 +1,198 @@
+package com.loggym.e2e
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.domain.backup.BackupMode
+import com.loggym.domain.backup.auto.*
+import com.loggym.ui.settings.AutoBackupScreen
+import com.loggym.ui.settings.AutoBackupViewModel
+import com.loggym.ui.theme.LogGymTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+
+/** S19: a tela, o seletor do sistema (por registry controlado) e as decisões pedidas à pessoa. */
+@RunWith(AndroidJUnit4::class)
+class AutoBackupScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private class FakeController : AutoBackupController {
+        val state = MutableStateFlow(AutoBackupState())
+        var forced: AutoBackupStatus? = null
+        var usable = true
+        var result = ManualBackupResult.WRITTEN
+        val calls = mutableListOf<String>()
+        private val revision = BackupRevision(1, 1, 0, "")
+        private val ready = DeviceConditions(connected = true, unmetered = true, charging = true)
+        override val overview = state.map { AutoBackupOverview(it, forced ?: AutoBackupStatusRules.of(it, revision, false, ready)) }
+        override suspend fun configure(change: (AutoBackupConfig) -> AutoBackupConfig) {
+            state.update { AutoBackupRules.reconfigure(it, change(it.config), revision) }
+        }
+        override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean): Boolean {
+            calls += "$kind $uri $enable"
+            if (usable) configure { it.copy(enabled = it.enabled || enable, destination = AutoBackupDestination(kind, uri, "Meus backups",
+                if (kind == DestinationKind.FILE) "Google Drive" else "", remote = kind == DestinationKind.FILE)) }
+            return usable
+        }
+        override suspend fun backupNow(): ManualBackupResult {
+            calls += "now"
+            if (result == ManualBackupResult.WRITTEN) state.update { it.copy(published = revision, publishedMode = it.config.mode, lastSuccessAt = 1_767_268_800_000) }
+            return result
+        }
+        override suspend fun confirmRestored(): ManualBackupResult { calls += "confirm"; state.update { it.copy(confirmRestored = false) }; return backupNow() }
+        override suspend fun replaceExisting(): ManualBackupResult { calls += "replace"; state.update { it.copy(failure = null) }; return backupNow() }
+    }
+
+    private val controller = FakeController()
+    private val config get() = controller.state.value.config
+    private var request = 0
+    private var intent: Intent? = null
+    private val registry = object : ActivityResultRegistry() {
+        override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+            request = requestCode
+            intent = contract.createIntent(ApplicationProvider.getApplicationContext<Context>(), input)
+        }
+    }
+    private fun open() {
+        val viewModel = AutoBackupViewModel(controller)
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides object : ActivityResultRegistryOwner {
+                override val activityResultRegistry = registry
+            }) { LogGymTheme(darkTheme = false) { AutoBackupScreen(onBack = {}, viewModel = viewModel) } }
+        }
+        compose.waitForNode("Destino")
+    }
+    private fun pick(uri: String?) = compose.runOnIdle {
+        if (uri == null) registry.dispatchResult(request, Activity.RESULT_CANCELED, null)
+        else registry.dispatchResult(request, Activity.RESULT_OK, Intent().setData(Uri.parse(uri)))
+    }
+    private fun switch() = compose.onNodeWithTag("auto-backup-enabled").performScrollTo()
+    private fun withDestination(kind: DestinationKind = DestinationKind.FOLDER, enabled: Boolean = true) {
+        controller.state.value = AutoBackupState(AutoBackupConfig(enabled = enabled, destination = AutoBackupDestination(kind, "content://a", "Meus backups",
+            if (kind == DestinationKind.FILE) "Google Drive" else "", remote = kind == DestinationKind.FILE)))
+    }
+
+    @Test fun enablingWithoutDestinationAsksForOneAndCancellingChangesNothing() {
+        open()
+        switch().assertIsOff().performClick()
+        compose.clickNode("Cancelar"); switch().assertIsOff(); assertNull(intent)
+
+        switch().performClick(); compose.onNodeWithText("Em uma pasta").performClick()
+        compose.runOnIdle { assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, intent!!.action) }
+        pick(null); switch().assertIsOff()
+        assertEquals(AutoBackupState(), controller.state.value); assertTrue(controller.calls.isEmpty())
+
+        switch().performClick(); compose.onNodeWithText("Em uma pasta").performClick(); pick("content://pasta")
+        compose.waitUntil(5_000) { config.enabled }
+        switch().assertIsOn(); compose.waitForNode("Meus backups")
+    }
+
+    @Test fun singleFileUsesTheLogGymExtensionAndHidesFolderOptions() {
+        open()
+        compose.clickNode("Escolher destino"); compose.onNodeWithText("Em um arquivo único").performClick()
+        compose.runOnIdle {
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent!!.action)
+            assertEquals("application/octet-stream", intent!!.type)
+            assertEquals("LogGym-backup.loggym", intent!!.getStringExtra(Intent.EXTRA_TITLE))
+        }
+        pick("content://drive/1"); compose.waitForNode("Arquivo único · Google Drive")
+        assertFalse("escolher o destino não liga sozinho", config.enabled)
+        compose.onNodeWithText("Cópias anteriores").assertDoesNotExist()
+        compose.onNodeWithTag("auto-backup-unmetered").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.unmeteredOnly }
+    }
+
+    @Test fun refusedDestinationExplainsAndKeepsEverything() {
+        controller.usable = false; open()
+        switch().performClick(); compose.onNodeWithText("Em uma pasta").performClick(); pick("content://pasta")
+        compose.waitForNode("Este destino não permite gravar e atualizar o backup. Nada foi alterado. Escolha outro.")
+        switch().assertIsOff(); assertEquals(AutoBackupState(), controller.state.value)
+    }
+
+    @Test fun everyOptionIsAppliedImmediately() {
+        withDestination(); open()
+        compose.onNodeWithText("6 h").assertDoesNotExist()
+        compose.onNodeWithText("Em intervalos").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.frequency == AutoBackupFrequency.PERIODIC }
+        compose.onNodeWithContentDescription("A cada 6 horas").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.intervalHours == 6 }
+        compose.onNodeWithText("Sem histórico").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.mode == BackupMode.WITHOUT_HISTORY }
+        compose.onNodeWithText("7").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.previousCopies == 7 }
+        compose.onNodeWithTag("auto-backup-charging").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.chargingOnly }
+        compose.onNodeWithTag("auto-backup-unmetered").assertDoesNotExist()
+        switch().performClick(); compose.waitUntil(5_000) { !config.enabled }
+        assertNotNull("desligar conserva o destino", config.destination)
+    }
+
+    @Test fun fileNameIsValidatedBeforeSaving() {
+        withDestination(); open()
+        compose.clickNode("Alterar nome")
+        val field = compose.onNodeWithTag("auto-backup-name")
+        field.performTextReplacement("a/b")
+        compose.onNodeWithText("Salvar").assertIsNotEnabled()
+        field.performTextReplacement("Treinos.loggym"); compose.onNodeWithText("Salvar").performClick()
+        compose.waitUntil(5_000) { config.fileName == "Treinos" }
+        compose.waitForNode("Treinos.loggym")
+    }
+
+    @Test fun manualBackupWorksWhileDisabledAndReportsTheOutcome() {
+        withDestination(enabled = false); open()
+        compose.waitForNode("Desligado"); compose.clickNode("Fazer backup agora")
+        compose.waitForNode("Arquivo gravado no destino."); compose.onNodeWithText("Última gravação:", substring = true).assertExists()
+        controller.result = ManualBackupResult.INVALID_INPUT; compose.clickNode("Fazer backup agora")
+        compose.waitForNode("Há um valor inválido no treino em andamento. Corrija e tente novamente.")
+        compose.onNodeWithText("Arquivo gravado no destino.").assertDoesNotExist()
+    }
+
+    @Test fun restoredDataIsSentOnlyAfterConfirmation() {
+        withDestination(); controller.state.update { it.copy(confirmRestored = true) }; open()
+        compose.onNodeWithText("Fazer backup agora").assertDoesNotExist(); assertTrue(controller.calls.isEmpty())
+        compose.clickNode("Gravar dados restaurados")
+        compose.waitUntil(5_000) { controller.calls == listOf("confirm", "now") }
+    }
+
+    @Test fun replacingAnExistingFileNeedsConfirmationAndTellsWhatHappensToIt() {
+        withDestination(); controller.state.update { it.copy(failure = AutoBackupFailure.NAME_TAKEN, config = it.config.copy(previousCopies = 0)) }; open()
+        compose.clickNode("Substituir arquivo")
+        compose.onNodeWithText("será apagado", substring = true).assertExists()
+        compose.onNodeWithText("Cancelar").performClick(); assertTrue(controller.calls.isEmpty())
+        compose.clickNode("Substituir arquivo"); compose.onNode(hasText("Substituir arquivo") and hasAnyAncestor(isDialog())).performClick()
+        compose.waitUntil(5_000) { controller.calls == listOf("replace", "now") }
+    }
+
+    @Test fun controlsAreReachableAndSpokenWithTheirState() {
+        withDestination(DestinationKind.FILE); open()
+        val node = compose.onNodeWithTag("auto-backup-enabled").fetchSemanticsNode()
+        assertEquals(ToggleableState.On, node.config[SemanticsProperties.ToggleableState])
+        assertNotNull(compose.onNodeWithTag("auto-backup-status").fetchSemanticsNode().config.getOrNull(SemanticsProperties.LiveRegion))
+        val density = node.layoutInfo.density.density
+        val actions = compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasScrollAction()))
+        actions.fetchSemanticsNodes().forEachIndexed { index, item ->
+            actions[index].performScrollTo()
+            assertTrue("${item.config}", item.touchBoundsInRoot.height / density >= 47.5f)
+        }
+    }
+}
+
+private fun <T> androidx.compose.ui.semantics.SemanticsConfiguration.getOrNull(key: androidx.compose.ui.semantics.SemanticsPropertyKey<T>): T? =
+    getOrElseNullable(key) { null }

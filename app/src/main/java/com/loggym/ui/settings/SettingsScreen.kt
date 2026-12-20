@@ -27,7 +27,8 @@ import com.loggym.ui.components.OperationError
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewModel = hiltViewModel(),
+    autoBackup: AutoBackupViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val failed by viewModel.operationFailed.collectAsStateWithLifecycle()
@@ -91,13 +92,14 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 }
                 BackupSection(backup, !busy, viewModel::export, viewModel::writeExport, viewModel::importBackup,
                     viewModel::confirmImport, viewModel::cancelBackup, onNavigationLock = { backupLocked = it })
+                AutoBackupSummary(autoBackup, enabled = !blocked && !backupLocked, onConfigure = onConfigureAutoBackup)
             }
         }
     }
 }
 
 @Composable
-private fun SwitchLabel(title: String, help: String, modifier: Modifier = Modifier) {
+internal fun SwitchLabel(title: String, help: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(vertical = LogGymSpacing.small, horizontal = 0.dp).padding(end = LogGymSpacing.medium)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

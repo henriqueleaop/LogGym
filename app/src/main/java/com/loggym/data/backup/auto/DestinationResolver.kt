@@ -41,8 +41,9 @@ class SafDestinationResolver @Inject constructor(
                 DocumentsContract.buildDocumentUriUsingTree(target, DocumentsContract.getTreeDocumentId(target)) else target
             AutoBackupDestination(kind, uri, documents.name(shown)?.takeIf { it.isNotBlank() } ?: "LogGym",
                 provider(target.authority), target.authority !in LOCAL)
-        } catch (error: CancellationException) { throw error } catch (_: Exception) {
+        } catch (error: Exception) {
             if (!alreadyHeld) release(uri)
+            if (error is CancellationException) throw error
             null
         }
     }

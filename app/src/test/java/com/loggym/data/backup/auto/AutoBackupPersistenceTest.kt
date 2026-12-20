@@ -39,7 +39,9 @@ class AutoBackupPersistenceTest {
         assertEquals(full, DataStoreAutoBackupStore(open(scope)).update { full })
         scope.coroutineContext[Job]!!.cancelAndJoin(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         // A restauração substitui as preferências do app inteiras; esta configuração mora em outro arquivo.
-        DataStoreUserPreferencesRepository(testContext).replace(PersistedPreferences(UserSettings(), true))
+        val other = File(testContext.filesDir, "prefs-${System.nanoTime()}.preferences_pb")
+        DataStoreUserPreferencesRepository(PreferenceDataStoreFactory.create(scope = scope) { other }).replace(PersistedPreferences(UserSettings(), true))
+        other.delete()
         val store = open(scope)
         assertEquals(full, DataStoreAutoBackupStore(store).state.first())
         store.edit { it[stringPreferencesKey("state")] = "{quebrado" }
