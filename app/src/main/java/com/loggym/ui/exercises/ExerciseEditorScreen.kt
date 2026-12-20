@@ -1,0 +1,59 @@
+package com.loggym.ui.exercises
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.R
+import com.loggym.ui.components.LoadError
+import com.loggym.ui.components.LoadingState
+import com.loggym.ui.components.OperationError
+
+/** Cadastro e edição de exercício personalizado; sair com alterações pede confirmação. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, viewModel: ExerciseEditorViewModel = hiltViewModel()) {
+    val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val failed by viewModel.failed.collectAsStateWithLifecycle()
+    val saved by viewModel.savedId.collectAsStateWithLifecycle()
+    val load by viewModel.load.collectAsStateWithLifecycle()
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (viewModel.hasChanges) confirmLeave = true else onBack() }
+    LaunchedEffect(saved) { saved?.let(onSaved) }
+    LaunchedEffect(load) { if (load == EditorLoad.NOT_FOUND) onBack() }
+    BackHandler { if (!busy) leave() }
+    val title = stringResource(if (viewModel.editingId == null) R.string.create_exercise else R.string.ui_editar_exercicio)
+    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {
+        IconButton(onClick = leave, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+    }) }, bottomBar = {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_cancelar)) }
+            Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_salvar)) }
+        }
+    }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(16.dp)) {
+            if (failed) OperationError(viewModel::dismissError)
+            when (load) {
+                EditorLoad.READY -> ExerciseEditorFields(editor, viewModel::update, Modifier.weight(1f))
+                EditorLoad.FAILED -> LoadError(viewModel::retryLoad)
+                else -> LoadingState()
+            }
+        }
+    }
+    if (confirmLeave) AlertDialog(
+        onDismissRequest = { confirmLeave = false },
+        title = { Text(stringResource(R.string.exercise_discard_title)) },
+        text = { Text(stringResource(R.string.exercise_discard_text)) },
+        confirmButton = { TextButton(onClick = { confirmLeave = false; onBack() }) { Text(stringResource(R.string.ui_descartar)) } },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.exercise_discard_keep)) } },
+    )
+}

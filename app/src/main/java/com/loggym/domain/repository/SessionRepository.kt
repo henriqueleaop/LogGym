@@ -59,6 +59,13 @@ interface SessionRepository {
     /** Remove uma ocorrência de exercício apenas do rascunho em andamento, sem alterar o plano. */
     suspend fun removeSessionExercise(sessionId: Long, sessionExerciseId: Long): Boolean
 
+    /**
+     * UX-FB-17: troca um exercício do rascunho sem alterar o plano. Séries concluídas continuam no exercício original
+     * e o novo entra logo abaixo com as séries restantes (mínimo 1); sem séries concluídas, ocupa o lugar dele.
+     * Retorna o id da nova ocorrência ou nulo se a troca não for possível.
+     */
+    suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget): Long? = null
+
     /** UX-FB-05: reordena os exercícios do rascunho conforme a divisão, mantendo exercícios livres ao final. */
     suspend fun reorderDraftExercisesByExerciseIds(sessionId: Long, orderedExerciseIds: List<Long>): Boolean
 

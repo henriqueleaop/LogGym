@@ -113,6 +113,19 @@ class PlanRepositoryImpl @Inject constructor(
     override suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget) = coordinator.write { database.withTransaction {
         val item = requireNotNull(planDao.getWorkoutExercise(workoutExerciseId))
         require(exerciseDao.getById(item.exerciseId)?.trackingType == target.trackingType)
+        updateTarget(workoutExerciseId, target)
+    }
+    }
+
+    override suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget) = coordinator.write {
+        database.withTransaction {
+            require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
+            check(planDao.updateWorkoutExerciseIdentity(workoutExerciseId, exerciseId) == 1)
+            updateTarget(workoutExerciseId, target)
+        }
+    }
+
+    private suspend fun updateTarget(workoutExerciseId: Long, target: ExerciseTarget) =
         planDao.updateWorkoutExerciseTarget(
             workoutExerciseId = workoutExerciseId,
             targetSets = target.targetSets,
@@ -121,9 +134,6 @@ class PlanRepositoryImpl @Inject constructor(
             restSeconds = target.rest.seconds.toInt(),
             durationSeconds = target.durationSeconds,
         )
-
-    }
-    }
 
     override suspend fun removeExerciseFromWorkout(workoutExerciseId: Long) = coordinator.write {
         planDao.deleteWorkoutExercise(workoutExerciseId)

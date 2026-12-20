@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.ExerciseTarget
+import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
@@ -63,6 +64,16 @@ sealed interface DraftSyncChange {
         val completedSetsCount: Int,
     ) : DraftSyncChange
 
+    /** UX-FB-17: [sessionExerciseIds] são as ocorrências do exercício anterior no rascunho. */
+    data class ReplaceExercise(
+        val sessionExerciseIds: List<Long>,
+        val previousName: String,
+        val exerciseId: Long,
+        val exerciseName: String,
+        val target: ExerciseTarget,
+        val completedSetsCount: Int,
+    ) : DraftSyncChange
+
     data class ReorderExercises(
         val orderedExerciseIds: List<Long>,
     ) : DraftSyncChange
@@ -86,8 +97,11 @@ sealed interface PlanEditorDialog {
     /** RF-43. */
     data class ConfirmDeleteWorkout(val workout: Workout) : PlanEditorDialog
 
-    /** RF-46: escolha de exercício da biblioteca. */
-    data class PickExercise(val workoutId: Long, val query: String = "") : PlanEditorDialog
+    /** RF-46: escolha de exercício da biblioteca; [replacingId] é o item da divisão a trocar (UX-FB-17). */
+    data class PickExercise(val workoutId: Long, val query: String = "", val replacingId: Long? = null) : PlanEditorDialog
+
+    /** UX-FB-16: detalhes e observação de um exercício nativo, que não é editável (RF-18). */
+    data class ExerciseDetails(val exerciseId: Long) : PlanEditorDialog
 
     /** RF-49 a RF-57: [workoutExerciseId] nulo adiciona o exercício à divisão. */
     data class Target(
@@ -97,6 +111,8 @@ sealed interface PlanEditorDialog {
         val exerciseName: String,
         val form: TargetForm = TargetForm(),
         val error: TargetFormError? = null,
+        /** UX-FB-17: a troca mudou o tipo de registro, então a meta precisa ser refeita. */
+        val replacing: Boolean = false,
     ) : PlanEditorDialog
 
     /** UX-FB-05: pergunta se a alteração na mesma divisão do rascunho deve valer também para o treino atual. */
@@ -112,7 +128,7 @@ sealed interface PlanEditorDialog {
 class PlanEditorViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val planRepository: PlanRepository,
-    exerciseRepository: ExerciseRepository,
+    private val exerciseRepository: ExerciseRepository,
     persistence: PersistenceCoordinator = PersistenceCoordinator(),
     private val sessionRepository: SessionRepository? = null,
 ) : ViewModel() {
@@ -143,7 +159,7 @@ class PlanEditorViewModel @Inject constructor(
 
     private val _dialog = MutableStateFlow<PlanEditorDialog?>(
         savedStateHandle.get<Long>("pickerWorkout")?.takeIf { savedStateHandle.get<Boolean>("pickerSuspended") != true }
-            ?.let { PlanEditorDialog.PickExercise(it, savedStateHandle["pickerQuery"] ?: "") },
+            ?.let { PlanEditorDialog.PickExercise(it, savedStateHandle["pickerQuery"] ?: "", savedStateHandle["pickerReplacing"]) },
     )
     val dialog: StateFlow<PlanEditorDialog?> = _dialog.asStateFlow()
 
@@ -151,6 +167,7 @@ class PlanEditorViewModel @Inject constructor(
 
     fun dismissDialog() {
         savedStateHandle.remove<Long>("pickerWorkout")
+        savedStateHandle.remove<Long>("pickerReplacing")
         savedStateHandle.remove<Long>("pickerCreated")
         _dialog.value = null
     }
@@ -243,11 +260,17 @@ class PlanEditorViewModel @Inject constructor(
 
     // Exercícios da divisão
 
-    fun openPickExercise(workout: Workout) {
-        savedStateHandle["pickerWorkout"] = workout.id
+    fun openPickExercise(workout: Workout) = openPicker(workout.id, replacingId = null)
+
+    /** UX-FB-17. */
+    fun openReplaceExercise(workout: Workout, item: WorkoutExercise) = openPicker(workout.id, item.id)
+
+    private fun openPicker(workoutId: Long, replacingId: Long?) {
+        savedStateHandle["pickerWorkout"] = workoutId
+        savedStateHandle["pickerReplacing"] = replacingId
         savedStateHandle["pickerQuery"] = ""
         rememberPickerPosition(0, 0)
-        _dialog.value = PlanEditorDialog.PickExercise(workout.id)
+        _dialog.value = PlanEditorDialog.PickExercise(workoutId, replacingId = replacingId)
     }
 
     fun onPickQueryChange(query: String) {
@@ -270,7 +293,7 @@ class PlanEditorViewModel @Inject constructor(
         if (savedStateHandle.get<Boolean>("pickerSuspended") != true) return
         val workout = savedStateHandle.get<Long>("pickerWorkout") ?: return
         savedStateHandle["pickerSuspended"] = false
-        _dialog.value = PlanEditorDialog.PickExercise(workout, savedStateHandle["pickerQuery"] ?: "")
+        _dialog.value = PlanEditorDialog.PickExercise(workout, savedStateHandle["pickerQuery"] ?: "", savedStateHandle["pickerReplacing"])
         if (createdId != null) {
             savedStateHandle["pickerCreated"] = createdId
             resolveCreated(library.value)
@@ -282,20 +305,49 @@ class PlanEditorViewModel @Inject constructor(
         val workout = savedStateHandle.get<Long>("pickerWorkout") ?: return
         savedStateHandle["pickerQuery"] = exercise.name
         rememberPickerPosition(0, 0)
-        _dialog.value = PlanEditorDialog.PickExercise(workout, exercise.name)
+        _dialog.value = PlanEditorDialog.PickExercise(workout, exercise.name, savedStateHandle["pickerReplacing"])
         savedStateHandle.remove<Long>("pickerCreated")
     }
 
     fun pickExercise(exercise: Exercise) {
         val pick = _dialog.value as? PlanEditorDialog.PickExercise ?: return
+        if (busy.value) return
         savedStateHandle.remove<Long>("pickerWorkout")
+        savedStateHandle.remove<Long>("pickerReplacing")
+        val replaced = pick.replacingId?.let { id -> plan?.workouts?.flatMap { it.exercises }?.firstOrNull { it.id == id } }
+        if (pick.replacingId != null && replaced == null) { _dialog.value = null; return }
+        if (replaced != null && replaced.exercise.trackingType == exercise.trackingType) {
+            operations.launch { replaceExercise(pick.workoutId, replaced, exercise.id, exercise.name, replaced.target) }
+            return
+        }
         _dialog.value = PlanEditorDialog.Target(
             workoutId = pick.workoutId,
-            workoutExerciseId = null,
+            workoutExerciseId = replaced?.id,
+            replacing = replaced != null,
             exerciseId = exercise.id,
             exerciseName = exercise.name,
             form = TargetForm(trackingType = exercise.trackingType),
         )
+    }
+
+    private suspend fun replaceExercise(workoutId: Long, item: WorkoutExercise, exerciseId: Long, exerciseName: String,
+        target: ExerciseTarget) {
+        planRepository.replaceExercise(item.id, exerciseId, target)
+        val draft = activeDraftForWorkout(workoutId)
+        val matching = draft?.exercises?.filter { it.exerciseId == item.exercise.id }.orEmpty()
+        _dialog.value = if (draft == null || matching.isEmpty()) null else PlanEditorDialog.ApplyToDraft(
+            sessionId = draft.id,
+            workoutName = plan?.workouts?.firstOrNull { it.id == workoutId }?.name ?: draft.workoutName,
+            change = DraftSyncChange.ReplaceExercise(matching.map { it.id }, item.exercise.name, exerciseId, exerciseName,
+                target, matching.sumOf { it.completedSetCount }),
+        )
+    }
+
+    /** UX-FB-16: só para nativos; personalizados abrem a tela de edição. */
+    fun openDetails(exercise: Exercise) { _dialog.value = PlanEditorDialog.ExerciseDetails(exercise.id) }
+
+    fun saveNote(exerciseId: Long, note: String) {
+        operations.launch { exerciseRepository.updateUserNote(exerciseId, note.take(InputRules.USER_NOTE_MAX_LENGTH)) }
     }
 
     fun openEditTarget(workout: Workout, item: WorkoutExercise) {
@@ -318,6 +370,11 @@ class PlanEditorViewModel @Inject constructor(
             is TargetFormResult.Invalid -> _dialog.value = dialog.copy(error = result.error)
             is TargetFormResult.Valid -> {
                 val workout = plan?.workouts?.firstOrNull { it.id == dialog.workoutId }
+                if (dialog.replacing) {
+                    val item = workout?.exercises?.firstOrNull { it.id == dialog.workoutExerciseId } ?: return dismissDialog()
+                    operations.launch { replaceExercise(dialog.workoutId, item, dialog.exerciseId, dialog.exerciseName, result.target) }
+                    return
+                }
                 val previousTarget = dialog.workoutExerciseId?.let { id ->
                     workout?.exercises?.firstOrNull { it.id == id }?.target
                 }
@@ -446,6 +503,9 @@ class PlanEditorViewModel @Inject constructor(
                     repo.updateExerciseTargetInDraft(prompt.sessionId, change.exerciseId, change.target)
                 is DraftSyncChange.RemoveExercise ->
                     repo.removeExerciseFromDraft(prompt.sessionId, change.exerciseId)
+                is DraftSyncChange.ReplaceExercise -> change.sessionExerciseIds.forEach { id ->
+                    repo.replaceSessionExercise(prompt.sessionId, id, change.exerciseId, change.target)
+                }
                 is DraftSyncChange.ReorderExercises ->
                     repo.reorderDraftExercisesByExerciseIds(prompt.sessionId, change.orderedExerciseIds)
                 is DraftSyncChange.RenameWorkout ->

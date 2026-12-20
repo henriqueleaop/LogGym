@@ -159,6 +159,61 @@ class SessionRepositoryTest {
         assertEquals(8, recorded.repsRight)
     }
 
+    /** UX-FB-17 */
+    @Test fun replacingUntouchedExerciseTakesItsPlaceAndKeepsThePlan() = runBlocking {
+        val other = exercises.createCustom(ExerciseDraft("Crucifixo novo")) as SaveExerciseResult.Saved
+        val session = start()
+        val original = session.exercises[0]
+        sessions.setExerciseNote(original.id, "pegada aberta")
+        val newId = sessions.replaceSessionExercise(session.id, original.id, other.exerciseId, original.target)!!
+        val after = draft().exercises
+        assertEquals(listOf("Crucifixo novo", "Prancha"), after.map { it.name })
+        assertEquals(listOf(0, 1), after.map { it.position })
+        assertEquals(newId, after[0].id)
+        assertEquals(2, after[0].sets.size)
+        assertEquals("pegada aberta", after[0].note)
+        assertEquals("Halter", plans.observePlan(planId).first()!!.workouts.single().exercises[0].exercise.name)
+    }
+
+    @Test fun replacingWithCompletedSetsKeepsThemInTheOriginalAndAddsTheRest() = runBlocking {
+        val other = exercises.createCustom(ExerciseDraft("Crucifixo novo")) as SaveExerciseResult.Saved
+        val session = start()
+        val original = session.exercises[0]
+        sessions.saveSetAndSetCompleted(original.sets[0].id, SetValues(30.0, 9), true)
+        val rest = draft().restTimer
+        assertNotNull(sessions.replaceSessionExercise(session.id, original.id, other.exerciseId, original.target))
+        val after = draft()
+        assertEquals(listOf("Halter", "Crucifixo novo", "Prancha"), after.exercises.map { it.name })
+        assertEquals(listOf(0, 1, 2), after.exercises.map { it.position })
+        assertEquals(listOf(30.0 to 9), after.exercises[0].sets.map { it.weightKg to it.reps })
+        assertTrue(after.exercises[0].isCompleted)
+        assertEquals(1, after.exercises[1].sets.size)
+        assertFalse(after.exercises[1].sets.single().isCompleted)
+        assertEquals(rest, after.restTimer)
+        // Todas concluídas: o novo ainda entra com uma série.
+        sessions.saveSetAndSetCompleted(after.exercises[1].sets.single().id, SetValues(10.0, 10), true)
+        val third = exercises.createCustom(ExerciseDraft("Peck deck novo")) as SaveExerciseResult.Saved
+        sessions.replaceSessionExercise(session.id, after.exercises[1].id, third.exerciseId, after.exercises[1].target)
+        assertEquals(1, draft().exercises.single { it.name == "Peck deck novo" }.sets.size)
+    }
+
+    @Test fun replacingStopsTheTimerOfTheRemovedSetAndRejectsWrongTypeOrCompletedSession() = runBlocking {
+        val timed = exercises.createCustom(ExerciseDraft("Ponte", trackingType = TrackingType.TIME)) as SaveExerciseResult.Saved
+        val session = start()
+        val plank = session.exercises[1]
+        assertTrue(sessions.startSetTimer(plank.sets[0].id))
+        assertRejects<IllegalArgumentException> { sessions.replaceSessionExercise(session.id, plank.id, timed.exerciseId, session.exercises[0].target) }
+        assertEquals(listOf("Halter", "Prancha"), draft().exercises.map { it.name })
+        assertNotNull(draft().setTimer)
+        sessions.replaceSessionExercise(session.id, plank.id, timed.exerciseId, plank.target)
+        assertNull(draft().setTimer)
+        assertNull(db.sessionDao().getSessionEntity(session.id)!!.setTimerSetId)
+        val weight = draft().exercises[0]
+        sessions.saveSetAndSetCompleted(weight.sets[0].id, SetValues(10.0, 8), true)
+        sessions.finishSession(session.id)
+        assertNull(sessions.replaceSessionExercise(session.id, weight.id, weight.exerciseId!!, weight.target))
+    }
+
     /** S16: prancha lateral — esquerda, 5 s de troca, direita; Parar grava cada lado. */
     @Test fun unilateralTimedSetRecordsEachSide() = runBlocking {
         val side = exercises.createCustom(ExerciseDraft("Prancha lateral X", trackingType = TrackingType.TIME, isUnilateral = true)) as SaveExerciseResult.Saved

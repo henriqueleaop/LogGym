@@ -36,9 +36,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -113,6 +118,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun PlanEditorScreen(
     onBack: () -> Unit,
     onCreateExercise: () -> Unit,
+    onEditExercise: (Long) -> Unit = {},
     focusWorkoutId: Long? = null,
     viewModel: PlanEditorViewModel = hiltViewModel(),
 ) {
@@ -162,6 +168,7 @@ fun PlanEditorScreen(
                 focusWorkoutId = effectiveFocusWorkoutId,
                 busy = busy,
                 hasOpenDialog = dialog != null,
+                onEditExercise = onEditExercise,
                 viewModel = viewModel,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -197,7 +204,12 @@ fun PlanEditorScreen(
         is PlanEditorDialog.PickExercise -> {
             val alreadyAdded = plan?.workouts?.firstOrNull { it.id == current.workoutId }
                 ?.exercises?.map { it.exercise.id }?.toSet().orEmpty()
+            val replaced = current.replacingId?.let { id ->
+                plan?.workouts?.flatMap { it.exercises }?.firstOrNull { it.id == id }?.exercise?.name
+            }
             PickExerciseDialog(
+                title = replaced?.let { resources.getString(R.string.replace_exercise_title, it) }
+                    ?: resources.getString(R.string.ui_adicionar_exercicio),
                 query = current.query,
                 exercises = filterExercises(library, current.query, group = null).filterNot { it.id in alreadyAdded },
                 onQueryChange = viewModel::onPickQueryChange,
@@ -220,6 +232,10 @@ fun PlanEditorScreen(
             onSave = viewModel::saveTarget,
             onDismiss = viewModel::dismissDialog,
         )
+        is PlanEditorDialog.ExerciseDetails -> library.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
+            com.loggym.ui.exercises.ExerciseDetailsDialog(exercise, onSaveNote = { viewModel.saveNote(exercise.id, it) },
+                onEdit = null, onDelete = null, onDismiss = viewModel::dismissDialog)
+        }
         is PlanEditorDialog.ApplyToDraft -> ApplyToDraftDialog(
             dialog = current,
             enabled = !busy,
@@ -236,6 +252,7 @@ private fun PlanContent(
     focusWorkoutId: Long?,
     busy: Boolean,
     hasOpenDialog: Boolean,
+    onEditExercise: (Long) -> Unit,
     viewModel: PlanEditorViewModel,
     modifier: Modifier,
 ) {
@@ -299,6 +316,7 @@ private fun PlanContent(
                 viewportBoundsProvider = { viewportBounds },
                 busy = busy,
                 hasOpenDialog = hasOpenDialog,
+                onEditExercise = onEditExercise,
                 otherDivisionDragging = activeDragWorkoutId != null && activeDragWorkoutId != workout.id,
                 onDragActiveChange = { active ->
                     if (active) {
@@ -329,6 +347,7 @@ private fun WorkoutCard(
     viewportBoundsProvider: () -> Pair<Float, Float>?,
     busy: Boolean,
     hasOpenDialog: Boolean,
+    onEditExercise: (Long) -> Unit,
     otherDivisionDragging: Boolean,
     onDragActiveChange: (Boolean) -> Unit,
     viewModel: PlanEditorViewModel,
@@ -459,6 +478,11 @@ private fun WorkoutCard(
                             onMoveUp = { viewModel.moveExercise(workout, item, -1) },
                             onMoveDown = { viewModel.moveExercise(workout, item, +1) },
                             onRemove = { viewModel.removeExercise(item) },
+                            onReplace = { viewModel.openReplaceExercise(workout, item) },
+                            onOpenExercise = {
+                                if (item.exercise.isCustom) onEditExercise(item.exercise.id) else viewModel.openDetails(item.exercise)
+                            },
+                            enabled = !busy,
                         )
                     }
                 }
@@ -496,8 +520,12 @@ private fun WorkoutExerciseRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
+    onReplace: () -> Unit,
+    onOpenExercise: () -> Unit,
+    enabled: Boolean,
 ) {
     val resources = LocalResources.current
+    var menu by remember { mutableStateOf(false) }
     val slideScope = rememberCoroutineScope()
     val target = item.target
     val name = item.exercise.name
@@ -626,8 +654,24 @@ private fun WorkoutExerciseRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), onClick = onRemove, enabled = !isAnyDragging) {
-                    Icon(Icons.Filled.Delete, contentDescription = resources.getString(R.string.ui_remover_1_s, name))
+                Box {
+                    IconButton(onClick = { menu = true }, enabled = enabled && !isAnyDragging,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("plan-exercise-menu-${item.id}")) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = resources.getString(R.string.exercise_options, name))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        @Composable
+                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) = DropdownMenuItem(
+                            text = { Text(resources.getString(label)) },
+                            leadingIcon = { Icon(icon, contentDescription = null) },
+                            onClick = { menu = false; action() },
+                        )
+                        option(R.string.plan_exercise_edit_target, Icons.Filled.Edit, onEdit)
+                        option(if (item.exercise.isCustom) R.string.ui_editar_exercicio else R.string.plan_exercise_details,
+                            Icons.Filled.Info, onOpenExercise)
+                        option(R.string.replace_exercise_menu, Icons.Filled.Refresh, onReplace)
+                        option(R.string.remove_exercise_menu, Icons.Filled.Delete, onRemove)
+                    }
                 }
             }
         }
@@ -687,6 +731,12 @@ private fun ApplyToDraftDialog(
             )
         } else {
             resources.getString(R.string.plan_apply_to_draft_remove, change.exerciseName, dialog.workoutName)
+        }
+        is DraftSyncChange.ReplaceExercise -> if (change.completedSetsCount > 0) {
+            resources.getQuantityString(R.plurals.plan_apply_to_draft_replace_completed, change.completedSetsCount,
+                change.previousName, change.exerciseName, dialog.workoutName, change.completedSetsCount)
+        } else {
+            resources.getString(R.string.plan_apply_to_draft_replace, change.previousName, change.exerciseName, dialog.workoutName)
         }
         is DraftSyncChange.ReorderExercises ->
             resources.getString(R.string.plan_apply_to_draft_reorder, dialog.workoutName)

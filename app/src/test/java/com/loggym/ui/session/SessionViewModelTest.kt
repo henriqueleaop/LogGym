@@ -70,6 +70,31 @@ class SessionViewModelTest {
         vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
         assertEquals(3, repository.completionCalls)
     }
+    @Test fun replacingFlushesTypedValuesKeepsTargetAndAsksForOneWhenTypeChanges() = runTest(dispatcher) {
+        runCurrent()
+        val first = vm.uiState.value.session!!.exercises[0]
+        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", emptySet(), null, null, true, type)
+        vm.edit(10) { it.copy(weight = "31") }
+        vm.openReplaceExercise(first.id)
+        assertEquals(SessionAddExerciseDialog.PickExercise(replacingId = first.id), vm.addExerciseDialog.value)
+        vm.pickExerciseToAdd(exercise(77, first.trackingType)); runCurrent()
+        assertEquals(listOf(listOf(first.id, 77L, first.target)), repository.replaced)
+        assertEquals(31.0, repository.updates[10L]!!.weightKg!!, 0.0)
+        assertNull(vm.addExerciseDialog.value)
+        assertTrue(repository.addedExercises.isEmpty())
+
+        val otherType = TrackingType.entries.first { it != first.trackingType }
+        vm.openReplaceExercise(first.id)
+        vm.pickExerciseToAdd(exercise(78, otherType)); runCurrent()
+        assertEquals(first.id, (vm.addExerciseDialog.value as SessionAddExerciseDialog.Target).replacingId)
+        assertEquals(1, repository.replaced.size)
+        vm.updateAddExerciseForm { it.copy(sets = "2", durationSeconds = "30", repMax = "10") }
+        vm.saveAddedExercise(); runCurrent()
+        assertEquals(78L, repository.replaced[1][1])
+        // Depois da troca, "adicionar" volta a adicionar.
+        vm.openAddExercise()
+        assertNull((vm.addExerciseDialog.value as SessionAddExerciseDialog.PickExercise).replacingId)
+    }
     @Test fun editingOnlyTheRightSideOrTheSplitIsSaved() = runTest(dispatcher) {
         repository.changeSet(10) { it.copy(weightKg = 20.0, reps = 10) }; recreateModel(); runCurrent()
         vm.edit(10) { it.copy(sidesSplit = true, weightRight = "20", repsRight = "10") }
@@ -847,6 +872,12 @@ class SessionViewModelTest {
             )
             draft.value = session.copy(exercises = session.exercises + newExercise)
             return id
+        }
+        val replaced = mutableListOf<List<Any>>()
+        override suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget): Long? {
+            check(!failWrites)
+            replaced += listOf(sessionExerciseId, exerciseId, target)
+            return nextSessionExerciseId++
         }
         override suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget) = false
         override suspend fun removeExerciseFromDraft(sessionId: Long, exerciseId: Long) = false

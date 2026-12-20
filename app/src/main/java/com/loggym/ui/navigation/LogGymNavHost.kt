@@ -28,7 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.loggym.R
-import com.loggym.ui.exercises.ExerciseCreateScreen
+import com.loggym.ui.exercises.ExerciseEditorScreen
 import com.loggym.ui.plans.PlanEditorViewModel
 import com.loggym.ui.history.HistoryDetailScreen
 import com.loggym.ui.history.HistoryScreen
@@ -165,7 +165,12 @@ fun LogGymNavHost(
                 onOpenPlan = { planId -> navController.navigate(PlanEditorRoute(planId)) },
                 onCreateExercise = {
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                        navController.navigate(ExerciseCreateRoute)
+                        navController.navigate(ExerciseEditorRoute())
+                    }
+                },
+                onEditExercise = { id ->
+                    if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                        navController.navigate(ExerciseEditorRoute(id))
                     }
                 },
                 openPlansSignal = openPlansSignal,
@@ -188,20 +193,25 @@ fun LogGymNavHost(
             PlanEditorScreen(
                 onBack = navigateBack,
                 focusWorkoutId = route.focusWorkoutId,
+                onEditExercise = { id ->
+                    if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                        navController.navigate(ExerciseEditorRoute(id))
+                    }
+                },
                 viewModel = viewModel,
                 onCreateExercise = {
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
                         viewModel.suspendPicker()
-                        navController.navigate(ExerciseCreateRoute)
+                        navController.navigate(ExerciseEditorRoute())
                     }
                 },
             )
         }
-        composable<ExerciseCreateRoute> { entry ->
-            ExerciseCreateScreen(onBack = navigateBack, onSaved = { id ->
+        composable<ExerciseEditorRoute> { entry ->
+            ExerciseEditorScreen(onBack = navigateBack, onSaved = { id ->
                 // O seletor de plano e o seletor de exercício livre da sessão consomem o exercício criado.
                 if (navController.currentBackStackEntry == entry) {
-                    navController.previousBackStackEntry?.takeIf {
+                    if (entry.toRoute<ExerciseEditorRoute>().exerciseId == null) navController.previousBackStackEntry?.takeIf {
                         it.destination.hasRoute<PlanEditorRoute>() || it.destination.hasRoute<SessionRoute>()
                     }?.savedStateHandle?.set("createdExerciseId", id)
                     navController.popBackStack()
@@ -243,7 +253,7 @@ fun LogGymNavHost(
                 onCreateExercise = {
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
                         viewModel.suspendPicker()
-                        navController.navigate(ExerciseCreateRoute)
+                        navController.navigate(ExerciseEditorRoute())
                     }
                 },
                 viewModel = viewModel,

@@ -5,13 +5,10 @@ import kotlinx.coroutines.flow.*
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleGroup
-import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
-import com.loggym.domain.repository.SaveExerciseResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,20 +31,8 @@ data class ExerciseLibraryUiState(
 sealed interface ExerciseDialog {
     data class Details(val exerciseId: Long) : ExerciseDialog
 
-    data class Editor(
-        val editingId: Long?,
-        val name: String = "",
-        val muscleGroups: Set<MuscleGroup> = emptySet(),
-        val description: String = "",
-        val error: EditorError? = null,
-        val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
-        val isUnilateral: Boolean = false,
-    ) : ExerciseDialog
-
     data class ConfirmDelete(val exercise: Exercise, val planUsages: Int) : ExerciseDialog
 }
-
-enum class EditorError { BLANK_NAME, DUPLICATE_NAME, NOT_EDITABLE }
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -95,36 +80,6 @@ class ExerciseLibraryViewModel @Inject constructor(
         _dialog.value = ExerciseDialog.Details(exercise.id)
     }
 
-    /** RF-15/RF-18: só personalizados chegam aqui. */
-    fun openEdit(exercise: Exercise) {
-        if (!exercise.isCustom) return
-        _dialog.value = ExerciseDialog.Editor(
-            editingId = exercise.id,
-            name = exercise.name,
-            muscleGroups = exercise.muscleGroups,
-            description = exercise.description.orEmpty(),
-            trackingType = exercise.trackingType,
-            isUnilateral = exercise.isUnilateral,
-        )
-    }
-
-    fun updateEditor(transform: (ExerciseDialog.Editor) -> ExerciseDialog.Editor) {
-        _dialog.update { current ->
-            if (current is ExerciseDialog.Editor) transform(current).copy(error = null) else current
-        }
-    }
-
-    fun saveEditor() {
-        val editor = _dialog.value as? ExerciseDialog.Editor ?: return
-        val editingId = editor.editingId ?: return
-        operations.launch {
-            val draft = ExerciseDraft(editor.name, editor.muscleGroups, editor.description, editor.trackingType, editor.isUnilateral)
-            val result = repository.updateCustom(editingId, draft)
-            if (result is SaveExerciseResult.Saved) _dialog.value = null
-            else result.editorError()?.let(::setEditorError)
-        }
-    }
-
     /** RF-133. */
     fun saveNote(exerciseId: Long, note: String) {
         operations.launch {
@@ -150,9 +105,5 @@ class ExerciseLibraryViewModel @Inject constructor(
 
     fun dismissDialog() {
         _dialog.value = null
-    }
-
-    private fun setEditorError(error: EditorError) {
-        _dialog.update { current -> if (current is ExerciseDialog.Editor) current.copy(error = error) else current }
     }
 }

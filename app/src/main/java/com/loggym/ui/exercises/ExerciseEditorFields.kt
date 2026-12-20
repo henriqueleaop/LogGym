@@ -22,8 +22,8 @@ internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
 }
 
 @Composable
-internal fun ExerciseEditorFields(editor: ExerciseDialog.Editor,
-    onChange: ((ExerciseDialog.Editor) -> ExerciseDialog.Editor) -> Unit, modifier: Modifier = Modifier) {
+internal fun ExerciseEditorFields(editor: ExerciseEditorState,
+    onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     Column(
         modifier.verticalScroll(rememberScrollState()),

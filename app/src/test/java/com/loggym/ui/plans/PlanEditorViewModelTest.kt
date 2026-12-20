@@ -358,6 +358,54 @@ class PlanEditorViewModelTest {
         assertEquals(listOf(ex2.id), draftAfterRemove.exercises.map { it.exerciseId })
     }
 
+    @Test
+    fun `trocar exercicio mantem posicao e meta e oferece a troca no rascunho - UX-FB-17`() = runTest {
+        val sessions = com.loggym.data.repository.SessionRepositoryImpl(database, database.sessionDao(), database.planDao(),
+            fixedClock, com.loggym.FakeUserPreferences())
+        val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), plans,
+            ExerciseRepositoryImpl(database, database.exerciseDao()), sessionRepository = sessions)
+        plans.setActivePlan(planId)
+        val workoutId = plans.addWorkout(planId, "Push")
+        val library = vm.library.awaitFirst { it.size > 10 }
+        val (first, second, third) = library.filter { it.trackingType == com.loggym.domain.model.TrackingType.WEIGHT_REPS }
+        val timed = library.first { it.trackingType == com.loggym.domain.model.TrackingType.TIME }
+        plans.addExerciseToWorkout(workoutId, first.id, InputRules.DEFAULT_TARGET)
+        plans.addExerciseToWorkout(workoutId, second.id, InputRules.DEFAULT_TARGET)
+        sessions.startSession(workoutId)
+        suspend fun workout(done: (List<Long>) -> Boolean) = (vm.uiState.awaitFirst { state ->
+            (state as? PlanEditorUiState.Loaded)?.plan?.workouts?.singleOrNull()?.exercises?.map { it.exercise.id }?.let(done) == true
+        } as PlanEditorUiState.Loaded).plan.workouts.single()
+
+        val before = workout { it.size == 2 }
+        vm.openReplaceExercise(before, before.exercises[0])
+        vm.pickExercise(third)
+        val prompt = vm.dialog.awaitFirst { it is PlanEditorDialog.ApplyToDraft } as PlanEditorDialog.ApplyToDraft
+        vm.busy.awaitFirst { !it }
+        assertEquals(first.name, (prompt.change as DraftSyncChange.ReplaceExercise).previousName)
+        val swapped = workout { it.first() == third.id }
+        assertEquals(listOf(third.id, second.id), swapped.exercises.map { it.exercise.id })
+        assertEquals(InputRules.DEFAULT_TARGET, swapped.exercises[0].target)
+        // Só o plano mudou até confirmar.
+        assertEquals(listOf(first.id, second.id), sessions.observeDraft().awaitFirst { it != null }!!.exercises.map { it.exerciseId })
+        vm.confirmApplyToDraft()
+        vm.dialog.awaitFirst { it == null }
+        vm.busy.awaitFirst { !it }
+        assertEquals(listOf(third.id, second.id), sessions.observeDraft().awaitFirst { it != null }!!.exercises.map { it.exerciseId })
+
+        // Tipo diferente: pede nova meta antes de trocar; cancelar não altera o plano.
+        vm.openReplaceExercise(swapped, swapped.exercises[1])
+        vm.pickExercise(timed)
+        assertTrue((vm.dialog.value as PlanEditorDialog.Target).replacing)
+        vm.dismissDialog()
+        assertEquals(second.id, workout { it.size == 2 }.exercises[1].exercise.id)
+        vm.openReplaceExercise(swapped, swapped.exercises[1])
+        vm.pickExercise(timed)
+        vm.updateTargetForm { it.copy(sets = "2", durationSeconds = "40") }
+        vm.saveTarget()
+        val timedItem = workout { it[1] == timed.id }.exercises[1]
+        assertEquals(40, timedItem.target.durationSeconds)
+    }
+
     private suspend fun workoutWithLibraryLoaded(name: String) = run {
         plans.addWorkout(planId, name)
         viewModel.library.awaitFirst { it.isNotEmpty() }

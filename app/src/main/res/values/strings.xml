@@ -324,6 +324,20 @@
         <item quantity="other">%1$d séries</item>
     </plurals>
     <string name="session_exercise_added">Exercício adicionado ao treino.</string>
+    <string name="exercise_discard_title">Descartar alterações?</string>
+    <string name="exercise_discard_text">As alterações deste exercício ainda não foram salvas.</string>
+    <string name="exercise_discard_keep">Continuar editando</string>
+    <string name="plan_exercise_edit_target">Editar meta</string>
+    <string name="plan_exercise_details">Ver exercício</string>
+    <string name="replace_exercise_menu">Trocar exercício</string>
+    <string name="replace_exercise_title">Trocar %1$s</string>
+    <string name="session_exercise_replaced">Exercício trocado neste treino.</string>
+    <string name="session_exercise_replaced_kept">As séries concluídas ficaram no exercício anterior; o novo entrou logo abaixo.</string>
+    <string name="plan_apply_to_draft_replace">%1$s foi trocado por %2$s na divisão %3$s. Deseja trocar também no treino atual?</string>
+    <plurals name="plan_apply_to_draft_replace_completed">
+        <item quantity="one">%1$s foi trocado por %2$s na divisão %3$s. Deseja trocar também no treino atual? A %4$d série já concluída continua em %1$s.</item>
+        <item quantity="other">%1$s foi trocado por %2$s na divisão %3$s. Deseja trocar também no treino atual? As %4$d séries já concluídas continuam em %1$s.</item>
+    </plurals>
     <string name="plan_apply_to_draft_title">Aplicar ao treino em andamento?</string>
     <string name="plan_apply_to_draft_confirm">Aplicar ao treino</string>
     <string name="plan_apply_to_draft_dismiss">Só no plano</string>

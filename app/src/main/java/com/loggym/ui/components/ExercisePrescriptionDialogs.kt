@@ -51,6 +51,7 @@ import com.loggym.ui.theme.LogGymSpacing
  */
 @Composable
 internal fun PickExerciseDialog(
+    title: String,
     query: String,
     exercises: List<Exercise>,
     onQueryChange: (String) -> Unit,
@@ -78,7 +79,7 @@ internal fun PickExerciseDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.ui_adicionar_exercicio)) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
                 OutlinedTextField(

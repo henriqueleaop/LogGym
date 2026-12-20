@@ -48,7 +48,7 @@ class TimedExerciseFlowTest {
         }
         val plansVm = models.retain(PlansViewModel(plans))
         val libraryVm = models.retain(ExerciseLibraryViewModel(exercises, savedState = androidx.lifecycle.SavedStateHandle()))
-        val createVm = models.retain(ExerciseCreateViewModel(SavedStateHandle(), exercises))
+        val createVm = models.retain(ExerciseEditorViewModel(SavedStateHandle(), exercises))
         val editorVm = models.retain(PlanEditorViewModel(SavedStateHandle(mapOf("planId" to plan)), plans, exercises))
         var sessionVm: SessionViewModel? = null
         var finished = false
@@ -68,7 +68,7 @@ class TimedExerciseFlowTest {
                         sessionVm = models.retain(SessionViewModel(sessions, clock))
                         stage = 2
                     }, onCreateExercise = { error("Cadastro contextual pertence ao PrescriptionClearAndPrefillFlowTest") }, viewModel = editorVm)
-                    4 -> ExerciseCreateScreen(onBack = { stage = 0 }, onSaved = { stage = 0 }, viewModel = createVm)
+                    4 -> ExerciseEditorScreen(onBack = { stage = 0 }, onSaved = { stage = 0 }, viewModel = createVm)
                     2 -> SessionScreen(onBack = { finished = true; stage = 3 }, viewModel = sessionVm!!, historyViewModel = historyVm)
                 }
             }

@@ -93,6 +93,9 @@ interface PlanDao {
         durationSeconds: Int?,
     )
 
+    @Query("UPDATE workout_exercises SET exercise_id = :exerciseId WHERE id = :workoutExerciseId")
+    suspend fun updateWorkoutExerciseIdentity(workoutExerciseId: Long, exerciseId: Long): Int
+
     @Query("DELETE FROM workout_exercises WHERE id = :workoutExerciseId")
     suspend fun deleteWorkoutExercise(workoutExerciseId: Long)
 

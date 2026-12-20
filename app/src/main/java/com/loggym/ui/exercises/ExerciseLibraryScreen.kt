@@ -54,6 +54,7 @@ import com.loggym.ui.components.labels
 internal fun ExerciseLibraryContent(
     viewModel: ExerciseLibraryViewModel,
     listState: LazyListState,
+    onEditExercise: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -98,17 +99,11 @@ internal fun ExerciseLibraryContent(
             ExerciseDetailsDialog(
                 exercise = exercise,
                 onSaveNote = { note -> viewModel.saveNote(exercise.id, note) },
-                onEdit = { viewModel.openEdit(exercise) },
+                onEdit = { viewModel.dismissDialog(); onEditExercise(exercise.id) },
                 onDelete = { viewModel.requestDelete(exercise) },
                 onDismiss = viewModel::dismissDialog,
             )
         }
-        is ExerciseDialog.Editor -> ExerciseEditorDialog(
-            editor = current,
-            onChange = viewModel::updateEditor,
-            onSave = viewModel::saveEditor,
-            onDismiss = viewModel::dismissDialog,
-        )
         is ExerciseDialog.ConfirmDelete -> ConfirmDeleteDialog(
             confirm = current,
             onConfirm = viewModel::confirmDelete,
@@ -158,12 +153,13 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
     )
 }
 
+/** Detalhes e observação; sem [onEdit]/[onDelete] (nativos ou fora da biblioteca) mostra só a leitura. */
 @Composable
-private fun ExerciseDetailsDialog(
+internal fun ExerciseDetailsDialog(
     exercise: Exercise,
     onSaveNote: (String) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
@@ -206,30 +202,11 @@ private fun ExerciseDetailsDialog(
             // RF-18/RF-19: nativos não podem ser editados nem excluídos.
             if (exercise.isCustom) {
                 Row {
-                    TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
-                    TextButton(onClick = onEdit) { Text(resources.getString(R.string.ui_editar)) }
+                    if (onDelete != null) TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
+                    if (onEdit != null) TextButton(onClick = onEdit) { Text(resources.getString(R.string.ui_editar)) }
                 }
             }
         },
-    )
-}
-
-@Composable
-private fun ExerciseEditorDialog(
-    editor: ExerciseDialog.Editor,
-    onChange: ((ExerciseDialog.Editor) -> ExerciseDialog.Editor) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.ui_editar_exercicio)) },
-        text = {
-            ExerciseEditorFields(editor, onChange)
-        },
-        confirmButton = { TextButton(onClick = onSave) { Text(resources.getString(R.string.ui_salvar)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
     )
 }
 

@@ -7,6 +7,7 @@ import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.dao.PlanDao
 import com.loggym.data.local.dao.SessionDao
 import com.loggym.data.local.entity.PlanEntity
+import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.data.local.entity.SessionEntity
 import com.loggym.data.local.entity.SessionExerciseEntity
 import com.loggym.data.local.entity.SessionSetEntity
@@ -251,46 +252,89 @@ class SessionRepositoryImpl @Inject constructor(
             if (sessionDao.countDraft(sessionId) == 0) return@withTransaction null
             val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
             require(exercise.trackingType == target.trackingType)
-            val position = sessionDao.nextSessionExercisePosition(sessionId)
-            val sessionExerciseId = sessionDao.insertSessionExercise(
-                SessionExerciseEntity(
-                    sessionId = sessionId,
-                    exerciseId = exercise.id,
-                    exerciseName = exercise.name,
-                    muscleGroups = exercise.muscleGroups,
-                    position = position,
-                    targetSets = target.targetSets,
-                    repMin = target.repMin,
-                    repMax = target.repMax,
-                    restSeconds = target.rest.seconds.toInt(),
-                    targetDurationSeconds = target.durationSeconds,
-                    trackingType = exercise.trackingType,
-                    isUnilateral = exercise.isUnilateral,
-                ),
-            )
-            val previous = if (prefillEnabled) {
-                sessionDao.getLastCompletedSets(exercise.id, exercise.trackingType)
-                    .map { it.values().fitTo(exercise.isUnilateral) }
-            } else {
-                emptyList()
-            }
-            val sets = SetPrefill.build(target.targetSets, previous).mapIndexed { setPosition, values ->
-                SessionSetEntity(
-                    sessionExerciseId = sessionExerciseId,
-                    position = setPosition,
-                    weightKg = values.weightKg,
-                    reps = values.reps,
-                    durationSeconds = values.durationSeconds,
-                    sidesSplit = values.sidesSplit,
-                    weightKgRight = values.weightKgRight,
-                    repsRight = values.repsRight,
-                    durationSecondsRight = values.durationSecondsRight,
-                    isCompleted = false,
-                )
-            }
-            sessionDao.insertSets(sets)
-            sessionExerciseId
+            insertDraftExercise(sessionId, exercise, target, sessionDao.nextSessionExercisePosition(sessionId), prefillEnabled)
         }
+    }
+
+    /** Snapshot do exercício e séries pré-preenchidas no rascunho. Deve ser chamada dentro de uma transação. */
+    private suspend fun insertDraftExercise(sessionId: Long, exercise: ExerciseEntity, target: ExerciseTarget, position: Int,
+        prefillEnabled: Boolean, note: String? = null, skipSets: Int = 0): Long {
+        val setCount = (target.targetSets - skipSets).coerceAtLeast(1)
+        val sessionExerciseId = sessionDao.insertSessionExercise(
+            SessionExerciseEntity(
+                sessionId = sessionId,
+                exerciseId = exercise.id,
+                exerciseName = exercise.name,
+                muscleGroups = exercise.muscleGroups,
+                position = position,
+                targetSets = setCount,
+                repMin = target.repMin,
+                repMax = target.repMax,
+                restSeconds = target.rest.seconds.toInt(),
+                targetDurationSeconds = target.durationSeconds,
+                trackingType = exercise.trackingType,
+                isUnilateral = exercise.isUnilateral,
+                note = note,
+            ),
+        )
+        val previous = if (prefillEnabled) {
+            sessionDao.getLastCompletedSets(exercise.id, exercise.trackingType)
+                .map { it.values().fitTo(exercise.isUnilateral) }
+        } else {
+            emptyList()
+        }
+        sessionDao.insertSets(SetPrefill.build(setCount, previous).mapIndexed { setPosition, values ->
+            SessionSetEntity(
+                sessionExerciseId = sessionExerciseId,
+                position = setPosition,
+                weightKg = values.weightKg,
+                reps = values.reps,
+                durationSeconds = values.durationSeconds,
+                sidesSplit = values.sidesSplit,
+                weightKgRight = values.weightKgRight,
+                repsRight = values.repsRight,
+                durationSecondsRight = values.durationSecondsRight,
+                isCompleted = false,
+            )
+        })
+        return sessionExerciseId
+    }
+
+    override suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long,
+        target: ExerciseTarget): Long? {
+        var stoppedTimer = false
+        val newId = coordinator.write {
+            val prefillEnabled = preferences.settings.first().prefillEnabled
+            database.withTransaction {
+                if (sessionDao.countDraft(sessionId) == 0) return@withTransaction null
+                val current = sessionDao.getSessionExercisesWithSets(sessionId)
+                val item = current.firstOrNull { it.exercise.id == sessionExerciseId } ?: return@withTransaction null
+                val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
+                require(exercise.trackingType == target.trackingType)
+                val (completed, pending) = item.sets.partition { it.isCompleted }
+                val timerSetId = sessionDao.getSessionEntity(sessionId)?.setTimerSetId
+                if (timerSetId != null && pending.any { it.id == timerSetId }) {
+                    sessionDao.updateSetTimer(sessionId, null, null, null)
+                    stoppedTimer = true
+                }
+                // A anotação acompanha o lugar do exercício só quando o original sai do treino.
+                val inserted = insertDraftExercise(sessionId, exercise, target, current.size, prefillEnabled,
+                    note = item.exercise.note.takeIf { completed.isEmpty() }, skipSets = completed.size)
+                val order = current.map { it.exercise.id }.toMutableList()
+                val index = order.indexOf(sessionExerciseId)
+                if (completed.isEmpty()) {
+                    sessionDao.deleteSessionExerciseInDraft(sessionId, sessionExerciseId)
+                    order[index] = inserted
+                } else {
+                    pending.forEach { sessionDao.deleteUncompletedSet(it.id) }
+                    order.add(index + 1, inserted)
+                }
+                order.forEachIndexed { position, id -> sessionDao.updateSessionExercisePosition(sessionId, id, position) }
+                inserted
+            }
+        }
+        if (stoppedTimer) restTimerController.onRestCleared(sessionId)
+        return newId
     }
 
     override suspend fun updateExerciseTargetInDraft(

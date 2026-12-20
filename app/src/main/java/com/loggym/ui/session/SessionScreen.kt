@@ -407,6 +407,7 @@ fun SessionScreen(
                                     },
                                     onClear = { viewModel.requestClearExercise(exercise.id) },
                                     onRemove = { viewModel.requestRemoveExercise(exercise.id) },
+                                    onReplace = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceExercise(exercise.id) },
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
                                 ) {
                                     SetTilesRow(exercise, state.entries, state.busy, state.autoCompleting,
@@ -586,7 +587,10 @@ fun SessionScreen(
     when (val current = addExerciseDialog) {
         is SessionAddExerciseDialog.PickExercise -> {
             val alreadyInSession = state.session?.exercises?.mapNotNull { it.exerciseId }?.toSet().orEmpty()
+            val replaced = current.replacingId?.let { id -> state.session?.exercises?.firstOrNull { it.id == id }?.name }
             PickExerciseDialog(
+                title = replaced?.let { resources.getString(R.string.replace_exercise_title, it) }
+                    ?: resources.getString(R.string.ui_adicionar_exercicio),
                 query = current.query,
                 exercises = filterExercises(library, current.query, group = null).filterNot { it.id in alreadyInSession },
                 onQueryChange = viewModel::onAddExerciseQueryChange,

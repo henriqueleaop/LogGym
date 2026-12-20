@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -74,6 +75,7 @@ internal fun SessionExerciseBlock(
     onOpenHistory: () -> Unit,
     onClear: () -> Unit,
     onRemove: () -> Unit,
+    onReplace: () -> Unit,
     onNote: () -> Unit,
     sets: @Composable () -> Unit,
 ) {
@@ -200,6 +202,12 @@ internal fun SessionExerciseBlock(
                                     leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                                     onClick = { menu = false; onNote() },
                                     modifier = Modifier.testTag("exercise-note-${exercise.id}"),
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.replace_exercise_menu)) },
+                                    leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                                    onClick = { menu = false; onReplace() },
+                                    modifier = Modifier.testTag("exercise-replace-${exercise.id}"),
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.clear_exercise_menu)) },
