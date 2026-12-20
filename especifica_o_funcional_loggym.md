@@ -502,5 +502,8 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-196 | Descanso entre lados vazio ou zero desativa o intervalo. |
 | RF-197 | Exercícios personalizados têm ações diretas de editar e excluir na biblioteca. No plano, a linha edita a meta e o menu edita o cadastro. |
 | RF-198 | Após reordenar, o exercício movido permanece à vista e é destacado por instantes, somente se a nova ordem foi gravada. |
+| RF-199 | Ao concluir a última série, o tempo do treino para enquanto a pergunta de finalizar está aberta, e é esse tempo que define a duração salva. Continuar treinando o retoma. |
+| RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, somente pelo lápis. |
+| RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. |
 
 [Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).

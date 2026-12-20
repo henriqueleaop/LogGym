@@ -17,6 +17,9 @@ Use um plano de teste. Antes de começar, exporte um backup completo: um arquivo
 | Tempo | Prancha lateral: contar os dois lados seguidos e depois um lado por vez. |
 | Reordenar | Em um treino longo, mover um exercício do meio para o fim. Ele fica à vista, com o destaque, e a ordem continua ao reabrir. |
 | Finalizar | Com um lado só confirmado, o aviso aparece. Finalizar e conferir 246 kg para o par acima no histórico. |
+| Fim do treino | Concluir a última série e esperar alguns segundos: o tempo no aviso não anda. "Continuar treinando" o retoma. Ao finalizar, o histórico mostra a duração exibida. |
+| Adicionar série | O botão + fica alinhado aos blocos em exercício unilateral e bilateral. |
+| Divisões | A cor fica à esquerda do nome e não responde ao toque. O lápis abre nome e cor; cancelar não muda nada. As divisões antigas mantêm a cor. |
 | Backup | Exportar com um lado confirmado e restaurar: o lado continua confirmado. |
 | Acessibilidade | TalkBack nos blocos E/D e no mover. Fonte em 200%, temas claro e escuro. |
 

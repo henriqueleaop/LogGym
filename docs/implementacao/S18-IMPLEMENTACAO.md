@@ -9,14 +9,14 @@ Ambiente: Windows 11, emulador próprio com API 37 e banco isolado.
 | Verificação | Resultado |
 | --- | --- |
 | `gradlew assembleDebug assembleDebugAndroidTest` | Aprovado |
-| `gradlew testDebugUnitTest` | 426 testes, nenhuma falha, 1 ignorado (gerador de demonstração) |
+| `gradlew testDebugUnitTest` | 431 testes, nenhuma falha, 1 ignorado (gerador de demonstração) |
 | `gradlew lintDebug` | 0 erros, 24 avisos, 3 sugestões |
-| `adb shell am instrument -w com.loggym.test/com.loggym.HiltTestRunner` | 168 testes, nenhuma falha |
-| Tema, fonte e largura | `UnilateralAndCatalogFlowTest` e `SessionSetTilesTest` (10 testes) repetidos sem falha em claro e escuro, fonte 1, 1,3 e 1,5, e larguras de 320, 360 e 411 dp |
-| Regras quebradas de propósito | 19, todas detectadas. Duas não tinham teste (carga indo para séries anteriores; descanso com outra série cronometrada) e ganharam |
+| `adb shell am instrument -w com.loggym.test/com.loggym.HiltTestRunner` | 171 testes, nenhuma falha |
+| Tema, fonte e largura | `UnilateralAndCatalogFlowTest` e `SessionSetTilesTest` (12 testes) repetidos sem falha em claro e escuro, fonte 1, 1,3 e 1,5, e larguras de 320, 360 e 411 dp |
+| Regras quebradas de propósito | 27, todas detectadas. Duas não tinham teste (carga indo para séries anteriores; descanso com outra série cronometrada) e ganharam |
 | Encerramento do processo (`kill -9`) | Aprovado no descanso entre lados e no normal |
 
-Capturas em `build/s18-visual/index.html`, pasta ignorada pelo Git: 15 telas em cinco combinações de tema, fonte e largura.
+Capturas em `build/s18-visual/index.html`, pasta ignorada pelo Git: 18 telas em quatro combinações de tema, fonte e largura.
 
 ### Problemas achados e corrigidos na verificação
 
@@ -26,6 +26,15 @@ Capturas em `build/s18-visual/index.html`, pasta ignorada pelo Git: 15 telas em 
 - Nova busca na biblioteca mantinha a rolagem anterior e escondia o começo do resultado.
 - "Limpar" quebrava letra por letra na folha da série com fonte 1,5×.
 - O teclado cobria Salvar na janela de meta.
+
+### Ajustes após o primeiro uso
+
+Pedidos na [seção G da decisão](../decisoes/S18-refinamentos-treino-catalogo.md#g--ajustes-após-o-primeiro-uso). Os números acima já incluem estes testes.
+
+- **Tempo do treino:** `completionDialogFreezesTheTimeThatIsSaved` confere no app que o tempo do aviso fica parado e é o gravado. `SessionViewModelTest` cobre retomar, e `SessionRepositoryTest`, o limite no horário atual.
+- **Botão de adicionar série:** posição e altura comparadas com o bloco em 320 e 360 dp, fontes 1, 1,5 e 2.
+- **Divisões:** `pencilEditsWorkoutNameAndColorTogether` confere a cor sem clique, a paleta 5 × 4 e a gravação conjunta.
+- **Paleta:** contraste mínimo de 3:1 e cores sem repetição nos dois temas.
 
 ## Matriz V01–V20
 

@@ -309,6 +309,7 @@ Pedido do Rhuan em 20/12/2026, na branch `claude/refinamentos-treino-catalogo`, 
 
 - **Treino:** blocos E e D, confirmação por lado, descansos automáticos e destaque do exercício movido.
 - **Exercícios:** 652 variações em 71 exercícios pai, a partir do catálogo do Henrique Leão.
+- **Ajustes após o primeiro uso:** tempo congelado ao concluir o treino, nome e cor da divisão no mesmo modal e paleta de 20 cores.
 - **Dados:** Room **v8** e backup público **v7**. Arquivos v2–v6 continuam importáveis.
 - **Verificação:** resultados e matriz V01–V20 no [registro de implementação](implementacao/S18-IMPLEMENTACAO.md).
 - **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S18.md) pendente.

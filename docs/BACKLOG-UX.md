@@ -9,6 +9,11 @@ Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | RF-135 | Fotos dos exercícios nativos | Origem dos arquivos, identificação e apresentação |
 | RF-136 (parcial) | Registro por distância | Unidade, prescrição, registro, métricas e compatibilidade |
 | RF-139 | Alternância kg/lb | Conversão, precisão, armazenamento e exibição |
+| UX-FB-21 (Rhuan) | Editar exercícios nativos | Quais campos, convivência com as atualizações do catálogo e opção de voltar ao original. Revê a RF-18 |
+| UX-FB-22 (Rhuan) | Criar grupos musculares personalizados | Uso em filtros, catálogo e histórico; renomear e excluir; migração e backup |
+| UX-FB-23 (Rhuan) | Participação de cada grupo muscular no exercício, por exemplo puxada alta com fator 1 para costas e 0,5 para bíceps | O que o fator altera (séries, volume ou ambos), valores permitidos, efeito em treinos antigos e padrão dos nativos |
+
+Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)).
 
 RF-135, RF-136 e RF-139 foram deixados fora da S17 por decisão do responsável.
 
@@ -52,6 +57,8 @@ Pedido do Rhuan em 20/12/2026, sobre a S17. Regras na [decisão S18](decisoes/S1
 | Menu do plano | Edita o cadastro; a linha edita a meta |
 | Meta | Campo "Entre lados (s)", com erro imediato |
 | Unilateral | Blocos E e D, confirmação por lado e descansos automáticos |
+| Treino (ajuste) | Sem "A seguir" no descanso; tempo congelado ao concluir e usado ao salvar; botão de adicionar série alinhado |
+| Divisões (ajuste) | Cor à esquerda do nome; nome e cor editados juntos pelo lápis; 20 cores em 5 × 4, por matiz |
 
 ## Feedbacks entregues
 

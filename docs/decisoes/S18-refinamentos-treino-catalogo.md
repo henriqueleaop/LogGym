@@ -52,9 +52,28 @@ Cada série unilateral é uma coluna com dois blocos: **E em cima, D embaixo**. 
 - **Carga nas próximas séries** (opção ligada na folha): vai para o mesmo lado das séries pendentes, inclusive zero. O lado oposto só recebe sugestão se estiver sem carga. Lado confirmado, repetições e duração nunca mudam. O toque rápido no bloco não propaga.
 - **Volume:** esquerda + direita. Exemplo: 15 kg × 10 + 12 kg × 8 = 246 kg.
 - **Tempo:** tocar em E conta esquerda, troca e direita. Parar antes do direito confirma só o esquerdo e inicia o descanso entre lados. Tocar em D, ou com um lado já feito, conta só o que falta.
-- **Cartão de descanso:** "Descanso entre lados", com o próximo lado, ou "Descanso", com Pular. Enquanto outra série está sendo cronometrada, nenhum descanso começa.
+- **Cartão de descanso:** "Descanso entre lados" ou "Descanso", com Pular. O próximo lado aparece só no bloco destacado e é falado pelo leitor de tela. Enquanto outra série está sendo cronometrada, nenhum descanso começa.
 - **Conclusão automática:** confirma só o lado editado.
 - **Bilateral:** continua com um bloco por série. Desmarcar uma série bilateral também passa a encerrar o descanso dela.
+
+## G — Ajustes após o primeiro uso
+
+Pedidos do Rhuan em 20/12/2026, depois de usar esta versão.
+
+### Treino
+
+- **Tempo congelado:** ao concluir a última série, o cronômetro para enquanto "Treino completo!" está aberto. "Continuar treinando" ou desmarcar uma série retoma de onde parou.
+- **Tempo salvo:** com tudo concluído, a duração no histórico é a do cronômetro. O término gravado passa a ser início + duração, sem passar do horário atual. Por isso, se a tela do treino ficou fechada no meio, o término fica antes do horário real.
+- Finalizar com séries pendentes continua gravando o horário atual.
+- O botão de adicionar série tem o tamanho dos blocos e começa na mesma linha deles.
+
+### Divisões
+
+- A cor fica à esquerda do nome e só identifica a divisão. Ela não é mais um botão.
+- O lápis abre "Editar divisão", com nome e cor. Os dois são gravados ao salvar; cancelar descarta ambos.
+- A linha do exercício continua abrindo a meta (seção D).
+- **Paleta:** 20 cores em 5 colunas × 4 linhas, por matiz, da esquerda para a direita. As novas são oliva, fúcsia, vinho e grafite.
+- As 16 cores anteriores mantêm o número gravado, e a escolha automática continua só entre elas. Nenhuma divisão ou treino existente muda de cor.
 
 ## Dados e compatibilidade
 
@@ -68,7 +87,7 @@ Cada série unilateral é uma coluna com dois blocos: **E em cima, D embaixo**. 
 
 - Série concluída vale como os dois lados confirmados, sem preencher nada retroativamente. Histórico e volume não mudam.
 - A confirmação, os valores, a propagação e o descanso são gravados em uma única transação.
-- **Backup público v7**, com importação de v2 a v7. Versões anteriores do app não abrem arquivos v7.
+- **Backup público v7**, com importação de v2 a v7. Versões anteriores do app não abrem arquivos v7. Um arquivo v7 com uma das quatro cores novas também não abre nas primeiras compilações da S18, que nunca foram publicadas.
 - Chaves, nomes e assinaturas dos 62 nativos v1/v2 foram preservados. Dos 158 nativos que só existiram na branch da S17, os de chave ou nome igual foram adotados pelo novo catálogo. Os demais viram personalizados se estiverem em uso ou com observação, e somem se não estiverem.
 
 ## Limitações
