@@ -337,6 +337,26 @@ class AutoBackupPublisherTest {
         }
     }
 
+    /** A leitura automática não segura as gravações: editar no meio dela termina na hora e só faz a leitura ser refeita. */
+    @Test fun automaticCaptureNeverMakesAnEditWait() = runBlocking {
+        configure(DestinationKind.FILE); edit()
+        var reads = 0
+        engine.checkpoint = { if (it == "optimistic_read" && ++reads == 1) runBlocking { withTimeout(2_000) { edit() } } }
+        assertEquals(PublishOutcome.Published, run())
+        assertEquals("a primeira leitura foi descartada", 2, reads)
+        assertEquals(2, contents(documents.files.getValue(FILE).bytes)); assertFalse(pending())
+    }
+
+    @Test fun editsThatNeverStopPostponeInsteadOfBlocking() = runBlocking {
+        configure(DestinationKind.FILE); edit(); run(); edit()
+        val before = documents.files.getValue(FILE).bytes
+        engine.checkpoint = { if (it == "optimistic_read") runBlocking { withTimeout(2_000) { edit() } } }
+        assertEquals(PublishOutcome.Busy, run())
+        assertArrayEquals(before, documents.files.getValue(FILE).bytes); assertTrue(pending()); assertNull(state.failure)
+        engine.checkpoint = {}
+        assertEquals(PublishOutcome.Published, run()); assertEquals(created, contents(documents.files.getValue(FILE).bytes))
+    }
+
     /** O automático não pede que o editor salve nem muda a fase; o manual salva e recusa valor inválido. */
     @Test fun automaticCaptureDoesNotDisturbAnOpenEditor() = runBlocking {
         configure(DestinationKind.FILE); edit()

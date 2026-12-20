@@ -26,10 +26,15 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** Leituras descartadas seguidas antes de desistir até a próxima tentativa do backup automático. */
+private const val OPTIMISTIC_ATTEMPTS = 3
+
 
 /** Apenas arquivos privados gerados localmente são usados pelo journal. Nunca caminhos do backup. */
 @Singleton
@@ -66,19 +71,44 @@ class BackupEngine @Inject constructor(
         database.withTransaction {
             val settings = preferences.snapshot()
             val revision = currentRevision(settings.settings)
-            val header = BackupHeader(magic = if (undo) "LOGGYM_UNDO" else "LOGGYM_BACKUP", mode = mode,
-                createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
-                preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled, settings.settings.autoCompleteEnabled, settings.settings.restSoundEnabled),
-                previousOnboarding = if (undo) settings.onboardingCompleted else null)
-            val atomic = AtomicFile(file)
-            val stream = atomic.startWrite()
-            try {
-                BackupFormat.write(stream, header, BackupData.rows(db, mode))
-                stream.fd.sync()
-                atomic.finishWrite(stream)
-            } catch (error: Throwable) { atomic.failWrite(stream); throw error }
+            write(file, mode, settings, undo)
             revision
         }
+    private fun write(file: File, mode: BackupMode, settings: com.loggym.domain.repository.PersistedPreferences, undo: Boolean) {
+        val header = BackupHeader(magic = if (undo) "LOGGYM_UNDO" else "LOGGYM_BACKUP", mode = mode,
+            createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
+            preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled, settings.settings.autoCompleteEnabled, settings.settings.restSoundEnabled),
+            previousOnboarding = if (undo) settings.onboardingCompleted else null)
+        val atomic = AtomicFile(file)
+        val stream = atomic.startWrite()
+        try {
+            BackupFormat.write(stream, header, BackupData.rows(db, mode))
+            stream.fd.sync()
+            atomic.finishWrite(stream)
+        } catch (error: Throwable) { atomic.failWrite(stream); throw error }
+    }
+    /**
+     * S19: cópia do que já está salvo sem segurar transação nem o mutex global, para não atrasar a edição. Os gatilhos
+     * contam toda gravação nas tabelas exportadas: se a revisão (e a geração) for a mesma antes e depois da leitura,
+     * nenhuma gravação foi confirmada no meio e o arquivo corresponde exatamente a ela. Se mudou, a leitura é descartada.
+     */
+    private suspend fun optimisticSnapshot(file: File, mode: BackupMode): BackupRevision {
+        repeat(OPTIMISTIC_ATTEMPTS) {
+            val (generation, settings, revision) = coordinator.readCommitted {
+                val settings = preferences.snapshot()
+                Triple(coordinator.generation.value, settings, currentRevision(settings.settings))
+            }
+            // Cada tentativa começa do zero: não depende de renomear por cima da anterior.
+            withContext(Dispatchers.IO) { file.delete(); write(file, mode, settings, undo = false); checkpoint("optimistic_read") }
+            val unchanged = coordinator.readCommitted {
+                coordinator.generation.value == generation && currentRevision(preferences.snapshot().settings) == revision
+            }
+            if (unchanged) return revision
+        }
+        file.delete()
+        // Sem uma pausa nas gravações, tenta mais tarde em vez de travar a edição.
+        throw PersistenceBusyException()
+    }
     private suspend fun currentRevision(settings: UserSettings): BackupRevision =
         (database.backupRevisionDao().get() ?: com.loggym.data.local.entity.BackupRevisionEntity()).toRevision(settings)
     /** Arquivo completo e conferido, com a revisão exata do que contém. */
@@ -89,7 +119,7 @@ class BackupEngine @Inject constructor(
      */
     suspend fun captureForDestination(target: File, mode: BackupMode, flushEditors: Boolean): Captured {
         val revision = if (flushEditors) coordinator.capture { snapshot(target, mode) }
-            else coordinator.readCommitted { snapshot(target, mode) }
+            else optimisticSnapshot(target, mode)
         try { validate(target, UUID.randomUUID().toString()) } catch (error: Throwable) { target.delete(); throw error }
         return Captured(target, hash(target), revision)
     }
