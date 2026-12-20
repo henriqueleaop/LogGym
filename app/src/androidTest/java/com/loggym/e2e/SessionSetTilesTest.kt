@@ -1,6 +1,8 @@
 package com.loggym.e2e
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -24,6 +26,10 @@ import java.time.Duration
 @RunWith(AndroidJUnit4::class)
 class SessionSetTilesTest {
     @get:Rule val compose = createComposeRule()
+
+    /** Sem o recorte da rolagem, que existe em telas pequenas. */
+    private fun androidx.compose.ui.semantics.SemanticsNode.fullBounds() =
+        androidx.compose.ui.geometry.Rect(positionInRoot, androidx.compose.ui.geometry.Size(size.width.toFloat(), size.height.toFloat()))
 
     @Test fun tilesExposeSeparateActionsStatesAndTargetsAtLargeFont() {
         val scale = mutableStateOf(1f)
@@ -74,7 +80,8 @@ class SessionSetTilesTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
                 LogGymTheme {
-                    Column(Modifier.width(width.value)) {
+                    // Como na lista do treino: a altura não limita as linhas em telas pequenas.
+                    Column(Modifier.width(width.value).verticalScroll(rememberScrollState())) {
                         SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
                             onPrimary = { events += "primary-${it.set.id}-${it.side}" }, onEdit = { events += "edit-${it.set.id}-${it.side}" },
                             onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
@@ -85,20 +92,20 @@ class SessionSetTilesTest {
         for (size in listOf(320.dp, 360.dp)) for (factor in listOf(1f, 1.5f, 2f)) {
             compose.runOnIdle { width.value = size; scale.value = factor }
             val left = compose.onNodeWithTag("set-31-left-primary").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).assertIsSelected()
-                .fetchSemanticsNode().boundsInRoot
+                .fetchSemanticsNode().fullBounds()
             val right = compose.onNodeWithTag("set-31-right-primary").assertHeightIsAtLeast(48.dp).assertIsNotSelected()
-                .fetchSemanticsNode().boundsInRoot
+                .fetchSemanticsNode().fullBounds()
             assertTrue("D abaixo de E em $size/$factor", right.top >= left.bottom)
             assertEquals(left.left, right.left, 1f)
-            val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().boundsInRoot
+            val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().fullBounds()
             assertTrue("Séries lado a lado em $size/$factor", next.left >= left.right || next.top >= right.bottom)
             if (factor == 1f) assertEquals(left.top, next.top, 1f)
             // O botão de adicionar tem a altura do bloco esquerdo e, na mesma linha, começa junto dele.
-            val add = compose.onNodeWithTag("exercise-add-1").fetchSemanticsNode().boundsInRoot
-            val block = compose.onNodeWithTag("set-31-left-edit").fetchSemanticsNode().boundsInRoot.bottom - left.top
+            val add = compose.onNodeWithTag("exercise-add-1").fetchSemanticsNode().fullBounds()
+            val block = compose.onNodeWithTag("set-31-left-edit").fetchSemanticsNode().fullBounds().bottom - left.top
             assertEquals("Altura do + em $size/$factor", block, add.height, 1.5f)
             compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
-                ?.matches(Regex("set-\\d+-left-primary")) == true }).fetchSemanticsNodes().map { it.boundsInRoot }
+                ?.matches(Regex("set-\\d+-left-primary")) == true }).fetchSemanticsNodes().map { it.fullBounds() }
                 .filter { it.top < add.bottom && add.top < it.bottom }.forEach { assertEquals("Topo do + em $size/$factor", it.top, add.top, 1.5f) }
         }
         compose.onNodeWithTag("set-31-left-primary").assertContentDescriptionEquals(

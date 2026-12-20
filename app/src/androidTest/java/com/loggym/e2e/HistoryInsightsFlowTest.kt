@@ -113,6 +113,7 @@ class HistoryInsightsFlowTest {
         tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); compose.waitForNode("Novo exercício")
         capture("08-biblioteca")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.clickNode("Panturrilha S17")
+        waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()
         waitTag("exercise-history-tab-1"); compose.onNodeWithTag("exercise-history-tab-1").performClick()
         waitTag("progress-chart"); capture("09-evolucao")

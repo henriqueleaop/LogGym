@@ -143,7 +143,7 @@ class UnilateralAndCatalogFlowTest {
         assertTrue(compose.onAllNodesWithText("Personalizado").fetchSemanticsNodes().isEmpty())
 
         val list = compose.onNodeWithTag("exercise-library-list")
-        list.performScrollToNode(hasTestTag("family-supino")); clearOfNewButton(list)
+        list.performScrollToNode(hasTestTag("family-supino")); clearOfNewButton(list, "family-supino")
         compose.onNodeWithTag("family-supino").performClick()
         // Aberta, a família sobe e já mostra variações.
         val firstVariant = runBlocking { exercises.observeAll().first().filter { it.catalog?.parentKey == "supino" }.minBy { it.name }.id }
@@ -161,7 +161,7 @@ class UnilateralAndCatalogFlowTest {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("barra supino")
         waitTag("exercise-row-$bench"); capture("09-busca")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.waitForIdle(); clearOfNewButton(list)
+        compose.waitForIdle(); list.performScrollToNode(hasTestTag("exercise-row-$bench")); clearOfNewButton(list, "exercise-row-$bench")
         compose.onNodeWithTag("exercise-row-$bench").performClick()
         compose.waitForNode("Variação de Supino")
         compose.clickNode("Fechar")
@@ -315,8 +315,11 @@ class UnilateralAndCatalogFlowTest {
         tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); waitTag("exercise-library-list")
     }
     /** Rolar até um item o deixa na borda de baixo, sob o botão "Novo exercício". */
-    private fun clearOfNewButton(list: SemanticsNodeInteraction) {
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 120f * compose.activity.resources.displayMetrics.density) }
+    private fun clearOfNewButton(list: SemanticsNodeInteraction, tag: String) {
+        val button = compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Novo exercício")), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val hidden = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom - button.top
+        // Só o necessário: em tela pequena, rolar demais tira o item da lista.
+        if (hidden > 0) list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, hidden) }
         compose.waitForIdle()
     }
     /** O cadastro é lido do banco depois de a tela abrir. */

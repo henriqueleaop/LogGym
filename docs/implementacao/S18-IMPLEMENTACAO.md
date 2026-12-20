@@ -36,6 +36,16 @@ Pedidos na [seção G da decisão](../decisoes/S18-refinamentos-treino-catalogo.
 - **Divisões:** `pencilEditsWorkoutNameAndColorTogether` confere a cor sem clique, a paleta 5 × 4 e a gravação conjunta.
 - **Paleta:** contraste mínimo de 3:1 e cores sem repetição nos dois temas.
 
+### Primeira CI do PR #2
+
+Três testes instrumentados falharam no emulador da CI, que tem tela de 320 × 640 dp. Nenhum apontava defeito do app:
+
+- `SessionSetTilesTest`: o botão de adicionar caía fora da janela do teste, que não rolava como a lista do treino.
+- `UnilateralAndCatalogFlowTest`: o teste rolava uma distância fixa e tirava o item da tela.
+- `HistoryInsightsFlowTest`: o teste não esperava a janela de detalhes abrir. Não se repetiu localmente.
+
+Os dois primeiros foram reproduzidos e corrigidos com `adb shell wm size 320x640` e `wm density 160`.
+
 ## Matriz V01–V20
 
 | ID | Situação | Evidência |
