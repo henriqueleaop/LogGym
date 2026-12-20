@@ -1,0 +1,170 @@
+package com.loggym.data.backup.auto
+
+import com.loggym.domain.backup.auto.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class WorkDecision { DONE, RETRY }
+
+/**
+ * S19: decide quando gravar. Observa o que está salvo e a configuração, sem depender de quem alterou os dados, e
+ * transforma isso em trabalhos duráveis. A gravação em si é do [AutoBackupPublisher].
+ */
+@Singleton
+class AutoBackupManager(
+    private val store: AutoBackupStore,
+    private val revisions: BackupRevisionSource,
+    private val publisher: AutoBackupPublisher,
+    private val scheduler: AutoBackupScheduler,
+    private val resolver: DestinationResolver,
+    private val documents: DocumentStore,
+    conditions: Flow<DeviceConditions>,
+    private val scope: CoroutineScope,
+) : AutoBackupController {
+    @Inject constructor(store: AutoBackupStore, revisions: BackupRevisionSource, publisher: AutoBackupPublisher,
+        scheduler: AutoBackupScheduler, resolver: DestinationResolver, documents: DocumentStore, monitor: DeviceConditionsMonitor,
+    ) : this(store, revisions, publisher, scheduler, resolver, documents, monitor.conditions,
+        CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
+    private var watching: Job? = null
+
+    override val overview: Flow<AutoBackupOverview> =
+        combine(store.state, revisions.revision, publisher.running, conditions) { state, current, running, device ->
+            AutoBackupOverview(state, AutoBackupStatusRules.of(state, current, running, device))
+        }.distinctUntilChanged()
+
+    /** O que interessa ao agendamento. Tentativas e sucessos ficam de fora para não reiniciar a espera após uma falha. */
+    private data class Trigger(val config: AutoBackupConfig, val epoch: Long, val allowed: Boolean, val revision: BackupRevision)
+
+    /** Chamado uma vez por processo, com ou sem tela. */
+    fun start() {
+        if (watching != null) return
+        watching = scope.launch {
+            var opening = true
+            combine(store.state, revisions.revision) { state, revision ->
+                Trigger(state.config, state.epoch, AutoBackupRules.canRunAlone(state), revision)
+            }.distinctUntilChanged()
+                // Sem leitura do banco ou da configuração não há o que agendar; o app não pode parar por causa do backup.
+                .catch { }
+                .collectLatest { trigger ->
+                    val first = opening.also { opening = false }
+                    // Uma falha aqui não encerra a observação: a próxima alteração e a reconciliação tentam de novo.
+                    try { schedule(trigger.revision, first) } catch (error: CancellationException) { throw error } catch (_: Exception) { }
+                }
+        }
+    }
+
+    private suspend fun schedule(revision: BackupRevision, opening: Boolean) {
+        val state = store.state.first()
+        if (!AutoBackupRules.canRunAlone(state)) {
+            scheduler.cancelPublish(); scheduler.cancelPeriodic(); scheduler.cancelReconcile()
+            return
+        }
+        scheduler.reconcile()
+        if (state.config.frequency == AutoBackupFrequency.PERIODIC) {
+            scheduler.cancelPublish()
+            scheduler.periodic(state)
+            return
+        }
+        scheduler.cancelPeriodic()
+        if (!AutoBackupRules.isPending(state, revision)) return
+        when {
+            opening -> scheduler.publish(state, 0, ScheduleMode.KEEP)
+            state.config.frequency == AutoBackupFrequency.AFTER_WORKOUT -> scheduler.publish(state, 0, now())
+            else -> {
+                // Agendado já na primeira mudança, com a espera máxima: sobrevive ao fechamento do app.
+                scheduler.publish(state, MAX_WAIT_MILLIS, if (publisher.running.value) ScheduleMode.AFTER_CURRENT else ScheduleMode.KEEP)
+                // Cada nova mudança cancela esta espera (collectLatest); a primeira pausa antecipa a gravação.
+                delay(QUIET_MILLIS)
+                scheduler.publish(state, 0, now())
+            }
+        }
+    }
+
+    private fun now() = if (publisher.running.value) ScheduleMode.AFTER_CURRENT else ScheduleMode.REPLACE
+
+    /** Compara o publicado com o atual e repõe o agendamento que faltar. */
+    suspend fun reconcile() = schedule(revisions.current(), opening = true)
+
+    suspend fun runScheduled(epoch: Long): WorkDecision = when (val outcome = publisher.publish(epoch)) {
+        PublishOutcome.NotNeeded -> WorkDecision.DONE
+        PublishOutcome.Published, PublishOutcome.Stale -> { continueIfPending(); WorkDecision.DONE }
+        PublishOutcome.Busy -> WorkDecision.RETRY
+        is PublishOutcome.Failed -> if (outcome.failure.needsUser) WorkDecision.DONE else WorkDecision.RETRY
+    }
+
+    /** Alterações salvas durante a gravação não estão no arquivo: outro trabalho vem em seguida. */
+    private suspend fun continueIfPending() {
+        val state = store.state.first()
+        if (state.config.frequency == AutoBackupFrequency.PERIODIC || !AutoBackupRules.isPending(state, revisions.current())) return
+        scheduler.publish(state, if (state.config.frequency == AutoBackupFrequency.EVERY_CHANGE) QUIET_MILLIS else 0, ScheduleMode.AFTER_CURRENT)
+    }
+
+    override suspend fun configure(change: (AutoBackupConfig) -> AutoBackupConfig) {
+        val current = revisions.current()
+        store.update { AutoBackupRules.reconfigure(it, change(it.config), current) }
+    }
+
+    override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean): Boolean {
+        val destination = resolver.resolve(kind, uri) ?: return false
+        val current = revisions.current()
+        var previous: AutoBackupDestination? = null
+        store.update { state ->
+            previous = state.config.destination
+            val next = AutoBackupRules.reconfigure(state,
+                state.config.copy(destination = destination, enabled = state.config.enabled || enable), current)
+            // Escolher de novo o mesmo lugar é a forma de devolver o acesso perdido.
+            if (next.failure == AutoBackupFailure.ACCESS_LOST || next.failure == AutoBackupFailure.DESTINATION_MISSING) next.copy(failure = null) else next
+        }
+        previous?.let { if (it.uri != uri) resolver.release(it.uri) }
+        return true
+    }
+
+    /** Continua mesmo se a tela for fechada. */
+    override suspend fun backupNow(): ManualBackupResult = scope.async {
+        when (val outcome = publisher.publish(manual = true)) {
+            PublishOutcome.Published -> ManualBackupResult.WRITTEN
+            PublishOutcome.Busy, PublishOutcome.Stale -> ManualBackupResult.BUSY
+            PublishOutcome.NotNeeded -> ManualBackupResult.FAILED
+            is PublishOutcome.Failed -> if (outcome.failure == AutoBackupFailure.INVALID_INPUT) ManualBackupResult.INVALID_INPUT
+                else ManualBackupResult.FAILED
+        }
+    }.await()
+
+    override suspend fun confirmRestored(): ManualBackupResult {
+        store.update { it.copy(confirmRestored = false, published = null) }
+        return backupNow()
+    }
+
+    override suspend fun replaceExisting(): ManualBackupResult {
+        val state = store.state.first()
+        val destination = state.config.destination ?: return ManualBackupResult.FAILED
+        val name = state.config.fileName + AutoBackupConfig.EXTENSION
+        val existing = try { documents.children(destination.uri).firstOrNull { it.name == name } }
+            catch (error: CancellationException) { throw error } catch (_: Exception) { return ManualBackupResult.FAILED }
+        store.update {
+            if (it.epoch != state.epoch || it.failure != AutoBackupFailure.NAME_TAKEN) it
+            else it.copy(currentDocument = existing?.uri ?: it.currentDocument, failure = null)
+        }
+        return backupNow()
+    }
+
+    companion object {
+        const val QUIET_MILLIS = 15_000L
+        const val MAX_WAIT_MILLIS = 90_000L
+    }
+}

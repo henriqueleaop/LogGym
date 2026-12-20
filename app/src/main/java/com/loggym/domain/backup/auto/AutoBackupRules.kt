@@ -1,0 +1,91 @@
+package com.loggym.domain.backup.auto
+
+import com.loggym.domain.backup.BackupMode
+
+/** Regras puras do backup automático: o que está pendente e o que muda quando a configuração muda. */
+object AutoBackupRules {
+    /** Há algo que o modo escolhido ainda precisa gravar. Uma gravação interrompida sempre precisa ser concluída. */
+    fun isPending(state: AutoBackupState, current: BackupRevision): Boolean = when {
+        !canRunAlone(state) -> false
+        state.publishing != null -> true
+        state.config.frequency == AutoBackupFrequency.AFTER_WORKOUT -> current.finished != state.finishedSeen
+        else -> differs(state, current)
+    }
+
+    /** O automático pode agir sem a pessoa: ligado, com destino, sem restauração a confirmar nem problema a resolver. */
+    fun canRunAlone(state: AutoBackupState) = state.config.enabled && state.config.destination != null &&
+        !state.onHold && state.failure?.needsUser != true
+
+    /** O arquivo do destino não corresponde aos dados atuais. Sem histórico, treinos não contam. */
+    fun differs(state: AutoBackupState, current: BackupRevision): Boolean {
+        val published = state.published ?: return true
+        return state.publishedMode != state.config.mode || published.catalog != current.catalog ||
+            published.preferences != current.preferences ||
+            (state.config.mode == BackupMode.FULL && published.history != current.history)
+    }
+
+    /**
+     * Aplica uma mudança de configuração. Trocar o destino descarta tudo o que se sabia do anterior (os arquivos de lá
+     * ficam intactos) e, como ligar/desligar, invalida os trabalhos em andamento.
+     */
+    fun reconfigure(state: AutoBackupState, config: AutoBackupConfig, current: BackupRevision): AutoBackupState {
+        val old = state.config
+        val moved = old.destination?.uri != config.destination?.uri || old.destination?.kind != config.destination?.kind
+        val toggled = old.enabled != config.enabled
+        var next = state.copy(config = config)
+        if (moved) next = next.copy(published = null, publishedMode = null, publishing = null, currentDocument = null,
+            previousDocuments = emptyList(), failure = null, lastAttemptAt = null, lastSuccessAt = null,
+            confirmRestored = false)
+        if (moved || toggled) next = next.copy(epoch = state.epoch + 1)
+        // Treinos finalizados enquanto o modo não estava valendo não disparam envio ao ligá-lo.
+        val starts = config.enabled && config.frequency == AutoBackupFrequency.AFTER_WORKOUT &&
+            (toggled || old.frequency != AutoBackupFrequency.AFTER_WORKOUT)
+        if (starts) next = next.copy(finishedSeen = current.finished)
+        if (old.fileName != config.fileName && config.destination?.kind == DestinationKind.FOLDER)
+            next = next.copy(published = null, failure = next.failure.takeIf { it != AutoBackupFailure.NAME_TAKEN })
+        return next
+    }
+
+    /** Antes de restaurar: suspende e invalida o que estiver em andamento. */
+    fun restoreStarted(state: AutoBackupState) = state.copy(epoch = state.epoch + 1, restoring = true)
+
+    /** Depois: dados trocados esperam confirmação; revertidos voltam ao que era. Sem destino, não há o que confirmar. */
+    fun restoreFinished(state: AutoBackupState, replaced: Boolean) = state.copy(restoring = false,
+        confirmRestored = state.config.destination != null && (state.confirmRestored || replaced))
+}
+
+enum class AutoBackupStatus {
+    DISABLED, NO_DESTINATION, RUNNING, RESTORE_CONFIRMATION, ACCESS_LOST, DESTINATION_MISSING, NAME_TAKEN,
+    FAILED, WAITING_CONNECTION, WAITING_UNMETERED, WAITING_CHARGER, PENDING, UP_TO_DATE,
+    /** Ligado, mas nenhum arquivo foi gravado neste destino ainda. */
+    NOT_YET,
+}
+
+/** Condições do aparelho que podem adiar a gravação. */
+data class DeviceConditions(val connected: Boolean, val unmetered: Boolean, val charging: Boolean)
+
+object AutoBackupStatusRules {
+    fun of(state: AutoBackupState, current: BackupRevision?, running: Boolean, device: DeviceConditions): AutoBackupStatus {
+        val config = state.config
+        val destination = config.destination
+        return when {
+            running -> AutoBackupStatus.RUNNING
+            destination == null -> if (config.enabled) AutoBackupStatus.NO_DESTINATION else AutoBackupStatus.DISABLED
+            state.confirmRestored -> AutoBackupStatus.RESTORE_CONFIRMATION
+            state.failure == AutoBackupFailure.ACCESS_LOST -> AutoBackupStatus.ACCESS_LOST
+            state.failure == AutoBackupFailure.DESTINATION_MISSING -> AutoBackupStatus.DESTINATION_MISSING
+            state.failure == AutoBackupFailure.NAME_TAKEN -> AutoBackupStatus.NAME_TAKEN
+            !config.enabled -> if (state.failure != null) AutoBackupStatus.FAILED else AutoBackupStatus.DISABLED
+            current != null && AutoBackupRules.isPending(state, current) -> when {
+                destination.remote && !device.connected -> AutoBackupStatus.WAITING_CONNECTION
+                destination.remote && config.unmeteredOnly && !device.unmetered -> AutoBackupStatus.WAITING_UNMETERED
+                config.chargingOnly && !device.charging -> AutoBackupStatus.WAITING_CHARGER
+                state.failure != null -> AutoBackupStatus.FAILED
+                else -> AutoBackupStatus.PENDING
+            }
+            state.failure != null -> AutoBackupStatus.FAILED
+            state.lastSuccessAt == null -> AutoBackupStatus.NOT_YET
+            else -> AutoBackupStatus.UP_TO_DATE
+        }
+    }
+}
