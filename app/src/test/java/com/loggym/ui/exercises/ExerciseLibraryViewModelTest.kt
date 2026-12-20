@@ -31,12 +31,14 @@ class ExerciseLibraryViewModelTest {
         val first = ExerciseLibraryViewModel(repository, savedState = handle)
         first.onQueryChange("supino")
         first.onGroupFilterChange(MuscleGroup.CHEST)
-        val expected = first.uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST }
+        first.toggleFamily("supino")
+        val expected = first.uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST && it.expandedFamily == "supino" }
         val restoredHandle = androidx.lifecycle.SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
         val restored = ExerciseLibraryViewModel(repository, savedState = restoredHandle)
             .uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST }
+        assertEquals("supino", restored.expandedFamily)
         assertEquals(expected.exercises.map { it.id }, restored.exercises.map { it.id })
-        assertEquals(setOf("library-query", "library-group"), restoredHandle.keys())
+        assertEquals(setOf("library-query", "library-group", "library-family"), restoredHandle.keys())
     }
 
     @get:Rule

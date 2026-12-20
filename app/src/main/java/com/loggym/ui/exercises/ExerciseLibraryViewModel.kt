@@ -25,6 +25,8 @@ data class ExerciseLibraryUiState(
     val groupFilter: MuscleGroup? = null,
     val exercises: List<Exercise> = emptyList(),
     val failed: Boolean = false,
+    /** Exercício pai aberto na lista. */
+    val expandedFamily: String? = null,
 )
 
 /** Diálogo aberto na tela; no máximo um por vez. */
@@ -48,6 +50,7 @@ class ExerciseLibraryViewModel @Inject constructor(
 
 
     private val query = savedState.getStateFlow("library-query", "")
+    private val expandedFamily = savedState.getStateFlow<String?>("library-family", null)
     private val groupFilter = savedState.getStateFlow<String?>("library-group", null)
 
     private val refresh = MutableStateFlow(0)
@@ -60,8 +63,8 @@ class ExerciseLibraryViewModel @Inject constructor(
     val allExercises = source.map { it.exercises }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter) { source, query, group ->
-        source.copy(query = query, groupFilter = group?.let(MuscleGroup::fromKey), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroup::fromKey)))
+    val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter, expandedFamily) { source, query, group, family ->
+        source.copy(expandedFamily = family, query = query, groupFilter = group?.let(MuscleGroup::fromKey), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroup::fromKey)))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibraryUiState())
     fun retry() { refresh.update { it + 1 } }
 
@@ -74,6 +77,10 @@ class ExerciseLibraryViewModel @Inject constructor(
 
     fun onGroupFilterChange(group: MuscleGroup?) {
         savedState["library-group"] = group?.key
+    }
+
+    fun toggleFamily(key: String) {
+        savedState["library-family"] = key.takeIf { it != expandedFamily.value }
     }
 
     fun openDetails(exercise: Exercise) {

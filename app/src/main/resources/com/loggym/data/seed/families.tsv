@@ -1,0 +1,72 @@
+parent_key	parent	main_group
+supino	Supino	CHEST
+crucifixo	Crucifixo	CHEST
+flexao_de_bracos	Flexão de braços	CHEST
+mergulho	Mergulho	TRICEPS
+pullover	Pullover	BACK
+puxada_vertical	Puxada vertical	BACK
+barra_fixa	Barra fixa	BACK
+remada	Remada	BACK
+encolhimento	Encolhimento	TRAPS
+desenvolvimento	Desenvolvimento	SHOULDERS
+elevacao_lateral	Elevação lateral	SHOULDERS
+elevacao_frontal	Elevação frontal	SHOULDERS
+crucifixo_inverso	Crucifixo inverso	SHOULDERS
+face_pull	Face pull	SHOULDERS
+remada_alta_para_ombros	Remada alta para ombros	SHOULDERS
+rotacao_de_ombro	Rotação de ombro	SHOULDERS
+rosca_de_biceps	Rosca de bíceps	BICEPS
+extensao_de_triceps	Extensão de tríceps	TRICEPS
+punho_e_antebraco	Punho e antebraço	FOREARMS
+pegada	Pegada	FOREARMS
+agachamento	Agachamento	QUADS
+afundo_e_passada	Afundo e passada	QUADS
+subida_no_banco	Subida no banco	QUADS
+leg_press	Leg press	QUADS
+extensao_de_joelhos	Extensão de joelhos	QUADS
+flexao_de_joelhos	Flexão de joelhos	HAMSTRINGS
+levantamento_terra	Levantamento terra	HAMSTRINGS
+good_morning	Good morning	HAMSTRINGS
+extensao_lombar	Extensão lombar	BACK
+elevacao_pelvica	Elevação pélvica	GLUTES
+extensao_de_quadril	Extensão de quadril	GLUTES
+abducao_de_quadril	Abdução de quadril	ABDUCTORS
+aducao_de_quadril	Adução de quadril	ADDUCTORS
+flexao_de_quadril	Flexão de quadril	QUADS
+panturrilha	Panturrilha	CALVES
+dorsiflexao_de_tornozelo	Dorsiflexão de tornozelo	CALVES
+abdominal	Abdominal	ABS
+elevacao_de_pernas	Elevação de pernas	ABS
+prancha	Prancha	ABS
+dead_bug	Dead bug	ABS
+bird_dog	Bird dog	ABS
+pallof_press	Pallof press	ABS
+rotacao_de_tronco	Rotação de tronco	ABS
+abdominal_lateral	Abdominal lateral	ABS
+antiextensao_de_tronco	Antiextensão de tronco	ABS
+transporte_de_carga	Transporte de carga	FOREARMS
+swing	Swing	GLUTES
+clean	Clean	QUADS
+snatch	Snatch	QUADS
+jerk	Jerk	QUADS
+clean_and_jerk	Clean and jerk	QUADS
+thruster	Thruster	QUADS
+salto	Salto	QUADS
+burpee	Burpee	QUADS
+mountain_climber	Mountain climber	ABS
+pular_corda	Pular corda	QUADS
+polichinelo	Polichinelo	QUADS
+bicicleta	Bicicleta	QUADS
+esteira	Esteira	QUADS
+corda_naval	Corda naval	SHOULDERS
+treno	Trenó	QUADS
+arremesso_de_bola_medicinal	Arremesso de bola medicinal	SHOULDERS
+flexao_vertical	Flexão vertical	SHOULDERS
+muscle_up	Muscle-up	BACK
+lever	Lever	BACK
+planche	Planche	SHOULDERS
+turkish_get_up	Turkish get-up	SHOULDERS
+remo_ergometrico	Remo ergométrico	BACK
+eliptico	Elíptico	QUADS
+escada_ergometrica	Escada ergométrica	QUADS
+parada_de_maos	Parada de mãos	SHOULDERS

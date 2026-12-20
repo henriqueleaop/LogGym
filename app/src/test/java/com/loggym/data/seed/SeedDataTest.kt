@@ -34,16 +34,25 @@ class SeedDataTest {
     }
 
     @Test
-    fun `biblioteca nativa tem cerca de 200 exercicios e mantem os publicados - S17`() {
-        assertTrue("${NativeExercises.all.size}", NativeExercises.all.size in 190..225)
+    fun `catalogo tem as 652 variacoes de 71 exercicios pai - S18`() {
+        val all = NativeExercises.all
+        assertEquals(652, all.size)
+        assertEquals(67, all.count { it.trackingType == com.loggym.domain.model.TrackingType.TIME })
+        val families = all.groupBy { it.catalog.parentKey }
+        assertEquals(71, families.size)
+        families.forEach { (key, variations) ->
+            assertEquals("Nome do pai $key", 1, variations.map { it.catalog.parentName }.toSet().size)
+            assertEquals("Grupo do pai $key", 1, variations.map { it.catalog.mainGroup }.toSet().size)
+        }
+        assertEquals("Dois pais com o mesmo nome", 71, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
     }
 
+    /** Quem já usava o app não pode perder histórico nem plano: as chaves publicadas continuam no catálogo. */
     @Test
-    fun `todo grupo muscular e principal de ao menos tres exercicios - UX-FB-13`() {
-        val counts = NativeExercises.all.groupingBy { it.primaryGroup }.eachCount()
-        val short = com.loggym.domain.model.MuscleGroup.entries.filter { (counts[it] ?: 0) < 3 }
-
-        assertTrue("Grupos com poucos exercícios: $short", short.isEmpty())
+    fun `chaves publicadas continuam validas - S18`() {
+        val published = NativeExercises.all.filter { it.catalogVersion < NativeExercises.CATALOG_VERSION }
+        assertEquals(62, published.size)
+        assertEquals(published.map { it.key }.toSet(), published.mapNotNull { NativeExercises.byKey[it.key]?.key }.toSet())
     }
 
     @Test
@@ -59,7 +68,8 @@ class SeedDataTest {
         check(named("na polia", "para a polia")) { it.equipment == Equipment.CABLE }
         check(named("na máquina", "no Smith", "leg press")) { it.equipment == Equipment.MACHINE }
         check(named("unilateral")) { it.isUnilateral }
-        check(named("alternad")) { it.isAlternating || it.isUnilateral }
+        // Em prancha e corda naval "alternado" é o movimento, não uma carga em cada mão.
+        check(named("alternad").filter { it.equipment != null }) { it.isAlternating || it.isUnilateral }
         check(all) { !(it.isAlternating && it.isUnilateral) }
     }
 

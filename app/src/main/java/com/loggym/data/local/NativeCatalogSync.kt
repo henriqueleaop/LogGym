@@ -10,10 +10,13 @@ import com.loggym.domain.logic.ExerciseNames
  * - insere nativos que faltam (inclusive após restaurar backup de catálogo anterior), exceto quando o nome já é usado
  *   por um exercício personalizado — o nome do usuário prevalece e o nativo novo fica de fora;
  * - alinha a variação (unilateral, alternada, equipamento) e o grupo principal dos nativos ao catálogo. O tipo de registro de um nativo existente nunca muda;
+ * - nativos de catálogo não publicado (versões de teste) passam para a variação de mesmo nome; sem correspondente, viram
+ *   personalizados se estiverem em uso ou saem;
  * - 0.6.1: treinos já feitos acompanham a variação do exercício de origem (volume e histórico).
  */
 object NativeCatalogSync {
     fun sync(db: SupportSQLiteDatabase) {
+        adoptUnknownNatives(db)
         val takenNames = HashSet<String>()
         val presentKeys = HashSet<String>()
         db.query("SELECT name, native_key FROM exercises").use { c ->
@@ -54,5 +57,29 @@ object NativeCatalogSync {
                 OR e.equipment IS NOT session_exercises.equipment))
             """.trimIndent(),
         )
+    }
+
+    private fun adoptUnknownNatives(db: SupportSQLiteDatabase) {
+        val rows = db.query("SELECT id, name, native_key, muscle_groups, description FROM exercises WHERE is_custom = 0").use { c ->
+            buildList { while (c.moveToNext()) add(List(5) { if (c.isNull(it)) null else c.getString(it) }) }
+        }
+        val present = rows.mapNotNullTo(HashSet()) { it[2] }
+        val byName = NativeExercises.all.associateBy { ExerciseNames.comparisonKey(it.name) }
+        // Primeiro os de chave desconhecida, para liberar os nomes.
+        rows.sortedBy { it[2] in NativeExercises.byKey }.forEach { (id, name, key, groups, description) ->
+            val native = NativeExercises.byKey[key] ?: byName[ExerciseNames.comparisonKey(name!!)]?.takeIf { present.add(it.key) }
+            when {
+                native != null -> if (native.key != key || native.name != name || native.description != description ||
+                    Converters.encodeMuscleGroups(native.muscleGroups) != groups) db.execSQL(
+                    "UPDATE OR IGNORE exercises SET native_key = ?, name = ?, description = ?, muscle_groups = ? WHERE id = ?",
+                    arrayOf<Any?>(native.key, native.name, native.description, Converters.encodeMuscleGroups(native.muscleGroups), id))
+                else -> {
+                    db.execSQL("""DELETE FROM exercises WHERE id = ?1 AND user_note IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?1)
+                        AND NOT EXISTS (SELECT 1 FROM session_exercises WHERE exercise_id = ?1)""", arrayOf<Any?>(id))
+                    db.execSQL("UPDATE exercises SET is_custom = 1, native_key = NULL WHERE id = ?", arrayOf<Any?>(id))
+                }
+            }
+        }
     }
 }
