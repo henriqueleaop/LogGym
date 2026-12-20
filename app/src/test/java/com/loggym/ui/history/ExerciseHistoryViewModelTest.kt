@@ -23,7 +23,7 @@ class ExerciseHistoryViewModelTest {
                 return ExerciseHistoryPage(emptyList(), null)
             }
         }
-        val vm = ExerciseHistoryViewModel(repository)
+        val vm = ExerciseHistoryViewModel(repository, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC)
         vm.open(42, TrackingType.WEIGHT_REPS); assertEquals(listOf(entry), vm.uiState.value.entries)
         vm.open(42, TrackingType.WEIGHT_REPS); assertEquals(1, calls)
         assertEquals(cursor, vm.uiState.value.nextCursor)
@@ -42,7 +42,7 @@ class ExerciseHistoryViewModelTest {
                 statsCalls++; if (failStats) throw java.io.IOException(); return stats
             }
         }
-        val vm = ExerciseHistoryViewModel(repository)
+        val vm = ExerciseHistoryViewModel(repository, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC)
         vm.open(42, TrackingType.WEIGHT_REPS)
         assertTrue(vm.uiState.value.failed); assertNull(vm.uiState.value.stats); assertTrue(vm.uiState.value.entries.isEmpty())
         failStats = false; vm.retry()
@@ -59,7 +59,7 @@ class ExerciseHistoryViewModelTest {
                 return ExerciseHistoryPage(listOf(ExerciseHistoryEntry(SessionSummary(exerciseId, "P", "A", Instant.EPOCH, Instant.EPOCH), emptyList())), null)
             }
         }
-        val vm = ExerciseHistoryViewModel(repository)
+        val vm = ExerciseHistoryViewModel(repository, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC)
         vm.open(1, TrackingType.WEIGHT_REPS); vm.more()
         vm.open(2, TrackingType.TIME); gate.complete(Unit)
         assertEquals(2L, vm.uiState.value.exerciseId)

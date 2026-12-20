@@ -254,7 +254,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
                 exerciseRepository = exercisesRepo,
             ),
         )
-        val historyVm = models.retain(ExerciseHistoryViewModel(sessions))
+        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
 
         compose.setContent {
             LogGymTheme {
@@ -348,7 +348,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         }
 
         // 1) Alterar OUTRA divisão (Pull) não mostra o diálogo de aplicar ao treino.
-        compose.onNodeWithContentDescription("Renomear Pull").performClick()
+        compose.onNodeWithContentDescription("Editar Pull").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Costas")
         compose.onNodeWithText("Salvar").performClick()
         compose.waitForIdle()
@@ -427,7 +427,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
                 exerciseRepository = exercisesRepo,
             ),
         )
-        val historyVm = models.retain(ExerciseHistoryViewModel(sessions))
+        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
         var exited = false
 
         compose.setContent {

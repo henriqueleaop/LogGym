@@ -28,7 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.loggym.R
-import com.loggym.ui.exercises.ExerciseCreateScreen
+import com.loggym.ui.exercises.ExerciseEditorScreen
 import com.loggym.ui.plans.PlanEditorViewModel
 import com.loggym.ui.history.HistoryDetailScreen
 import com.loggym.ui.history.HistoryScreen
@@ -45,6 +45,7 @@ import com.loggym.ui.statistics.StatisticsScreen
 
 private const val KEY_HOME_FEEDBACK = "homeFeedbackMessage"
 private const val KEY_HOME_FINISHED = "homeFinishedSessionId"
+private const val KEY_HISTORY_DATE = "historyOpenDate"
 private const val KEY_HISTORY_FEEDBACK = "historyFeedbackMessage"
 
 @Composable
@@ -165,14 +166,27 @@ fun LogGymNavHost(
                 onOpenPlan = { planId -> navController.navigate(PlanEditorRoute(planId)) },
                 onCreateExercise = {
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                        navController.navigate(ExerciseCreateRoute)
+                        navController.navigate(ExerciseEditorRoute())
+                    }
+                },
+                onEditExercise = { id ->
+                    if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                        navController.navigate(ExerciseEditorRoute(id))
                     }
                 },
                 openPlansSignal = openPlansSignal,
             )
         } }
         composable<StatisticsRoute> { entry -> RootEntry(entry, locks) {
-            StatisticsScreen()
+            StatisticsScreen(onOpenDay = { date ->
+                if (!locked && navController.currentBackStackEntry == entry) {
+                    navController.selectRoot(TopLevelDestination.HISTORY)
+                    // A aba pode ter sido restaurada em um treino aberto: o dia é mostrado na lista.
+                    navController.popBackStack<HistoryRoute>(inclusive = false)
+                    runCatching { navController.getBackStackEntry<HistoryRoute>() }.getOrNull()
+                        ?.savedStateHandle?.set(KEY_HISTORY_DATE, date.toString())
+                }
+            })
         } }
         composable<PlanEditorRoute> { entry ->
             val route = entry.toRoute<PlanEditorRoute>()
@@ -188,20 +202,25 @@ fun LogGymNavHost(
             PlanEditorScreen(
                 onBack = navigateBack,
                 focusWorkoutId = route.focusWorkoutId,
+                onEditExercise = { id ->
+                    if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                        navController.navigate(ExerciseEditorRoute(id))
+                    }
+                },
                 viewModel = viewModel,
                 onCreateExercise = {
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
                         viewModel.suspendPicker()
-                        navController.navigate(ExerciseCreateRoute)
+                        navController.navigate(ExerciseEditorRoute())
                     }
                 },
             )
         }
-        composable<ExerciseCreateRoute> { entry ->
-            ExerciseCreateScreen(onBack = navigateBack, onSaved = { id ->
+        composable<ExerciseEditorRoute> { entry ->
+            ExerciseEditorScreen(onBack = navigateBack, onSaved = { id ->
                 // O seletor de plano e o seletor de exercício livre da sessão consomem o exercício criado.
                 if (navController.currentBackStackEntry == entry) {
-                    navController.previousBackStackEntry?.takeIf {
+                    if (entry.toRoute<ExerciseEditorRoute>().exerciseId == null) navController.previousBackStackEntry?.takeIf {
                         it.destination.hasRoute<PlanEditorRoute>() || it.destination.hasRoute<SessionRoute>()
                     }?.savedStateHandle?.set("createdExerciseId", id)
                     navController.popBackStack()
@@ -243,7 +262,7 @@ fun LogGymNavHost(
                 onCreateExercise = {
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
                         viewModel.suspendPicker()
-                        navController.navigate(ExerciseCreateRoute)
+                        navController.navigate(ExerciseEditorRoute())
                     }
                 },
                 viewModel = viewModel,
@@ -255,6 +274,8 @@ fun LogGymNavHost(
                 onOpenSession = { navController.navigate(HistoryDetailRoute(it)) },
                 feedback = feedback,
                 onFeedbackConsumed = { entry.savedStateHandle[KEY_HISTORY_FEEDBACK] = null },
+                openDate = entry.savedStateHandle.getStateFlow<String?>(KEY_HISTORY_DATE, null).collectAsState().value,
+                onOpenDateConsumed = { entry.savedStateHandle[KEY_HISTORY_DATE] = null },
             )
         } }
         composable<HistoryDetailRoute> { entry ->

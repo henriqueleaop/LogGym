@@ -24,6 +24,18 @@ class Converters {
     fun keysToMuscleGroups(keys: String): Set<MuscleGroup> =
         keys.split(',').mapNotNull { MuscleGroup.fromKey(it.trim()) }.toSet()
 
+    @TypeConverter
+    fun equipmentToKey(equipment: com.loggym.domain.model.Equipment?): String? = equipment?.key
+
+    @TypeConverter
+    fun keyToEquipment(key: String?): com.loggym.domain.model.Equipment? = com.loggym.domain.model.Equipment.fromKey(key)
+
+    @TypeConverter
+    fun muscleGroupToKey(group: MuscleGroup?): String? = group?.key
+
+    @TypeConverter
+    fun keyToMuscleGroup(key: String?): MuscleGroup? = key?.let(MuscleGroup::fromKey)
+
     companion object {
         /** Ordem estável para que o mesmo conjunto gere sempre o mesmo texto. */
         fun encodeMuscleGroups(groups: Set<MuscleGroup>): String =

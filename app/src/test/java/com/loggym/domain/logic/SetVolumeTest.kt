@@ -1,5 +1,8 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.SessionSet
 import com.loggym.domain.model.TrackingType.TIME
 import com.loggym.domain.model.TrackingType.WEIGHT_REPS
@@ -18,6 +21,25 @@ class SetVolumeTest {
         assertEquals(400.0, v(SetVolume.of(set(20.0, 10), WEIGHT_REPS, true))!!, 0.0)
         assertEquals(360.0, v(SetVolume.of(set(20.0, 10, true, 20.0, 8), WEIGHT_REPS, true))!!, 0.0)
     }
+
+    /** UX-FB-14: cada variação dobra uma vez só; barra, máquina, polia e um halter contam como anotado. */
+    @Test fun variationsDoubleOnceAndNeverAccumulate() {
+        fun volume(unilateral: Boolean, alternating: Boolean, equipment: Equipment?) = v(SetVolume.of(set(20.0, 10), exercise(unilateral, alternating, equipment)))
+        for (single in listOf(null, Equipment.BARBELL, Equipment.DUMBBELL, Equipment.MACHINE, Equipment.CABLE)) {
+            assertEquals("$single", 200.0, volume(false, false, single)!!, 0.0)
+            assertEquals("$single", 400.0, volume(true, false, single)!!, 0.0)
+            assertEquals("$single", 400.0, volume(false, true, single)!!, 0.0)
+        }
+        assertEquals(400.0, volume(false, false, Equipment.DUMBBELLS)!!, 0.0)
+        assertEquals(400.0, volume(true, false, Equipment.DUMBBELLS)!!, 0.0)
+        assertEquals(400.0, volume(false, true, Equipment.DUMBBELLS)!!, 0.0)
+        // Dividida por lado já traz os dois lados.
+        assertEquals(360.0, v(SetVolume.of(set(20.0, 10, true, 20.0, 8), exercise(true, false, Equipment.DUMBBELLS)))!!, 0.0)
+    }
+
+    private fun exercise(unilateral: Boolean, alternating: Boolean, equipment: Equipment?) = SessionExercise(id = 1, exerciseId = 1, name = "X",
+        muscleGroups = emptySet(), position = 0, target = InputRules.DEFAULT_TARGET, sets = emptyList(), isUnilateral = unilateral,
+        equipment = equipment, isAlternating = alternating)
 
     @Test fun nullIsNotZeroAndTimedOrPendingNeverCount() {
         assertEquals(0.0, v(SetVolume.of(set(0.0, 10), WEIGHT_REPS, true))!!, 0.0)

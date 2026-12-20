@@ -46,6 +46,23 @@ class NativeCatalogSyncTest {
         assertEquals(200.0, volume(2)!!, 0.0)
     }
 
+    /** UX-FB-14: quem atualiza o app vê o volume dos treinos antigos com dois halteres recalculado, sem perder nada. */
+    @Test fun `treinos feitos recebem o equipamento do nativo e dois halteres dobram`() = runTest {
+        completedSession(1, idOf("supino_reto_halteres"), unilateral = false)
+        completedSession(2, idOf("supino_reto"), unilateral = false)
+        completedSession(3, idOf("pullover_halter"), unilateral = false)
+        db.execSQL("UPDATE exercises SET equipment = NULL, primary_group = NULL WHERE is_custom = 0")
+        assertEquals(200.0, volume(1)!!, 0.0)
+
+        NativeCatalogSync.sync(db)
+
+        assertEquals(listOf(400.0, 200.0, 200.0), listOf(1L, 2L, 3L).map { volume(it) })
+        assertEquals(com.loggym.domain.model.MuscleGroup.CHEST,
+            database.exerciseDao().getById(idOf("supino_reto_halteres"))!!.primaryGroup)
+        val set = sessions.observeSession(1).first()!!.exercises.single().sets.single()
+        assertEquals(20.0 to 10, set.weightKg to set.reps)
+    }
+
     @Test fun `snapshot sem exercicio de origem nao muda`() = runTest {
         completedSession(1, exerciseId = null, unilateral = true)
         completedSession(2, exerciseId = 99_999, unilateral = true)
@@ -54,6 +71,40 @@ class NativeCatalogSyncTest {
 
         assertEquals(400.0, volume(1)!!, 0.0)
         assertEquals(400.0, volume(2)!!, 0.0)
+    }
+
+    /** S18: banco de uma versão de teste com chaves que saíram do catálogo: nada em uso se perde e a segunda abertura não muda nada. */
+    @Test fun `nativo de chave desconhecida em uso e adotado pelo nome ou vira personalizado`() = runTest {
+        val known = com.loggym.data.seed.NativeExercises.byKey.getValue("supino_reto_halteres")
+        val adopted = idOf(known.key)
+        db.execSQL("UPDATE exercises SET native_key = 'chave_de_teste', user_note = 'nota' WHERE id = $adopted")
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, native_key, tracking_type, is_unilateral) VALUES (6000, 'Só da versão de teste', '', 0, 'teste_a', 'WEIGHT_REPS', 0), (6001, 'Sem uso', '', 0, 'teste_b', 'WEIGHT_REPS', 0)")
+        completedSession(1, exerciseId = 6000, unilateral = false)
+        completedSession(2, exerciseId = adopted, unilateral = false)
+
+        NativeCatalogSync.sync(db)
+
+        val first = database.exerciseDao().observeAll().first()
+        assertEquals(listOf(known.key, "nota"), first.single { it.id == adopted }.let { listOf(it.nativeKey, it.userNote) })
+        assertEquals(listOf(true, null), first.single { it.id == 6000L }.let { listOf(it.isCustom, it.nativeKey) })
+        assertEquals(0, first.count { it.id == 6001L })
+        assertEquals(com.loggym.data.seed.NativeExercises.all.size + 1, first.size)
+        assertEquals(listOf(6000L, adopted), listOf(1L, 2L).map { sessions.observeSession(it).first()!!.exercises.single().exerciseId })
+        NativeCatalogSync.sync(db)
+        assertEquals(first, database.exerciseDao().observeAll().first())
+    }
+
+    /** RF-18: um personalizado com o nome de um nativo novo continua sendo do usuário, com histórico. */
+    @Test fun `personalizado com nome de nativo prevalece`() = runTest {
+        val native = com.loggym.data.seed.NativeExercises.all.last()
+        db.execSQL("DELETE FROM exercises WHERE native_key = ?", arrayOf<Any?>(native.key))
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, tracking_type, is_unilateral) VALUES (7000, ?, '', 1, 'WEIGHT_REPS', 0)", arrayOf<Any?>(native.name.uppercase()))
+
+        NativeCatalogSync.sync(db)
+
+        val all = database.exerciseDao().observeAll().first()
+        assertEquals(0, all.count { it.nativeKey == native.key })
+        assertEquals(true, all.single { it.id == 7000L }.isCustom)
     }
 
     @Test fun `personalizados e observacoes do usuario sao preservados`() = runTest {

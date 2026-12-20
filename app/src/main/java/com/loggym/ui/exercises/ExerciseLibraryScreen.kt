@@ -10,23 +10,26 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -44,23 +48,30 @@ import com.loggym.ui.components.LoadingState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleGroup
-import com.loggym.ui.components.label
+import com.loggym.domain.model.InputRules
+import com.loggym.ui.components.MuscleGroupFilterRow
+import com.loggym.ui.components.KeepFamilyInView
+import com.loggym.ui.components.exerciseTree
+import com.loggym.ui.components.exerciseTreeItems
 import com.loggym.ui.components.labels
+import com.loggym.ui.components.variationLabel
 
 /** Conteúdo reutilizável da biblioteca sem Scaffold próprio, para composição na aba Planos | Exercícios. */
 @Composable
 internal fun ExerciseLibraryContent(
     viewModel: ExerciseLibraryViewModel,
     listState: LazyListState,
+    onEditExercise: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
     val operationFailed by viewModel.operationFailed.collectAsStateWithLifecycle()
     val allExercises by viewModel.allExercises.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    var historyId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(modifier) {
         OutlinedTextField(
@@ -82,33 +93,47 @@ internal fun ExerciseLibraryContent(
             com.loggym.ui.components.EmptyState(resources.getString(R.string.ui_nenhum_exercicio_encontrado),
                 Modifier.padding(horizontal = LogGymSpacing.screen))
         }
+        val tree = remember(state.exercises) { exerciseTree(state.exercises) }
+        val searching = state.query.isNotBlank()
+        androidx.activity.compose.BackHandler(enabled = !searching && state.expandedFamily != null) {
+            state.expandedFamily?.let(viewModel::toggleFamily)
+        }
+        KeepFamilyInView(listState, tree, state.expandedFamily)
+        // Busca ou filtro novos mostram o começo do resultado; abrir a tela de novo mantém a posição.
+        var previousFilter by remember { mutableStateOf<Pair<String, MuscleGroup?>?>(null) }
+        LaunchedEffect(state.isLoading, state.query, state.groupFilter) {
+            if (state.isLoading) return@LaunchedEffect
+            val filter = state.query to state.groupFilter
+            if (previousFilter != null && previousFilter != filter) listState.scrollToItem(0)
+            previousFilter = filter
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("exercise-library-list"),
             state = listState,
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
-            items(state.exercises, key = { it.id }) { exercise ->
-                ExerciseRow(exercise = exercise, onClick = { viewModel.openDetails(exercise) })
+            exerciseTreeItems(tree, state.expandedFamily, searching, viewModel::toggleFamily) { exercise ->
+                ExerciseRow(exercise = exercise, enabled = !busy, onClick = { viewModel.openDetails(exercise) },
+                    onEdit = { onEditExercise(exercise.id) }, onDelete = { viewModel.requestDelete(exercise) })
             }
         }
     }
 
+    historyId?.let { id ->
+        allExercises.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it, onClose = { historyId = null }) }
+    }
     when (val current = dialog) {
         is ExerciseDialog.Details -> allExercises.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
             ExerciseDetailsDialog(
                 exercise = exercise,
                 onSaveNote = { note -> viewModel.saveNote(exercise.id, note) },
-                onEdit = { viewModel.openEdit(exercise) },
+                onPrefillChange = { viewModel.setPrefillOverride(exercise.id, it) },
+                onEdit = { viewModel.dismissDialog(); onEditExercise(exercise.id) },
                 onDelete = { viewModel.requestDelete(exercise) },
                 onDismiss = viewModel::dismissDialog,
+                onHistory = { viewModel.dismissDialog(); historyId = exercise.id },
             )
         }
-        is ExerciseDialog.Editor -> ExerciseEditorDialog(
-            editor = current,
-            onChange = viewModel::updateEditor,
-            onSave = viewModel::saveEditor,
-            onDismiss = viewModel::dismissDialog,
-        )
         is ExerciseDialog.ConfirmDelete -> ConfirmDeleteDialog(
             confirm = current,
             onConfirm = viewModel::confirmDelete,
@@ -118,52 +143,42 @@ internal fun ExerciseLibraryContent(
     }
 }
 
+/** RF-12: nativos são identificados pelo rótulo; personalizados, pelas ações de editar e excluir. */
 @Composable
-private fun MuscleGroupFilterRow(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
-    val resources = LocalResources.current
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
-    ) {
-        item {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(resources.getString(R.string.ui_todos)) })
-        }
-        items(MuscleGroup.entries) { group ->
-            FilterChip(
-                selected = selected == group,
-                onClick = { onSelect(if (selected == group) null else group) },
-                label = { Text(group.label()) },
-            )
-        }
-    }
-}
-
-/** RF-12: indica se o exercício é personalizado. */
-@Composable
-private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
+private fun ExerciseRow(exercise: Exercise, enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val resources = LocalResources.current
     ListItem(
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         headlineContent = { Text(exercise.name) },
         supportingContent = { com.loggym.ui.components.ExerciseSubtitle(exercise) },
         trailingContent = {
-            Text(
-                if (exercise.isCustom) resources.getString(R.string.ui_personalizado) else resources.getString(R.string.ui_nativo),
+            if (exercise.isCustom) Row {
+                IconButton(onClick = onEdit, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-edit-${exercise.id}")) {
+                    Icon(Icons.Filled.Edit, contentDescription = resources.getString(R.string.exercise_edit_action, exercise.name))
+                }
+                IconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-delete-${exercise.id}")) {
+                    Icon(Icons.Filled.Delete, contentDescription = resources.getString(R.string.exercise_delete_action, exercise.name))
+                }
+            } else Text(
+                resources.getString(R.string.ui_nativo),
                 style = MaterialTheme.typography.labelSmall,
-                color = if (exercise.isCustom) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable(onClick = onClick).testTag("exercise-row-${exercise.id}"),
     )
 }
 
+/** Detalhes e observação; sem [onEdit]/[onDelete] (nativos ou fora da biblioteca) mostra só a leitura. */
 @Composable
-private fun ExerciseDetailsDialog(
+internal fun ExerciseDetailsDialog(
     exercise: Exercise,
     onSaveNote: (String) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onPrefillChange: (Boolean?) -> Unit,
+    onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
+    onHistory: (() -> Unit)? = null,
 ) {
     val resources = LocalResources.current
     var note by remember(exercise.id, exercise.userNote) { mutableStateOf(exercise.userNote.orEmpty()) }
@@ -182,10 +197,13 @@ private fun ExerciseDetailsDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                val groups = exercise.muscleGroups.labels()
+                exercise.catalog?.let {
+                    Text(resources.getString(R.string.exercise_family_of, it.parentName), style = MaterialTheme.typography.bodyMedium)
+                }
+                val groups = exercise.muscleGroups.labels(exercise.mainGroup)
                 if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
                 Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
-                    if (exercise.isUnilateral) " · " + resources.getString(R.string.exercise_unilateral_badge) else "")
+                    exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
                 exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 // RF-133: observação do usuário, inclusive em nativos.
                 OutlinedTextField(
@@ -198,6 +216,17 @@ private fun ExerciseDetailsDialog(
                 if (noteChanged) {
                     TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
                 }
+                if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.testTag("exercise-details-history")) {
+                    Text(resources.getString(R.string.exercise_history_details))
+                }
+                Text(resources.getString(R.string.exercise_prefill_title), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    listOf(null to R.string.exercise_prefill_default, true to R.string.exercise_prefill_always,
+                        false to R.string.exercise_prefill_never).forEach { (value, label) ->
+                        FilterChip(selected = exercise.prefillOverride == value, onClick = { onPrefillChange(value) },
+                            label = { Text(resources.getString(label)) })
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_fechar)) } },
@@ -205,30 +234,11 @@ private fun ExerciseDetailsDialog(
             // RF-18/RF-19: nativos não podem ser editados nem excluídos.
             if (exercise.isCustom) {
                 Row {
-                    TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
-                    TextButton(onClick = onEdit) { Text(resources.getString(R.string.ui_editar)) }
+                    if (onDelete != null) TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
+                    if (onEdit != null) TextButton(onClick = onEdit) { Text(resources.getString(R.string.ui_editar)) }
                 }
             }
         },
-    )
-}
-
-@Composable
-private fun ExerciseEditorDialog(
-    editor: ExerciseDialog.Editor,
-    onChange: ((ExerciseDialog.Editor) -> ExerciseDialog.Editor) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.ui_editar_exercicio)) },
-        text = {
-            ExerciseEditorFields(editor, onChange)
-        },
-        confirmButton = { TextButton(onClick = onSave) { Text(resources.getString(R.string.ui_salvar)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
     )
 }
 

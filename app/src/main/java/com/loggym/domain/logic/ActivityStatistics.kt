@@ -2,11 +2,12 @@ package com.loggym.domain.logic
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 /** Célula do mapa de frequência; [status] nulo = sem treino, [future] = dia ainda não chegou. */
 data class ActivityCell(val date: LocalDate, val status: TrainingDayStatus?, val future: Boolean,
-    /** S16: divisão principal e intensidade do dia (nulo sem treino). */
+    /** S16: divisão principal do dia (nulo sem treino). */
     val day: TrainingDay? = null)
 
 /** Resumo de frequência exibido nas Estatísticas. */
@@ -16,7 +17,10 @@ data class ActivitySummary(
     val thisWeekDays: Int,
     /** Semanas consecutivas com ao menos um dia treinado; a semana atual vazia não quebra a sequência. */
     val weekStreak: Int,
-    /** Dias treinados por semana nas [AVERAGE_WEEKS] semanas completas anteriores à atual. */
+    /**
+     * Dias treinados por semana nas semanas completas desde a do primeiro treino, no máximo as [AVERAGE_WEEKS]
+     * anteriores à atual. Sem semana completa ainda, são os dias da semana atual.
+     */
     val averageDaysPerWeek: Double,
     val trainedDaysInGrid: Int,
     /** S16: divisões presentes no mapa (cor e nome), da mais frequente para a menos. */
@@ -48,13 +52,16 @@ object ActivityStatistics {
         var cursor = if (currentWeek in trainedWeeks) currentWeek else currentWeek.minusWeeks(1)
         var streak = 0
         while (cursor in trainedWeeks) { streak++; cursor = cursor.minusWeeks(1) }
-        val averageFrom = currentWeek.minusWeeks(AVERAGE_WEEKS.toLong())
+        val thisWeekDays = days.keys.count { !it.isBefore(currentWeek) && !it.isAfter(today) }
+        val completeWeeks = trainedWeeks.minOrNull()?.let { ChronoUnit.WEEKS.between(it, currentWeek).toInt() } ?: 0
+        val averageWeeks = completeWeeks.coerceAtMost(AVERAGE_WEEKS)
+        val averageFrom = currentWeek.minusWeeks(averageWeeks.toLong())
         val averageDays = days.keys.count { !it.isBefore(averageFrom) && it.isBefore(currentWeek) }
         return ActivitySummary(
             weeks = weeks,
-            thisWeekDays = days.keys.count { !it.isBefore(currentWeek) && !it.isAfter(today) },
+            thisWeekDays = thisWeekDays,
             weekStreak = streak,
-            averageDaysPerWeek = averageDays.toDouble() / AVERAGE_WEEKS,
+            averageDaysPerWeek = if (averageWeeks == 0) thisWeekDays.toDouble() else averageDays.toDouble() / averageWeeks,
             trainedDaysInGrid = weeks.sumOf { week -> week.count { it.status != null } },
             workouts = weeks.flatten().mapNotNull { it.day }.groupBy { it.color to it.workoutName.trim() }
                 .entries.sortedByDescending { it.value.size }.map { it.key }.distinctBy { it.second.lowercase() },

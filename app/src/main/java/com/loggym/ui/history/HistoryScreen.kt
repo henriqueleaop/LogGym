@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -28,6 +29,7 @@ import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.OperationError
 import com.loggym.ui.components.TrainingMonthCalendar
+import com.loggym.ui.components.monthTitle
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDayMonth
 import com.loggym.ui.util.sessionDurationSeconds
@@ -49,6 +51,9 @@ fun HistoryScreen(
     onOpenSession: (Long) -> Unit,
     feedback: Int? = null,
     onFeedbackConsumed: () -> Unit = {},
+    /** Dia escolhido no mapa de frequência (ISO). */
+    openDate: String? = null,
+    onOpenDateConsumed: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,8 +64,29 @@ fun HistoryScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(feedback) { feedback?.let { viewModel.showMessage(it); onFeedbackConsumed() } }
     val messageText = message?.let { stringResource(it) }
-    LaunchedEffect(messageText) {
-        if (messageText != null) { viewModel.messageShown(); snackbar.showSnackbar(messageText) }
+    val messageCount by viewModel.messageCount.collectAsStateWithLifecycle()
+    val undoLabel = stringResource(R.string.history_undo)
+    LaunchedEffect(messageText, messageCount) {
+        if (messageText == null) return@LaunchedEffect
+        val undoable = message == R.string.history_deleted
+        val result = snackbar.showSnackbar(messageText, actionLabel = if (undoable) undoLabel else null,
+            duration = if (undoable) SnackbarDuration.Long else SnackbarDuration.Short)
+        if (undoable && result == SnackbarResult.ActionPerformed) viewModel.undoDelete() else viewModel.messageShown()
+    }
+    // Girar a tela mantém o aviso; sair dela torna a exclusão definitiva.
+    val activity = androidx.activity.compose.LocalActivity.current
+    DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) viewModel.messageShown() } }
+    LaunchedEffect(openDate) { openDate?.let { viewModel.openDate(LocalDate.parse(it)); onOpenDateConsumed() } }
+    val rows: @Composable (List<SessionSummary>) -> Unit = { sessions ->
+        OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
+            sessions.forEachIndexed { index, session ->
+                if (index > 0) HorizontalDivider(Modifier.padding(start = 72.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant)
+                HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
+                    onTogglePartial = { viewModel.togglePartial(session) },
+                    onDelete = { viewModel.requestDelete(session) })
+            }
+        }
     }
     Scaffold(
         topBar = { HistoryTopBar(stringResource(R.string.history_title), showBack = false) },
@@ -76,6 +102,25 @@ fun HistoryScreen(
                 state.failed -> item(key = "error") { HistoryError(viewModel::retry) }
                 state.sessions.isEmpty() -> item(key = "empty") { EmptyState(stringResource(R.string.history_empty)) }
                 else -> {
+                    item(key = "filters") { HistoryFilterBar(state, viewModel::setFilter, viewModel::clearFilter) }
+                    val filtered = state.filtered
+                    if (filtered != null) {
+                        item(key = "filter-summary") { HistoryFilterSummary(state.filter, filtered) }
+                        if (filtered.sessions.isEmpty()) item(key = "filter-empty") {
+                            EmptyState(stringResource(R.string.history_filter_empty), Modifier.padding(top = 0.dp))
+                        } else filtered.sessions.groupBy { java.time.YearMonth.from(TrainingDays.dayOf(it.startedAt, ZoneId.systemDefault())) }.forEach { (month, sessions) ->
+                            // O resultado pode cruzar meses, e cada linha mostra só o dia.
+                            item(key = "filtered-month-$month") {
+                                Text(month.monthTitle(), Modifier.padding(top = LogGymSpacing.small).semantics { heading() },
+                                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            items(sessions, key = { "filtered-${it.id}" }) { session ->
+                            HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
+                                onTogglePartial = { viewModel.togglePartial(session) }, onDelete = { viewModel.requestDelete(session) })
+                            }
+                        }
+                        return@LazyColumn
+                    }
                     item(key = "calendar") {
                         TrainingMonthCalendar(
                             month = state.month, days = state.days, dayColors = state.dayColors, today = state.today, selected = state.selectedDate,
@@ -99,15 +144,7 @@ fun HistoryScreen(
                             }
                         }
                     } else item(key = "rows-${state.month}-${state.selectedDate}") {
-                        OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
-                            state.visible.forEachIndexed { index, session ->
-                                if (index > 0) HorizontalDivider(Modifier.padding(start = 72.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant)
-                                HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
-                                    onTogglePartial = { viewModel.togglePartial(session) },
-                                    onDelete = { viewModel.requestDelete(session) })
-                            }
-                        }
+                        rows(state.visible)
                     }
                 }
             }

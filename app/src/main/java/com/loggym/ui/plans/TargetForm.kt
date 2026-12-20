@@ -1,11 +1,12 @@
 package com.loggym.ui.plans
 
+import com.loggym.domain.logic.SetTimer
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.InputRules
 import java.time.Duration
 
-enum class TargetFormError { MISSING_SETS, INVALID_SETS, MISSING_REPS, INVALID_REPS, MIN_GREATER_THAN_MAX, INVALID_DURATION, INVALID_REST }
+enum class TargetFormError { MISSING_SETS, INVALID_SETS, MISSING_REPS, INVALID_REPS, MIN_GREATER_THAN_MAX, INVALID_DURATION, INVALID_REST, INVALID_SIDE_REST }
 
 sealed interface TargetFormResult {
     data class Valid(val target: ExerciseTarget) : TargetFormResult
@@ -28,10 +29,20 @@ data class TargetForm(
     val durationSeconds: String = "",
     val repetitionMode: RepetitionMode = RepetitionMode.RANGE,
     val fixedReps: String = "",
+    val unilateral: Boolean = false,
+    /** Só para unilaterais. Vazio ou zero: sem descanso entre lados. Séries de tempo já sugerem a troca de 5 s. */
+    val sideRestSeconds: String = defaultSideRest(trackingType, unilateral),
 ) {
-    fun withDefault(): TargetForm = from(if (trackingType == TrackingType.TIME) ExerciseTarget.Timed(3, 30, Duration.ofSeconds(90)) else InputRules.DEFAULT_TARGET)
+    fun withDefault(): TargetForm = from(
+        if (trackingType == TrackingType.TIME) ExerciseTarget.Timed(3, 30, Duration.ofSeconds(90)) else InputRules.DEFAULT_TARGET,
+        unilateral,
+    ).copy(sideRestSeconds = sideRestSeconds)
 
     val restValue: Long? get() = if (restSeconds.isBlank()) 0 else restSeconds.toLongOrNull()
+        ?.takeIf { it in 0..InputRules.REST_MAX_SECONDS }
+
+    /** Nulo quando inválido (texto, negativo, fração ou acima do limite). */
+    val sideRestValue: Int? get() = if (sideRestSeconds.isBlank()) 0 else sideRestSeconds.toIntOrNull()
         ?.takeIf { it in 0..InputRules.REST_MAX_SECONDS }
 
     /** Os botões somam 15, sem arredondar a entrada manual. */
@@ -46,30 +57,36 @@ data class TargetForm(
         val setsValue = sets.toIntOrNull()?.takeIf { it > 0 }
             ?: return TargetFormResult.Invalid(TargetFormError.INVALID_SETS)
         val rest = restValue ?: return TargetFormResult.Invalid(TargetFormError.INVALID_REST)
+        val sideRest = if (!unilateral) null
+            else sideRestValue ?: return TargetFormResult.Invalid(TargetFormError.INVALID_SIDE_REST)
         if (trackingType == TrackingType.TIME) {
             val duration = durationSeconds.toIntOrNull()?.takeIf { it > 0 }
                 ?: return TargetFormResult.Invalid(TargetFormError.INVALID_DURATION)
-            return TargetFormResult.Valid(ExerciseTarget.Timed(setsValue, duration, Duration.ofSeconds(rest)))
+            return TargetFormResult.Valid(ExerciseTarget.Timed(setsValue, duration, Duration.ofSeconds(rest), sideRest))
         }
         if (repetitionMode == RepetitionMode.FIXED) {
             if (fixedReps.isBlank()) return TargetFormResult.Invalid(TargetFormError.MISSING_REPS)
             val fixed = fixedReps.toIntOrNull()?.takeIf { it > 0 }
                 ?: return TargetFormResult.Invalid(TargetFormError.INVALID_REPS)
-            return TargetFormResult.Valid(ExerciseTarget.Repetitions(setsValue, fixed, fixed, Duration.ofSeconds(rest)))
+            return TargetFormResult.Valid(ExerciseTarget.Repetitions(setsValue, fixed, fixed, Duration.ofSeconds(rest), sideRest))
         }
         if (repMax.isBlank()) return TargetFormResult.Invalid(TargetFormError.MISSING_REPS)
         val min = (if (repMin.isBlank()) 0 else repMin.toIntOrNull())?.takeIf { it >= 0 }
             ?: return TargetFormResult.Invalid(TargetFormError.INVALID_REPS)
         val max = repMax.toIntOrNull()?.takeIf { it > 0 } ?: return TargetFormResult.Invalid(TargetFormError.INVALID_REPS)
         if (min > max) return TargetFormResult.Invalid(TargetFormError.MIN_GREATER_THAN_MAX)
-        return TargetFormResult.Valid(ExerciseTarget.Repetitions(setsValue, min, max, Duration.ofSeconds(rest)))
+        return TargetFormResult.Valid(ExerciseTarget.Repetitions(setsValue, min, max, Duration.ofSeconds(rest), sideRest))
     }
 
     companion object {
         /** Limite de dígitos só para o layout (pendência P8). */
         const val MAX_DIGITS = 4
 
-        fun from(target: ExerciseTarget) = TargetForm(
+        /** A troca fixa das séries de tempo anteriores à configuração aparece como valor explícito. */
+        private fun defaultSideRest(type: TrackingType, unilateral: Boolean) =
+            if (unilateral && type == TrackingType.TIME) SetTimer.SWITCH_SECONDS.toString() else ""
+
+        fun from(target: ExerciseTarget, unilateral: Boolean = false) = TargetForm(
             sets = target.targetSets.toString(),
             repMin = target.repMin?.toString().orEmpty(),
             repMax = target.repMax?.toString().orEmpty(),
@@ -79,6 +96,8 @@ data class TargetForm(
             repetitionMode = if (target is ExerciseTarget.Repetitions && target.repMin == target.repMax)
                 RepetitionMode.FIXED else RepetitionMode.RANGE,
             fixedReps = target.repMax?.toString().orEmpty(),
+            unilateral = unilateral,
+            sideRestSeconds = target.sideRestSeconds?.toString() ?: defaultSideRest(target.trackingType, unilateral),
         )
     }
 }

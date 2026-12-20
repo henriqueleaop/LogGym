@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,7 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
@@ -39,6 +40,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.loggym.R
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.summary
@@ -67,10 +74,13 @@ internal fun SessionExerciseBlock(
     onHeaderPositioned: (Float) -> Unit,
     onDragStart: () -> Unit,
     onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+    highlighted: Boolean,
     onMove: (Int) -> Unit,
     onOpenHistory: () -> Unit,
     onClear: () -> Unit,
     onRemove: () -> Unit,
+    onReplace: () -> Unit,
     onNote: () -> Unit,
     sets: @Composable () -> Unit,
 ) {
@@ -80,6 +90,7 @@ internal fun SessionExerciseBlock(
     val isAnyDragging = reorder.draggedId != null
     val currentDragStart by rememberUpdatedState(onDragStart)
     val currentDragEnd by rememberUpdatedState(onDragEnd)
+    val currentDragCancel by rememberUpdatedState(onDragCancel)
 
     // Vizinhos deslizam suavemente quando trocam de posição durante o arraste (igual ao editor de plano).
     val slideScope = rememberCoroutineScope()
@@ -110,6 +121,10 @@ internal fun SessionExerciseBlock(
         if (canReorder && exerciseIndex > 0) add(CustomAccessibilityAction(moveUpLabel) { onMove(-1); true })
         if (canReorder && exerciseIndex < lastIndex) add(CustomAccessibilityAction(moveDownLabel) { onMove(1); true })
     }
+    val movedLabel = stringResource(R.string.exercise_moved, exercise.name, exerciseIndex + 1)
+    val glow by animateFloatAsState(if (highlighted) 1f else 0f, tween(if (highlighted) 180 else 450), label = "moved-glow")
+    val glowFill = MaterialTheme.colorScheme.primaryContainer
+    val glowBorder = MaterialTheme.colorScheme.primary
     var menu by remember { mutableStateOf(false) }
     Box(
         Modifier
@@ -117,6 +132,16 @@ internal fun SessionExerciseBlock(
             .zIndex(when { isDragging -> 2f; isSettling -> 1f; else -> 0f })
             .onSizeChanged { reorder.onMeasured(exercise.id, it.height) }
             .drawBehind {
+                // Destaque do exercício movido: moldura tonal com folga em volta do bloco, sem mudar a altura dele.
+                if (glow > 0f) {
+                    val outset = 10.dp.toPx()
+                    val inset = 3.dp.toPx()
+                    val topLeft = Offset(-outset, inset)
+                    val area = Size(size.width + outset * 2, size.height - inset * 2)
+                    val radius = CornerRadius(18.dp.toPx())
+                    drawRoundRect(glowFill.copy(alpha = 0.32f * glow), topLeft, area, radius)
+                    drawRoundRect(glowBorder.copy(alpha = 0.85f * glow), topLeft, area, radius, Stroke(2.dp.toPx()))
+                }
                 if (exerciseIndex > 0 && !isDragging && !isSettling) {
                     val stroke = 1.dp.toPx()
                     drawLine(dividerColor, Offset(0f, stroke / 2f), Offset(size.width, stroke / 2f), stroke)
@@ -125,6 +150,10 @@ internal fun SessionExerciseBlock(
             .padding(vertical = if (isAnyDragging) LogGymSpacing.extraSmall else LogGymSpacing.medium)
             .testTag("exercise-block-${exercise.id}"),
     ) {
+        if (highlighted) Box(Modifier.matchParentSize().testTag("exercise-focus-${exercise.id}").semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = movedLabel
+        })
         if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().testTag("exercise-drag-placeholder-${exercise.id}"))
         Surface(
             Modifier.fillMaxWidth().graphicsLayer {
@@ -143,7 +172,7 @@ internal fun SessionExerciseBlock(
             Column(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.fillMaxWidth().testTag("exercise-header-${exercise.id}")
-                        .onGloballyPositioned { onHeaderPositioned(it.boundsInRoot().top) },
+                        .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -158,7 +187,7 @@ internal fun SessionExerciseBlock(
                                     onDragStart = { currentDragStart() },
                                     onVerticalDrag = { change, amount -> change.consume(); reorder.dragBy(amount) },
                                     onDragEnd = { currentDragEnd() },
-                                    onDragCancel = { reorder.cancel() },
+                                    onDragCancel = { currentDragCancel() },
                                 )
                             },
                         contentAlignment = Alignment.Center,
@@ -173,7 +202,7 @@ internal fun SessionExerciseBlock(
                         Text(
                             if (isAnyDragging) stringResource(R.string.session_exercise_progress,
                                 exercise.completedSetCount, exercise.sets.size)
-                            else resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isUnilateral),
+                            else resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
                                 formatRest(exercise.target.rest.seconds)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -194,6 +223,12 @@ internal fun SessionExerciseBlock(
                                     leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                                     onClick = { menu = false; onNote() },
                                     modifier = Modifier.testTag("exercise-note-${exercise.id}"),
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.replace_exercise_menu)) },
+                                    leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                                    onClick = { menu = false; onReplace() },
+                                    modifier = Modifier.testTag("exercise-replace-${exercise.id}"),
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.clear_exercise_menu)) },

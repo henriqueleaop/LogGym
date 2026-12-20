@@ -80,7 +80,8 @@ interface PlanDao {
     @Query(
         """
         UPDATE workout_exercises
-        SET target_sets = :targetSets, rep_min = :repMin, rep_max = :repMax, rest_seconds = :restSeconds, target_duration_seconds = :durationSeconds
+        SET target_sets = :targetSets, rep_min = :repMin, rep_max = :repMax, rest_seconds = :restSeconds, target_duration_seconds = :durationSeconds,
+            side_rest_seconds = :sideRestSeconds
         WHERE id = :workoutExerciseId
         """,
     )
@@ -91,7 +92,11 @@ interface PlanDao {
         repMax: Int?,
         restSeconds: Int,
         durationSeconds: Int?,
+        sideRestSeconds: Int?,
     )
+
+    @Query("UPDATE workout_exercises SET exercise_id = :exerciseId WHERE id = :workoutExerciseId")
+    suspend fun updateWorkoutExerciseIdentity(workoutExerciseId: Long, exerciseId: Long): Int
 
     @Query("DELETE FROM workout_exercises WHERE id = :workoutExerciseId")
     suspend fun deleteWorkoutExercise(workoutExerciseId: Long)

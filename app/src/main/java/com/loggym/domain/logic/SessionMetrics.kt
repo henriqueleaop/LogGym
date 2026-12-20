@@ -37,7 +37,7 @@ object SessionMetrics {
         for (exercise in session.exercises) {
             for (set in exercise.sets) {
                 // S16: regra por série (unilateral/divisão por lado) em SetVolume.
-                val volume = SetVolume.of(set, exercise.trackingType, exercise.isUnilateral) ?: continue
+                val volume = SetVolume.of(set, exercise) ?: continue
                 hasContribution = true
                 sum = sum.add(volume)
             }

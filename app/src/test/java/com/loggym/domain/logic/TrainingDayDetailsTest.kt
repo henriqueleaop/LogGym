@@ -21,22 +21,10 @@ class TrainingDayDetailsTest {
         assertEquals(2, details.getValue(day(1)).color)
     }
 
-    @Test fun levelsFollowQuartilesAndHandleTiesSingleDayAndTimeOnlyDays() {
-        val load = (1..8).associate { day(it) to TrainingDays.DayLoad(it * 1000.0, 10) } +
-            mapOf(day(20) to TrainingDays.DayLoad(null, 4))
-        val levels = TrainingDays.levels(load)
-        assertEquals(1, levels.getValue(day(1)))
-        assertEquals(4, levels.getValue(day(8)))
-        assertTrue(levels.getValue(day(4)) in 2..3)
-        assertEquals(4, levels.getValue(day(20))) // único dia sem volume: comparado só com dias sem volume
-        val tied = TrainingDays.levels(mapOf(day(1) to TrainingDays.DayLoad(500.0, 1), day(2) to TrainingDays.DayLoad(500.0, 1)))
-        assertEquals(setOf(4), tied.values.toSet())
-        assertTrue(TrainingDays.levels(emptyMap()).isEmpty())
-    }
-
-    @Test fun partialDayStaysAtMinimumLevel() {
-        val details = TrainingDays.details(listOf(session(1, 1, "Push", 100.0), session(2, 2, "Pull", 9000.0, partial = true)), zone)
-        assertEquals(1, details.getValue(day(2)).level)
+    @Test fun dayIsPartialOnlyWhenEverySessionIs() {
+        val details = TrainingDays.details(listOf(session(1, 1, "Push", 100.0), session(2, 1, "Core", 10.0, partial = true),
+            session(3, 2, "Pull", 9000.0, partial = true)), zone)
+        assertEquals(TrainingDayStatus.COMPLETE, details.getValue(day(1)).status)
         assertEquals(TrainingDayStatus.PARTIAL, details.getValue(day(2)).status)
     }
 
@@ -48,5 +36,11 @@ class TrainingDayDetailsTest {
         assertEquals(listOf(0, 1, 2), (0..2).map { WorkoutColors.resolve(null, it, "x") })
         assertEquals(7, WorkoutColors.resolve(7, 0, "x"))
         assertEquals(WorkoutColors.resolve(null, "Push"), WorkoutColors.resolve(null, null, "Push"))
+        // S18: a paleta tem 20 cores, mas a automática segue nas 16 publicadas, para nada mudar sozinho.
+        assertEquals(19, WorkoutColors.resolve(19, 0, "x"))
+        assertEquals(0, WorkoutColors.resolve(null, 16, "x"))
+        assertEquals(Math.floorMod("push".hashCode().toLong() * 2_654_435_761L, 16L).toInt(), WorkoutColors.resolve(null, "Push"))
+        assertEquals((0 until WorkoutColors.COUNT).toList(), WorkoutColors.displayOrder.sorted())
+        assertEquals(20, WorkoutColors.COUNT)
     }
 }

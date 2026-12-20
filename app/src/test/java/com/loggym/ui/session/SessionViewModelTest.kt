@@ -6,6 +6,7 @@ import com.loggym.domain.backup.PreparationFailure
 import com.loggym.TestViewModelStore
 import com.loggym.domain.logic.RestTimer
 import com.loggym.domain.logic.SetValues
+import com.loggym.domain.logic.SideValues
 import com.loggym.domain.model.*
 import com.loggym.domain.repository.SessionRepository
 import kotlinx.coroutines.*
@@ -69,6 +70,110 @@ class SessionViewModelTest {
         assertFalse(repository.draft.value!!.exercises[0].sets[0].isCompleted)
         vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
         assertEquals(3, repository.completionCalls)
+    }
+    @Test fun replacingFlushesTypedValuesKeepsTargetAndAsksForOneWhenTypeChanges() = runTest(dispatcher) {
+        runCurrent()
+        val first = vm.uiState.value.session!!.exercises[0]
+        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", emptySet(), null, null, true, type)
+        vm.edit(10) { it.copy(weight = "31") }
+        vm.openReplaceExercise(first.id)
+        assertEquals(SessionAddExerciseDialog.PickExercise(replacingId = first.id), vm.addExerciseDialog.value)
+        vm.pickExerciseToAdd(exercise(77, first.trackingType)); runCurrent()
+        assertEquals(listOf(listOf(first.id, 77L, first.target)), repository.replaced)
+        assertEquals(31.0, repository.updates[10L]!!.weightKg!!, 0.0)
+        assertNull(vm.addExerciseDialog.value)
+        assertTrue(repository.addedExercises.isEmpty())
+
+        val otherType = TrackingType.entries.first { it != first.trackingType }
+        vm.openReplaceExercise(first.id)
+        vm.pickExerciseToAdd(exercise(78, otherType)); runCurrent()
+        assertEquals(first.id, (vm.addExerciseDialog.value as SessionAddExerciseDialog.Target).replacingId)
+        assertEquals(1, repository.replaced.size)
+        vm.updateAddExerciseForm { it.copy(sets = "2", durationSeconds = "30", repMax = "10") }
+        vm.saveAddedExercise(); runCurrent()
+        assertEquals(78L, repository.replaced[1][1])
+        // Depois da troca, "adicionar" volta a adicionar.
+        vm.openAddExercise()
+        assertNull((vm.addExerciseDialog.value as SessionAddExerciseDialog.PickExercise).replacingId)
+    }
+    @Test fun editingOnlyTheRightSideOrTheSplitIsSaved() = runTest(dispatcher) {
+        repository.changeSet(10) { it.copy(weightKg = 20.0, reps = 10) }; recreateModel(); runCurrent()
+        vm.edit(10) { it.copy(sidesSplit = true, weightRight = "20", repsRight = "10") }
+        assertTrue(vm.uiState.value.dirty)
+        vm.edit(10) { it.copy(repsRight = "8") }
+        advanceTimeBy(501); runCurrent()
+        assertEquals(SetValues(20.0, 10, sidesSplit = true, weightKgRight = 20.0, repsRight = 8), repository.updates[10L])
+        val revision = vm.uiState.value.entries[10L]!!.revision
+        vm.edit(10) { it.copy(repsRight = "1234567") }
+        assertEquals(revision, vm.uiState.value.entries[10L]!!.revision)
+    }
+    /** Treino com um exercício unilateral de duas séries (10 e 12). */
+    private fun TestScope.unilateral(vararg sets: SessionSet = arrayOf(SessionSet(10, 0, 15.0, 10, false), SessionSet(12, 1, null, null, false))) {
+        repository.draft.value = repository.draft.value!!.let { session ->
+            session.copy(exercises = session.exercises.map { if (it.id == 1L) it.copy(isUnilateral = true, sets = sets.toList()) else it })
+        }
+        recreateModel(); runCurrent()
+    }
+    @Test fun confirmingASideSendsOnlyThatSideAndKeepsWhatIsTypedInTheOther() = runTest(dispatcher) {
+        unilateral()
+        vm.editSide(10, SetSide.RIGHT, SideEntry("12", "8"))
+        vm.confirmSide(10, SetSide.LEFT); runCurrent()
+        assertEquals(listOf(SideCall(10, SetSide.LEFT, SideValues(15.0, 10), false)), repository.sides)
+        assertEquals(SideEntry("12", "8"), vm.uiState.value.entries[10L]!!.side(SetSide.RIGHT))
+        assertFalse(vm.uiState.value.dirty)
+        // Lado confirmado não aceita digitação nem nova confirmação.
+        vm.editSide(10, SetSide.LEFT, SideEntry("99", "99")); vm.confirmSide(10, SetSide.LEFT); runCurrent()
+        assertEquals(1, repository.sides.size)
+        vm.confirmSide(10, SetSide.RIGHT, SideEntry("12", "9"), propagateWeight = true); runCurrent()
+        assertEquals(SideCall(10, SetSide.RIGHT, SideValues(12.0, 9), true), repository.sides.last())
+        vm.unconfirmSide(10, SetSide.LEFT); runCurrent()
+        assertEquals(SetSide.RIGHT, repository.draft.value!!.exercises[0].sets[0].confirmedSide)
+    }
+    @Test fun failedOrInvalidSideConfirmationKeepsTheTypedText() = runTest(dispatcher) {
+        unilateral()
+        vm.confirmSide(10, SetSide.LEFT, SideEntry("abc", "10")); runCurrent()
+        assertTrue(repository.sides.isEmpty())
+        assertNotNull(vm.uiState.value.entries[10L]!!.error)
+        repository.failWrites = true
+        vm.confirmSide(10, SetSide.LEFT, SideEntry("17,5", "9")); runCurrent()
+        assertEquals(SideEntry("17,5", "9"), vm.uiState.value.entries[10L]!!.side(SetSide.LEFT))
+        assertNull(repository.draft.value!!.exercises[0].sets[0].confirmedSide)
+        assertNotNull(vm.uiState.value.error)
+        assertFalse(vm.uiState.value.busy)
+    }
+    @Test fun automaticCompletionConfirmsOnlyTheEditedSide() = runTest(dispatcher) {
+        unilateral(); preferences.setAutoCompleteEnabled(true); runCurrent()
+        vm.editSide(10, SetSide.LEFT, SideEntry("16", "10"))
+        vm.finishEditing(10, SetSide.RIGHT); runCurrent()
+        assertTrue(repository.sides.isEmpty())
+        vm.finishEditing(10, SetSide.LEFT); vm.finishEditing(10, SetSide.LEFT); runCurrent()
+        assertEquals(listOf(SideCall(10, SetSide.LEFT, SideValues(16.0, 10), false)), repository.sides)
+        assertEquals(0, repository.completionCalls)
+        assertTrue(vm.uiState.value.autoCompleting.isEmpty())
+    }
+    @Test fun typedWeightSuggestsTheOtherSideAndPropagatesOnlyToPendingOnes() = runTest(dispatcher) {
+        unilateral(SessionSet(10, 0, null, null, false), SessionSet(12, 1, 7.0, 5, false, confirmedSide = SetSide.LEFT), SessionSet(13, 2, 9.0, 6, false))
+        vm.editSide(10, SetSide.LEFT, SideEntry("15", "10"), propagateWeight = true)
+        val entries = vm.uiState.value.entries
+        assertEquals(SideEntry("15", ""), entries[10L]!!.side(SetSide.RIGHT))
+        assertEquals(SideEntry("7", "5"), entries[12L]!!.side(SetSide.LEFT))
+        assertEquals(SideEntry("15", "6") to SideEntry("9", "6"), entries[13L]!!.let { it.side(SetSide.LEFT) to it.side(SetSide.RIGHT) })
+    }
+    @Test fun rejectedReorderWarnsInsteadOfPretendingSuccess() = runTest(dispatcher) {
+        runCurrent()
+        vm.reorderExercises(listOf(2L, 1L)); runCurrent()
+        assertNull(vm.uiState.value.error)
+        repository.rejectReorder = true
+        vm.reorderExercises(listOf(1L, 2L)); runCurrent()
+        assertEquals(listOf(2L, 1L), vm.uiState.value.session!!.exercises.map { it.id })
+        assertNotNull(vm.uiState.value.error)
+    }
+    @Test fun completedSetWithMissingRightSideCountsAsIncomplete() = runTest(dispatcher) {
+        repository.changeSet(10) { it.copy(weightKg = 20.0, reps = 10, isCompleted = true, sidesSplit = true, weightKgRight = 20.0, repsRight = 8) }
+        recreateModel(); runCurrent()
+        val complete = vm.uiState.value.incompleteCount
+        repository.changeSet(10) { it.copy(repsRight = null) }; runCurrent()
+        assertEquals(complete + 1, vm.uiState.value.incompleteCount)
     }
     @Test fun automaticCompletionLocksOnlySourceSetWhileOtherSetRemainsEditable() = runTest(dispatcher) {
         runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
@@ -326,6 +431,48 @@ class SessionViewModelTest {
         assertNull(vm.uiState.value.dialog)
         assertTrue(vm.uiState.value.exitReady)
         assertEquals(draft.id, vm.uiState.value.finishedSessionId)
+    }
+    /** S18: com o treino completo o tempo para; continuar retoma de onde parou e finalizar salva o tempo mostrado. */
+    @Test fun completedWorkoutFreezesTheTimerAndSavesTheShownTime() = runTest(dispatcher) {
+        repository.draft.value = repository.draft.value!!.let { it.copy(startedAt = clock.instant()) }
+        recreateModel(); vm.setActive(true); runCurrent()
+        val draft = repository.draft.value!!
+        val done = draft.copy(exercises = draft.exercises.map { e -> e.copy(sets = e.sets.map {
+            it.copy(isCompleted = true, weightKg = 20.0, reps = 8, durationSeconds = 30) }) })
+        fun pass(seconds: Long) { clock.now = clock.now.plusSeconds(seconds); advanceTimeBy(1_001); runCurrent() }
+        try {
+        pass(100); assertEquals(100L, vm.uiState.value.elapsedSeconds)
+
+        repository.draft.value = done; runCurrent()
+        assertTrue(vm.uiState.value.celebrate)
+        pass(3_600); assertEquals(100L, vm.uiState.value.elapsedSeconds)
+        // Uma nova emissão do treino com a pergunta aberta não retoma a contagem.
+        repository.draft.value = done.copy(workoutName = "Outro nome"); runCurrent()
+        pass(10); assertEquals(100L, vm.uiState.value.elapsedSeconds)
+
+        vm.dismissCelebration(); runCurrent()
+        pass(20); assertEquals(120L, vm.uiState.value.elapsedSeconds)
+        vm.requestFinish(); runCurrent()
+        assertTrue(vm.uiState.value.exitReady)
+        assertEquals(120L, repository.lastFinishDuration)
+        } finally { vm.setActive(false) } // senão o ticker mantém o teste rodando para sempre
+    }
+    @Test fun finishingFromTheFrozenPromptSavesItsTimeAndPendingSetsKeepTheClock() = runTest(dispatcher) {
+        repository.draft.value = repository.draft.value!!.let { it.copy(startedAt = clock.instant()) }
+        recreateModel(); runCurrent()
+        val draft = repository.draft.value!!
+        vm.toggle(10); runCurrent(); vm.requestFinish(); runCurrent(); vm.confirmFinish(); runCurrent()
+        assertTrue(vm.uiState.value.exitReady)
+        assertNull(repository.lastFinishDuration)
+
+        repository.draft.value = draft; recreateModel(); runCurrent()
+        clock.now = clock.now.plusSeconds(45)
+        repository.draft.value = draft.copy(exercises = draft.exercises.map { e -> e.copy(sets = e.sets.map {
+            it.copy(isCompleted = true, weightKg = 20.0, reps = 8, durationSeconds = 30) }) }); runCurrent()
+        val shown = vm.uiState.value.elapsedSeconds
+        clock.now = clock.now.plusSeconds(9_000)
+        vm.requestFinish(); runCurrent()
+        assertEquals(shown, repository.lastFinishDuration)
     }
     @Test fun backgroundFlushesImmediatelyAndTimerUsesTimestamp() = runTest(dispatcher) {
         runCurrent()
@@ -657,6 +804,7 @@ class SessionViewModelTest {
             override suspend fun updateCustom(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
                 error("Não utilizado")
             override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
+            override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit
             override suspend fun countPlanUsages(exerciseId: Long) = 0
             override suspend fun deleteCustom(exerciseId: Long) = false
         }
@@ -759,6 +907,8 @@ class SessionViewModelTest {
         assertTrue(vm.uiState.value.entries.isEmpty())
     }
 
+    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean)
+
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: TrackingType, cursor: ExerciseHistoryCursor?) = ExerciseHistoryPage(emptyList(), null)
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: TrackingType) = ExerciseHistoryStats(0, null)
@@ -772,6 +922,7 @@ class SessionViewModelTest {
         val updates = mutableMapOf<Long, SetValues>()
         var checkedValues: SetValues? = null
         var failWrites = false
+        var rejectReorder = false
         var failFinish = false
         var saveGate: CompletableDeferred<Unit>? = null
         var observationGate: CompletableDeferred<Unit>? = null
@@ -799,6 +950,7 @@ class SessionViewModelTest {
         }
         override suspend fun reorderExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>): Boolean {
             check(!failWrites)
+            if (rejectReorder) return false
             val session = draft.value ?: return false
             if (session.id != sessionId) return false
             val byId = session.exercises.associateBy { it.id }
@@ -830,6 +982,12 @@ class SessionViewModelTest {
             draft.value = session.copy(exercises = session.exercises + newExercise)
             return id
         }
+        val replaced = mutableListOf<List<Any>>()
+        override suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget): Long? {
+            check(!failWrites)
+            replaced += listOf(sessionExerciseId, exerciseId, target)
+            return nextSessionExerciseId++
+        }
         override suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget) = false
         override suspend fun removeExerciseFromDraft(sessionId: Long, exerciseId: Long) = false
         override suspend fun removeSessionExercise(sessionId: Long, sessionExerciseId: Long): Boolean {
@@ -855,7 +1013,27 @@ class SessionViewModelTest {
             saveGate?.await()
             check(!failWrites) { "Falha de gravação" }
             updates[setId] = values
-            changeSet(setId) { it.copy(weightKg = values.weightKg, reps = values.reps, durationSeconds = values.durationSeconds) }
+            changeSet(setId) { it.copy(weightKg = values.weightKg, reps = values.reps, durationSeconds = values.durationSeconds,
+                sidesSplit = values.sidesSplit, weightKgRight = values.weightKgRight, repsRight = values.repsRight,
+                durationSecondsRight = values.durationSecondsRight) }
+        }
+        val sides = mutableListOf<SideCall>()
+        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean): Boolean {
+            check(!failWrites)
+            sides += SideCall(setId, side, values, propagateWeight)
+            changeSet(setId) { set ->
+                val next = SetValues(set.weightKg, set.reps, set.durationSeconds, set.sidesSplit, set.weightKgRight, set.repsRight,
+                    set.durationSecondsRight).withSide(side, values)
+                val done = set.confirmedSide == side.other
+                set.copy(weightKg = next.weightKg, reps = next.reps, durationSeconds = next.durationSeconds, sidesSplit = next.sidesSplit,
+                    weightKgRight = next.weightKgRight, repsRight = next.repsRight, durationSecondsRight = next.durationSecondsRight,
+                    isCompleted = done, confirmedSide = side.takeUnless { done })
+            }
+            return true
+        }
+        override suspend fun unconfirmSide(setId: Long, side: SetSide): Boolean {
+            changeSet(setId) { it.copy(isCompleted = false, confirmedSide = side.other.takeIf { _ -> it.isCompleted }) }
+            return true
         }
         override suspend fun saveSetAndSetCompleted(setId: Long, values: SetValues, completed: Boolean) {
             completionCalls++
@@ -877,15 +1055,16 @@ class SessionViewModelTest {
         }
         override suspend fun skipRest(sessionId: Long) { draft.value = draft.value?.copy(restTimer = null) }
         var lastFinishPartial: Boolean? = null
+        var lastFinishDuration: Long? = null
         override suspend fun deleteCompletedSession(sessionId: Long): Boolean = error("Não utilizado")
         override suspend fun setSessionPartial(sessionId: Long, partial: Boolean): Boolean = error("Não utilizado")
         override suspend fun updateCompletedSessionTimes(sessionId: Long, startedAt: java.time.Instant, finishedAt: java.time.Instant): Boolean = error("Não utilizado")
         override suspend fun updateCompletedSet(setId: Long, values: com.loggym.domain.logic.SetValues): Boolean = error("Não utilizado")
         override suspend fun addCompletedSet(sessionExerciseId: Long): Long? = error("Não utilizado")
         override suspend fun removeCompletedSet(setId: Long): Boolean = error("Não utilizado")
-        override suspend fun finishSession(sessionId: Long, partial: Boolean): FinishSessionResult {
+        override suspend fun finishSession(sessionId: Long, partial: Boolean, durationSeconds: Long?): FinishSessionResult {
             check(!failFinish) { "Falha de finalização" }
-            lastFinishPartial = partial
+            lastFinishPartial = partial; lastFinishDuration = durationSeconds
             draft.value = null
             return FinishSessionResult.Finished
         }

@@ -95,6 +95,14 @@ class LogGymIdentityTest {
         assertFalse("Tema nativo noturno não deve herdar Theme.Material.Light", nightIsLight)
         assertEquals(0xFF191B25u, nightBg.toUInt())
     }
+    /** Células do mapa precisam de contraste com a superfície, e cada cor precisa ser única. */
+    @Test fun workoutPaletteIsDistinctAndReadableInBothThemes() {
+        for ((dark, colors) in listOf(false to WorkoutPalette.light, true to WorkoutPalette.dark)) {
+            val surface = logGymColorScheme(context.resources, dark).surface
+            assertEquals(colors.size, colors.toSet().size)
+            for (color in colors) assertTrue("$color", contrast(color, surface) >= 3)
+        }
+    }
     private fun contrast(a:Color,b:Color):Double {
         fun luminance(c:Color):Double {
             fun linear(v:Float) = if(v<=0.04045f) v.toDouble()/12.92 else Math.pow((v+0.055)/1.055,2.4)

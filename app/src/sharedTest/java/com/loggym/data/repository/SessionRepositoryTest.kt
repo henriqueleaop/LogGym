@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.data.local.*
 import com.loggym.domain.logic.SetValues
+import com.loggym.domain.logic.SideValues
 import com.loggym.domain.model.*
 import com.loggym.domain.repository.*
 import kotlinx.coroutines.*
@@ -139,6 +140,425 @@ class SessionRepositoryTest {
         assertEquals(8, prefilled[1].repsRight)
     }
 
+    /** UX-FB-14: SQL e Kotlin concordam em todas as variações, inclusive depois de editar o cadastro. */
+    @Test fun variationVolumeMatchesBetweenSqlAndKotlinAndFollowsTheExercise() = runBlocking {
+        val drafts = listOf(
+            ExerciseDraft("V barra", equipment = Equipment.BARBELL) to 200.0,
+            ExerciseDraft("V halteres", equipment = Equipment.DUMBBELLS) to 400.0,
+            ExerciseDraft("V um halter", equipment = Equipment.DUMBBELL) to 200.0,
+            ExerciseDraft("V alternada", equipment = Equipment.DUMBBELLS, isAlternating = true) to 400.0,
+            ExerciseDraft("V unilateral", equipment = Equipment.DUMBBELLS, isUnilateral = true) to 400.0,
+            ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0)
+        for ((draft, expected) in drafts) {
+            val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
+            val session = start()
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ZERO))!!
+            val item = draft().exercises.single { it.id == added }
+            sessions.saveSetAndSetCompleted(item.sets.single().id, SetValues(20.0, 10), true)
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id))
+            suspend fun check(volume: Double) {
+                assertEquals(draft.name, volume, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(sessions.observeSession(session.id).first()!!)!!, 0.0)
+                assertEquals(draft.name, volume, sessions.observeHistory().first().single { it.id == session.id }.volumeKg!!, 0.0)
+            }
+            check(expected)
+            exercises.updateCustom(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
+            check(200.0)
+            exercises.updateCustom(id, draft)
+            check(expected)
+        }
+    }
+
+    /** Séries já divididas por lado continuam íntegras e editáveis se o exercício deixa de ser unilateral. */
+    @Test fun splitSetsSurviveWhenExerciseStopsBeingUnilateral() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Remada serrote", isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ZERO))!!
+        val set = draft().exercises.single { it.id == added }.sets.single()
+        val values = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8)
+        sessions.saveSetAndSetCompleted(set.id, values, true)
+        exercises.updateCustom(id, ExerciseDraft("Remada serrote", isAlternating = true))
+        sessions.saveSetAndSetCompleted(set.id, values, false)
+        sessions.saveSetAndSetCompleted(set.id, values, true)
+        assertEquals(20.0 * 10 + 18.0 * 8, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(draft())!!, 0.0)
+    }
+
+    /** Pré-preenchimento por exercício prevalece sobre a preferência geral, nos dois sentidos. */
+    @Test fun prefillOverridePrevailsOverTheGeneralSetting() = runBlocking {
+        val session = start()
+        val id = session.exercises[0].exerciseId!!
+        sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(42.0, 7), true)
+        sessions.finishSession(session.id)
+        suspend fun firstWeight(): Double? {
+            val started = start()
+            return started.exercises[0].sets[0].weightKg.also { sessions.discardSession(started.id) }
+        }
+        assertEquals(42.0, firstWeight()!!, 0.0)
+        exercises.updatePrefillOverride(id, false)
+        assertNull(firstWeight())
+        preferences.setPrefillEnabled(false)
+        exercises.updatePrefillOverride(id, null)
+        assertNull(firstWeight())
+        exercises.updatePrefillOverride(id, true)
+        assertEquals(42.0, firstWeight()!!, 0.0)
+    }
+
+    /** UX-FB-08/09: agregados por exercício com grupo principal atual, lado maior, parciais e exercício excluído. */
+    @Test fun historyTotalsAndProgressAggregateByExercise() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Panturrilha P", muscleGroups = setOf(MuscleGroup.QUADS, MuscleGroup.CALVES),
+            primaryGroup = MuscleGroup.CALVES, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        suspend fun train(partial: Boolean, vararg values: SetValues): Long {
+            clock.now = clock.now.plusSeconds(86_400)
+            val session = start()
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(values.size, 10, 10, Duration.ZERO))!!
+            draft().exercises.single { it.id == added }.sets.forEachIndexed { i, set -> sessions.saveSetAndSetCompleted(set.id, values[i], true) }
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id, partial))
+            return session.id
+        }
+        val split = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 25.0, repsRight = 8)
+        val first = train(false, SetValues(22.0, 10), split)
+        val partial = train(true, SetValues(90.0, 1))
+        val empty = train(false, SetValues(null, 12))
+        suspend fun totals(session: Long) = sessions.observeHistoryExercises().first().single { it.sessionId == session && it.exerciseId == id }
+        totals(first).let { row ->
+            assertEquals(MuscleGroup.CALVES, row.mainGroup)
+            assertEquals(2, row.completedSets)
+            assertEquals(440.0 + 400.0, row.volumeKg!!, 0.0)
+            assertEquals(sessions.observeHistory().first().single { it.id == first }.volumeKg!!, row.volumeKg, 0.0)
+        }
+        assertEquals(1, totals(partial).completedSets)
+        assertNull(totals(empty).volumeKg)
+        val points = sessions.getExerciseProgress(id, TrackingType.WEIGHT_REPS)
+        assertEquals(listOf(first, empty), points.map { it.sessionId })
+        assertEquals(25.0, points[0].maxWeightKg!!, 0.0)
+        assertEquals(840.0, points[0].volumeKg!!, 0.0)
+        assertNull(points[1].maxWeightKg)
+        assertTrue(sessions.getExerciseProgress(id, TrackingType.TIME).isEmpty())
+        exercises.deleteCustom(id)
+        // Sem cadastro, vale o grupo registrado no treino.
+        val orphan = sessions.observeHistoryExercises().first().single { it.sessionId == first }
+        assertEquals(2, orphan.completedSets)
+        assertNotNull(orphan.mainGroup)
+    }
+
+    /** Exercício unilateral adicionado ao treino em andamento. */
+    private suspend fun addUnilateral(session: Session, target: ExerciseTarget, name: String = "Serrote"): SessionExercise {
+        val id = (exercises.createCustom(ExerciseDraft(name, trackingType = target.trackingType, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val added = sessions.addExerciseToSession(session.id, id, target)!!
+        return draft().exercises.single { it.id == added }
+    }
+    private suspend fun set(id: Long) = draft().exercises.flatMap { it.sets }.single { it.id == id }
+    private fun weighted(sets: Int, side: Int?, rest: Long = 90) = ExerciseTarget.Repetitions(sets, 8, 12, Duration.ofSeconds(rest), side)
+    private fun Session.restSeconds() = restTimer?.let { Duration.between(it.startedAt, it.endsAt).seconds }
+
+    /** S18: cada lado é confirmado sozinho; o primeiro descansa entre lados e o segundo conclui a série uma única vez. */
+    @Test fun confirmingSidesRestsBetweenThemAndCompletesTheSetOnce() = runBlocking {
+        val session = start()
+        val item = addUnilateral(session, weighted(2, side = 20))
+        val id = item.sets[0].id
+        assertTrue(sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10)))
+        val half = draft()
+        assertEquals(SetSide.LEFT, set(id).confirmedSide)
+        assertFalse(set(id).isCompleted)
+        assertEquals(1, half.halfDoneSetCount)
+        assertEquals(listOf(true, 20L, id), listOf(half.restBetweenSides, half.restSeconds(), half.restSetId))
+        // Toque repetido não reinicia o descanso nem conclui.
+        clock.now = clock.now.plusSeconds(4)
+        assertFalse(sessions.confirmSide(id, SetSide.LEFT, SideValues(99.0, 1)))
+        assertEquals(half, draft())
+
+        assertTrue(sessions.confirmSide(id, SetSide.RIGHT, SideValues(12.0, 8)))
+        val done = draft()
+        assertTrue(set(id).isCompleted)
+        assertNull(set(id).confirmedSide)
+        assertEquals(SetValues(15.0, 10, sidesSplit = true, weightKgRight = 12.0, repsRight = 8),
+            set(id).let { SetValues(it.weightKg, it.reps, it.durationSeconds, it.sidesSplit, it.weightKgRight, it.repsRight) })
+        assertEquals(listOf(false, 90L, id), listOf(done.restBetweenSides, done.restSeconds(), done.restSetId))
+        clock.now = clock.now.plusSeconds(4)
+        assertFalse(sessions.confirmSide(id, SetSide.RIGHT, SideValues(12.0, 8)))
+        assertEquals(done, draft())
+        assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id))
+        val history = sessions.observeHistory().first().single()
+        assertEquals(1, sessions.observeSession(session.id).first()!!.completedSetCount)
+        assertEquals(15.0 * 10 + 12.0 * 8, history.volumeKg!!, 0.0)
+        assertEquals(history.volumeKg, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(sessions.observeSession(session.id).first()!!)!!.toDouble(), 0.0)
+    }
+
+    @Test fun rightSideMayBeConfirmedFirstAndSideRestIsOptional() = runBlocking {
+        val session = start()
+        for (off in listOf(null, 0)) {
+            val id = addUnilateral(session, weighted(1, off), "Sem descanso $off").sets[0].id
+            assertTrue(sessions.confirmSide(id, SetSide.RIGHT, SideValues(10.0, 9)))
+            assertEquals(SetSide.RIGHT, set(id).confirmedSide)
+            assertNull(draft().restTimer)
+            assertTrue(sessions.confirmSide(id, SetSide.LEFT, SideValues(10.0, 8)))
+            assertEquals(90L, draft().restSeconds())
+            sessions.skipRest(session.id)
+        }
+        // Bilateral não tem lados.
+        val bilateral = session.exercises[0].sets[0].id
+        assertFalse(sessions.confirmSide(bilateral, SetSide.LEFT, SideValues(10.0, 8)))
+        assertNull(set(bilateral).weightKg)
+    }
+
+    /** S18, V12: pular encerra só o descanso; com intervalo normal zero, o segundo lado conclui sem iniciar descanso. */
+    @Test fun skippingEitherRestKeepsTheConfirmationsAndZeroNormalRestStartsNothing() = runBlocking {
+        val session = start()
+        val sets = addUnilateral(session, weighted(2, side = 30)).sets.map { it.id }
+        sessions.confirmSide(sets[0], SetSide.LEFT, SideValues(15.0, 10))
+        sessions.skipRest(session.id)
+        assertNull(draft().restTimer)
+        assertEquals(listOf(SetSide.LEFT, false), set(sets[0]).let { listOf(it.confirmedSide, it.isCompleted) })
+        // O segundo lado substitui o descanso entre lados ainda ativo pelo normal.
+        sessions.confirmSide(sets[1], SetSide.LEFT, SideValues(15.0, 10))
+        assertEquals(30L, draft().restSeconds())
+        clock.now = clock.now.plusSeconds(5)
+        sessions.confirmSide(sets[1], SetSide.RIGHT, SideValues(15.0, 10))
+        assertEquals(listOf(false, 90L, clock.now), draft().let { listOf(it.restBetweenSides, it.restSeconds(), it.restTimer!!.startedAt) })
+        sessions.skipRest(session.id)
+        assertNull(draft().restTimer)
+        assertTrue(set(sets[1]).isCompleted)
+
+        val noRest = addUnilateral(session, ExerciseTarget.Repetitions(1, 8, 12, Duration.ZERO, sideRestSeconds = 30), "Sem normal").sets[0].id
+        sessions.confirmSide(noRest, SetSide.LEFT, SideValues(10.0, 8))
+        assertEquals(30L, draft().restSeconds())
+        sessions.confirmSide(noRest, SetSide.RIGHT, SideValues(10.0, 8))
+        assertTrue(set(noRest).isCompleted)
+        assertNull(draft().restTimer)
+    }
+
+    @Test fun lastSetOfTheWorkoutRestsBetweenSidesButNotAfterTheSecond() = runBlocking {
+        val session = start()
+        val id = addUnilateral(session, weighted(1, side = 20)).sets[0].id
+        session.exercises.flatMap { e -> e.sets.map { e to it } }.forEach { (exercise, set) ->
+            sessions.saveSetAndSetCompleted(set.id, if (exercise.trackingType == TrackingType.TIME) SetValues(durationSeconds = 30) else SetValues(10.0, 8), true)
+        }
+        sessions.confirmSide(id, SetSide.LEFT, SideValues(10.0, 8))
+        assertTrue(draft().restBetweenSides)
+        sessions.confirmSide(id, SetSide.RIGHT, SideValues(10.0, 8))
+        assertNull(draft().restTimer)
+        assertEquals(0, draft().pendingSetCount)
+    }
+
+    /** S18: a carga vai ao mesmo lado das próximas pendentes, inclusive zero; repetições e lados confirmados não mudam. */
+    @Test fun confirmingASidePropagatesOnlyTheWeightAndOnlyWhenAsked() = runBlocking {
+        val session = start()
+        val sets = addUnilateral(session, weighted(4, side = null)).sets.map { it.id }
+        sessions.confirmSide(sets[0], SetSide.LEFT, SideValues(15.0, 10))
+        // No próprio par, o lado sem carga recebe a sugestão; as outras séries ficam como estavam.
+        assertEquals(15.0, set(sets[0]).weightKgRight!!, 0.0)
+        assertNull(set(sets[0]).repsRight)
+        assertNull(set(sets[1]).weightKg)
+        sessions.confirmSide(sets[2], SetSide.LEFT, SideValues(7.0, 5))
+        sessions.updateSetValues(sets[3], SetValues(9.0, 6, sidesSplit = true, weightKgRight = 8.0, repsRight = 4))
+
+        sessions.confirmSide(sets[1], SetSide.LEFT, SideValues(0.0, 11), propagateWeight = true)
+        assertEquals(SideValues(7.0, 5), set(sets[2]).let { SideValues(it.weightKg, it.reps) })
+        set(sets[3]).let {
+            assertEquals(listOf(0.0, 6, 8.0, 4), listOf(it.weightKg, it.reps, it.weightKgRight, it.repsRight))
+            assertNull(it.confirmedSide)
+        }
+        sessions.confirmSide(sets[1], SetSide.RIGHT, SideValues(12.0, 8), propagateWeight = true)
+        assertEquals(7.0 to 12.0, set(sets[2]).let { it.weightKg to it.weightKgRight })
+        assertEquals(0.0 to 12.0, set(sets[3]).let { it.weightKg to it.weightKgRight })
+        assertEquals(SetSide.LEFT, set(sets[2]).confirmedSide)
+
+        // Séries anteriores, mesmo pendentes, não recebem a carga das seguintes.
+        val earlier = addUnilateral(session, weighted(2, side = null), "Fora de ordem").sets.map { it.id }
+        sessions.confirmSide(earlier[1], SetSide.LEFT, SideValues(20.0, 8), propagateWeight = true)
+        assertNull(set(earlier[0]).weightKg)
+    }
+
+    /** S18: com outra série sendo cronometrada, confirmar um lado conta, mas nenhum descanso disputa com o cronômetro. */
+    @Test fun confirmingWhileAnotherSetIsTimedStartsNoRest() = runBlocking {
+        val session = start()
+        val lifted = addUnilateral(session, weighted(2, side = 20)).sets[0].id
+        val timed = session.exercises.single { it.trackingType == TrackingType.TIME }.sets[0].id
+        sessions.startSetTimer(timed)
+        val timer = draft().setTimer
+        assertNotNull(timer)
+        for (side in SetSide.entries) {
+            assertTrue(sessions.confirmSide(lifted, side, SideValues(15.0, 10)))
+            assertNull(draft().restTimer)
+            assertEquals(timer, draft().setTimer)
+        }
+        assertTrue(set(lifted).isCompleted)
+    }
+
+    @Test fun typingInThePendingSideNeverChangesTheConfirmedOne() = runBlocking {
+        val id = addUnilateral(start(), weighted(1, side = null)).sets[0].id
+        sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10))
+        sessions.updateSetValues(id, SetValues(99.0, 1, sidesSplit = true, weightKgRight = 12.0, repsRight = 8))
+        assertEquals(listOf(15.0, 10, 12.0, 8), set(id).let { listOf(it.weightKg, it.reps, it.weightKgRight, it.repsRight) })
+    }
+
+    /** S18: corrigir um lado mantém o outro, e só o descanso nascido naquela série é encerrado. */
+    @Test fun uncheckingASideKeepsTheOtherAndOnlyStopsItsOwnRest() = runBlocking {
+        val session = start()
+        val (first, second) = addUnilateral(session, weighted(2, side = 20)).sets.map { it.id }
+        for (side in SetSide.entries) sessions.confirmSide(first, side, SideValues(15.0, 10))
+        sessions.confirmSide(second, SetSide.LEFT, SideValues(15.0, 10))
+        val rest = draft().restTimer
+        assertTrue(sessions.unconfirmSide(first, SetSide.LEFT))
+        assertEquals(SetSide.RIGHT to false, set(first).let { it.confirmedSide to it.isCompleted })
+        assertEquals(15.0 to 10, set(first).let { it.weightKg to it.reps })
+        assertEquals(rest, draft().restTimer)
+        // O lado que não está confirmado não tem o que desfazer.
+        assertFalse(sessions.unconfirmSide(first, SetSide.LEFT))
+        assertTrue(sessions.unconfirmSide(second, SetSide.LEFT))
+        assertNull(set(second).confirmedSide)
+        assertNull(draft().restTimer)
+        assertFalse(draft().restBetweenSides)
+        // Refazer o lado que faltava conclui de novo.
+        sessions.confirmSide(first, SetSide.LEFT, SideValues(16.0, 9))
+        assertTrue(set(first).isCompleted)
+        assertNotNull(draft().restTimer)
+        sessions.confirmSide(second, SetSide.LEFT, SideValues(1.0, 1))
+        assertTrue(sessions.removeSet(second))
+        assertNull(draft().restTimer)
+    }
+
+    @Test fun halfDoneSetIsDiscardedWhenFinishingAndDoesNotCountAsExecuted() = runBlocking {
+        val session = start()
+        val (first, second) = addUnilateral(session, weighted(2, side = null)).sets.map { it.id }
+        sessions.confirmSide(first, SetSide.LEFT, SideValues(15.0, 10))
+        assertEquals(FinishSessionResult.NoCompletedSets, sessions.finishSession(session.id))
+        assertEquals(SetSide.LEFT, set(first).confirmedSide)
+        for (side in SetSide.entries) sessions.confirmSide(second, side, SideValues(10.0, 10))
+        assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id))
+        val recorded = sessions.observeSession(session.id).first()!!
+        assertEquals(listOf(second), recorded.exercises.flatMap { it.sets }.map { it.id })
+        assertNull(recorded.restSetId)
+        assertNull(db.sessionDao().getSessionEntity(session.id)!!.setTimerSide)
+    }
+
+    @Test fun failingToConfirmASideChangesNothing() = runBlocking {
+        val id = addUnilateral(start(), weighted(2, side = 20)).sets[0].id
+        val before = draft()
+        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail_rest BEFORE UPDATE OF rest_started_at ON sessions BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+        assertRejects<android.database.SQLException> { sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10), propagateWeight = true) }
+        assertEquals(before, draft())
+    }
+
+    /** S18: no tempo, cada lado pode ser cronometrado sozinho; parar antes do direito confirma só o esquerdo e descansa. */
+    @Test fun timedSidesCanBeRecordedSeparately() = runBlocking {
+        val session = start()
+        val (first, second) = addUnilateral(session, ExerciseTarget.Timed(2, 30, Duration.ofSeconds(60), 20)).sets.map { it.id }
+        assertTrue(sessions.startSetTimer(first, SetSide.LEFT))
+        assertEquals(2, draft().setTimer!!.sides)
+        clock.now = clock.now.plusSeconds(3 + 12)
+        sessions.stopSetTimer(session.id)
+        assertEquals(SetSide.LEFT to 12, set(first).let { it.confirmedSide to it.durationSeconds })
+        assertNull(draft().setTimer)
+        assertTrue(draft().restBetweenSides)
+        assertEquals(clock.instant().plusSeconds(20), draft().restTimer!!.endsAt)
+
+        assertFalse(sessions.startSetTimer(first, SetSide.LEFT))
+        assertTrue(sessions.startSetTimer(first, SetSide.RIGHT))
+        assertEquals(SetSide.RIGHT to 1, draft().setTimer!!.let { it.side to it.sides })
+        clock.now = clock.now.plusSeconds(3 + 33)
+        sessions.stopSetTimer(session.id)
+        assertEquals(listOf(true, 12, 33), set(first).let { listOf(it.isCompleted, it.durationSeconds, it.durationSecondsRight) })
+        assertEquals(60L, draft().restSeconds())
+
+        sessions.startSetTimer(second, SetSide.RIGHT)
+        clock.now = clock.now.plusSeconds(3 + 25)
+        sessions.stopSetTimer(session.id)
+        assertEquals(SetSide.RIGHT to 25, set(second).let { it.confirmedSide to it.durationSecondsRight })
+    }
+
+    /** UX-FB-15: em tempo, o valor substitui a troca de 5 s; zero passa direto ao outro lado. */
+    @Test fun sideRestReplacesTheSwitchOfTheSetTimer() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Lateral", trackingType = TrackingType.TIME, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        for ((side, total) in listOf<Pair<Int?, Long>>(null to 65, 0 to 60, 20 to 80)) {
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Timed(1, 30, Duration.ZERO, side))!!
+            val set = draft().exercises.single { it.id == added }.sets.single()
+            assertTrue(sessions.startSetTimer(set.id))
+            val timer = draft().setTimer!!
+            assertEquals(total, Duration.between(timer.startedAt, timer.targetReachedAt).seconds)
+            clock.now = timer.targetReachedAt
+            sessions.stopSetTimer(session.id)
+            val done = draft().exercises.single { it.id == added }.sets.single()
+            assertTrue(done.isCompleted)
+            for (one in SetSide.entries) assertEquals(30, (if (done.sidesSplit && one == SetSide.RIGHT) done.durationSecondsRight else done.durationSeconds))
+        }
+    }
+
+    /** Série extra repete os dois lados da anterior, no rascunho e no treino concluído. */
+    @Test fun extraSetCopiesBothSides() = runBlocking {
+        val uni = exercises.createCustom(ExerciseDraft("Remada unilateral", isUnilateral = true)) as SaveExerciseResult.Saved
+        plans.addExerciseToWorkout(workoutId, uni.exerciseId, ExerciseTarget.Repetitions(1, 10, 10, Duration.ofSeconds(30)))
+        val session = start()
+        val item = session.exercises.single { it.name == "Remada unilateral" }
+        val values = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8)
+        sessions.saveSetAndSetCompleted(item.sets.single().id, values, true)
+        sessions.addSet(item.id)
+        val added = draft().exercises.single { it.id == item.id }.sets.last()
+        assertFalse(added.isCompleted)
+        assertEquals(values, SetValues(added.weightKg, added.reps, added.durationSeconds, added.sidesSplit, added.weightKgRight, added.repsRight, added.durationSecondsRight))
+        assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id))
+        val id = sessions.addCompletedSet(item.id)!!
+        val recorded = sessions.observeSession(session.id).first()!!.exercises.single().sets.single { it.id == id }
+        assertTrue(recorded.sidesSplit)
+        assertEquals(18.0, recorded.weightKgRight!!, 0.0)
+        assertEquals(8, recorded.repsRight)
+    }
+
+    /** UX-FB-17 */
+    @Test fun replacingUntouchedExerciseTakesItsPlaceAndKeepsThePlan() = runBlocking {
+        val other = exercises.createCustom(ExerciseDraft("Crucifixo novo")) as SaveExerciseResult.Saved
+        val session = start()
+        val original = session.exercises[0]
+        sessions.setExerciseNote(original.id, "pegada aberta")
+        val newId = sessions.replaceSessionExercise(session.id, original.id, other.exerciseId, original.target)!!
+        val after = draft().exercises
+        assertEquals(listOf("Crucifixo novo", "Prancha"), after.map { it.name })
+        assertEquals(listOf(0, 1), after.map { it.position })
+        assertEquals(newId, after[0].id)
+        assertEquals(2, after[0].sets.size)
+        assertEquals("pegada aberta", after[0].note)
+        assertEquals("Halter", plans.observePlan(planId).first()!!.workouts.single().exercises[0].exercise.name)
+    }
+
+    @Test fun replacingWithCompletedSetsKeepsThemInTheOriginalAndAddsTheRest() = runBlocking {
+        val other = exercises.createCustom(ExerciseDraft("Crucifixo novo")) as SaveExerciseResult.Saved
+        val session = start()
+        val original = session.exercises[0]
+        sessions.saveSetAndSetCompleted(original.sets[0].id, SetValues(30.0, 9), true)
+        val rest = draft().restTimer
+        assertNotNull(sessions.replaceSessionExercise(session.id, original.id, other.exerciseId, original.target))
+        val after = draft()
+        assertEquals(listOf("Halter", "Crucifixo novo", "Prancha"), after.exercises.map { it.name })
+        assertEquals(listOf(0, 1, 2), after.exercises.map { it.position })
+        assertEquals(listOf(30.0 to 9), after.exercises[0].sets.map { it.weightKg to it.reps })
+        assertTrue(after.exercises[0].isCompleted)
+        assertEquals(1, after.exercises[1].sets.size)
+        assertFalse(after.exercises[1].sets.single().isCompleted)
+        assertEquals(rest, after.restTimer)
+        // Todas concluídas: o novo ainda entra com uma série.
+        sessions.saveSetAndSetCompleted(after.exercises[1].sets.single().id, SetValues(10.0, 10), true)
+        val third = exercises.createCustom(ExerciseDraft("Peck deck novo")) as SaveExerciseResult.Saved
+        sessions.replaceSessionExercise(session.id, after.exercises[1].id, third.exerciseId, after.exercises[1].target)
+        assertEquals(1, draft().exercises.single { it.name == "Peck deck novo" }.sets.size)
+    }
+
+    @Test fun replacingStopsTheTimerOfTheRemovedSetAndRejectsWrongTypeOrCompletedSession() = runBlocking {
+        val timed = exercises.createCustom(ExerciseDraft("Ponte", trackingType = TrackingType.TIME)) as SaveExerciseResult.Saved
+        val session = start()
+        val plank = session.exercises[1]
+        assertTrue(sessions.startSetTimer(plank.sets[0].id))
+        assertRejects<IllegalArgumentException> { sessions.replaceSessionExercise(session.id, plank.id, timed.exerciseId, session.exercises[0].target) }
+        assertEquals(listOf("Halter", "Prancha"), draft().exercises.map { it.name })
+        assertNotNull(draft().setTimer)
+        sessions.replaceSessionExercise(session.id, plank.id, timed.exerciseId, plank.target)
+        assertNull(draft().setTimer)
+        assertNull(db.sessionDao().getSessionEntity(session.id)!!.setTimerSetId)
+        val weight = draft().exercises[0]
+        sessions.saveSetAndSetCompleted(weight.sets[0].id, SetValues(10.0, 8), true)
+        sessions.finishSession(session.id)
+        assertNull(sessions.replaceSessionExercise(session.id, weight.id, weight.exerciseId!!, weight.target))
+    }
+
     /** S16: prancha lateral — esquerda, 5 s de troca, direita; Parar grava cada lado. */
     @Test fun unilateralTimedSetRecordsEachSide() = runBlocking {
         val side = exercises.createCustom(ExerciseDraft("Prancha lateral X", trackingType = TrackingType.TIME, isUnilateral = true)) as SaveExerciseResult.Saved
@@ -253,6 +673,20 @@ class SessionRepositoryTest {
         assertTrue(completed.exercises.single().sets.single().isCompleted)
     }
 
+    /** S18: o tempo do cronômetro define a duração salva, sem passar do horário atual. */
+    @Test fun finishingWithTheTimerDurationSetsTheSavedDuration() = runBlocking {
+        for ((recorded, expected) in listOf(700L to 700L, 99_999L to 3_600L, null to 3_600L)) {
+            val session = start()
+            val (exercise, set) = session.exercises.map { it to it.sets[0] }.first { it.first.trackingType == TrackingType.WEIGHT_REPS }
+            sessions.saveSetAndSetCompleted(set.id, SetValues(10.0, 8), true)
+            assertFalse(exercise.isUnilateral)
+            clock.now = session.startedAt.plusSeconds(3_600)
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id, durationSeconds = recorded))
+            val saved = sessions.observeSession(session.id).first()!!
+            assertEquals(expected, Duration.between(saved.startedAt, saved.finishedAt!!).seconds)
+        }
+    }
+
     @Test fun snapshotAndExtraSetsDoNotChangePlanAndDiscardIsNotHistory() = runBlocking {
         val session = start()
         val exercise = session.exercises[1]
@@ -272,7 +706,7 @@ class SessionRepositoryTest {
         assertNull(sessions.observeDraft().first())
     }
 
-    @Test fun duplicateCheckDoesNotRestartAndUncheckKeepsRest() = runBlocking {
+    @Test fun duplicateCheckDoesNotRestartAndUncheckStopsItsRest() = runBlocking {
         val session = start()
         val set = session.exercises[0].sets[0]
         sessions.saveSetAndSetCompleted(set.id, SetValues(0.0, 8), true)
@@ -280,8 +714,11 @@ class SessionRepositoryTest {
         clock.now = clock.now.plusSeconds(10)
         sessions.saveSetAndSetCompleted(set.id, SetValues(0.0, 8), true)
         assertEquals(timer, draft().restTimer)
+        // S18: sem a série de origem, o descanso dela não faz mais sentido.
         sessions.saveSetAndSetCompleted(set.id, SetValues(0.0, 8), false)
-        assertEquals(timer, draft().restTimer)
+        assertNull(draft().restTimer)
+        sessions.saveSetAndSetCompleted(set.id, SetValues(0.0, 8), true)
+        assertNotNull(draft().restTimer)
         sessions.skipRest(session.id)
         assertNull(draft().restTimer)
         val prescribed = plans.observePlan(planId).first()!!.workouts.single().exercises.first()
@@ -360,12 +797,18 @@ class SessionRepositoryTest {
             val session = start()
             sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(durationSeconds = 50), true)
             val timer = draft().restTimer
+            val half = addUnilateral(session, weighted(1, side = 45)).sets[0].id
+            sessions.confirmSide(half, SetSide.LEFT, SideValues(15.0, 10))
+            val sideRest = draft()
+            assertNotEquals(timer, sideRest.restTimer)
             db.close()
             db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2).build()
             repositories()
             assertEquals(session.id, draft().id)
             assertEquals(50, draft().exercises[0].sets[0].durationSeconds)
-            assertEquals(timer, draft().restTimer)
+            assertEquals(sideRest, draft())
+            assertEquals(SetSide.LEFT, set(half).confirmedSide)
+            assertTrue(draft().restBetweenSides)
             assertEquals(SessionStatus.DRAFT, draft().status)
         } finally { db.close(); context.deleteDatabase(name) }
     }
@@ -460,6 +903,59 @@ class SessionRepositoryTest {
         assertEquals(listOf(first.id), sessions.observeHistory().first().map { it.id })
         db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM session_sets").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
         assertEquals(20.0, start().exercises[0].sets[0].weightKg!!, 0.0)
+    }
+
+    /** Desfazer devolve o treino idêntico (ids, lados, anotação); depois de descartado, a exclusão é definitiva. */
+    @Test fun deletedSessionCanBeRestoredIdenticallyUntilForgotten() = runBlocking {
+        val session = start()
+        sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(20.0, 10), true)
+        sessions.saveSetAndSetCompleted(session.exercises[1].sets[0].id, SetValues(durationSeconds = 40), true)
+        sessions.setExerciseNote(session.exercises[0].id, "banco 3")
+        sessions.finishSession(session.id, partial = true)
+        val before = sessions.observeSession(session.id).first()!!
+        assertTrue(sessions.deleteCompletedSession(session.id))
+        assertNull(sessions.observeSession(session.id).first())
+        assertTrue(sessions.undoDeleteCompletedSession())
+        assertEquals(before, sessions.observeSession(session.id).first())
+        assertFalse(sessions.undoDeleteCompletedSession())
+        assertTrue(sessions.deleteCompletedSession(session.id))
+        sessions.forgetDeletedSession()
+        assertFalse(sessions.undoDeleteCompletedSession())
+        assertTrue(sessions.observeHistory().first().isEmpty())
+    }
+
+    @Test fun completedSessionExercisesCanBeAddedReplacedAndReorderedWithoutTouchingDrafts() = runBlocking {
+        val other = (exercises.createCustom(ExerciseDraft("Trocado", muscleGroups = setOf(MuscleGroup.CALVES),
+            equipment = Equipment.DUMBBELLS)) as SaveExerciseResult.Saved).exerciseId
+        val timed = (exercises.createCustom(ExerciseDraft("Tempo", trackingType = TrackingType.TIME)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(20.0, 10), true)
+        sessions.setExerciseNote(session.exercises[0].id, "fica")
+        assertNull(sessions.addCompletedExercise(session.id, other))
+        assertFalse(sessions.replaceCompletedExercise(session.exercises[0].id, other))
+        assertFalse(sessions.reorderCompletedExercises(session.id, session.exercises.map { it.id }.reversed()))
+        sessions.finishSession(session.id)
+        suspend fun done() = sessions.observeSession(session.id).first()!!
+        val original = done().exercises.single()
+
+        assertFalse(sessions.replaceCompletedExercise(original.id, timed))
+        assertTrue(sessions.replaceCompletedExercise(original.id, other))
+        val replaced = done().exercises.single()
+        assertEquals(listOf(other, "Trocado", setOf(MuscleGroup.CALVES), Equipment.DUMBBELLS),
+            listOf(replaced.exerciseId, replaced.name, replaced.muscleGroups, replaced.equipment))
+        assertEquals(original.sets, replaced.sets)
+        assertEquals("fica", replaced.note)
+        assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)
+
+        val setId = sessions.addCompletedExercise(session.id, timed)!!
+        val added = done().exercises[1]
+        assertEquals(setId, added.sets.single().id)
+        assertTrue(added.sets.single().isCompleted)
+        assertNull(added.sets.single().durationSeconds)
+        assertTrue(sessions.updateCompletedSet(setId, SetValues(durationSeconds = 45)))
+        assertFalse(sessions.reorderCompletedExercises(session.id, listOf(added.id)))
+        assertTrue(sessions.reorderCompletedExercises(session.id, listOf(added.id, original.id)))
+        assertEquals(listOf("Tempo", "Trocado"), done().exercises.map { it.name })
     }
 
     @Test fun completedSessionTimesAndSetsCanBeEditedButNeverEmptiedOrDraftsTouched() = runBlocking {

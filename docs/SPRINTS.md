@@ -26,6 +26,8 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S15 | #32 / 4bae2f1 | Histórico por calendário, edição, parcial e frequência |
 | S16 | #33 / 0174898 | Tempo, unilateral, conclusão e cor |
 | 0.6.1 | #34 / 9076dfe | Cor e unilateral retroativos, anotação |
+| S17 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Variações, catálogo, troca de exercício, filtros e evolução |
+| S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -283,3 +285,35 @@ Integrado pelo PR #34 (9076dfe), com CI aprovada no PR e na main.
 - Anotação por exercício no treino (menu ⋮ e edição do histórico), exibida no histórico e incluída no backup (v5; banco v6).
 - Versão 0.6.1 (versionCode 8). [Detalhes](decisoes/S16-treino-tempo-unilateral.md#ajustes-da-061-feedback-do-henrique-19122026).
 
+## Sprint 17 — Melhorias do backlog
+
+Entregue com a S18 pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2).
+
+Plano aprovado pelo Rhuan em 19/12/2026 e implementado na branch `feat/melhorias-backlog`. [Contrato](decisoes/S17-melhorias-backlog.md).
+
+- **Exercícios:** equipamento, execução alternada, volume por variação, catálogo com 220 nativos por grupo, edição na tela do cadastro e pré-preenchimento por exercício.
+- **Treino:** trocar exercício, descanso entre lados e exercício reordenado sempre à vista.
+- **Histórico:** filtros, evolução por exercício, edição de exercícios em treino concluído, desfazer exclusão e acesso pelo mapa.
+- **Frequência:** média desde o primeiro treino, mapa alinhado e sem tons por carga.
+- **Dados:** Room **v7**, backup público **v6** e catálogo nativo **v3**. Arquivos v2–v5 continuam importáveis.
+- **Versão:** continua 0.6.1; mudança de versão e release dependem de autorização.
+- **Verificação (19/12/2026, Windows 11 + emulador API 37):**
+  - JVM: 404 testes, nenhuma falha, 1 ignorado (o gerador de demonstração). `assembleDebug` e `lintDebug` aprovados.
+  - Instrumentados: 148 testes sem falha no commit 86ab940. O percurso novo, `HistoryInsightsFlowTest` (2 testes), passou em tema claro, escuro e com fonte 1,5×.
+  - **Pendente:** repetir os instrumentados. Depois daquela rodada mudaram a ordem dos grupos no texto do exercício, os títulos de mês no resultado filtrado e a rolagem dos filtros. Essas mudanças passaram só nos testes JVM.
+  - Mutações: 18 regras quebradas, uma por vez. Duas não tinham teste válido (recusar a troca no plano entre tipos diferentes e bloquear o descanso entre lados em exercício bilateral); ganharam testes, que passaram a detectá-las. Uma sobrevive por ser equivalente: a exclusão das séries de tempo em `SET_VOLUME_SQL`, pois elas não têm repetições.
+  - `lintDebug` falhou algumas vezes por erro interno (`FileNotFoundException`) quando executado junto com a compilação dos testes, e passou isolado. A CI usa uma única invocação; se a falha aparecer lá, separar os passos.
+- **Homologação humana:** [aprovação geral](homologacao/HOMOLOGACAO-S17.md) em 20/12/2026. A revisão técnica do catálogo continua pendente.
+
+## Sprint 18 — Execução por lado, catálogo e reordenação
+
+Entregue pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2).
+
+Pedido do Rhuan em 20/12/2026, na branch `claude/refinamentos-treino-catalogo`, criada da S17. [Contrato](decisoes/S18-refinamentos-treino-catalogo.md).
+
+- **Treino:** blocos E e D, confirmação por lado, descansos automáticos e destaque do exercício movido.
+- **Exercícios:** 652 variações em 71 exercícios pai, a partir do catálogo do Henrique Leão.
+- **Ajustes após o primeiro uso:** tempo congelado ao concluir o treino, nome e cor da divisão no mesmo modal e paleta de 20 cores.
+- **Dados:** Room **v8** e backup público **v7**. Arquivos v2–v6 continuam importáveis.
+- **Verificação:** resultados e matriz V01–V20 no [registro de implementação](implementacao/S18-IMPLEMENTACAO.md).
+- **Homologação humana:** [aprovação geral](homologacao/HOMOLOGACAO-S18.md) em 20/12/2026.

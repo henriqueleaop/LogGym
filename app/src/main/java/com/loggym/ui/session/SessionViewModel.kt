@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.logic.RestTimer
 import com.loggym.domain.logic.SetValues
+import com.loggym.domain.logic.SideValues
 import com.loggym.domain.logic.WeightFormat
 import com.loggym.domain.model.*
 import com.loggym.domain.repository.DraftTimerRecord
@@ -60,6 +61,28 @@ data class SetEntry(
         return if (type == TrackingType.TIME) base.copy(sidesSplit = true, weightKgRight = kg(weightRight), durationSecondsRight = integer(durationRight, true))
             else base.copy(sidesSplit = true, weightKgRight = kg(weightRight), repsRight = integer(repsRight, false))
     }
+
+    /** S18: texto de um lado; sem divisão, os dois lados mostram os mesmos valores. */
+    fun side(side: SetSide): SideEntry = if (sidesSplit && side == SetSide.RIGHT) SideEntry(weightRight, repsRight, durationRight)
+        else SideEntry(weight, reps, duration)
+
+    fun withSide(side: SetSide, value: SideEntry): SetEntry {
+        val left = if (side == SetSide.LEFT) value else side(SetSide.LEFT)
+        val right = if (side == SetSide.RIGHT) value else side(SetSide.RIGHT)
+        return copy(weight = left.weight, reps = left.reps, duration = left.duration, sidesSplit = true,
+            weightRight = right.weight, repsRight = right.reps, durationRight = right.duration)
+    }
+
+    /** Mesma regra de `SetValues.withSideWeight`, sobre o texto ainda não salvo. */
+    fun withSideWeight(side: SetSide, weight: String, confirmed: SetSide?): SetEntry = if (confirmed == side) this
+        else withSide(side, side(side).copy(weight = weight)).suggestingWeight(side, confirmed)
+
+    fun suggestingWeight(side: SetSide, confirmed: SetSide?): SetEntry {
+        val other = side(side.other)
+        return if (confirmed == side.other || other.weight.isNotBlank()) this
+            else withSide(side.other, other.copy(weight = side(side).weight))
+    }
+
     companion object {
         fun from(set: SessionSet) = SetEntry(
             weight = set.weightKg?.let(WeightFormat::format).orEmpty(),
@@ -71,13 +94,25 @@ data class SetEntry(
     }
 }
 
+/** S18: valores digitados de um lado. */
+data class SideEntry(val weight: String = "", val reps: String = "", val duration: String = "") {
+    /** Lança [SetInputException] se algum campo for inválido. */
+    fun values(type: TrackingType): SideValues = SetEntry(weight, reps, duration).values(type)
+        .let { SideValues(it.weightKg, it.reps, it.durationSeconds) }
+}
+
+internal fun SideValues.isIncomplete(type: TrackingType): Boolean =
+    if (type == TrackingType.TIME) durationSeconds == null else weightKg == null || reps == null
+
 enum class SessionDialog { FINISH, DISCARD, CLEAR_EXERCISE, REMOVE_EXERCISE }
 
 enum class SessionExitOutcome { BACK, FINISHED, DISCARDED }
 
 sealed interface SessionAddExerciseDialog {
     /** UX-FB-04: seleção de exercício livre da biblioteca para o treino em andamento. */
-    data class PickExercise(val query: String = "") : SessionAddExerciseDialog
+    data class PickExercise(val query: String = "",
+        /** UX-FB-17: ocorrência do treino a trocar; nulo adiciona. */
+        val replacingId: Long? = null) : SessionAddExerciseDialog
 
     /** UX-FB-04: definição de séries, faixa/duração e descanso do exercício livre. */
     data class Target(
@@ -85,6 +120,7 @@ sealed interface SessionAddExerciseDialog {
         val exerciseName: String,
         val form: TargetForm = TargetForm(),
         val error: TargetFormError? = null,
+        val replacingId: Long? = null,
     ) : SessionAddExerciseDialog
 }
 
@@ -123,7 +159,8 @@ data class SessionUiState(
     val dirty: Boolean get() = entries.values.any { it.dirty }
     val incompleteCount: Int get() = session?.exercises?.sumOf { exercise ->
         exercise.sets.count { set -> set.isCompleted &&
-            SetValues(set.weightKg, set.reps, set.durationSeconds).isIncomplete(exercise.trackingType) }
+            SetValues(set.weightKg, set.reps, set.durationSeconds, set.sidesSplit, set.weightKgRight, set.repsRight,
+                set.durationSecondsRight).isIncomplete(exercise.trackingType) }
     } ?: 0
 }
 
@@ -155,9 +192,11 @@ class SessionViewModel @Inject constructor(
                 previous = current
                 if (id != null && done && before != null && before.first == id && !before.second && !state.value.exitReady) {
                     state.update { it.copy(celebrate = true) }
+                    freezeTimer()
                     soundPlayer.playWorkoutComplete()
                 } else if (!done && state.value.celebrate) {
                     state.update { it.copy(celebrate = false) }
+                    resumeTimer()
                 }
             }
         }
@@ -172,7 +211,8 @@ class SessionViewModel @Inject constructor(
     private var observationFailed = false
     private var preferenceObservation: Job? = null
     private var historyOpen = false
-    private val eligible = mutableMapOf<Long, Long>()
+    /** Revisão digitada por série e, no unilateral, por lado: só o lado editado pode ser confirmado sozinho. */
+    private val eligible = mutableMapOf<Pair<Long, SetSide?>, Long>()
     private val pendingAutomatic = mutableMapOf<Long, Long>()
     @Volatile private var timerRecord: DraftTimerRecord? = null
     @Volatile private var timerTerminated = false
@@ -193,7 +233,7 @@ class SessionViewModel @Inject constructor(
         if (savedStateHandle.get<Boolean>(KEY_PICKER_OPEN) == true &&
             savedStateHandle.get<Boolean>(KEY_PICKER_SUSPENDED) != true
         ) {
-            SessionAddExerciseDialog.PickExercise(savedStateHandle[KEY_PICKER_QUERY] ?: "")
+            SessionAddExerciseDialog.PickExercise(savedStateHandle[KEY_PICKER_QUERY] ?: "", savedStateHandle[KEY_PICKER_REPLACING])
         } else {
             null
         },
@@ -212,13 +252,21 @@ class SessionViewModel @Inject constructor(
         libraryRefresh.update { it + 1 }
     }
 
-    fun openAddExercise() {
+    fun openAddExercise() = openPicker(replacingId = null)
+
+    /** UX-FB-17: troca só neste treino; o plano não muda. */
+    fun openReplaceExercise(sessionExerciseId: Long) {
+        if (state.value.session?.exercises?.any { it.id == sessionExerciseId } == true) openPicker(sessionExerciseId)
+    }
+
+    private fun openPicker(replacingId: Long?) {
         if (!persistence.canEdit || state.value.busy || state.value.exitReady || state.value.session == null) return
         savedStateHandle[KEY_PICKER_OPEN] = true
+        savedStateHandle[KEY_PICKER_REPLACING] = replacingId
         savedStateHandle[KEY_PICKER_QUERY] = ""
         savedStateHandle[KEY_PICKER_SUSPENDED] = false
         rememberPickerPosition(0, 0)
-        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise()
+        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(replacingId = replacingId)
     }
 
     fun onAddExerciseQueryChange(query: String) {
@@ -238,7 +286,7 @@ class SessionViewModel @Inject constructor(
         if (savedStateHandle.get<Boolean>(KEY_PICKER_SUSPENDED) != true) return
         savedStateHandle[KEY_PICKER_SUSPENDED] = false
         if (savedStateHandle.get<Boolean>(KEY_PICKER_OPEN) != true) return
-        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(savedStateHandle[KEY_PICKER_QUERY] ?: "")
+        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(savedStateHandle[KEY_PICKER_QUERY] ?: "", savedStateHandle[KEY_PICKER_REPLACING])
         if (createdId != null) {
             savedStateHandle[KEY_PICKER_CREATED] = createdId
             resolveCreatedExercise(library.value)
@@ -251,18 +299,26 @@ class SessionViewModel @Inject constructor(
         if (savedStateHandle.get<Boolean>(KEY_PICKER_OPEN) != true) return
         savedStateHandle[KEY_PICKER_QUERY] = exercise.name
         rememberPickerPosition(0, 0)
-        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(exercise.name)
+        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(exercise.name, savedStateHandle[KEY_PICKER_REPLACING])
         savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
     }
 
     fun pickExerciseToAdd(exercise: Exercise) {
-        if (_addExerciseDialog.value !is SessionAddExerciseDialog.PickExercise) return
+        val pick = _addExerciseDialog.value as? SessionAddExerciseDialog.PickExercise ?: return
+        if (state.value.busy) return
+        val replaced = pick.replacingId?.let { id -> state.value.session?.exercises?.firstOrNull { it.id == id } }
+        if (pick.replacingId != null && replaced == null) { dismissAddExerciseDialog(); return }
+        if (replaced != null && replaced.trackingType == exercise.trackingType) {
+            replaceExercise(replaced.id, exercise.id, replaced.target)
+            return
+        }
         savedStateHandle.remove<Boolean>(KEY_PICKER_OPEN)
         savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
         _addExerciseDialog.value = SessionAddExerciseDialog.Target(
             exerciseId = exercise.id,
             exerciseName = exercise.name,
-            form = TargetForm(trackingType = exercise.trackingType),
+            form = TargetForm(trackingType = exercise.trackingType, unilateral = exercise.isUnilateral),
+            replacingId = replaced?.id,
         )
     }
 
@@ -276,7 +332,9 @@ class SessionViewModel @Inject constructor(
         val dialog = _addExerciseDialog.value as? SessionAddExerciseDialog.Target ?: return
         when (val result = dialog.form.validate()) {
             is TargetFormResult.Invalid -> _addExerciseDialog.value = dialog.copy(error = result.error)
-            is TargetFormResult.Valid -> operation {
+            is TargetFormResult.Valid -> if (dialog.replacingId != null) {
+                replaceExercise(dialog.replacingId, dialog.exerciseId, result.target)
+            } else operation {
                 cancelDebounces()
                 if (!flush()) return@operation
                 val sessionId = state.value.session?.id ?: return@operation
@@ -291,10 +349,27 @@ class SessionViewModel @Inject constructor(
         }
     }
 
+    private fun replaceExercise(sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget) = operation {
+        cancelDebounces()
+        if (!flush()) return@operation
+        val session = state.value.session ?: return@operation
+        val previous = session.exercises.firstOrNull { it.id == sessionExerciseId } ?: return@operation
+        invalidateAutomatic(previous.sets.map { it.id })
+        if (repository.replaceSessionExercise(session.id, sessionExerciseId, exerciseId, target) == null) return@operation
+        closePicker()
+        state.update { it.copy(message = if (previous.completedSetCount > 0) R.string.session_exercise_replaced_kept
+            else R.string.session_exercise_replaced) }
+    }
+
     fun dismissAddExerciseDialog() {
         if (state.value.busy) return
+        closePicker()
+    }
+
+    private fun closePicker() {
         savedStateHandle.remove<Boolean>(KEY_PICKER_OPEN)
         savedStateHandle.remove<Boolean>(KEY_PICKER_SUSPENDED)
+        savedStateHandle.remove<Long>(KEY_PICKER_REPLACING)
         savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
         _addExerciseDialog.value = null
     }
@@ -315,16 +390,18 @@ class SessionViewModel @Inject constructor(
         }
     }
     fun setHistoryOpen(open: Boolean) { historyOpen = open }
-    /** Disparado ao salvar a folha de edição da série; descarte/fechamento isolado não conclui. */
-    fun finishEditing(id: Long) = persistence.edit {
+    /** Disparado ao salvar a folha de edição da série ou de um lado; descarte/fechamento isolado não conclui. */
+    fun finishEditing(id: Long, side: SetSide? = null) = persistence.edit {
         if (historyOpen || state.value.busy || state.value.exitReady || !state.value.autoCompleteEnabled || id in pendingAutomatic) return@edit
-        val revision = eligible[id] ?: return@edit
+        val revision = eligible[id to side] ?: return@edit
         val entry = state.value.entries[id] ?: return@edit
         val (exercise, set) = find(id) ?: return@edit
-        if (entry.revision != revision || set.isCompleted) return@edit
-        val values = parse(id, entry, exercise.trackingType) ?: return@edit
-        if (values.isIncomplete(exercise.trackingType)) return@edit
-        eligible.remove(id)
+        val type = exercise.trackingType
+        if (entry.revision != revision || set.isCompleted || (side != null && set.isConfirmed(side))) return@edit
+        val values = if (side == null) parse(id, entry, type) ?: return@edit else null
+        val sideValues = if (side != null) parseSide(id, entry.side(side), type) ?: return@edit else null
+        if (values?.isIncomplete(type) == true || sideValues?.isIncomplete(type) == true) return@edit
+        eligible.remove(id to side)
         pendingAutomatic[id] = revision
         state.update { it.copy(autoCompleting = it.autoCompleting + id) }
         val job = persistence.command(viewModelScope, persistenceContext) {
@@ -332,14 +409,14 @@ class SessionViewModel @Inject constructor(
                 mutex.withLock {
                     if (pendingAutomatic[id] != revision || !state.value.autoCompleteEnabled ||
                         state.value.entries[id]?.revision != revision || find(id)?.second?.isCompleted != false) return@withLock
+                    if (side != null && sideValues != null) {
+                        commitSide(exercise, id, side, entry.side(side), sideValues, propagateWeight = false)
+                        return@withLock
+                    }
+                    if (values == null) return@withLock
                     repository.saveSetAndSetCompleted(id, values, true)
                     acknowledge(id, revision)
-                    state.update { current -> current.copy(session = current.session?.copy(exercises = current.session.exercises.map { ex ->
-                        ex.copy(sets = ex.sets.map { item -> if (item.id != id) item else item.copy(
-                            weightKg = values.weightKg, reps = values.reps, durationSeconds = values.durationSeconds,
-                sidesSplit = values.sidesSplit, weightKgRight = values.weightKgRight, repsRight = values.repsRight,
-                durationSecondsRight = values.durationSecondsRight, isCompleted = true) })
-                    })) }
+                    showSaved(id, values, completed = true)
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
@@ -352,8 +429,19 @@ class SessionViewModel @Inject constructor(
         if (job == null) { pendingAutomatic.remove(id); state.update { it.copy(autoCompleting = it.autoCompleting - id) } }
     }
 
+    /** Reflete o commit de imediato; a emissão do Room pode chegar depois. */
+    private fun showSaved(id: Long, values: SetValues, completed: Boolean, message: Int? = state.value.message) {
+        state.update { current -> current.copy(session = current.session?.copy(exercises = current.session.exercises.map { ex ->
+            ex.copy(sets = ex.sets.map { item -> if (item.id != id) item else item.copy(
+                weightKg = values.weightKg, reps = values.reps, durationSeconds = values.durationSeconds,
+                sidesSplit = values.sidesSplit, weightKgRight = values.weightKgRight, repsRight = values.repsRight,
+                durationSecondsRight = values.durationSecondsRight, isCompleted = completed, confirmedSide = null) })
+        }), message = message) }
+    }
+
     private fun invalidateAutomatic(ids: Collection<Long>) {
-        ids.forEach { eligible.remove(it); pendingAutomatic.remove(it) }
+        ids.forEach { pendingAutomatic.remove(it) }
+        eligible.keys.removeAll { it.first in ids }
     }
 
     private val backupRegistration = persistence.register(com.loggym.domain.backup.PendingWrites { prepareSnapshot() })
@@ -424,14 +512,14 @@ class SessionViewModel @Inject constructor(
             timerMutex.withLock { timerRecord = null }
             return
         }
-        if (timerTerminated || timerPausedForExit || state.value.exitReady) return
+        if (timerTerminated || timerPausedForExit || state.value.exitReady || state.value.celebrate) return
         val startedAtMillis = session.startedAt.toEpochMilli()
         val current = timerRecord
         if (current != null && current.matches(session.id, startedAtMillis) && current.activeSinceMillis != null) {
             return
         }
         timerMutex.withLock {
-            if (timerTerminated || timerPausedForExit || state.value.exitReady) return@withLock
+            if (timerTerminated || timerPausedForExit || state.value.exitReady || state.value.celebrate) return@withLock
             val existing = timerRecord
             if (existing != null && existing.matches(session.id, startedAtMillis) && existing.activeSinceMillis != null) {
                 return@withLock
@@ -449,6 +537,26 @@ class SessionViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** O treino acabou na última série: o tempo para enquanto a pergunta de finalizar está aberta. */
+    private suspend fun freezeTimer() {
+        try {
+            pauseDraftTimer()
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            // Sem gravar a pausa, ao menos o tempo exibido e o salvo ficam parados.
+            timerMutex.withLock {
+                val nowMillis = clock.millis()
+                timerRecord = timerRecord?.let { it.copy(accumulatedMillis = it.elapsedMillis(nowMillis), activeSinceMillis = null) }
+            }
+            tick()
+        }
+    }
+
+    private suspend fun resumeTimer() {
+        syncDraftTimer(state.value.session)
+        if (screenActive) restartTicker() else tick()
     }
 
     private suspend fun pauseDraftTimer() {
@@ -523,7 +631,8 @@ class SessionViewModel @Inject constructor(
                     RestTimer(setTimer.startedAt, setTimer.targetReachedAt), com.loggym.domain.rest.TimerKind.SET,
                     session.exercises.firstOrNull { e -> e.sets.any { it.id == setTimer.setId } }?.name)
             } else {
-                restTimerController.onRestObserved(session.id, session.workoutName, session.restTimer)
+                restTimerController.onRestObserved(session.id, session.workoutName, session.restTimer,
+                    if (session.restBetweenSides) com.loggym.domain.rest.TimerKind.SIDES else com.loggym.domain.rest.TimerKind.REST)
             }
             val hasActiveRest = session.restTimer?.let {
                 RestTimer.remainingMillis(it.endsAt.toEpochMilli(), nowMillis) > 0L
@@ -587,18 +696,43 @@ class SessionViewModel @Inject constructor(
     }
 
     fun edit(setId: Long, transform: (SetEntry) -> SetEntry) {
-        persistence.edit { editNow(setId, transform) }
+        persistence.edit { editNow(setId, null to true, transform) }
     }
-    private fun editNow(setId: Long, transform: (SetEntry) -> SetEntry) {
+
+    /**
+     * S18: digitação em um lado. Nada é confirmado. Com [propagateWeight], a carga vai para o mesmo lado das próximas
+     * séries pendentes; um lado oposto ainda sem carga recebe a sugestão.
+     */
+    fun editSide(setId: Long, side: SetSide, value: SideEntry, propagateWeight: Boolean = false) {
+        persistence.edit {
+            val (exercise, set) = find(setId) ?: return@edit
+            if (!exercise.isUnilateral || set.isConfirmed(side)) return@edit
+            val weighted = exercise.trackingType == TrackingType.WEIGHT_REPS
+            editNow(setId, side to true) { entry ->
+                if (entry.side(side) == value) entry
+                else entry.withSide(side, value).let { if (weighted) it.suggestingWeight(side, set.confirmedSide) else it }
+            }
+            if (propagateWeight && weighted) exercise.sets.filter { it.position > set.position && !it.isConfirmed(side) }.forEach { next ->
+                editNow(next.id, side to false) { entry ->
+                    if (entry.side(side).weight == value.weight) entry else entry.withSideWeight(side, value.weight, next.confirmedSide)
+                }
+            }
+        }
+    }
+
+    /** [origin]: lado editado (nulo na série inteira) e se a edição pode levar à conclusão automática. */
+    private fun editNow(setId: Long, origin: Pair<SetSide?, Boolean>, transform: (SetEntry) -> SetEntry) {
         if (!persistence.canEdit || state.value.busy || setId in state.value.autoCompleting || find(setId)?.second?.isCompleted != false) return
         val before = state.value.entries[setId] ?: return
         val edited = transform(before)
-        if (edited.weight == before.weight && edited.reps == before.reps && edited.duration == before.duration) return
+        if (edited.copy(revision = before.revision, savedRevision = before.savedRevision, error = before.error) == before) return
         val next = edited.copy(revision = before.revision + 1, error = null)
-        if (listOf(next.weight.substringBefore(',').substringBefore('.'), next.reps, next.duration)
+        if (listOf(next.weight.substringBefore(',').substringBefore('.'), next.reps, next.duration,
+                next.weightRight.substringBefore(',').substringBefore('.'), next.repsRight, next.durationRight)
                 .any { text -> text.count(Char::isDigit) > 6 }) return
         state.update { it.copy(entries = it.entries + (setId to next)) }
-        if (state.value.autoCompleteEnabled) eligible[setId] = next.revision else eligible.remove(setId)
+        val (side, mayComplete) = origin
+        if (state.value.autoCompleteEnabled && mayComplete) eligible[setId to side] = next.revision else eligible.remove(setId to side)
         debounces.remove(setId)?.cancel()
         debounces[setId] = viewModelScope.launch(persistenceContext) {
             delay(500)
@@ -633,6 +767,14 @@ class SessionViewModel @Inject constructor(
         entry.values(type)
     } catch (error: IllegalArgumentException) {
         state.update { current -> current.copy(entries = current.entries + (id to entry.copy(error = (error as? SetInputException)?.messageId ?: R.string.invalid_weight))) }
+        null
+    }
+
+    private fun parseSide(id: Long, entry: SideEntry, type: TrackingType): SideValues? = try {
+        entry.values(type)
+    } catch (error: IllegalArgumentException) {
+        state.update { current -> current.copy(entries = current.entries + (id to (current.entries[id] ?: SetEntry())
+            .copy(error = (error as? SetInputException)?.messageId ?: R.string.invalid_weight))) }
         null
     }
 
@@ -676,17 +818,65 @@ class SessionViewModel @Inject constructor(
         val values = parse(id, entry, exercise.trackingType) ?: return@operation
         repository.saveSetAndSetCompleted(id, values, !set.isCompleted)
         acknowledge(id, entry.revision)
-        // Reflect the successful commit immediately; a Room emission may arrive later.
-        state.update { current -> current.copy(session = current.session?.copy(exercises = current.session.exercises.map { ex ->
-            ex.copy(sets = ex.sets.map { item -> if (item.id != id) item else item.copy(
-                weightKg = values.weightKg, reps = values.reps, durationSeconds = values.durationSeconds,
-                sidesSplit = values.sidesSplit, weightKgRight = values.weightKgRight, repsRight = values.repsRight,
-                durationSecondsRight = values.durationSecondsRight,
-                isCompleted = !set.isCompleted,
-            ) })
-        }), message = if (!set.isCompleted && values.isIncomplete(exercise.trackingType))
-            R.string.incomplete_set_warning else null) }
+        showSaved(id, values, completed = !set.isCompleted,
+            message = if (!set.isCompleted && values.isIncomplete(exercise.trackingType)) R.string.incomplete_set_warning else null)
         }
+    }
+
+    /**
+     * S18: confirma um lado, com [value] (folha de edição) ou com o que já está no bloco (toque rápido). O repositório
+     * grava confirmação, carga das próximas séries e descanso em uma só operação; repetir o toque não tem efeito.
+     */
+    fun confirmSide(id: Long, side: SetSide, value: SideEntry? = null, propagateWeight: Boolean = false) {
+        if (id in state.value.autoCompleting) return
+        invalidateAutomatic(listOf(id))
+        operation {
+            val (exercise, set) = find(id) ?: return@operation
+            if (!exercise.isUnilateral || set.isConfirmed(side)) return@operation
+            val text = value ?: state.value.entries[id]?.side(side) ?: return@operation
+            val values = parseSide(id, text, exercise.trackingType) ?: return@operation
+            commitSide(exercise, id, side, text, values, propagateWeight)
+        }
+    }
+
+    private suspend fun commitSide(exercise: SessionExercise, id: Long, side: SetSide, text: SideEntry, values: SideValues,
+        propagateWeight: Boolean) {
+        state.update { current ->
+            val entry = current.entries[id] ?: return@update current
+            if (entry.side(side) == text) current else current.copy(entries = current.entries +
+                (id to entry.withSide(side, text).copy(revision = entry.revision + 1, error = null)))
+        }
+        // Grava antes o que estiver digitado no outro lado e nas demais séries; texto inválido ali não impede este lado.
+        exercise.sets.forEach { debounces.remove(it.id)?.cancel(); save(it.id) }
+        repository.confirmSide(id, side, values, propagateWeight)
+        showCommitted()
+        state.update { it.copy(message = if (values.isIncomplete(exercise.trackingType)) R.string.incomplete_set_warning else null) }
+    }
+
+    /** S18: corrige um lado já confirmado; o outro lado e os valores continuam. */
+    fun unconfirmSide(id: Long, side: SetSide) {
+        if (id in state.value.autoCompleting) return
+        invalidateAutomatic(listOf(id))
+        operation {
+            repository.unconfirmSide(id, side)
+            showCommitted()
+        }
+    }
+
+    /** Lê o treino após o commit: carga propagada e descanso aparecem já; texto ainda inválido não se perde. */
+    private suspend fun showCommitted() {
+        val session = repository.observeDraft().first() ?: return
+        state.update { current ->
+            current.copy(session = session, entries = session.exercises.flatMap { it.sets }.associate { set ->
+                val entry = current.entries[set.id]
+                set.id to when {
+                    entry == null -> SetEntry.from(set)
+                    entry.dirty -> entry
+                    else -> SetEntry.from(set).copy(revision = entry.revision, savedRevision = entry.savedRevision)
+                }
+            })
+        }
+        if (screenActive) restartTicker() else tick()
     }
 
     fun add(exerciseId: Long) = operation {
@@ -709,12 +899,12 @@ class SessionViewModel @Inject constructor(
         if (orderedIds == existingIds || orderedIds.size != existingIds.size || orderedIds.toSet() != existingIds.toSet()) return
         operation {
             val session = state.value.session ?: return@operation
-            if (repository.reorderExercises(session.id, orderedIds)) {
-                val byId = session.exercises.associateBy { it.id }
-                val reordered = orderedIds.mapIndexedNotNull { index, id -> byId[id]?.copy(position = index) }
-                if (reordered.size == session.exercises.size) {
-                    state.update { it.copy(session = it.session?.copy(exercises = reordered)) }
-                }
+            // Recusa do repositório também é falha: a tela volta à ordem gravada e avisa.
+            check(repository.reorderExercises(session.id, orderedIds)) { "Ordem recusada." }
+            val byId = session.exercises.associateBy { it.id }
+            val reordered = orderedIds.mapIndexedNotNull { index, id -> byId[id]?.copy(position = index) }
+            if (reordered.size == session.exercises.size) {
+                state.update { it.copy(session = it.session?.copy(exercises = reordered)) }
             }
         }
     }
@@ -771,7 +961,8 @@ class SessionViewModel @Inject constructor(
                 current.copy(
                     session = current.session?.copy(exercises = current.session.exercises.map { ex ->
                         if (ex.id != id) ex else ex.copy(sets = ex.sets.map { it.copy(
-                            weightKg = null, reps = null, durationSeconds = null, isCompleted = false) })
+                            weightKg = null, reps = null, durationSeconds = null, isCompleted = false, sidesSplit = false,
+                            weightKgRight = null, repsRight = null, durationSecondsRight = null, confirmedSide = null) })
                     }),
                     entries = current.entries.mapValues { (setId, entry) ->
                         if (setId !in setIds) entry else SetEntry(revision = entry.revision + 1, savedRevision = entry.revision + 1)
@@ -859,7 +1050,12 @@ class SessionViewModel @Inject constructor(
     private suspend fun finish() {
         val id = state.value.session?.id ?: return
         if (!flush()) return
-        when (repository.finishSession(id, partial = state.value.finishAsPartial)) {
+        // Treino completo é salvo com o tempo do cronômetro, o mesmo mostrado na tela.
+        val session = state.value.session
+        val recorded = if (state.value.allDone && session != null) {
+            timerRecord?.takeIf { it.matches(id, session.startedAt.toEpochMilli()) }?.elapsedSeconds(clock.millis())
+        } else null
+        when (repository.finishSession(id, partial = state.value.finishAsPartial, durationSeconds = recorded)) {
             FinishSessionResult.Finished -> {
                 clearDraftTimer(id)
                 state.update { it.copy(exitReady = true, exitOutcome = SessionExitOutcome.FINISHED, dialog = null, finishedSessionId = id, celebrate = false) }
@@ -870,20 +1066,27 @@ class SessionViewModel @Inject constructor(
     }
     fun confirmFinish() = operation { cancelDebounces(); finish() }
     /** S16: toque numa série de tempo pendente inicia o cronômetro (salva antes o que estiver digitado). */
-    fun startSetTimer(setId: Long) = operation {
+    fun startSetTimer(setId: Long, side: SetSide? = null) = operation {
         cancelDebounces()
         if (!flush()) return@operation
-        repository.startSetTimer(setId)
+        repository.startSetTimer(setId, side)
     }
     fun stopSetTimer() = operation {
         val session = state.value.session ?: return@operation
         repository.stopSetTimer(session.id)
+        // O tempo registrado não vem de digitação: atualiza o texto dos blocos.
+        showCommitted()
     }
     fun cancelSetTimer() = operation {
         val session = state.value.session ?: return@operation
         repository.cancelSetTimer(session.id)
     }
-    fun dismissCelebration() { state.update { it.copy(celebrate = false) } }
+    /** "Continuar treinando": o tempo volta a contar de onde parou. */
+    fun dismissCelebration() {
+        if (!state.value.celebrate) return
+        state.update { it.copy(celebrate = false) }
+        viewModelScope.launch(persistenceContext) { resumeTimer() }
+    }
     fun setFinishAsPartial(partial: Boolean) { if (!state.value.busy) state.update { it.copy(finishAsPartial = partial) } }
     fun requestDiscard() { if (!state.value.busy) state.update { it.copy(dialog = SessionDialog.DISCARD) } }
     fun dismissDialog() {
@@ -907,6 +1110,7 @@ class SessionViewModel @Inject constructor(
         private const val DEFAULT_TICK_DELAY_MILLIS = 1_000L
         private const val KEY_PICKER_OPEN = "sessionPickerOpen"
         private const val KEY_PICKER_QUERY = "sessionPickerQuery"
+        private const val KEY_PICKER_REPLACING = "sessionPickerReplacing"
         private const val KEY_PICKER_SUSPENDED = "sessionPickerSuspended"
         private const val KEY_PICKER_CREATED = "sessionPickerCreated"
         private const val KEY_PICKER_INDEX = "sessionPickerIndex"

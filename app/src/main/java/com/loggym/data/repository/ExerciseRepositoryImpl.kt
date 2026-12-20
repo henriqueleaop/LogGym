@@ -38,6 +38,9 @@ class ExerciseRepositoryImpl @Inject constructor(
                 nativeKey = null,
                 trackingType = draft.trackingType,
                 isUnilateral = draft.isUnilateral,
+                isAlternating = draft.isAlternating,
+                equipment = draft.equipment,
+                primaryGroup = draft.primaryGroup?.takeIf { it in draft.muscleGroups },
             ),
         )
         SaveExerciseResult.Saved(id)
@@ -57,9 +60,12 @@ class ExerciseRepositoryImpl @Inject constructor(
                 muscleGroups = draft.muscleGroups,
                 description = draft.description.cleanOrNull(),
                 isUnilateral = draft.isUnilateral,
+                isAlternating = draft.isAlternating,
+                equipment = draft.equipment,
+                primaryGroup = draft.primaryGroup?.takeIf { it in draft.muscleGroups },
             )
             if (updated == 0) return@withTransaction SaveExerciseResult.NotEditable
-            exerciseDao.setSessionsUnilateral(exerciseId, draft.isUnilateral)
+            exerciseDao.setSessionsVariation(exerciseId, draft.isUnilateral, draft.isAlternating, draft.equipment)
             SaveExerciseResult.Saved(exerciseId)
         }
     }
@@ -70,6 +76,11 @@ class ExerciseRepositoryImpl @Inject constructor(
             "A observação tem no máximo ${InputRules.USER_NOTE_MAX_LENGTH} caracteres (RF-133)."
         }
         exerciseDao.updateUserNote(exerciseId, cleaned)
+        Unit
+    }
+
+    override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = coordinator.write {
+        exerciseDao.updatePrefillOverride(exerciseId, override)
         Unit
     }
 

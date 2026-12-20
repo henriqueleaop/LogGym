@@ -5,6 +5,9 @@ import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.fixedClock
 import com.loggym.data.local.inMemoryDatabase
 import com.loggym.data.seed.PlanTemplates
+import com.loggym.domain.model.ExerciseTarget
+import com.loggym.domain.model.TrackingType
+import java.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -91,6 +94,31 @@ class PlanRepositoryImplTest {
 
         val names = ids.map { repository.observePlan(it).first()!!.name }
         assertEquals(listOf(name, "$name (2)", "$name (3)"), names)
+    }
+
+    @Test
+    fun `trocar exercicio mantem posicao e recusa meta de outro tipo - UX-FB-17`() = runTest {
+        val planId = repository.createFromTemplate("ppl", activate = false)
+        suspend fun exercises() = repository.observePlan(planId).first()!!.workouts.first().exercises
+        val before = exercises()
+        val item = before[1]
+        val catalog = database.exerciseDao().observeAll().first()
+        val timed = catalog.first { it.trackingType == TrackingType.TIME }
+        val other = catalog.first { row -> row.trackingType == TrackingType.WEIGHT_REPS && before.none { it.exercise.id == row.id } }
+
+        assertTrue(runCatching { repository.replaceExercise(item.id, timed.id, item.target) }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(before, exercises())
+
+        repository.replaceExercise(item.id, other.id, item.target)
+        val after = exercises()
+        assertEquals(before.map { it.id }, after.map { it.id })
+        assertEquals(other.id, after[1].exercise.id)
+        assertEquals(item.target, after[1].target)
+        assertEquals(before.filterIndexed { i, _ -> i != 1 }, after.filterIndexed { i, _ -> i != 1 })
+
+        val timedTarget = ExerciseTarget.Timed(2, 30, Duration.ofSeconds(60))
+        repository.replaceExercise(item.id, timed.id, timedTarget)
+        assertEquals(timedTarget, exercises()[1].target)
     }
 
     @Test

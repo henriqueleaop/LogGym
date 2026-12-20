@@ -79,35 +79,40 @@ class RootNavigationTest {
         compose.waitUntil(10000) { compose.onAllNodesWithTag("root-navigation").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasText("Peito"))
         compose.onNodeWithText("Peito").performClick()
         subtab("plans"); subtab("exercises")
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
         tab("statistics"); tab("plans")
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
         compose.activityRule.scenario.recreate()
         awaitTab("plans")
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
         back()
         compose.onNodeWithTag("tab-home").assertIsSelected()
         tab("plans")
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
     }
     @Test fun libraryScrollSurvivesTabSwitchAndActivityRecreation() {
         tab("plans"); subtab("exercises")
         fun loaded() = compose.waitUntil(10000) {
-            compose.onAllNodesWithText("Nativo").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag("muscle-filter-row")).fetchSemanticsNodes().isNotEmpty()
         }
         fun position() = compose.onNodeWithTag("exercise-library-list").fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
         loaded()
+        // Com busca ativa a posição também precisa sobreviver; a busca nova é que volta ao começo.
+        compose.onNode(hasSetTextAction()).performTextReplacement("a")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.waitForIdle()
         compose.onNodeWithTag("exercise-library-list").performScrollToIndex(35)
         val expected = position()
         assertTrue(expected > 0f)
@@ -132,7 +137,9 @@ class RootNavigationTest {
         click("Novo exercício")
         compose.onNodeWithTag("root-navigation").assertDoesNotExist()
         compose.onNodeWithText("Nome").performTextInput("Cancelado S7")
-        click("Cancelar")
+        click("Cancelar"); click("Continuar editando")
+        compose.onNodeWithText("Nome").assertTextContains("Cancelado S7")
+        click("Cancelar"); click("Descartar")
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
@@ -195,6 +202,7 @@ class RootNavigationTest {
         compose.onNodeWithTag("root-navigation").assertDoesNotExist()
         compose.onNodeWithText("Nome").performTextInput("Voltar sem salvar S7")
         compose.onNodeWithContentDescription("Voltar").performClick()
+        click("Descartar")
         compose.onNode(hasSetTextAction()).assertTextContains("busca anterior")
         assertTrue(runBlocking { exercises.observeAll().first().none { it.name == "Voltar sem salvar S7" } })
         click("Cadastrar exercício")
@@ -210,6 +218,11 @@ class RootNavigationTest {
         compose.waitUntil(10000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size == 1 }
         }
+    }
+
+    private fun assertChestSelected() {
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasText("Peito"))
+        compose.onNodeWithText("Peito").assertIsSelected()
     }
 
     private fun click(text: String) {

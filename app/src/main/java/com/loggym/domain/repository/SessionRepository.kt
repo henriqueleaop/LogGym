@@ -1,9 +1,11 @@
 package com.loggym.domain.repository
 
 import com.loggym.domain.logic.SetValues
+import com.loggym.domain.logic.SideValues
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
+import com.loggym.domain.model.SetSide
 import com.loggym.domain.model.SessionSummary
 import com.loggym.domain.model.StartSessionResult
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +16,13 @@ interface SessionRepository {
 
     /** RF-116/RF-117: apenas sessões finalizadas. */
     fun observeHistory(): Flow<List<SessionSummary>>
+
+    /** UX-FB-09: séries e volume por exercício de cada treino concluído, para filtrar o histórico. */
+    fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /** UX-FB-08: evolução do exercício por identidade/tipo, do treino mais antigo ao mais recente, sem os parciais. */
+    suspend fun getExerciseProgress(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType):
+        List<com.loggym.domain.logic.ExerciseProgressPoint> = emptyList()
 
     fun observeSession(sessionId: Long): Flow<Session?>
 
@@ -41,7 +50,7 @@ interface SessionRepository {
     /** 0.6.1: grava (ou apaga, com nulo/branco) a anotação do exercício no treino, em rascunho ou concluído. */
     suspend fun setExerciseNote(sessionExerciseId: Long, note: String?): Boolean
 
-    /** Limpa apenas a ocorrência do exercício em um rascunho, sem alterar séries ou descanso. */
+    /** Limpa as séries do exercício no rascunho; descanso ou cronômetro originado nelas é encerrado. */
     suspend fun clearExerciseSets(sessionExerciseId: Long): Boolean
 
     /** Reordena os exercícios apenas do rascunho atual, sem alterar a ordem original do plano. */
@@ -59,6 +68,24 @@ interface SessionRepository {
     /** Remove uma ocorrência de exercício apenas do rascunho em andamento, sem alterar o plano. */
     suspend fun removeSessionExercise(sessionId: Long, sessionExerciseId: Long): Boolean
 
+    /**
+     * UX-FB-17: troca um exercício do rascunho sem alterar o plano. Séries concluídas continuam no exercício original
+     * e o novo entra logo abaixo com as séries restantes (mínimo 1); sem séries concluídas, ocupa o lugar dele.
+     * Retorna o id da nova ocorrência ou nulo se a troca não for possível.
+     */
+    suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget): Long? = null
+
+    /**
+     * S18: confirma um lado de uma série unilateral do rascunho, com os valores executados. O primeiro lado inicia o
+     * descanso entre lados; o segundo conclui a série (uma única vez) e inicia o descanso normal. Tudo em uma transação.
+     * Com [propagateWeight], a carga também vai para o mesmo lado das próximas séries pendentes do exercício.
+     * Repetir a confirmação não tem efeito: retorna false, sem reiniciar o descanso.
+     */
+    suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean = false): Boolean = false
+
+    /** S18: desfaz a confirmação de um lado, preservando os valores e o outro lado; a série volta a pendente. */
+    suspend fun unconfirmSide(setId: Long, side: SetSide): Boolean = false
+
     /** UX-FB-05: reordena os exercícios do rascunho conforme a divisão, mantendo exercícios livres ao final. */
     suspend fun reorderDraftExercisesByExerciseIds(sessionId: Long, orderedExerciseIds: List<Long>): Boolean
 
@@ -68,20 +95,39 @@ interface SessionRepository {
     /** RF-92: encerra manualmente o descanso. */
     suspend fun skipRest(sessionId: Long)
 
-    /** S16: inicia o cronômetro de uma série de tempo pendente (encerra o descanso); false se não for possível. */
-    suspend fun startSetTimer(setId: Long): Boolean = false
+    /**
+     * S16: inicia o cronômetro de uma série de tempo pendente (encerra o descanso); false se não for possível.
+     * S18 (unilateral): pela esquerda conta os dois lados em sequência; pela direita, ou com um lado já confirmado, só
+     * o lado que falta.
+     */
+    suspend fun startSetTimer(setId: Long, side: SetSide? = null): Boolean = false
 
-    /** S16: para o cronômetro e conclui a série com o tempo real (por lado no unilateral), iniciando o descanso. */
+    /** S16: para o cronômetro e registra o tempo real; no unilateral confirma só os lados que chegaram a contar. */
     suspend fun stopSetTimer(sessionId: Long) = Unit
 
     /** S16: descarta o cronômetro sem registrar. */
     suspend fun cancelSetTimer(sessionId: Long) = Unit
 
     /** RF-107 a RF-115: converte o rascunho em registro definitivo de forma atômica; S15: [partial] marca registro parcial. */
-    suspend fun finishSession(sessionId: Long, partial: Boolean = false): FinishSessionResult
+    /** [durationSeconds]: tempo do cronômetro; define o término a partir do início. Nulo usa o horário atual. */
+    suspend fun finishSession(sessionId: Long, partial: Boolean = false, durationSeconds: Long? = null): FinishSessionResult
 
     /** S15: exclui um treino concluído do histórico (séries e estatísticas saem junto). */
     suspend fun deleteCompletedSession(sessionId: Long): Boolean
+
+    /** Devolve o último treino excluído, com os mesmos dados e identidades; false se não há mais o que desfazer. */
+    suspend fun undoDeleteCompletedSession(): Boolean = false
+
+    /** Encerra a possibilidade de desfazer a última exclusão. */
+    fun forgetDeletedSession() = Unit
+
+    /** Acrescenta um exercício a um treino concluído, com uma série de valores ausentes; retorna o id dessa série. */
+    suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = null
+
+    /** Corrige qual exercício foi feito em um treino concluído, mantendo as séries; só entre exercícios do mesmo tipo. */
+    suspend fun replaceCompletedExercise(sessionExerciseId: Long, exerciseId: Long): Boolean = false
+
+    suspend fun reorderCompletedExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>): Boolean = false
 
     /** S15: marca/desmarca registro parcial de um treino concluído, sem alterar séries. */
     suspend fun setSessionPartial(sessionId: Long, partial: Boolean): Boolean

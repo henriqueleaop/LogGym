@@ -13,6 +13,7 @@ import com.loggym.R
 import com.loggym.domain.model.*
 import com.loggym.domain.repository.SaveExerciseResult
 import com.loggym.ui.components.label
+import com.loggym.ui.components.labelRes
 
 internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
     is SaveExerciseResult.Saved -> null
@@ -22,8 +23,8 @@ internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
 }
 
 @Composable
-internal fun ExerciseEditorFields(editor: ExerciseDialog.Editor,
-    onChange: ((ExerciseDialog.Editor) -> ExerciseDialog.Editor) -> Unit, modifier: Modifier = Modifier) {
+internal fun ExerciseEditorFields(editor: ExerciseEditorState,
+    onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     Column(
         modifier.verticalScroll(rememberScrollState()),
@@ -59,39 +60,56 @@ internal fun ExerciseEditorFields(editor: ExerciseDialog.Editor,
         }
         Text(resources.getString(R.string.exercise_execution), style = MaterialTheme.typography.labelLarge)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !editor.isUnilateral,
-                    onClick = { onChange { it.copy(isUnilateral = false) } },
-                    label = { Text(resources.getString(R.string.exercise_bilateral)) },
-                    modifier = Modifier.testTag("exercise-bilateral"),
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                @Composable
+                fun option(label: Int, tag: String, unilateral: Boolean, alternating: Boolean) = FilterChip(
+                    selected = editor.isUnilateral == unilateral && editor.isAlternating == alternating,
+                    onClick = { onChange { it.copy(isUnilateral = unilateral, isAlternating = alternating) } },
+                    label = { Text(resources.getString(label)) },
+                    modifier = Modifier.testTag(tag),
                 )
-                FilterChip(
-                    selected = editor.isUnilateral,
-                    onClick = { onChange { it.copy(isUnilateral = true) } },
-                    label = { Text(resources.getString(R.string.exercise_unilateral)) },
-                    modifier = Modifier.testTag("exercise-unilateral"),
-                )
+                option(R.string.exercise_bilateral, "exercise-bilateral", unilateral = false, alternating = false)
+                option(R.string.exercise_unilateral, "exercise-unilateral", unilateral = true, alternating = false)
+                option(R.string.exercise_alternating, "exercise-alternating", unilateral = false, alternating = true)
             }
-            if (editor.isUnilateral) Text(resources.getString(R.string.exercise_unilateral_hint),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (editor.isUnilateral) Hint(R.string.exercise_unilateral_hint)
+            if (editor.isAlternating) Hint(R.string.exercise_alternating_hint)
+        }
+        Text(resources.getString(R.string.equipment_title), style = MaterialTheme.typography.labelLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                (listOf<Equipment?>(null) + Equipment.entries).forEach { equipment ->
+                    FilterChip(
+                        selected = editor.equipment == equipment,
+                        onClick = { onChange { it.copy(equipment = equipment) } },
+                        label = { Text(resources.getString(equipment.labelRes())) },
+                        modifier = Modifier.testTag("exercise-equipment-${equipment?.key ?: "none"}"),
+                    )
+                }
+            }
+            if (editor.equipment == Equipment.DUMBBELLS && editor.trackingType == TrackingType.WEIGHT_REPS) Hint(R.string.equipment_dumbbells_hint)
         }
         Text(resources.getString(R.string.ui_grupos_musculares_opcional), style = MaterialTheme.typography.labelLarge)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            MuscleGroup.entries.forEach { group ->
+            com.loggym.ui.components.rememberSortedMuscleGroups().forEach { group ->
                 val selected = group in editor.muscleGroups
                 FilterChip(
                     selected = selected,
-                    onClick = {
-                        onChange {
-                            it.copy(muscleGroups = if (selected) it.muscleGroups - group else it.muscleGroups + group)
-                        }
-                    },
+                    onClick = { onChange { it.toggleGroup(group) } },
                     label = { Text(group.label()) },
                 )
+            }
+        }
+        if (editor.muscleGroups.size > 1) {
+            Text(resources.getString(R.string.exercise_primary_group), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                com.loggym.ui.components.rememberSortedMuscleGroups().filter { it in editor.muscleGroups }.forEach { group ->
+                    FilterChip(selected = editor.primaryGroup == group, onClick = { onChange { it.copy(primaryGroup = group) } },
+                        label = { Text(group.label()) }, modifier = Modifier.testTag("exercise-primary-${group.key}"))
+                }
             }
         }
         OutlinedTextField(
@@ -103,3 +121,7 @@ internal fun ExerciseEditorFields(editor: ExerciseDialog.Editor,
         )
     }
 }
+
+@Composable
+private fun Hint(text: Int) = Text(androidx.compose.ui.res.stringResource(text), style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant)

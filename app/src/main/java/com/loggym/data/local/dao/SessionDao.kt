@@ -12,6 +12,16 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
 /**
+ * Volume de uma série de carga/repetições, com a mesma regra de [com.loggym.domain.logic.SetVolume]; nulo se não contribui.
+ * Quem usa deve restringir a séries concluídas.
+ */
+private const val SET_VOLUME_SQL = """CASE
+    WHEN se.tracking_type <> 'WEIGHT_REPS' THEN NULL
+    WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
+    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment = 'dumbbells' THEN ss.weight_kg * ss.reps * 2
+    ELSE ss.weight_kg * ss.reps END"""
+
+/**
  * As alterações de séries só atingem rascunhos: o histórico concluído é somente leitura (RF-128).
  */
 @Dao
@@ -64,20 +74,65 @@ interface SessionDao {
             (SELECT COUNT(*) FROM session_exercises se WHERE se.session_id = s.id) AS exerciseCount,
             (SELECT COUNT(*) FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
                 WHERE se.session_id = s.id AND ss.is_completed = 1) AS completedSets,
-            (SELECT SUM(CASE
-                    WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
-                    WHEN se.is_unilateral = 1 THEN ss.weight_kg * ss.reps * 2
-                    ELSE ss.weight_kg * ss.reps END)
+            (SELECT SUM($SET_VOLUME_SQL)
                 FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
-                WHERE se.session_id = s.id AND ss.is_completed = 1 AND se.tracking_type = 'WEIGHT_REPS'
-                AND ss.weight_kg IS NOT NULL AND ss.reps IS NOT NULL) AS volumeKg
+                WHERE se.session_id = s.id AND ss.is_completed = 1) AS volumeKg
         FROM sessions s WHERE s.status = 'COMPLETED' ORDER BY s.started_at DESC, s.id DESC
     """)
     fun observeHistoryRows(): Flow<List<SessionHistoryRow>>
 
+    /** UX-FB-09: totais por ocorrência de exercício nos treinos concluídos; o exercício pode já ter sido excluído. */
+    @Query("""
+        SELECT se.session_id AS sessionId, se.exercise_id AS exerciseId, se.exercise_name AS exerciseName,
+            se.muscle_groups AS muscleGroups, e.muscle_groups AS currentGroups, e.primary_group AS primaryGroup,
+            COALESCE(SUM(ss.is_completed), 0) AS completedSets,
+            SUM(CASE WHEN ss.is_completed = 1 THEN $SET_VOLUME_SQL END) AS volumeKg
+        FROM session_exercises se INNER JOIN sessions s ON s.id = se.session_id
+        LEFT JOIN session_sets ss ON ss.session_exercise_id = se.id
+        LEFT JOIN exercises e ON e.id = se.exercise_id
+        WHERE s.status = 'COMPLETED' GROUP BY se.id ORDER BY s.started_at DESC, se.position
+    """)
+    fun observeHistoryExerciseRows(): Flow<List<HistoryExerciseRow>>
+
+    /** UX-FB-08: um ponto por treino completo. Em série dividida por lado vale o maior dos dois. */
+    @Query("""
+        SELECT s.id AS sessionId, s.started_at AS startedAt,
+            MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
+                ELSE ss.weight_kg END) AS maxWeightKg,
+            SUM($SET_VOLUME_SQL) AS volumeKg,
+            MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.duration_seconds, ss.duration_seconds_right), COALESCE(ss.duration_seconds_right, ss.duration_seconds))
+                ELSE ss.duration_seconds END) AS maxDurationSeconds
+        FROM sessions s INNER JOIN session_exercises se ON se.session_id = s.id
+        INNER JOIN session_sets ss ON ss.session_exercise_id = se.id
+        WHERE s.status = 'COMPLETED' AND s.is_partial = 0 AND ss.is_completed = 1
+            AND se.exercise_id = :exerciseId AND se.tracking_type = :trackingType
+        GROUP BY s.id ORDER BY s.started_at, s.id
+    """)
+    suspend fun getExerciseProgress(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType): List<ExerciseProgressRow>
+
     /** S15: exclusão restrita a sessões concluídas; exercícios e séries saem por CASCADE. */
     @Query("DELETE FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
     suspend fun deleteCompleted(sessionId: Long): Int
+
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
+    suspend fun getCompletedWithExercises(sessionId: Long): SessionWithExercises?
+
+    @Query("""
+        UPDATE session_exercises SET position = :position
+        WHERE id = :sessionExerciseId AND session_id IN (SELECT id FROM sessions WHERE status = 'COMPLETED')
+    """)
+    suspend fun updateCompletedExercisePosition(sessionExerciseId: Long, position: Int): Int
+
+    /** Corrige a identidade do exercício em um treino concluído; meta, anotação e séries ficam. */
+    @Query("""
+        UPDATE session_exercises SET exercise_id = :exerciseId, exercise_name = :name, muscle_groups = :muscleGroups,
+            is_unilateral = :unilateral, is_alternating = :alternating, equipment = :equipment
+        WHERE id = :sessionExerciseId AND session_id IN (SELECT id FROM sessions WHERE status = 'COMPLETED')
+    """)
+    suspend fun updateCompletedExerciseIdentity(sessionExerciseId: Long, exerciseId: Long, name: String,
+        muscleGroups: Set<com.loggym.domain.model.MuscleGroup>, unilateral: Boolean, alternating: Boolean,
+        equipment: com.loggym.domain.model.Equipment?): Int
 
     /** S15: correção de horários de um treino concluído. */
     @Query("UPDATE sessions SET started_at = :startedAt, finished_at = :finishedAt WHERE id = :sessionId AND status = 'COMPLETED'")
@@ -140,7 +195,7 @@ interface SessionDao {
 
     @Query("""
         UPDATE session_sets SET weight_kg = NULL, reps = NULL, duration_seconds = NULL, is_completed = 0,
-            sides_split = 0, weight_kg_right = NULL, reps_right = NULL, duration_seconds_right = NULL
+            sides_split = 0, weight_kg_right = NULL, reps_right = NULL, duration_seconds_right = NULL, confirmed_side = NULL
         WHERE session_exercise_id = :sessionExerciseId AND session_exercise_id IN (
             SELECT se.id FROM session_exercises se INNER JOIN sessions s ON s.id = se.session_id
             WHERE s.status = 'DRAFT'
@@ -172,7 +227,8 @@ interface SessionDao {
             rep_min = :repMin,
             rep_max = :repMax,
             rest_seconds = :restSeconds,
-            target_duration_seconds = :targetDurationSeconds
+            target_duration_seconds = :targetDurationSeconds,
+            side_rest_seconds = :sideRestSeconds
         WHERE id = :sessionExerciseId AND session_id IN (
             SELECT id FROM sessions WHERE status = 'DRAFT'
         )
@@ -184,6 +240,7 @@ interface SessionDao {
         repMax: Int?,
         restSeconds: Int,
         targetDurationSeconds: Int?,
+        sideRestSeconds: Int?,
     ): Int
 
     @Query("""
@@ -238,6 +295,9 @@ interface SessionDao {
     )
     suspend fun getExerciseOfSet(setId: Long): SessionExerciseEntity?
 
+    @Query("SELECT * FROM session_exercises WHERE id = :sessionExerciseId")
+    suspend fun getSessionExercise(sessionExerciseId: Long): SessionExerciseEntity?
+
     @Query("SELECT * FROM session_sets WHERE id = :setId")
     suspend fun getSet(setId: Long): SessionSetEntity?
 
@@ -260,7 +320,7 @@ interface SessionDao {
 
     @Query(
         """
-        UPDATE session_sets SET is_completed = :completed
+        UPDATE session_sets SET is_completed = :completed, confirmed_side = :confirmedSide
         WHERE id = :setId AND session_exercise_id IN (
             SELECT se.id FROM session_exercises se
             INNER JOIN sessions s ON s.id = se.session_id
@@ -268,7 +328,7 @@ interface SessionDao {
         )
         """,
     )
-    suspend fun updateSetCompleted(setId: Long, completed: Boolean): Int
+    suspend fun updateSetCompleted(setId: Long, completed: Boolean, confirmedSide: com.loggym.domain.model.SetSide? = null): Int
 
     @Query(
         """
@@ -282,15 +342,17 @@ interface SessionDao {
     )
     suspend fun deleteUncompletedSet(setId: Long): Int
 
-    @Query("UPDATE sessions SET rest_started_at = :startedAt, rest_ends_at = :endsAt WHERE id = :sessionId AND status = 'DRAFT'")
-    suspend fun updateRest(sessionId: Long, startedAt: Instant?, endsAt: Instant?)
+    @Query("UPDATE sessions SET rest_started_at = :startedAt, rest_ends_at = :endsAt, rest_between_sides = :betweenSides, rest_set_id = :setId WHERE id = :sessionId AND status = 'DRAFT'")
+    suspend fun updateRest(sessionId: Long, startedAt: Instant?, endsAt: Instant?, betweenSides: Boolean = false, setId: Long? = null)
 
     /** S16: cronômetro da série de tempo (um por treino); nulos encerram. */
     @Query("""
-        UPDATE sessions SET set_timer_set_id = :setId, set_timer_started_at = :startedAt, set_timer_target_seconds = :targetSeconds
+        UPDATE sessions SET set_timer_set_id = :setId, set_timer_started_at = :startedAt, set_timer_target_seconds = :targetSeconds,
+            set_timer_switch_seconds = :switchSeconds, set_timer_side = :side
         WHERE id = :sessionId AND status = 'DRAFT'
     """)
-    suspend fun updateSetTimer(sessionId: Long, setId: Long?, startedAt: Instant?, targetSeconds: Int?)
+    suspend fun updateSetTimer(sessionId: Long, setId: Long?, startedAt: Instant?, targetSeconds: Int?, switchSeconds: Int? = null,
+        side: com.loggym.domain.model.SetSide? = null)
 
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     suspend fun getSessionEntity(sessionId: Long): SessionEntity?
@@ -336,8 +398,8 @@ interface SessionDao {
     @Query(
         """
         UPDATE sessions
-        SET status = 'COMPLETED', finished_at = :finishedAt, rest_started_at = NULL, rest_ends_at = NULL,
-            is_partial = :partial, set_timer_set_id = NULL, set_timer_started_at = NULL, set_timer_target_seconds = NULL
+        SET status = 'COMPLETED', finished_at = :finishedAt, rest_started_at = NULL, rest_ends_at = NULL, rest_between_sides = 0, rest_set_id = NULL, set_timer_side = NULL,
+            set_timer_switch_seconds = NULL, is_partial = :partial, set_timer_set_id = NULL, set_timer_started_at = NULL, set_timer_target_seconds = NULL
         WHERE id = :sessionId AND status = 'DRAFT'
         """,
     )
@@ -348,6 +410,20 @@ interface SessionDao {
 }
 
 data class ExerciseHistoryStatsRow(val sessionCount: Int, val lastStartedAt: Instant?)
+
+data class HistoryExerciseRow(
+    val sessionId: Long,
+    val exerciseId: Long?,
+    val exerciseName: String,
+    val muscleGroups: Set<com.loggym.domain.model.MuscleGroup>,
+    val currentGroups: Set<com.loggym.domain.model.MuscleGroup>?,
+    val primaryGroup: com.loggym.domain.model.MuscleGroup?,
+    val completedSets: Int,
+    val volumeKg: Double?,
+)
+
+data class ExerciseProgressRow(val sessionId: Long, val startedAt: Instant, val maxWeightKg: Double?, val volumeKg: Double?,
+    val maxDurationSeconds: Int?)
 
 data class SessionHistoryRow(
     val id: Long,

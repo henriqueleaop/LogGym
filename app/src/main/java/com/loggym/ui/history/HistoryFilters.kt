@@ -1,0 +1,171 @@
+package com.loggym.ui.history
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.loggym.R
+import com.loggym.domain.logic.HistoryFilter
+import com.loggym.domain.logic.HistoryFilterResult
+import com.loggym.domain.logic.HistoryPeriod
+import com.loggym.domain.logic.SessionMetrics
+import com.loggym.ui.components.LogGymCardDefaults
+import com.loggym.ui.components.label
+import com.loggym.ui.components.rememberSortedMuscleGroups
+import com.loggym.ui.theme.LogGymSpacing
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+private val RangeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
+
+private fun HistoryPeriod.labelRes(): Int = when (this) {
+    HistoryPeriod.WEEK -> R.string.history_filter_week
+    HistoryPeriod.MONTH -> R.string.history_filter_month
+    HistoryPeriod.LAST_30_DAYS -> R.string.history_filter_30_days
+    HistoryPeriod.CUSTOM -> R.string.history_filter_custom
+}
+
+/** UX-FB-09: uma linha de filtros combináveis; cada um abre a própria lista de opções. */
+@Composable
+internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -> Unit, onClear: () -> Unit) {
+    val filter = state.filter
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val range = filter.range(state.today)
+    val periodLabel = when {
+        filter.period == null -> null
+        filter.period == HistoryPeriod.CUSTOM && range != null ->
+            stringResource(R.string.history_filter_range, RangeFormat.format(range.start), RangeFormat.format(range.endInclusive))
+        else -> stringResource(filter.period.labelRes())
+    }
+    val exerciseTitle = stringResource(R.string.history_filter_exercise)
+    val exerciseLabel = filter.exerciseId?.let { id -> state.exerciseOptions.firstOrNull { it.first == id }?.second ?: exerciseTitle }
+    val scroll = rememberScrollState()
+    LaunchedEffect(filter.isActive) { if (!filter.isActive) scroll.scrollTo(0) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).testTag("history-filters"),
+        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+        FilterButton("period", stringResource(R.string.history_filter_period), periodLabel) { open = "period" }
+        FilterButton("group", stringResource(R.string.history_filter_group), filter.group?.label()) { open = "group" }
+        FilterButton("exercise", exerciseTitle, exerciseLabel) { open = "exercise" }
+        FilterButton("workout", stringResource(R.string.history_filter_workout), filter.workoutName) { open = "workout" }
+        if (filter.isActive) {
+            FilterChip(selected = filter.includePartials, onClick = { onChange(filter.copy(includePartials = !filter.includePartials)) },
+                label = { Text(stringResource(R.string.history_filter_partials)) }, modifier = Modifier.testTag("history-filter-partials"))
+            TextButton(onClick = onClear, modifier = Modifier.testTag("history-filter-clear")) {
+                Text(stringResource(R.string.history_filter_clear))
+            }
+        }
+    }
+    val close = { open = null }
+    when (open) {
+        "period" -> ChoiceDialog(stringResource(R.string.history_filter_period),
+            HistoryPeriod.entries.map { it to stringResource(it.labelRes()) }, filter.period, close) {
+            if (it == HistoryPeriod.CUSTOM) open = "range"
+            else { onChange(filter.copy(period = it, from = null, to = null)); close() }
+        }
+        "range" -> RangeDialog(filter, close) { from, to ->
+            onChange(filter.copy(period = HistoryPeriod.CUSTOM, from = from, to = to)); close()
+        }
+        "group" -> ChoiceDialog(stringResource(R.string.history_filter_group),
+            rememberSortedMuscleGroups().map { it to it.label() }, filter.group, close) { onChange(filter.copy(group = it)); close() }
+        "exercise" -> ChoiceDialog(exerciseTitle, state.exerciseOptions, filter.exerciseId, close) { onChange(filter.copy(exerciseId = it)); close() }
+        "workout" -> ChoiceDialog(stringResource(R.string.history_filter_workout), state.workoutOptions.map { it to it },
+            filter.workoutName, close) { onChange(filter.copy(workoutName = it)); close() }
+    }
+}
+
+@Composable
+private fun FilterButton(tag: String, title: String, value: String?, onClick: () -> Unit) {
+    FilterChip(selected = value != null, onClick = onClick,
+        label = { Text(value ?: title, Modifier.widthIn(max = 200.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(18.dp)) },
+        modifier = Modifier.testTag("history-filter-$tag")
+            .then(if (value == null) Modifier else Modifier.semantics { contentDescription = "$title: $value" }))
+}
+
+/** Escolha única; "Todos" remove o filtro. Listas longas ganham busca. */
+@Composable
+private fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T?) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val key = com.loggym.domain.logic.ExerciseNames.searchKey(query)
+    val visible = if (key.isEmpty()) options else options.filter { com.loggym.domain.logic.ExerciseNames.searchKey(it.second).contains(key) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("history-filter-dialog"),
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                if (options.size > 15) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.history_filter_search)) }, singleLine = true)
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    if (key.isEmpty()) item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+                    items(visible) { (value, label) -> ChoiceRow(label, value == selected) { onPick(value) } }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
+    )
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+        RadioButton(selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
+    fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+    val state = rememberDateRangePickerState(filter.from?.millis(), filter.to?.millis())
+    val start = state.selectedStartDateMillis
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            // Um único dia tocado vale como início e fim.
+            TextButton(onClick = { if (start != null) onApply(start.date(), (state.selectedEndDateMillis ?: start).date()) }, enabled = start != null) {
+                Text(stringResource(R.string.history_filter_apply))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
+    ) { DateRangePicker(state, Modifier.weight(1f), title = null) }
+}
+
+/** Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume. */
+@Composable
+internal fun HistoryFilterSummary(filter: HistoryFilter, result: HistoryFilterResult) {
+    OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
+        Column(Modifier.fillMaxWidth().testTag("history-filter-summary").padding(LogGymSpacing.screen).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+            Text(pluralStringResource(R.plurals.history_sets, result.setCount, result.setCount), style = MaterialTheme.typography.headlineMedium)
+            val sessions = pluralStringResource(R.plurals.history_month_count, result.sessions.size, result.sessions.size)
+            Text(listOfNotNull(sessions, result.volumeKg?.let(SessionMetrics::formatVolumeKg)).joinToString(" · "),
+                style = MaterialTheme.typography.bodyLarge)
+            val notes = listOfNotNull(
+                if (filter.group != null) stringResource(R.string.history_filter_group_hint) else null,
+                if (result.hiddenPartials > 0) pluralStringResource(R.plurals.history_filter_hidden_partials, result.hiddenPartials, result.hiddenPartials) else null)
+            if (notes.isNotEmpty()) Text(notes.joinToString(" "), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

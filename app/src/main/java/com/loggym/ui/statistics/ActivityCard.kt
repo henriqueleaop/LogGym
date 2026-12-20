@@ -1,7 +1,9 @@
 package com.loggym.ui.statistics
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,9 +11,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,12 +42,12 @@ import java.util.Locale
 
 /**
  * Frequência: três números (semana atual, sequência, média) e o mapa das últimas semanas.
- * Colunas = semanas (segunda no topo). Completo = cor cheia; parcial = cor suave com contorno;
+ * Colunas = semanas (segunda no topo). Completo = cor cheia da divisão; parcial = cor suave com contorno;
  * nenhum = superfície neutra. O TalkBack lê um resumo em texto em vez de 119 células.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier) {
+fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier, onDayClick: ((java.time.LocalDate) -> Unit)? = null) {
     OutlinedCard(modifier.fillMaxWidth().testTag("activity-card"), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
             Text(stringResource(R.string.activity_title), Modifier.semantics { heading() },
@@ -57,13 +66,7 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier) {
                 (activity.workouts.firstOrNull()?.let { ". " + stringResource(R.string.activity_top_workout, it.second) } ?: "")
             Column(Modifier.fillMaxWidth().testTag("activity-grid").clearAndSetSemantics { contentDescription = description },
                 verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    activity.weeks.forEach { week ->
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            week.forEach { cell -> Cell(cell) }
-                        }
-                    }
-                }
+                ActivityGrid(activity.weeks, onDayClick)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(first.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
@@ -87,19 +90,44 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier) {
     }
 }
 
+/** Mapa desenhado em pixels inteiros ([ActivityGridLayout]) para manter as células alinhadas em qualquer largura. */
 @Composable
-private fun Cell(cell: ActivityCell) {
-    // S16: cor da divisão principal do dia; o tom acompanha o trabalho (nível 1–4).
-    val color = cell.day?.let { WorkoutPalette.color(it.color) } ?: MaterialTheme.colorScheme.primary
-    val alpha = WorkoutPalette.levelAlpha(cell.day?.level ?: 4)
-    val shape = RoundedCornerShape(3.dp)
-    val base = Modifier.fillMaxWidth().aspectRatio(1f).testTag("activity-cell-${cell.date}")
-    when {
-        cell.future -> Spacer(base)
-        cell.status == TrainingDayStatus.COMPLETE -> Box(base.background(MaterialTheme.colorScheme.surfaceVariant, shape)
-            .background(color.copy(alpha = alpha), shape))
-        cell.status == TrainingDayStatus.PARTIAL -> Box(base.background(color.copy(alpha = 0.35f), shape).border(1.dp, color, shape))
-        else -> Box(base.background(MaterialTheme.colorScheme.surfaceVariant, shape))
+private fun ActivityGrid(weeks: List<List<ActivityCell>>, onDayClick: ((java.time.LocalDate) -> Unit)?) {
+    val currentClick by androidx.compose.runtime.rememberUpdatedState(onDayClick)
+    val neutral = MaterialTheme.colorScheme.surfaceVariant
+    val fallback = MaterialTheme.colorScheme.primary
+    val colors = weeks.map { week -> week.map { cell -> cell.day?.let { WorkoutPalette.color(it.color) } ?: fallback } }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val layout = ActivityGridLayout(constraints.maxWidth, with(density) { 3.dp.roundToPx() }, weeks.size)
+        // Dias sem treino não abrem nada. No TalkBack, o calendário do Histórico oferece os mesmos dias com rótulo.
+        val tap = if (onDayClick == null) Modifier else Modifier.pointerInput(weeks, layout) {
+            detectTapGestures { offset ->
+                layout.cellAt(offset.x, offset.y)?.let { (column, row) -> weeks[column][row] }
+                    ?.takeIf { it.status != null }?.let { currentClick?.invoke(it.date) }
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(with(density) { layout.height.toDp() }).testTag("activity-map").then(tap)) {
+            val radius = CornerRadius(3.dp.toPx())
+            val stroke = 1.dp.toPx()
+            weeks.forEachIndexed { column, week ->
+                week.forEachIndexed { row, cell ->
+                    if (cell.future) return@forEachIndexed
+                    val topLeft = Offset(layout.left(column).toFloat(), layout.top(row).toFloat())
+                    val size = Size(layout.side.toFloat(), layout.side.toFloat())
+                    val color = colors[column][row]
+                    when (cell.status) {
+                        TrainingDayStatus.COMPLETE -> drawRoundRect(color, topLeft, size, radius)
+                        TrainingDayStatus.PARTIAL -> {
+                            drawRoundRect(color.copy(alpha = 0.35f), topLeft, size, radius)
+                            drawRoundRect(color, topLeft + Offset(stroke / 2, stroke / 2),
+                                Size(size.width - stroke, size.height - stroke), radius, Stroke(stroke))
+                        }
+                        null -> drawRoundRect(neutral, topLeft, size, radius)
+                    }
+                }
+            }
+        }
     }
 }
 

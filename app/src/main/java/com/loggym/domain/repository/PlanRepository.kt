@@ -42,6 +42,9 @@ interface PlanRepository {
 
     suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget)
 
+    /** UX-FB-17: troca o exercício mantendo a posição na divisão; [target] precisa ser do tipo do novo exercício. */
+    suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget)
+
     suspend fun removeExerciseFromWorkout(workoutExerciseId: Long)
 
     suspend fun reorderWorkoutExercises(orderedWorkoutExerciseIds: List<Long>)

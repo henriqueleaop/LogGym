@@ -30,6 +30,11 @@ fun ExerciseEntity.toDomain() = Exercise(
     isCustom = isCustom,
     trackingType = trackingType,
     isUnilateral = isUnilateral,
+    equipment = equipment,
+    isAlternating = isAlternating,
+    primaryGroup = primaryGroup,
+    prefillOverride = prefillOverride,
+    catalog = nativeKey?.let { com.loggym.data.seed.NativeExercises.byKey[it]?.catalog },
 )
 
 fun PlanEntity.toSummary() = PlanSummary(id = id, name = name, isActive = isActive)
@@ -54,7 +59,7 @@ fun WorkoutWithExercises.toDomain() = Workout(
                 id = prescription.id,
                 exercise = item.exercise.toDomain(),
                 position = prescription.position,
-                target = exerciseTarget(prescription.targetSets, prescription.repMin, prescription.repMax, prescription.restSeconds, prescription.targetDurationSeconds),
+                target = prescription.target(),
             )
         }
         .sortedBy { it.position },
@@ -83,6 +88,12 @@ fun com.loggym.data.local.dao.SessionHistoryRow.toSummary() = SessionSummary(
     workoutColor = com.loggym.domain.model.WorkoutColors.resolve(workoutColor, workoutPosition, workoutName),
 )
 
+internal fun com.loggym.data.local.dao.HistoryExerciseRow.toDomain(): com.loggym.domain.logic.HistoryExerciseTotals {
+    val groups = currentGroups ?: muscleGroups
+    return com.loggym.domain.logic.HistoryExerciseTotals(sessionId, exerciseId, exerciseName,
+        primaryGroup?.takeIf { it in groups } ?: groups.minByOrNull { it.ordinal }, completedSets, volumeKg)
+}
+
 fun SessionWithExercises.toDomain() = Session(
     id = session.id,
     status = session.status,
@@ -96,6 +107,8 @@ fun SessionWithExercises.toDomain() = Session(
     isPartial = session.isPartial,
     setTimer = setTimerOf(session, exercises),
     workoutColor = session.workoutColor,
+    restBetweenSides = session.restBetweenSides,
+    restSetId = session.restSetId,
 )
 
 internal fun SessionExerciseWithSets.toDomain() = SessionExercise(
@@ -107,7 +120,9 @@ internal fun SessionExerciseWithSets.toDomain() = SessionExercise(
     trackingType = exercise.trackingType,
     isUnilateral = exercise.isUnilateral,
     note = exercise.note,
-    target = exerciseTarget(exercise.targetSets, exercise.repMin, exercise.repMax, exercise.restSeconds, exercise.targetDurationSeconds),
+    equipment = exercise.equipment,
+    isAlternating = exercise.isAlternating,
+    target = exerciseTarget(exercise.targetSets, exercise.repMin, exercise.repMax, exercise.restSeconds, exercise.targetDurationSeconds, exercise.sideRestSeconds),
     sets = sets.map { it.toDomain() }.sortedBy { it.position },
 )
 
@@ -122,15 +137,18 @@ private fun SessionSetEntity.toDomain() = SessionSet(
     weightKgRight = weightKgRight,
     repsRight = repsRight,
     durationSecondsRight = durationSecondsRight,
+    confirmedSide = confirmedSide.takeUnless { isCompleted },
 )
 
-/** Os lados do cronômetro vêm do snapshot do exercício dono da série (2 se unilateral). */
+/** Unilateral sem lado definido conta os dois em sequência; com lado definido, só ele. */
 private fun setTimerOf(session: SessionEntity, exercises: List<SessionExerciseWithSets>): com.loggym.domain.logic.SetTimer? {
     val setId = session.setTimerSetId ?: return null
     val startedAt = session.setTimerStartedAt ?: return null
     val target = session.setTimerTargetSeconds ?: return null
     val owner = exercises.firstOrNull { e -> e.sets.any { it.id == setId && !it.isCompleted } } ?: return null
-    return com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (owner.exercise.isUnilateral) 2 else 1)
+    return com.loggym.domain.logic.SetTimer(setId, startedAt, target,
+        if (owner.exercise.isUnilateral && session.setTimerSide == null) 2 else 1,
+        session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS, session.setTimerSide)
 }
 
 private fun restTimerOf(session: SessionEntity): RestTimer? {
@@ -139,6 +157,9 @@ private fun restTimerOf(session: SessionEntity): RestTimer? {
     return RestTimer(startedAt = startedAt, endsAt = endsAt)
 }
 
-private fun exerciseTarget(targetSets: Int, repMin: Int?, repMax: Int?, restSeconds: Int, duration: Int?) =
-    if (duration != null) ExerciseTarget.Timed(targetSets, duration, Duration.ofSeconds(restSeconds.toLong()))
-    else ExerciseTarget.Repetitions(targetSets, requireNotNull(repMin), requireNotNull(repMax), Duration.ofSeconds(restSeconds.toLong()))
+internal fun com.loggym.data.local.entity.WorkoutExerciseEntity.target() =
+    exerciseTarget(targetSets, repMin, repMax, restSeconds, targetDurationSeconds, sideRestSeconds)
+
+private fun exerciseTarget(targetSets: Int, repMin: Int?, repMax: Int?, restSeconds: Int, duration: Int?, sideRest: Int?) =
+    if (duration != null) ExerciseTarget.Timed(targetSets, duration, Duration.ofSeconds(restSeconds.toLong()), sideRest)
+    else ExerciseTarget.Repetitions(targetSets, requireNotNull(repMin), requireNotNull(repMax), Duration.ofSeconds(restSeconds.toLong()), sideRest)

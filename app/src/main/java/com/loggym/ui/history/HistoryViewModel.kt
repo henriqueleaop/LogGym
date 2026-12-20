@@ -5,11 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.R
 import com.loggym.domain.backup.PersistenceCoordinator
+import com.loggym.domain.logic.HistoryExerciseTotals
+import com.loggym.domain.logic.HistoryFilter
+import com.loggym.domain.logic.HistoryFilterResult
+import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.TrainingDayStatus
 import com.loggym.domain.logic.TrainingDays
+import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
 import com.loggym.domain.model.SessionSummary
+import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.SessionRepository
 import com.loggym.ui.util.UiOperation
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,10 +46,18 @@ data class HistoryUiState(
     val visible: List<SessionSummary> = emptyList(),
     /** Mês do treino mais recente, oferecido quando o mês visível está vazio. */
     val latestMonth: YearMonth? = null,
+    /** UX-FB-09: com filtro ativo, [filtered] substitui o calendário e a lista do mês. */
+    val filter: HistoryFilter = HistoryFilter(),
+    val filtered: HistoryFilterResult? = null,
+    val exerciseOptions: List<Pair<Long, String>> = emptyList(),
+    val workoutOptions: List<String> = emptyList(),
 ) {
     val canGoBack: Boolean get() = month > monthRange.start
     val canGoForward: Boolean get() = month < monthRange.endInclusive
 }
+
+private val PtBrCollator: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
+    .let { collator -> Comparator { a, b -> collator.compare(a, b) } }
 
 /** Ações secundárias sobre um treino concluído, compartilhadas por lista e detalhe. */
 sealed interface HistorySessionDialog {
@@ -51,6 +66,7 @@ sealed interface HistorySessionDialog {
 
 private const val KEY_MONTH = "historyMonth"
 private const val KEY_DAY = "historyDay"
+private const val KEY_FILTER = "historyFilter"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -75,22 +91,29 @@ class HistoryViewModel @Inject constructor(
     private val _message = MutableStateFlow<Int?>(null)
     val message: StateFlow<Int?> = _message.asStateFlow()
 
-    private val history: Flow<Result<List<SessionSummary>>?> = refresh.flatMapLatest {
-        repository.observeHistory().map<List<SessionSummary>, Result<List<SessionSummary>>?> { Result.success(it) }
+    private val filter: StateFlow<HistoryFilter> = savedState.getStateFlow<ArrayList<String?>?>(KEY_FILTER, null)
+        .map(::decodeFilter).stateIn(viewModelScope, SharingStarted.Eagerly, decodeFilter(savedState[KEY_FILTER]))
+
+    private class Loaded(val sessions: List<SessionSummary>, val exercises: List<HistoryExerciseTotals>)
+
+    private val history: Flow<Result<Loaded>?> = refresh.flatMapLatest {
+        combine(repository.observeHistory(), repository.observeHistoryExercises(), ::Loaded)
+            .map<Loaded, Result<Loaded>?> { Result.success(it) }
             .onStart { emit(null) }
             .catch { emit(Result.failure(it)) }
     }
 
-    val uiState: StateFlow<HistoryUiState> = combine(history, month, day) { result, monthKey, dayKey ->
+    val uiState: StateFlow<HistoryUiState> = combine(history, month, day, filter) { result, monthKey, dayKey, filter ->
         val today = LocalDate.now(clock.withZone(zone))
         when {
             result == null -> HistoryUiState(today = today, month = YearMonth.from(today))
             result.isFailure -> HistoryUiState(isLoading = false, failed = true, today = today, month = YearMonth.from(today))
-            else -> build(result.getOrThrow(), today, monthKey, dayKey)
+            else -> build(result.getOrThrow(), today, monthKey, dayKey, filter)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
 
-    private fun build(sessions: List<SessionSummary>, today: LocalDate, monthKey: String?, dayKey: String?): HistoryUiState {
+    private fun build(loaded: Loaded, today: LocalDate, monthKey: String?, dayKey: String?, filter: HistoryFilter): HistoryUiState {
+        val sessions = loaded.sessions
         val range = TrainingDays.monthRange(sessions, today, zone)
         val requested = monthKey?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: YearMonth.from(today)
         val visibleMonth = requested.coerceIn(range.start, range.endInclusive)
@@ -111,6 +134,12 @@ class HistoryViewModel @Inject constructor(
             selectedDate = selected,
             visible = visible,
             latestMonth = sessions.firstOrNull()?.let { YearMonth.from(TrainingDays.dayOf(it.startedAt, zone)) },
+            filter = filter,
+            filtered = if (filter.isActive) filter.apply(sessions, loaded.exercises, today, zone) else null,
+            // Do mais recente ao mais antigo: vale o último nome usado.
+            exerciseOptions = loaded.exercises.filter { it.exerciseId != null && it.completedSets > 0 }.distinctBy { it.exerciseId }
+                .map { it.exerciseId!! to it.exerciseName }.sortedWith(compareBy(PtBrCollator) { it.second }),
+            workoutOptions = sessions.map { it.workoutName }.distinct().sortedWith(PtBrCollator),
         )
     }
 
@@ -134,12 +163,35 @@ class HistoryViewModel @Inject constructor(
         savedState[KEY_DAY] = if (state.selectedDate == date) null else date.toString()
     }
 
+    /** Vindo do mapa de frequência; [build] ignora o dia se ele não tiver treino. */
+    fun openDate(date: LocalDate) {
+        clearFilter()
+        savedState[KEY_MONTH] = YearMonth.from(date).toString()
+        savedState[KEY_DAY] = date.toString()
+    }
+
+    fun setFilter(filter: HistoryFilter) { savedState[KEY_FILTER] = encodeFilter(filter) }
+    fun clearFilter() { savedState[KEY_FILTER] = null }
+
+    /** Lista de textos: cabe no estado salvo sem depender da serialização da classe. */
+    private fun encodeFilter(filter: HistoryFilter): ArrayList<String?>? = if (!filter.isActive) null else arrayListOf(
+        filter.period?.name, filter.from?.toString(), filter.to?.toString(), filter.group?.key,
+        filter.exerciseId?.toString(), filter.workoutName, filter.includePartials.toString())
+
+    private fun decodeFilter(saved: ArrayList<String?>?): HistoryFilter = saved?.takeIf { it.size == 7 }?.let {
+        runCatching {
+            HistoryFilter(it[0]?.let(HistoryPeriod::valueOf), it[1]?.let(LocalDate::parse), it[2]?.let(LocalDate::parse),
+                it[3]?.let(MuscleGroup::fromKey), it[4]?.toLong(), it[5], it[6].toBoolean())
+        }.getOrNull()
+    } ?: HistoryFilter()
+
     fun clearDate() { savedState[KEY_DAY] = null }
 
     fun togglePartial(session: SessionSummary) {
         operations.launch {
             check(repository.setSessionPartial(session.id, !session.isPartial))
-            _message.value = if (session.isPartial) R.string.history_marked_complete else R.string.history_marked_partial
+            repository.forgetDeletedSession()
+            showMessage(if (session.isPartial) R.string.history_marked_complete else R.string.history_marked_partial)
         }
     }
 
@@ -151,12 +203,23 @@ class HistoryViewModel @Inject constructor(
         operations.launch {
             check(repository.deleteCompletedSession(target.id))
             _dialog.value = null
-            _message.value = R.string.history_deleted
+            showMessage(R.string.history_deleted)
         }
     }
 
-    fun showMessage(messageRes: Int) { _message.value = messageRes }
-    fun messageShown() { _message.value = null }
+    private val _messageCount = MutableStateFlow(0)
+    /** Muda a cada aviso, inclusive repetido: uma segunda exclusão reinicia o prazo para desfazer. */
+    val messageCount: StateFlow<Int> = _messageCount.asStateFlow()
+
+    fun showMessage(messageRes: Int) { _message.value = messageRes; _messageCount.update { it + 1 } }
+
+    /** Chamado quando o aviso some: a partir daí a exclusão é definitiva. */
+    fun messageShown() { _message.value = null; repository.forgetDeletedSession() }
+
+    fun undoDelete() {
+        _message.value = null
+        operations.launch { showMessage(if (repository.undoDeleteCompletedSession()) R.string.history_restored else R.string.history_restore_failed) }
+    }
 }
 
 data class HistoryDetailUiState(
@@ -173,6 +236,8 @@ sealed interface HistoryEditDialog {
     data class EditSet(val setId: Long, val error: Int? = null) : HistoryEditDialog
     /** 0.6.1: anotação do exercício. */
     data class Note(val sessionExerciseId: Long) : HistoryEditDialog
+    /** Adicionar ao treino ou, com [replacingId], corrigir qual exercício foi feito. */
+    data class Pick(val query: String = "", val replacingId: Long? = null) : HistoryEditDialog
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -180,6 +245,7 @@ sealed interface HistoryEditDialog {
 class HistoryDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: SessionRepository,
+    exercises: ExerciseRepository,
     persistence: PersistenceCoordinator,
 ) : ViewModel() {
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
@@ -227,6 +293,38 @@ class HistoryDetailViewModel @Inject constructor(
             _confirmDelete.value = false
             deleted.value = true
         }
+    }
+
+    private val libraryRefresh = MutableStateFlow(0)
+    private val _libraryFailed = MutableStateFlow(false)
+    val libraryFailed: StateFlow<Boolean> = _libraryFailed.asStateFlow()
+    val library: StateFlow<List<Exercise>> = libraryRefresh.flatMapLatest {
+        exercises.observeAll().onStart { _libraryFailed.value = false }.catch { _libraryFailed.value = true; emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun retryLibrary() { libraryRefresh.update { it + 1 } }
+
+    fun openPicker(replacingId: Long? = null) { if (!busy.value && editing.value) _editDialog.value = HistoryEditDialog.Pick(replacingId = replacingId) }
+    fun onPickQuery(query: String) { _editDialog.update { if (it is HistoryEditDialog.Pick) it.copy(query = query) else it } }
+    fun pick(exercise: Exercise) {
+        val dialog = _editDialog.value as? HistoryEditDialog.Pick ?: return
+        operations.launch {
+            if (dialog.replacingId != null) {
+                check(repository.replaceCompletedExercise(dialog.replacingId, exercise.id))
+                _editDialog.value = null
+            } else {
+                // Abre a série vazia para preencher em seguida.
+                _editDialog.value = HistoryEditDialog.EditSet(checkNotNull(repository.addCompletedExercise(sessionId, exercise.id)))
+            }
+        }
+    }
+
+    fun move(sessionExerciseId: Long, offset: Int) {
+        if (!editing.value) return
+        val ids = uiState.value.session?.exercises?.map { it.id }?.toMutableList() ?: return
+        val from = ids.indexOf(sessionExerciseId)
+        if (from < 0 || from + offset !in ids.indices) return
+        ids.add(from + offset, ids.removeAt(from))
+        operations.launch { check(repository.reorderCompletedExercises(sessionId, ids)) }
     }
 
     fun startEditing() { if (uiState.value.session != null) handle["historyEditing"] = true }

@@ -1,6 +1,7 @@
 package com.loggym.data.seed
 
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,8 +34,43 @@ class SeedDataTest {
     }
 
     @Test
-    fun `biblioteca nativa tem cerca de 60 exercicios - decisao 1_1`() {
-        assertTrue(NativeExercises.all.size in 55..65)
+    fun `catalogo tem as 652 variacoes de 71 exercicios pai - S18`() {
+        val all = NativeExercises.all
+        assertEquals(652, all.size)
+        assertEquals(67, all.count { it.trackingType == com.loggym.domain.model.TrackingType.TIME })
+        val families = all.groupBy { it.catalog.parentKey }
+        assertEquals(71, families.size)
+        families.forEach { (key, variations) ->
+            assertEquals("Nome do pai $key", 1, variations.map { it.catalog.parentName }.toSet().size)
+            assertEquals("Grupo do pai $key", 1, variations.map { it.catalog.mainGroup }.toSet().size)
+        }
+        assertEquals("Dois pais com o mesmo nome", 71, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
+    }
+
+    /** Quem já usava o app não pode perder histórico nem plano: as chaves publicadas continuam no catálogo. */
+    @Test
+    fun `chaves publicadas continuam validas - S18`() {
+        val published = NativeExercises.all.filter { it.catalogVersion < NativeExercises.CATALOG_VERSION }
+        assertEquals(62, published.size)
+        assertEquals(published.map { it.key }.toSet(), published.mapNotNull { NativeExercises.byKey[it.key]?.key }.toSet())
+    }
+
+    @Test
+    fun `equipamento e execucao concordam com o nome - UX-FB-14`() {
+        val all = NativeExercises.all
+        fun named(vararg parts: String) = all.filter { exercise -> parts.any { exercise.name.contains(it, ignoreCase = true) } }
+        fun check(list: List<NativeExercise>, ok: (NativeExercise) -> Boolean) {
+            assertTrue(list.isNotEmpty())
+            assertEquals(emptyList<String>(), list.filterNot(ok).map { it.name })
+        }
+        check(named("com halteres")) { it.equipment == Equipment.DUMBBELLS }
+        check(all.filter { it.name.endsWith("com halter") }) { it.equipment == Equipment.DUMBBELL }
+        check(named("na polia", "para a polia")) { it.equipment == Equipment.CABLE }
+        check(named("na máquina", "no Smith", "leg press")) { it.equipment == Equipment.MACHINE }
+        check(named("unilateral")) { it.isUnilateral }
+        // Em prancha e corda naval "alternado" é o movimento, não uma carga em cada mão.
+        check(named("alternad").filter { it.equipment != null }) { it.isAlternating || it.isUnilateral }
+        check(all) { !(it.isAlternating && it.isUnilateral) }
     }
 
     @Test

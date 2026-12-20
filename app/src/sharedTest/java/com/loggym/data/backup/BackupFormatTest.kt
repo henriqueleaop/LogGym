@@ -54,6 +54,8 @@ class BackupFormatTest {
     /** S16: o hash do catálogo original (v1) é imutável, e arquivos com ele continuam aceitos. */
     @Test fun catalogIsVersionedAndLegacyHashStaysStable() {
         assertEquals("adf8dd2672b6058798d707591396832b9de88ee5e81869620f49797921bc694a", BackupFormat.catalogHash(1))
+        // Calculado à parte, a partir do código publicado na 0.6.1.
+        assertEquals("24b8fcb876d54abf664295543fd920f5f31a32962531188dd7ded397cae6c7aa", BackupFormat.catalogHash(2))
         assertEquals(1, BackupFormat.catalogVersionOf(BackupFormat.catalogHash(1)))
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))

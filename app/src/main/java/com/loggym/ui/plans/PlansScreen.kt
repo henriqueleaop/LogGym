@@ -70,6 +70,7 @@ internal enum class PlansSection { PLANS, EXERCISES }
 fun PlansScreen(
     onOpenPlan: (Long) -> Unit,
     onCreateExercise: () -> Unit = {},
+    onEditExercise: (Long) -> Unit = {},
     openPlansSignal: Int = 0,
     viewModel: PlansViewModel = hiltViewModel(),
     exerciseViewModel: ExerciseLibraryViewModel = hiltViewModel(),
@@ -187,6 +188,7 @@ fun PlansScreen(
             PlansSection.EXERCISES -> ExerciseLibraryContent(
                 viewModel = exerciseViewModel,
                 listState = exercisesListState,
+                onEditExercise = onEditExercise,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),

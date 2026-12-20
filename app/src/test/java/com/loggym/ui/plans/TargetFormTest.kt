@@ -99,4 +99,25 @@ class TargetFormTest {
         val range = form.copy(repetitionMode = RepetitionMode.RANGE, repMin = "8", repMax = "12")
         assertEquals("10", range.copy(repetitionMode = RepetitionMode.FIXED).fixedReps)
     }
+
+    @Test fun `descanso entre lados vazio equivale a zero e so vale para unilateral - UX-FB-15`() {
+        val form = TargetForm("3", "8", "12", restSeconds = "90", unilateral = true)
+        fun side(value: String, base: TargetForm = form) = (base.copy(sideRestSeconds = value).validate() as TargetFormResult.Valid).target.sideRestSeconds
+        assertEquals(0, side(""))
+        assertEquals(0, side("0"))
+        assertEquals(600, side("600"))
+        assertEquals(null, side("30", form.copy(unilateral = false)))
+        for (value in listOf("601", "-1", "x", "1.5", "1,5", "99999999999")) assertEquals(invalid(TargetFormError.INVALID_SIDE_REST), form.copy(sideRestSeconds = value).validate())
+        val target = (form.copy(sideRestSeconds = "20").validate() as TargetFormResult.Valid).target
+        assertEquals("20", TargetForm.from(target, unilateral = true).withDefault().sideRestSeconds)
+    }
+
+    @Test fun `serie de tempo mostra a troca de 5 s ja praticada e aceita retira-la - S18`() {
+        val old = ExerciseTarget.Timed(3, 30, Duration.ofSeconds(60))
+        val form = TargetForm.from(old, unilateral = true)
+        assertEquals("5", form.sideRestSeconds)
+        assertEquals("", TargetForm.from(old, unilateral = false).sideRestSeconds)
+        assertEquals(0, (form.copy(sideRestSeconds = "").validate() as TargetFormResult.Valid).target.sideRestSeconds)
+        assertEquals("0", TargetForm.from(old.copy(sideRestSeconds = 0), unilateral = true).sideRestSeconds)
+    }
 }

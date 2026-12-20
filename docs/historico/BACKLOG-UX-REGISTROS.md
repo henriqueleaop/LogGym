@@ -169,3 +169,18 @@ Pontos a refinar antes de implementar:
 Pontos a refinar antes de implementar:
 - **UX-FB-19:** os campos do formulário já são compartilhados (`ExerciseEditorFields`); falta levar a edição para a tela própria. Manter as regras atuais (nativos não editáveis, tipo de registro imutável), o tratamento de alterações não salvas e o retorno à mesma posição, busca e filtro da lista. Planejar junto com o UX-FB-16, que pode abrir a mesma tela.
 - **UX-FB-20:** hoje os botões seguem a ordem fixa de `MuscleGroup`. Ordenar pelo rótulo exibido, considerando acentos, e manter "Todos" em primeiro. Não mudar a ordem do enum, que também define a exibição dos grupos em outras telas. Definir se os chips do cadastro seguem a mesma ordem.
+
+## Pedidos de 20/12/2026 (Rhuan)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-21 | Permitir a edição de exercícios nativos |
+| UX-FB-22 | Permitir a criação de grupos musculares personalizados |
+| UX-FB-23 | Em exercícios que trabalham mais de um grupo muscular, permitir personalizar a participação de cada grupo. Exemplo: puxada alta, fator 1 para costas e 0,5 para bíceps |
+
+Pontos a refinar antes de implementar:
+- **UX-FB-21:** hoje os nativos não são editáveis (RF-18), e a atualização do catálogo regrava os dados deles. Definir quais campos mudam, se a edição sobrevive às atualizações, se há "restaurar original" e o efeito nos treinos já feitos.
+- **UX-FB-22:** os grupos são um enum fixo (`MuscleGroup`), gravado no banco e no backup. Definir como um grupo novo aparece nos filtros, na árvore do catálogo e no histórico, e o que ocorre ao renomear ou excluir um grupo em uso. Exige migração e nova versão do backup.
+- **UX-FB-23:** hoje os filtros do histórico contam só o grupo principal. Definir se o fator vale para séries, volume ou ambos, os valores permitidos, o padrão dos nativos e se treinos antigos são recalculados. Exige migração, backup e paridade entre SQL e Kotlin. Convém planejar junto com o UX-FB-22.

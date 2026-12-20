@@ -26,4 +26,11 @@ data class ExerciseEntity(
     @ColumnInfo(name = "tracking_type", defaultValue = "'WEIGHT_REPS'") val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     /** S16: um lado por vez (valores registrados por lado). */
     @ColumnInfo(name = "is_unilateral", defaultValue = "0") val isUnilateral: Boolean = false,
+    /** UX-FB-14: variação usada no volume. Alternada e unilateral não coexistem. */
+    val equipment: com.loggym.domain.model.Equipment? = null,
+    @ColumnInfo(name = "is_alternating", defaultValue = "0") val isAlternating: Boolean = false,
+    /** UX-FB-13: [muscleGroups] é gravado em ordem fixa, então o principal fica à parte. */
+    @ColumnInfo(name = "primary_group") val primaryGroup: MuscleGroup? = null,
+    /** Pré-preenchimento: nulo segue a preferência geral. */
+    @ColumnInfo(name = "prefill_override") val prefillOverride: Boolean? = null,
 )

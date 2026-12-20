@@ -35,4 +35,9 @@ data class SessionSetEntity(
     @ColumnInfo(name = "weight_kg_right") val weightKgRight: Double? = null,
     @ColumnInfo(name = "reps_right") val repsRight: Int? = null,
     @ColumnInfo(name = "duration_seconds_right") val durationSecondsRight: Int? = null,
+    /**
+     * S18: único lado já confirmado de uma série unilateral ainda pendente. Nulo = nenhum lado confirmado ou série
+     * concluída ([isCompleted] já significa os dois lados). Nunca é deduzido dos valores digitados.
+     */
+    @ColumnInfo(name = "confirmed_side") val confirmedSide: com.loggym.domain.model.SetSide? = null,
 )

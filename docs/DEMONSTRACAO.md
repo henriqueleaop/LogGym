@@ -49,7 +49,7 @@ Roteiro atualizado para o código 0.6.1, em modo offline. Duração sugerida de 
 ### 6. Ajustes e backup
 
 - Mostre temas Sistema/Claro/Escuro, pré-preenchimento, conclusão automática opcional e som do descanso.
-- Em Backup e restauração, apresente o formato `.loggym` v5, legível e sem criptografia, e as modalidades Completo e Sem histórico.
+- Em Backup e restauração, apresente o formato `.loggym` v6, legível e sem criptografia, e as modalidades Completo e Sem histórico.
 - Se demonstrar restauração, use somente os dados de teste preparados e confira o resumo antes de confirmar.
 
 ## Encerramento

@@ -31,9 +31,11 @@ object BackupFormat {
     /**
      * S15: v3 acrescenta `sessions.is_partial`. S16: v4 acrescenta unilateral, cronômetro de série e cor da divisão.
      * 0.6.1: v5 acrescenta a anotação do exercício no treino (`session_exercises.note`).
+     * UX-FB-13/14/15: v6 acrescenta variações, grupo principal, descanso entre lados e preenchimento por exercício.
+     * S18: v7 acrescenta a confirmação por lado e a origem do descanso e do cronômetro em andamento.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 5
+    const val VERSION = 7
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
@@ -43,11 +45,15 @@ object BackupFormat {
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
-     * originais) e precisa reproduzir exatamente o hash publicado; da v2 em diante entram tipo e unilateral.
+     * originais) e precisa reproduzir exatamente o hash publicado; a v2 acrescenta tipo e unilateral; a v3, as variações e o grupo principal.
      */
     fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.joinToString("\n") {
         val base = "${it.key}|${it.name}|${Converters.encodeMuscleGroups(it.muscleGroups)}|${it.description}"
-        if (version == 1) base else "$base|${it.trackingType.key}|${it.isUnilateral}"
+        when (version) {
+            1 -> base
+            2 -> "$base|${it.trackingType.key}|${it.isUnilateral}"
+            else -> "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${it.equipment?.key}|${it.primaryGroup.key}"
+        }
     }.toByteArray(Charsets.UTF_8))
     val catalog: String get() = catalogHash(NativeExercises.CATALOG_VERSION)
     /** Versão do catálogo de um arquivo; nula quando desconhecida (por exemplo, de um app mais novo). */

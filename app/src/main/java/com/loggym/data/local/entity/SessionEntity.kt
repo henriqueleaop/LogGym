@@ -37,4 +37,12 @@ data class SessionEntity(
     @ColumnInfo(name = "set_timer_target_seconds") val setTimerTargetSeconds: Int? = null,
     /** S16: snapshot da cor da divisão (índice da paleta); nulo = cor automática. */
     @ColumnInfo(name = "workout_color") val workoutColor: Int? = null,
+    /** UX-FB-15: troca de lado do cronômetro em andamento; nulo = 5 s. */
+    @ColumnInfo(name = "set_timer_switch_seconds") val setTimerSwitchSeconds: Int? = null,
+    /** UX-FB-15: o descanso em andamento é entre os lados de uma série, e não entre séries. */
+    @ColumnInfo(name = "rest_between_sides", defaultValue = "0") val restBetweenSides: Boolean = false,
+    /** S18: série que originou o descanso; se ela for desmarcada ou removida, o descanso deixa de valer. */
+    @ColumnInfo(name = "rest_set_id") val restSetId: Long? = null,
+    /** S18: o cronômetro conta só este lado; nulo = esquerda, troca e direita em sequência. */
+    @ColumnInfo(name = "set_timer_side") val setTimerSide: com.loggym.domain.model.SetSide? = null,
 )

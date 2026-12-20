@@ -5,13 +5,10 @@ import kotlinx.coroutines.flow.*
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleGroup
-import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
-import com.loggym.domain.repository.SaveExerciseResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,26 +25,16 @@ data class ExerciseLibraryUiState(
     val groupFilter: MuscleGroup? = null,
     val exercises: List<Exercise> = emptyList(),
     val failed: Boolean = false,
+    /** Exercício pai aberto na lista. */
+    val expandedFamily: String? = null,
 )
 
 /** Diálogo aberto na tela; no máximo um por vez. */
 sealed interface ExerciseDialog {
     data class Details(val exerciseId: Long) : ExerciseDialog
 
-    data class Editor(
-        val editingId: Long?,
-        val name: String = "",
-        val muscleGroups: Set<MuscleGroup> = emptySet(),
-        val description: String = "",
-        val error: EditorError? = null,
-        val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
-        val isUnilateral: Boolean = false,
-    ) : ExerciseDialog
-
     data class ConfirmDelete(val exercise: Exercise, val planUsages: Int) : ExerciseDialog
 }
-
-enum class EditorError { BLANK_NAME, DUPLICATE_NAME, NOT_EDITABLE }
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -63,6 +50,7 @@ class ExerciseLibraryViewModel @Inject constructor(
 
 
     private val query = savedState.getStateFlow("library-query", "")
+    private val expandedFamily = savedState.getStateFlow<String?>("library-family", null)
     private val groupFilter = savedState.getStateFlow<String?>("library-group", null)
 
     private val refresh = MutableStateFlow(0)
@@ -75,8 +63,8 @@ class ExerciseLibraryViewModel @Inject constructor(
     val allExercises = source.map { it.exercises }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter) { source, query, group ->
-        source.copy(query = query, groupFilter = group?.let(MuscleGroup::fromKey), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroup::fromKey)))
+    val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter, expandedFamily) { source, query, group, family ->
+        source.copy(expandedFamily = family, query = query, groupFilter = group?.let(MuscleGroup::fromKey), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroup::fromKey)))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibraryUiState())
     fun retry() { refresh.update { it + 1 } }
 
@@ -91,38 +79,12 @@ class ExerciseLibraryViewModel @Inject constructor(
         savedState["library-group"] = group?.key
     }
 
+    fun toggleFamily(key: String) {
+        savedState["library-family"] = key.takeIf { it != expandedFamily.value }
+    }
+
     fun openDetails(exercise: Exercise) {
         _dialog.value = ExerciseDialog.Details(exercise.id)
-    }
-
-    /** RF-15/RF-18: só personalizados chegam aqui. */
-    fun openEdit(exercise: Exercise) {
-        if (!exercise.isCustom) return
-        _dialog.value = ExerciseDialog.Editor(
-            editingId = exercise.id,
-            name = exercise.name,
-            muscleGroups = exercise.muscleGroups,
-            description = exercise.description.orEmpty(),
-            trackingType = exercise.trackingType,
-            isUnilateral = exercise.isUnilateral,
-        )
-    }
-
-    fun updateEditor(transform: (ExerciseDialog.Editor) -> ExerciseDialog.Editor) {
-        _dialog.update { current ->
-            if (current is ExerciseDialog.Editor) transform(current).copy(error = null) else current
-        }
-    }
-
-    fun saveEditor() {
-        val editor = _dialog.value as? ExerciseDialog.Editor ?: return
-        val editingId = editor.editingId ?: return
-        operations.launch {
-            val draft = ExerciseDraft(editor.name, editor.muscleGroups, editor.description, editor.trackingType, editor.isUnilateral)
-            val result = repository.updateCustom(editingId, draft)
-            if (result is SaveExerciseResult.Saved) _dialog.value = null
-            else result.editorError()?.let(::setEditorError)
-        }
     }
 
     /** RF-133. */
@@ -130,6 +92,10 @@ class ExerciseLibraryViewModel @Inject constructor(
         operations.launch {
             repository.updateUserNote(exerciseId, note.take(InputRules.USER_NOTE_MAX_LENGTH))
         }
+    }
+
+    fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
+        operations.launch { repository.updatePrefillOverride(exerciseId, override) }
     }
 
     /** RF-17/RF-21: consulta o uso em planos antes de pedir confirmação. */
@@ -150,9 +116,5 @@ class ExerciseLibraryViewModel @Inject constructor(
 
     fun dismissDialog() {
         _dialog.value = null
-    }
-
-    private fun setEditorError(error: EditorError) {
-        _dialog.update { current -> if (current is ExerciseDialog.Editor) current.copy(error = error) else current }
     }
 }

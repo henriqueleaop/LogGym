@@ -1,0 +1,20 @@
+package com.loggym.ui.components
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.domain.model.MuscleGroup
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MuscleGroupLabelsTest {
+    @Test fun groupsAreAlphabeticalInPortugueseWithoutChangingTheEnum() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val labels = sortedMuscleGroups { context.getString(it.labelRes()) }.map { context.getString(it.labelRes()) }
+        assertEquals(listOf("Abdômen", "Abdutores", "Adutores", "Antebraços", "Bíceps", "Costas", "Glúteos", "Ombros",
+            "Panturrilhas", "Peito", "Posteriores de coxa", "Quadríceps", "Trapézio", "Tríceps"), labels)
+        assertEquals(MuscleGroup.CHEST, MuscleGroup.entries.first())
+    }
+}

@@ -5,13 +5,15 @@ import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.MuscleGroup
 
 /**
- * Busca por nome, ignorando acentos e maiúsculas, e filtro por grupo.
- * Um exercício com vários grupos aparece se qualquer um deles bater (pendência P2).
+ * Busca por nome, exercício pai, sinônimos e marcações, ignorando acentos e maiúsculas; todos os termos precisam bater.
+ * O grupo considera só a classificação principal ([Exercise.browseGroup]): um composto não se repete nos grupos coadjuvantes.
  */
 fun filterExercises(exercises: List<Exercise>, query: String, group: MuscleGroup?): List<Exercise> {
-    val key = ExerciseNames.searchKey(query)
+    val terms = ExerciseNames.searchKey(query).split(' ').filter { it.isNotEmpty() }
     return exercises.filter { exercise ->
-        (group == null || group in exercise.muscleGroups) &&
-            (key.isEmpty() || ExerciseNames.searchKey(exercise.name).contains(key))
+        (group == null || exercise.browseGroup == group) && (terms.isEmpty() || run {
+            val name = ExerciseNames.searchKey(exercise.name)
+            terms.all { it in name || exercise.catalog?.searchText?.contains(it) == true }
+        })
     }
 }
