@@ -93,6 +93,13 @@ class SessionSetTilesTest {
             val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().boundsInRoot
             assertTrue("Séries lado a lado em $size/$factor", next.left >= left.right || next.top >= right.bottom)
             if (factor == 1f) assertEquals(left.top, next.top, 1f)
+            // O botão de adicionar tem a altura do bloco esquerdo e, na mesma linha, começa junto dele.
+            val add = compose.onNodeWithTag("exercise-add-1").fetchSemanticsNode().boundsInRoot
+            val block = compose.onNodeWithTag("set-31-left-edit").fetchSemanticsNode().boundsInRoot.bottom - left.top
+            assertEquals("Altura do + em $size/$factor", block, add.height, 1.5f)
+            compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
+                ?.matches(Regex("set-\\d+-left-primary")) == true }).fetchSemanticsNodes().map { it.boundsInRoot }
+                .filter { it.top < add.bottom && add.top < it.bottom }.forEach { assertEquals("Topo do + em $size/$factor", it.top, add.top, 1.5f) }
         }
         compose.onNodeWithTag("set-31-left-primary").assertContentDescriptionEquals(
             "Série 1, lado esquerdo, 10 repetições de 8 a 12, 15 quilogramas, confirmado")

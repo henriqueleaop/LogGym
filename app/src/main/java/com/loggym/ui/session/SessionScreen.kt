@@ -673,6 +673,7 @@ private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, n
         modifier = Modifier.fillMaxWidth().testTag("rest-banner")) {
         Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // O próximo lado já aparece em destaque nos blocos; aqui é só para o leitor de tela.
                 val next = nextSide?.let { stringResource(R.string.side_rest_next, stringResource(it.label()).lowercase()) }
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
                     liveRegion = LiveRegionMode.Polite
@@ -683,9 +684,6 @@ private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, n
                         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60),
                             style = MaterialTheme.typography.displaySmall)
-                    }
-                    next?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 TextButton(onClick = onSkip, enabled = enabled, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {

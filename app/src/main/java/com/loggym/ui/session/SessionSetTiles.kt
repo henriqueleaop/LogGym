@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,7 @@ import com.loggym.ui.theme.LogGymSpacing
 
 internal val TileWidth = 76.dp
 private val TileShape = RoundedCornerShape(14.dp)
+private val ColumnGap = 6.dp
 
 /** Meta curta exibida após a barra: "8", "8–12" ou (S16) "0:30". */
 internal fun ExerciseTarget.tileGoal(): String = when (this) {
@@ -73,11 +75,22 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
                 { onPrimary(SetTarget(set)) }, { onEdit(SetTarget(set)) }, { onRemove(set) })
         }
         val addLabel = stringResource(R.string.ui_adicionar_serie)
-        OutlinedCard(onClick = onAdd, enabled = !busy, shape = TileShape,
-            modifier = Modifier.width(TileWidth).heightIn(min = 112.dp).testTag("exercise-add-${exercise.id}")
-                .semantics { contentDescription = addLabel }) {
-            Box(Modifier.fillMaxWidth().heightIn(min = 112.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
+        Column(verticalArrangement = Arrangement.spacedBy(ColumnGap)) {
+            // Mesma linha do rótulo "Série N", para o botão começar junto dos blocos.
+            if (exercise.isUnilateral) Text("", style = MaterialTheme.typography.labelMedium, modifier = Modifier.clearAndSetSemantics {})
+            Box(Modifier.width(IntrinsicSize.Max).widthIn(min = TileWidth)) {
+                // Bloco invisível: dá ao botão o tamanho dos blocos em qualquer tamanho de fonte.
+                Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
+                    TileBody(top = tileText("0", exercise.target.tileGoal()), bottom = stringResource(R.string.set_tile_weight, "0"),
+                        completed = false, current = false, busy = true, primaryLabel = "", editLabel = "", description = "", state = null,
+                        badge = if (exercise.isUnilateral) "" else null, tag = "add-size", onPrimary = {}, onEdit = {})
+                }
+                OutlinedCard(onClick = onAdd, enabled = !busy, shape = TileShape,
+                    modifier = Modifier.matchParentSize().testTag("exercise-add-${exercise.id}").semantics { contentDescription = addLabel }) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
         }
     }
@@ -106,7 +119,7 @@ private fun SetColumn(exercise: SessionExercise, set: SessionSet, index: Int, en
     Column(Modifier.width(IntrinsicSize.Max).widthIn(min = TileWidth).testTag("set-row-${set.id}").semantics {
         isTraversalGroup = true
         if (!set.isCompleted && !busy) customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true })
-    }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    }, verticalArrangement = Arrangement.spacedBy(ColumnGap)) {
         Text(stringResource(R.string.set_number, index), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics {})
         SetSide.entries.forEach { side ->

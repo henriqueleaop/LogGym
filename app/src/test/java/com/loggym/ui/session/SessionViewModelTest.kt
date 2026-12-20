@@ -432,6 +432,48 @@ class SessionViewModelTest {
         assertTrue(vm.uiState.value.exitReady)
         assertEquals(draft.id, vm.uiState.value.finishedSessionId)
     }
+    /** S18: com o treino completo o tempo para; continuar retoma de onde parou e finalizar salva o tempo mostrado. */
+    @Test fun completedWorkoutFreezesTheTimerAndSavesTheShownTime() = runTest(dispatcher) {
+        repository.draft.value = repository.draft.value!!.let { it.copy(startedAt = clock.instant()) }
+        recreateModel(); vm.setActive(true); runCurrent()
+        val draft = repository.draft.value!!
+        val done = draft.copy(exercises = draft.exercises.map { e -> e.copy(sets = e.sets.map {
+            it.copy(isCompleted = true, weightKg = 20.0, reps = 8, durationSeconds = 30) }) })
+        fun pass(seconds: Long) { clock.now = clock.now.plusSeconds(seconds); advanceTimeBy(1_001); runCurrent() }
+        try {
+        pass(100); assertEquals(100L, vm.uiState.value.elapsedSeconds)
+
+        repository.draft.value = done; runCurrent()
+        assertTrue(vm.uiState.value.celebrate)
+        pass(3_600); assertEquals(100L, vm.uiState.value.elapsedSeconds)
+        // Uma nova emissão do treino com a pergunta aberta não retoma a contagem.
+        repository.draft.value = done.copy(workoutName = "Outro nome"); runCurrent()
+        pass(10); assertEquals(100L, vm.uiState.value.elapsedSeconds)
+
+        vm.dismissCelebration(); runCurrent()
+        pass(20); assertEquals(120L, vm.uiState.value.elapsedSeconds)
+        vm.requestFinish(); runCurrent()
+        assertTrue(vm.uiState.value.exitReady)
+        assertEquals(120L, repository.lastFinishDuration)
+        } finally { vm.setActive(false) } // senão o ticker mantém o teste rodando para sempre
+    }
+    @Test fun finishingFromTheFrozenPromptSavesItsTimeAndPendingSetsKeepTheClock() = runTest(dispatcher) {
+        repository.draft.value = repository.draft.value!!.let { it.copy(startedAt = clock.instant()) }
+        recreateModel(); runCurrent()
+        val draft = repository.draft.value!!
+        vm.toggle(10); runCurrent(); vm.requestFinish(); runCurrent(); vm.confirmFinish(); runCurrent()
+        assertTrue(vm.uiState.value.exitReady)
+        assertNull(repository.lastFinishDuration)
+
+        repository.draft.value = draft; recreateModel(); runCurrent()
+        clock.now = clock.now.plusSeconds(45)
+        repository.draft.value = draft.copy(exercises = draft.exercises.map { e -> e.copy(sets = e.sets.map {
+            it.copy(isCompleted = true, weightKg = 20.0, reps = 8, durationSeconds = 30) }) }); runCurrent()
+        val shown = vm.uiState.value.elapsedSeconds
+        clock.now = clock.now.plusSeconds(9_000)
+        vm.requestFinish(); runCurrent()
+        assertEquals(shown, repository.lastFinishDuration)
+    }
     @Test fun backgroundFlushesImmediatelyAndTimerUsesTimestamp() = runTest(dispatcher) {
         runCurrent()
         repository.draft.value = repository.draft.value!!.copy(restTimer = RestTimer(
@@ -1013,15 +1055,16 @@ class SessionViewModelTest {
         }
         override suspend fun skipRest(sessionId: Long) { draft.value = draft.value?.copy(restTimer = null) }
         var lastFinishPartial: Boolean? = null
+        var lastFinishDuration: Long? = null
         override suspend fun deleteCompletedSession(sessionId: Long): Boolean = error("Não utilizado")
         override suspend fun setSessionPartial(sessionId: Long, partial: Boolean): Boolean = error("Não utilizado")
         override suspend fun updateCompletedSessionTimes(sessionId: Long, startedAt: java.time.Instant, finishedAt: java.time.Instant): Boolean = error("Não utilizado")
         override suspend fun updateCompletedSet(setId: Long, values: com.loggym.domain.logic.SetValues): Boolean = error("Não utilizado")
         override suspend fun addCompletedSet(sessionExerciseId: Long): Long? = error("Não utilizado")
         override suspend fun removeCompletedSet(setId: Long): Boolean = error("Não utilizado")
-        override suspend fun finishSession(sessionId: Long, partial: Boolean): FinishSessionResult {
+        override suspend fun finishSession(sessionId: Long, partial: Boolean, durationSeconds: Long?): FinishSessionResult {
             check(!failFinish) { "Falha de finalização" }
-            lastFinishPartial = partial
+            lastFinishPartial = partial; lastFinishDuration = durationSeconds
             draft.value = null
             return FinishSessionResult.Finished
         }

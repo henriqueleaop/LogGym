@@ -656,7 +656,7 @@ class SessionRepositoryImpl @Inject constructor(
         restTimerController.onRestCleared(sessionId)
     }
 
-    override suspend fun finishSession(sessionId: Long, partial: Boolean): FinishSessionResult {
+    override suspend fun finishSession(sessionId: Long, partial: Boolean, durationSeconds: Long?): FinishSessionResult {
         val result = coordinator.write {
             database.withTransaction {
                 when {
@@ -665,7 +665,11 @@ class SessionRepositoryImpl @Inject constructor(
                     else -> {
                         sessionDao.deleteUncompletedSets(sessionId)
                         sessionDao.deleteExercisesWithoutSets(sessionId)
-                        sessionDao.markCompleted(sessionId, clock.instant(), partial)
+                        val now = clock.instant()
+                        val startedAt = sessionDao.getSessionEntity(sessionId)!!.startedAt
+                        // Nunca depois do horário atual, mesmo que o relógio do aparelho tenha mudado.
+                        val finishedAt = durationSeconds?.let { minOf(startedAt.plusSeconds(it.coerceAtLeast(0)), now) } ?: now
+                        sessionDao.markCompleted(sessionId, finishedAt, partial)
                         FinishSessionResult.Finished
                     }
                 }

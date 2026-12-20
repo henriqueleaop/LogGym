@@ -67,7 +67,9 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("set-${sets[0]}-left-primary").performClick()
         waitTag("rest-banner")
         compose.onNodeWithText("Descanso entre lados").assertExists()
-        compose.onNodeWithText("A seguir: lado direito").assertExists()
+        // O próximo lado só é falado; na tela, o bloco já está destacado.
+        assertTrue(compose.onAllNodesWithText("A seguir", substring = true).fetchSemanticsNodes().isEmpty())
+        compose.onNode(hasContentDescription("A seguir: lado direito", substring = true)).assertExists()
         capture("02-descanso-entre-lados")
         draft().let {
             assertEquals(listOf(SetSide.LEFT, false), it.exercises[0].sets[0].let { set -> listOf(set.confirmedSide, set.isCompleted) })
@@ -170,6 +172,60 @@ class UnilateralAndCatalogFlowTest {
         compose.clickNode("Cancelar")
         compose.onNodeWithTag("exercise-edit-$row").performClick()
         waitName("Serrote S18")
+    }
+
+    /** O tempo mostrado ao concluir a última série fica parado e é o que vai para o histórico. */
+    @Test fun completionDialogFreezesTheTimeThatIsSaved() {
+        val last = runBlocking {
+            sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id)
+            val (weighted, timed, single) = draft().exercises
+            weighted.sets.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(15.0, 10), true) }
+            timed.sets.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(durationSeconds = 30), true) }
+            single.sets.single().id.also { sessions.updateSetValues(it, SetValues(40.0, 10)) }
+        }
+        val id = draft().id
+        tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
+        compose.onNodeWithTag("session-exercises").performScrollToNode(hasTestTag("set-$last-primary"))
+        Thread.sleep(2_500)
+        compose.onNodeWithTag("set-$last-primary").performClick()
+        waitTag("all-done-dialog")
+        val time = Regex("(\\d\\d):(\\d\\d) · 5 séries")
+        fun shown() = compose.onNode(SemanticsMatcher("tempo") { node ->
+            node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.any { time.containsMatchIn(it.text) }
+        }, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+            .firstNotNullOf { time.find(it.text) }.destructured.let { (m, s) -> m.toLong() * 60 + s.toLong() }
+        val frozen = shown()
+        assertTrue("O cronômetro contou antes de congelar", frozen >= 2)
+        Thread.sleep(3_500); compose.waitForIdle()
+        assertEquals(frozen, shown())
+        capture("18-tempo-congelado")
+        compose.onNodeWithTag("all-done-finish").performClick()
+        compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first() } == null }
+        val saved = runBlocking { sessions.observeSession(id).first()!! }
+        assertEquals(frozen, Duration.between(saved.startedAt, saved.finishedAt!!).seconds)
+    }
+
+    /** A cor da divisão só identifica; nome e cor são editados juntos pelo lápis. */
+    @Test fun pencilEditsWorkoutNameAndColorTogether() {
+        val workout = runBlocking { plans.observePlan(planId).first()!!.workouts.single() }
+        tab("plans"); compose.clickNode("Plano S18")
+        waitTag("plan-workout-color-${workout.id}")
+        val dot = compose.onNodeWithTag("plan-workout-color-${workout.id}", useUnmergedTree = true).fetchSemanticsNode()
+        assertFalse(SemanticsActions.OnClick in dot.config)
+        assertTrue(dot.boundsInRoot.right <= compose.onNodeWithText("Costas").fetchSemanticsNode().boundsInRoot.left)
+        capture("16-divisao")
+        compose.onNodeWithContentDescription("Editar Costas").performClick()
+        compose.onNodeWithTag("workout-edit-dialog").assertExists()
+        val cells = WorkoutColors.displayOrder.map { compose.onNodeWithTag("workout-color-$it").fetchSemanticsNode().boundsInRoot }
+        assertEquals(List(4) { 5 }, cells.groupBy { it.top }.values.map { it.size })
+        capture("17-editar-divisao")
+        compose.onNode(hasSetTextAction()).performTextReplacement("")
+        compose.onNodeWithText("Nome da divisão").assertExists()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Dorsal")
+        compose.onNodeWithTag("workout-color-17").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Salvar").performClick()
+        compose.waitForNode("Dorsal")
+        assertEquals("Dorsal" to 17, runBlocking { plans.observePlan(planId).first()!!.workouts.single() }.let { it.name to it.color })
     }
 
     @Test fun planMenuEditsTheCustomExerciseAndTheRowEditsTheTarget() {

@@ -192,9 +192,11 @@ class SessionViewModel @Inject constructor(
                 previous = current
                 if (id != null && done && before != null && before.first == id && !before.second && !state.value.exitReady) {
                     state.update { it.copy(celebrate = true) }
+                    freezeTimer()
                     soundPlayer.playWorkoutComplete()
                 } else if (!done && state.value.celebrate) {
                     state.update { it.copy(celebrate = false) }
+                    resumeTimer()
                 }
             }
         }
@@ -510,14 +512,14 @@ class SessionViewModel @Inject constructor(
             timerMutex.withLock { timerRecord = null }
             return
         }
-        if (timerTerminated || timerPausedForExit || state.value.exitReady) return
+        if (timerTerminated || timerPausedForExit || state.value.exitReady || state.value.celebrate) return
         val startedAtMillis = session.startedAt.toEpochMilli()
         val current = timerRecord
         if (current != null && current.matches(session.id, startedAtMillis) && current.activeSinceMillis != null) {
             return
         }
         timerMutex.withLock {
-            if (timerTerminated || timerPausedForExit || state.value.exitReady) return@withLock
+            if (timerTerminated || timerPausedForExit || state.value.exitReady || state.value.celebrate) return@withLock
             val existing = timerRecord
             if (existing != null && existing.matches(session.id, startedAtMillis) && existing.activeSinceMillis != null) {
                 return@withLock
@@ -535,6 +537,26 @@ class SessionViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** O treino acabou na última série: o tempo para enquanto a pergunta de finalizar está aberta. */
+    private suspend fun freezeTimer() {
+        try {
+            pauseDraftTimer()
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            // Sem gravar a pausa, ao menos o tempo exibido e o salvo ficam parados.
+            timerMutex.withLock {
+                val nowMillis = clock.millis()
+                timerRecord = timerRecord?.let { it.copy(accumulatedMillis = it.elapsedMillis(nowMillis), activeSinceMillis = null) }
+            }
+            tick()
+        }
+    }
+
+    private suspend fun resumeTimer() {
+        syncDraftTimer(state.value.session)
+        if (screenActive) restartTicker() else tick()
     }
 
     private suspend fun pauseDraftTimer() {
@@ -1028,7 +1050,12 @@ class SessionViewModel @Inject constructor(
     private suspend fun finish() {
         val id = state.value.session?.id ?: return
         if (!flush()) return
-        when (repository.finishSession(id, partial = state.value.finishAsPartial)) {
+        // Treino completo é salvo com o tempo do cronômetro, o mesmo mostrado na tela.
+        val session = state.value.session
+        val recorded = if (state.value.allDone && session != null) {
+            timerRecord?.takeIf { it.matches(id, session.startedAt.toEpochMilli()) }?.elapsedSeconds(clock.millis())
+        } else null
+        when (repository.finishSession(id, partial = state.value.finishAsPartial, durationSeconds = recorded)) {
             FinishSessionResult.Finished -> {
                 clearDraftTimer(id)
                 state.update { it.copy(exitReady = true, exitOutcome = SessionExitOutcome.FINISHED, dialog = null, finishedSessionId = id, celebrate = false) }
@@ -1054,7 +1081,12 @@ class SessionViewModel @Inject constructor(
         val session = state.value.session ?: return@operation
         repository.cancelSetTimer(session.id)
     }
-    fun dismissCelebration() { state.update { it.copy(celebrate = false) } }
+    /** "Continuar treinando": o tempo volta a contar de onde parou. */
+    fun dismissCelebration() {
+        if (!state.value.celebrate) return
+        state.update { it.copy(celebrate = false) }
+        viewModelScope.launch(persistenceContext) { resumeTimer() }
+    }
     fun setFinishAsPartial(partial: Boolean) { if (!state.value.busy) state.update { it.copy(finishAsPartial = partial) } }
     fun requestDiscard() { if (!state.value.busy) state.update { it.copy(dialog = SessionDialog.DISCARD) } }
     fun dismissDialog() {

@@ -312,7 +312,7 @@ class HistoryViewModelTest {
         override suspend fun renameDraftWorkout(sessionId: Long, workoutName: String) = false
         override suspend fun removeSet(setId: Long) = false
         override suspend fun skipRest(sessionId: Long) = Unit
-        override suspend fun finishSession(sessionId: Long, partial: Boolean): FinishSessionResult = error("Não utilizado")
+        override suspend fun finishSession(sessionId: Long, partial: Boolean, durationSeconds: Long?): FinishSessionResult = error("Não utilizado")
         val replaced = mutableListOf<Pair<Long, Long>>()
         var order: List<Long>? = null
         private var canUndo = false

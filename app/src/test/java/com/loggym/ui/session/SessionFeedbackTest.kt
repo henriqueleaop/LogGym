@@ -117,7 +117,7 @@ class SessionFeedbackTest {
             controller?.onRestCleared(sessionId)
         }
 
-        override suspend fun finishSession(sessionId: Long, partial: Boolean): FinishSessionResult {
+        override suspend fun finishSession(sessionId: Long, partial: Boolean, durationSeconds: Long?): FinishSessionResult {
             draft.value = null
             controller?.onRestCleared(sessionId)
             return FinishSessionResult.Finished
@@ -329,6 +329,9 @@ class SessionFeedbackTest {
         runCurrent()
 
         vm.toggle(1000L)
+        runCurrent()
+        // S18: a única série conclui o treino e congela o tempo; "Continuar treinando" o retoma.
+        vm.dismissCelebration()
         runCurrent()
         assertEquals(30L, vm.uiState.value.remainingSeconds)
 

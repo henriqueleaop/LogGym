@@ -109,7 +109,8 @@ interface SessionRepository {
     suspend fun cancelSetTimer(sessionId: Long) = Unit
 
     /** RF-107 a RF-115: converte o rascunho em registro definitivo de forma atômica; S15: [partial] marca registro parcial. */
-    suspend fun finishSession(sessionId: Long, partial: Boolean = false): FinishSessionResult
+    /** [durationSeconds]: tempo do cronômetro; define o término a partir do início. Nulo usa o horário atual. */
+    suspend fun finishSession(sessionId: Long, partial: Boolean = false, durationSeconds: Long? = null): FinishSessionResult
 
     /** S15: exclui um treino concluído do histórico (séries e estatísticas saem junto). */
     suspend fun deleteCompletedSession(sessionId: Long): Boolean

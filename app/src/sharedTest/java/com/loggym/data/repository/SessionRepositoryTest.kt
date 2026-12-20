@@ -673,6 +673,20 @@ class SessionRepositoryTest {
         assertTrue(completed.exercises.single().sets.single().isCompleted)
     }
 
+    /** S18: o tempo do cronômetro define a duração salva, sem passar do horário atual. */
+    @Test fun finishingWithTheTimerDurationSetsTheSavedDuration() = runBlocking {
+        for ((recorded, expected) in listOf(700L to 700L, 99_999L to 3_600L, null to 3_600L)) {
+            val session = start()
+            val (exercise, set) = session.exercises.map { it to it.sets[0] }.first { it.first.trackingType == TrackingType.WEIGHT_REPS }
+            sessions.saveSetAndSetCompleted(set.id, SetValues(10.0, 8), true)
+            assertFalse(exercise.isUnilateral)
+            clock.now = session.startedAt.plusSeconds(3_600)
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id, durationSeconds = recorded))
+            val saved = sessions.observeSession(session.id).first()!!
+            assertEquals(expected, Duration.between(saved.startedAt, saved.finishedAt!!).seconds)
+        }
+    }
+
     @Test fun snapshotAndExtraSetsDoNotChangePlanAndDiscardIsNotHistory() = runBlocking {
         val session = start()
         val exercise = session.exercises[1]
