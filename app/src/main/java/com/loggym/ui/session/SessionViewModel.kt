@@ -281,7 +281,7 @@ class SessionViewModel @Inject constructor(
         _addExerciseDialog.value = SessionAddExerciseDialog.Target(
             exerciseId = exercise.id,
             exerciseName = exercise.name,
-            form = TargetForm(trackingType = exercise.trackingType),
+            form = TargetForm(trackingType = exercise.trackingType, unilateral = exercise.isUnilateral),
             replacingId = replaced?.id,
         )
     }
@@ -562,7 +562,8 @@ class SessionViewModel @Inject constructor(
                     RestTimer(setTimer.startedAt, setTimer.targetReachedAt), com.loggym.domain.rest.TimerKind.SET,
                     session.exercises.firstOrNull { e -> e.sets.any { it.id == setTimer.setId } }?.name)
             } else {
-                restTimerController.onRestObserved(session.id, session.workoutName, session.restTimer)
+                restTimerController.onRestObserved(session.id, session.workoutName, session.restTimer,
+                    if (session.restBetweenSides) com.loggym.domain.rest.TimerKind.SIDES else com.loggym.domain.rest.TimerKind.REST)
             }
             val hasActiveRest = session.restTimer?.let {
                 RestTimer.remainingMillis(it.endsAt.toEpochMilli(), nowMillis) > 0L
@@ -914,6 +915,12 @@ class SessionViewModel @Inject constructor(
         cancelDebounces()
         if (!flush()) return@operation
         repository.startSetTimer(setId)
+    }
+    /** UX-FB-15: salva o primeiro lado digitado e inicia o descanso antes do segundo. */
+    fun startSideRest(setId: Long) = operation {
+        cancelDebounces()
+        if (!flush()) return@operation
+        repository.startSideRest(setId)
     }
     fun stopSetTimer() = operation {
         val session = state.value.session ?: return@operation

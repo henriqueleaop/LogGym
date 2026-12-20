@@ -41,14 +41,14 @@ data class NativeExercise(
 }
 
 /**
- * Biblioteca nativa (decisão S1-04, itens 1.1 a 1.7): cerca de 60 exercícios de carga × repetições.
+ * Biblioteca nativa (decisão S1-04, ampliada para cerca de 200 exercícios na S17).
  * Nome no padrão "Movimento + variação + equipamento"; grupos em ordem de relevância.
  * As chaves são estáveis e referenciadas pelos templates. Uma chave publicada nunca muda (RF-148).
  */
 object NativeExercises {
 
     /** S16: versão vigente do catálogo; um backup de catálogo mais novo pede atualização do app. */
-    const val CATALOG_VERSION = 2
+    const val CATALOG_VERSION = 3
 
     private fun ex(key: String, name: String, vararg groups: MuscleGroup, description: String,
         tracking: TrackingType = TrackingType.WEIGHT_REPS, unilateral: Boolean = false, since: Int = 1,
@@ -202,5 +202,5 @@ object NativeExercises {
         ex("prancha_lateral", "Prancha lateral", ABS,
             description = "De lado, apoiado em um antebraço e na lateral do pé, mantenha o quadril elevado e o corpo alinhado.",
             tracking = TrackingType.TIME, unilateral = true, since = 2),
-    )
+    ) + nativeExercisesV3
 }

@@ -44,11 +44,15 @@ object BackupFormat {
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
-     * originais) e precisa reproduzir exatamente o hash publicado; da v2 em diante entram tipo e unilateral.
+     * originais) e precisa reproduzir exatamente o hash publicado; a v2 acrescenta tipo e unilateral; a v3, as variações e o grupo principal.
      */
     fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.joinToString("\n") {
         val base = "${it.key}|${it.name}|${Converters.encodeMuscleGroups(it.muscleGroups)}|${it.description}"
-        if (version == 1) base else "$base|${it.trackingType.key}|${it.isUnilateral}"
+        when (version) {
+            1 -> base
+            2 -> "$base|${it.trackingType.key}|${it.isUnilateral}"
+            else -> "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${it.equipment?.key}|${it.primaryGroup.key}"
+        }
     }.toByteArray(Charsets.UTF_8))
     val catalog: String get() = catalogHash(NativeExercises.CATALOG_VERSION)
     /** Versão do catálogo de um arquivo; nula quando desconhecida (por exemplo, de um app mais novo). */

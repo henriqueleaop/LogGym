@@ -330,7 +330,7 @@ fun SessionScreen(
                 }
                 if (setTimer == null) state.remainingSeconds?.let { seconds ->
                     val total = state.session?.restTimer?.let { Duration.between(it.startedAt, it.endsAt).seconds } ?: 0L
-                    RestCard(seconds, total, !state.busy, viewModel::skipRest)
+                    RestCard(seconds, total, state.session?.restBetweenSides == true, !state.busy, viewModel::skipRest)
                 }
                 if (state.allDone && !state.celebrate && state.remainingSeconds == null && state.dialog == null) {
                     Button(onClick = viewModel::requestFinish, enabled = !state.busy,
@@ -424,7 +424,8 @@ fun SessionScreen(
                                         },
                                         onEdit = { set -> editingId = set.id },
                                         onRemove = { set -> viewModel.remove(set.id) },
-                                        onAdd = { viewModel.add(exercise.id) })
+                                        onAdd = { viewModel.add(exercise.id) },
+                                        onSideRest = { set -> viewModel.startSideRest(set.id) })
                                 }
                             }
                         }
@@ -619,7 +620,7 @@ fun SessionScreen(
 
 /** Descanso em cartão flutuante com progresso; derivado do instante persistido (RF-87 a RF-95). */
 @Composable
-private fun RestCard(seconds: Long, totalSeconds: Long, enabled: Boolean, onSkip: () -> Unit) {
+private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, enabled: Boolean, onSkip: () -> Unit) {
     val description = stringResource(R.string.rest_remaining, seconds / 60, seconds % 60)
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface, shadowElevation = 6.dp, tonalElevation = 2.dp,
@@ -630,12 +631,12 @@ private fun RestCard(seconds: Long, totalSeconds: Long, enabled: Boolean, onSkip
                     liveRegion = LiveRegionMode.Polite
                     if (seconds > 0) contentDescription = description
                 }, verticalAlignment = Alignment.CenterVertically) {
-                    if (seconds == 0L) Text(stringResource(R.string.rest_finished), style = MaterialTheme.typography.titleLarge)
+                    if (seconds == 0L) Text(stringResource(if (betweenSides) R.string.side_rest_finished else R.string.rest_finished), style = MaterialTheme.typography.titleLarge)
                     else {
                         Text(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60),
                             style = MaterialTheme.typography.displaySmall)
                         Spacer(Modifier.width(LogGymSpacing.medium))
-                        Text(stringResource(R.string.rest_title).uppercase(), style = MaterialTheme.typography.labelLarge,
+                        Text(stringResource(if (betweenSides) R.string.side_rest_short else R.string.rest_title).uppercase(), style = MaterialTheme.typography.labelLarge,
                             letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

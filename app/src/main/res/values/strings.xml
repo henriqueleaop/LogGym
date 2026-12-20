@@ -60,6 +60,15 @@
     <string name="set_number">Série %1$d</string>
     <string name="set_completed">Concluída</string>
     <string name="set_pending">Pendente</string>
+    <string name="side_rest_field">Descanso entre lados (s, opcional)</string>
+    <string name="side_rest_hint_time">Vazio: 5 s. Zero passa direto ao outro lado.</string>
+    <string name="side_rest_hint_weight">Vazio ou zero: sem descanso entre os lados.</string>
+    <string name="invalid_side_rest">O descanso entre lados deve ficar entre 0 e 600 segundos.</string>
+    <string name="side_rest_start">Descansar entre lados (%1$s)</string>
+    <string name="side_rest_title">Descanso entre lados</string>
+    <string name="side_rest_short">Entre lados</string>
+    <string name="side_rest_finished">Troque de lado</string>
+    <string name="side_rest_finished_exercise">Faça o outro lado de %1$s.</string>
     <string name="rest_title">Descanso</string>
     <string name="rest_finished">Descanso concluído</string>
     <string name="rest_skip">Pular</string>
@@ -469,6 +478,8 @@
     <string name="exercise_bilateral">Bilateral</string>
     <string name="exercise_alternating">Alternada</string>
     <string name="exercise_alternating_hint">Um lado por repetição: anote as repetições de cada lado; o volume conta os dois.</string>
+    <string name="exercise_group_header">%1$s (%2$d)</string>
+    <string name="muscle_group_none">Sem grupo</string>
     <string name="exercise_primary_group">Grupo principal</string>
     <string name="equipment_title">Equipamento (opcional)</string>
     <string name="equipment_none">Não informado</string>

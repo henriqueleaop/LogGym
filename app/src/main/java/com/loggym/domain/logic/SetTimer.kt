@@ -8,13 +8,15 @@ import java.time.Instant
  * [startedAt] é o instante em que a contagem começa (a preparação de [PREPARE_SECONDS] fica antes dele).
  * Fases: Preparando (3…1) → Contando (restante até a meta) → Extra (+tempo além da meta, até o usuário parar).
  *
- * Unilateral: com [sides] = 2, conta Esquerda (meta) → troca de [SWITCH_SECONDS] → Direita (meta) e só então o extra.
+ * Unilateral: com [sides] = 2, conta Esquerda (meta) → troca de [switchSeconds] → Direita (meta) e só então o extra.
  */
 data class SetTimer(
     val setId: Long,
     val startedAt: Instant,
     val targetSeconds: Int,
     val sides: Int = 1,
+    /** UX-FB-15: zero passa direto ao outro lado. */
+    val switchSeconds: Int = SWITCH_SECONDS,
 ) {
     sealed interface Phase {
         data class Preparing(val secondsLeft: Long) : Phase
@@ -25,7 +27,7 @@ data class SetTimer(
     }
 
     private val targetMillis get() = targetSeconds * 1_000L
-    private val totalMillis get() = targetMillis * sides + (sides - 1) * SWITCH_SECONDS * 1_000L
+    private val totalMillis get() = targetMillis * sides + (sides - 1) * switchSeconds * 1_000L
 
     fun phase(now: Instant): Phase {
         val elapsed = now.toEpochMilli() - startedAt.toEpochMilli()
@@ -33,7 +35,7 @@ data class SetTimer(
         if (elapsed >= totalMillis) return Phase.Overtime((elapsed - totalMillis) / 1_000L)
         if (sides == 2 && elapsed >= targetMillis) {
             val afterFirst = elapsed - targetMillis
-            val switchMillis = SWITCH_SECONDS * 1_000L
+            val switchMillis = switchSeconds * 1_000L
             if (afterFirst < switchMillis) return Phase.Switching(ceilSeconds(switchMillis - afterFirst))
             val inSecond = afterFirst - switchMillis
             return Phase.Counting(1, ceilSeconds(targetMillis - inSecond), inSecond.toFloat() / targetMillis)
@@ -46,7 +48,7 @@ data class SetTimer(
         val elapsed = (now.toEpochMilli() - startedAt.toEpochMilli()).coerceAtLeast(0)
         if (sides == 1) return listOf(roundSeconds(elapsed))
         val first = elapsed.coerceAtMost(targetMillis)
-        val second = (elapsed - targetMillis - SWITCH_SECONDS * 1_000L).coerceAtLeast(0)
+        val second = (elapsed - targetMillis - switchSeconds * 1_000L).coerceAtLeast(0)
         return listOf(roundSeconds(first), roundSeconds(second))
     }
 
@@ -62,13 +64,14 @@ data class SetTimer(
 
     companion object {
         const val PREPARE_SECONDS = 3L
-        const val SWITCH_SECONDS = 5L
+        const val SWITCH_SECONDS = 5
 
-        fun start(setId: Long, now: Instant, targetSeconds: Int, sides: Int = 1): SetTimer = SetTimer(
+        fun start(setId: Long, now: Instant, targetSeconds: Int, sides: Int = 1, switchSeconds: Int = SWITCH_SECONDS): SetTimer = SetTimer(
             setId = setId,
             startedAt = Instant.ofEpochMilli(now.toEpochMilli()).plusSeconds(PREPARE_SECONDS),
             targetSeconds = targetSeconds.coerceAtLeast(1),
             sides = sides.coerceIn(1, 2),
+            switchSeconds = switchSeconds.coerceAtLeast(0),
         )
 
         private fun ceilSeconds(millis: Long) = (millis + 999L) / 1_000L

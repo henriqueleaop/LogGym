@@ -201,6 +201,49 @@ class SessionRepositoryTest {
         assertEquals(42.0, firstWeight()!!, 0.0)
     }
 
+    /** UX-FB-15: descanso entre lados em carga — opcional, não conclui a série e não vira descanso entre séries. */
+    @Test fun sideRestIsOptionalAndDoesNotCompleteTheSet() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Serrote", isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        fun target(side: Int?) = ExerciseTarget.Repetitions(2, 10, 10, Duration.ofSeconds(90), side)
+        for (off in listOf(null, 0)) {
+            val none = sessions.addExerciseToSession(session.id, id, target(off))!!
+            assertFalse(sessions.startSideRest(draft().exercises.single { it.id == none }.sets[0].id))
+            assertNull(draft().restTimer)
+        }
+        val added = sessions.addExerciseToSession(session.id, id, target(20))!!
+        val set = draft().exercises.single { it.id == added }.sets[0]
+        assertTrue(sessions.startSideRest(set.id))
+        val resting = draft()
+        assertTrue(resting.restBetweenSides)
+        assertEquals(20L, Duration.between(resting.restTimer!!.startedAt, resting.restTimer.endsAt).seconds)
+        assertFalse(resting.exercises.single { it.id == added }.sets[0].isCompleted)
+        sessions.saveSetAndSetCompleted(set.id, SetValues(20.0, 10), true)
+        val after = draft()
+        assertFalse(after.restBetweenSides)
+        assertEquals(90L, Duration.between(after.restTimer!!.startedAt, after.restTimer.endsAt).seconds)
+        // Série concluída e exercício bilateral não iniciam.
+        assertFalse(sessions.startSideRest(set.id))
+        assertFalse(sessions.startSideRest(session.exercises[0].sets[0].id))
+    }
+
+    /** UX-FB-15: em tempo, o valor substitui a troca de 5 s; zero passa direto ao outro lado. */
+    @Test fun sideRestReplacesTheSwitchOfTheSetTimer() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Lateral", trackingType = TrackingType.TIME, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        for ((side, total) in listOf<Pair<Int?, Long>>(null to 65, 0 to 60, 20 to 80)) {
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Timed(1, 30, Duration.ZERO, side))!!
+            val set = draft().exercises.single { it.id == added }.sets.single()
+            assertTrue(sessions.startSetTimer(set.id))
+            val timer = draft().setTimer!!
+            assertEquals(total, Duration.between(timer.startedAt, timer.targetReachedAt).seconds)
+            clock.now = timer.targetReachedAt
+            sessions.stopSetTimer(session.id)
+            val done = draft().exercises.single { it.id == added }.sets.single()
+            assertEquals(listOf(30, 30), listOf(done.durationSeconds, done.durationSecondsRight))
+        }
+    }
+
     /** Série extra repete os dois lados da anterior, no rascunho e no treino concluído. */
     @Test fun extraSetCopiesBothSides() = runBlocking {
         val uni = exercises.createCustom(ExerciseDraft("Remada unilateral", isUnilateral = true)) as SaveExerciseResult.Saved

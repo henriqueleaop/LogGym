@@ -326,7 +326,7 @@ class PlanEditorViewModel @Inject constructor(
             replacing = replaced != null,
             exerciseId = exercise.id,
             exerciseName = exercise.name,
-            form = TargetForm(trackingType = exercise.trackingType),
+            form = TargetForm(trackingType = exercise.trackingType, unilateral = exercise.isUnilateral),
         )
     }
 
@@ -360,7 +360,7 @@ class PlanEditorViewModel @Inject constructor(
             workoutExerciseId = item.id,
             exerciseId = item.exercise.id,
             exerciseName = item.exercise.name,
-            form = TargetForm.from(item.target),
+            form = TargetForm.from(item.target, item.exercise.isUnilateral),
         )
     }
 

@@ -66,6 +66,12 @@ interface SessionRepository {
      */
     suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget): Long? = null
 
+    /**
+     * UX-FB-15: descanso entre os lados de uma série de carga unilateral. Não conclui a série nem substitui o descanso
+     * entre séries. Retorna false quando o exercício não tem esse descanso ou a série já foi concluída.
+     */
+    suspend fun startSideRest(setId: Long): Boolean = false
+
     /** UX-FB-05: reordena os exercícios do rascunho conforme a divisão, mantendo exercícios livres ao final. */
     suspend fun reorderDraftExercisesByExerciseIds(sessionId: Long, orderedExerciseIds: List<Long>): Boolean
 

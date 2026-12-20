@@ -463,9 +463,10 @@ class SessionRepositoryImpl @Inject constructor(
                 val set = sessionDao.getSet(setId) ?: return@withTransaction
                 if (set.isCompleted) return@withTransaction
                 val target = set.durationSeconds ?: exercise.targetDurationSeconds ?: return@withTransaction
-                val timer = com.loggym.domain.logic.SetTimer.start(setId, clock.instant(), target, if (exercise.isUnilateral) 2 else 1)
+                val timer = com.loggym.domain.logic.SetTimer.start(setId, clock.instant(), target, if (exercise.isUnilateral) 2 else 1,
+                    exercise.sideRestSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS)
                 sessionDao.updateRest(exercise.sessionId, startedAt = null, endsAt = null)
-                sessionDao.updateSetTimer(exercise.sessionId, setId, timer.startedAt, timer.targetSeconds)
+                sessionDao.updateSetTimer(exercise.sessionId, setId, timer.startedAt, timer.targetSeconds, timer.switchSeconds)
                 started = exercise to timer
             }
         }
@@ -491,7 +492,8 @@ class SessionRepositoryImpl @Inject constructor(
         if (startedAt == null || target == null || exercise == null || set == null || set.isCompleted) {
             cancelSetTimer(sessionId); return
         }
-        val timer = com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (exercise.isUnilateral) 2 else 1)
+        val timer = com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (exercise.isUnilateral) 2 else 1,
+            session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS)
         val sides = timer.sideDurations(clock.instant())
         val first = sides[0]
         if (first <= 0) { cancelSetTimer(sessionId); return }
@@ -508,6 +510,25 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun cancelSetTimer(sessionId: Long) {
         coordinator.write { sessionDao.updateSetTimer(sessionId, null, null, null) }
         restTimerController.onRestCleared(sessionId)
+    }
+
+    override suspend fun startSideRest(setId: Long): Boolean {
+        var started: Pair<SessionExerciseEntity, RestTimer>? = null
+        coordinator.write {
+            database.withTransaction {
+                val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction
+                if (sessionDao.countDraftExercise(exercise.id) == 0 || !exercise.isUnilateral ||
+                    exercise.trackingType != TrackingType.WEIGHT_REPS || sessionDao.getSet(setId)?.isCompleted != false) return@withTransaction
+                if (sessionDao.getSessionEntity(exercise.sessionId)?.setTimerSetId != null) return@withTransaction
+                val timer = RestTimer.start(clock.instant(), Duration.ofSeconds((exercise.sideRestSeconds ?: 0).toLong())) ?: return@withTransaction
+                sessionDao.updateRest(exercise.sessionId, timer.startedAt, timer.endsAt, betweenSides = true)
+                started = exercise to timer
+            }
+        }
+        val (exercise, timer) = started ?: return false
+        restTimerController.onRestStarted(exercise.sessionId, sessionDao.getWorkoutName(exercise.sessionId).orEmpty(),
+            exercise.exerciseName, timer, com.loggym.domain.rest.TimerKind.SIDES)
+        return true
     }
 
     override suspend fun skipRest(sessionId: Long) {

@@ -53,7 +53,7 @@ internal fun ExerciseTarget.tileGoal(): String = when (this) {
 @Composable
 internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>, busy: Boolean,
     completing: Set<Long>, onPrimary: (SessionSet) -> Unit, onEdit: (SessionSet) -> Unit,
-    onRemove: (SessionSet) -> Unit, onAdd: () -> Unit) {
+    onRemove: (SessionSet) -> Unit, onAdd: () -> Unit, onSideRest: (SessionSet) -> Unit = {}) {
     val nextId = exercise.sets.firstOrNull { !it.isCompleted }?.id
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
@@ -68,6 +68,15 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
             Box(Modifier.fillMaxWidth().heightIn(min = 112.dp), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
             }
+        }
+    }
+    // UX-FB-15: só aparece quando o exercício tem descanso entre lados configurado.
+    val sideRest = exercise.target.sideRestSeconds ?: 0
+    val current = exercise.sets.firstOrNull { it.id == nextId }
+    if (current != null && sideRest > 0 && exercise.isUnilateral && exercise.trackingType == TrackingType.WEIGHT_REPS) {
+        TextButton(onClick = { onSideRest(current) }, enabled = !busy,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("side-rest-${exercise.id}")) {
+            Text(stringResource(R.string.side_rest_start, com.loggym.ui.util.formatSetDuration(sideRest)))
         }
     }
     // Avisos continuam textuais, fora dos blocos, para não depender só de cor.

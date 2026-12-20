@@ -10,7 +10,7 @@ data class RestTimerKey(
 )
 
 /** S16: o mesmo pipeline (alarme exato, serviço, som, notificação) atende descanso e cronômetro de série de tempo. */
-enum class TimerKind { REST, SET }
+enum class TimerKind { REST, SET, /** UX-FB-15: descanso entre os lados de uma série. */ SIDES }
 
 data class ActiveRestTimer(
     val sessionId: Long,

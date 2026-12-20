@@ -34,6 +34,17 @@ class ExerciseFilterTest {
         assertEquals(emptyList<Exercise>(), filterExercises(all, query = "stiff", group = MuscleGroup.CHEST))
     }
 
+    @Test
+    fun `secoes usam o grupo principal na ordem dada e deixam sem grupo por ultimo - UX-FB-13`() {
+        val none = exercise(4, "Livre")
+        val chosen = supino.copy(id = 5, primaryGroup = MuscleGroup.TRICEPS)
+        val stale = supino.copy(id = 6, primaryGroup = MuscleGroup.ABS)
+        val sections = com.loggym.ui.components.exerciseSections(listOf(none) + all + chosen + stale,
+            listOf(MuscleGroup.TRICEPS, MuscleGroup.HAMSTRINGS, MuscleGroup.CHEST, MuscleGroup.GLUTES))
+        assertEquals(listOf(MuscleGroup.TRICEPS to listOf(triceps, chosen), MuscleGroup.HAMSTRINGS to listOf(stiff),
+            MuscleGroup.CHEST to listOf(supino, stale), null to listOf(none)), sections)
+    }
+
     private fun exercise(id: Long, name: String, vararg groups: MuscleGroup) = Exercise(
         id = id,
         name = name,

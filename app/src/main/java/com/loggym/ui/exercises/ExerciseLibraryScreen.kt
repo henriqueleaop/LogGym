@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,8 +44,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.InputRules
-import com.loggym.domain.model.MuscleGroup
-import com.loggym.ui.components.label
+import com.loggym.ui.components.MuscleGroupFilterRow
+import com.loggym.ui.components.exerciseItems
+import com.loggym.ui.components.exerciseSections
+import com.loggym.ui.components.rememberSortedMuscleGroups
 import com.loggym.ui.components.labels
 import com.loggym.ui.components.variationLabel
 
@@ -85,12 +85,16 @@ internal fun ExerciseLibraryContent(
             com.loggym.ui.components.EmptyState(resources.getString(R.string.ui_nenhum_exercicio_encontrado),
                 Modifier.padding(horizontal = LogGymSpacing.screen))
         }
+        val groups = rememberSortedMuscleGroups()
+        val sections = if (state.groupFilter != null || state.query.isNotBlank()) null
+            else remember(state.exercises, groups) { exerciseSections(state.exercises, groups) }
+        val headerColor = MaterialTheme.colorScheme.background
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("exercise-library-list"),
             state = listState,
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
-            items(state.exercises, key = { it.id }) { exercise ->
+            exerciseItems(state.exercises, sections, headerColor) { exercise ->
                 ExerciseRow(exercise = exercise, onClick = { viewModel.openDetails(exercise) })
             }
         }
@@ -113,27 +117,6 @@ internal fun ExerciseLibraryContent(
             onDismiss = viewModel::dismissDialog,
         )
         null -> Unit
-    }
-}
-
-@Composable
-private fun MuscleGroupFilterRow(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
-    val resources = LocalResources.current
-    val groups = com.loggym.ui.components.rememberSortedMuscleGroups()
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
-    ) {
-        item {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(resources.getString(R.string.ui_todos)) })
-        }
-        items(groups, key = { it.key }) { group ->
-            FilterChip(
-                selected = selected == group,
-                onClick = { onSelect(if (selected == group) null else group) },
-                label = { Text(group.label()) },
-            )
-        }
     }
 }
 

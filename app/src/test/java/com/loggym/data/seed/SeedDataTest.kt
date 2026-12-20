@@ -1,6 +1,7 @@
 package com.loggym.data.seed
 
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,8 +34,33 @@ class SeedDataTest {
     }
 
     @Test
-    fun `biblioteca nativa tem cerca de 60 exercicios - decisao 1_1`() {
-        assertTrue(NativeExercises.all.size in 55..65)
+    fun `biblioteca nativa tem cerca de 200 exercicios e mantem os publicados - S17`() {
+        assertTrue("${NativeExercises.all.size}", NativeExercises.all.size in 190..225)
+    }
+
+    @Test
+    fun `todo grupo muscular e principal de ao menos tres exercicios - UX-FB-13`() {
+        val counts = NativeExercises.all.groupingBy { it.primaryGroup }.eachCount()
+        val short = com.loggym.domain.model.MuscleGroup.entries.filter { (counts[it] ?: 0) < 3 }
+
+        assertTrue("Grupos com poucos exercícios: $short", short.isEmpty())
+    }
+
+    @Test
+    fun `equipamento e execucao concordam com o nome - UX-FB-14`() {
+        val all = NativeExercises.all
+        fun named(vararg parts: String) = all.filter { exercise -> parts.any { exercise.name.contains(it, ignoreCase = true) } }
+        fun check(list: List<NativeExercise>, ok: (NativeExercise) -> Boolean) {
+            assertTrue(list.isNotEmpty())
+            assertEquals(emptyList<String>(), list.filterNot(ok).map { it.name })
+        }
+        check(named("com halteres")) { it.equipment == Equipment.DUMBBELLS }
+        check(all.filter { it.name.endsWith("com halter") }) { it.equipment == Equipment.DUMBBELL }
+        check(named("na polia", "para a polia")) { it.equipment == Equipment.CABLE }
+        check(named("na máquina", "no Smith", "leg press")) { it.equipment == Equipment.MACHINE }
+        check(named("unilateral")) { it.isUnilateral }
+        check(named("alternad")) { it.isAlternating || it.isUnilateral }
+        check(all) { !(it.isAlternating && it.isUnilateral) }
     }
 
     @Test

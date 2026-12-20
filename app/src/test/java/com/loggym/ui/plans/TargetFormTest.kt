@@ -99,4 +99,16 @@ class TargetFormTest {
         val range = form.copy(repetitionMode = RepetitionMode.RANGE, repMin = "8", repMax = "12")
         assertEquals("10", range.copy(repetitionMode = RepetitionMode.FIXED).fixedReps)
     }
+
+    @Test fun `descanso entre lados e opcional, distingue vazio de zero e so vale para unilateral - UX-FB-15`() {
+        val form = TargetForm("3", "8", "12", restSeconds = "90", unilateral = true)
+        fun side(value: String, base: TargetForm = form) = (base.copy(sideRestSeconds = value).validate() as TargetFormResult.Valid).target.sideRestSeconds
+        assertEquals(null, side(""))
+        assertEquals(0, side("0"))
+        assertEquals(600, side("600"))
+        assertEquals(null, side("30", form.copy(unilateral = false)))
+        for (value in listOf("601", "-1", "x")) assertEquals(invalid(TargetFormError.INVALID_SIDE_REST), form.copy(sideRestSeconds = value).validate())
+        val target = (form.copy(sideRestSeconds = "20").validate() as TargetFormResult.Valid).target
+        assertEquals("20", TargetForm.from(target, unilateral = true).withDefault().sideRestSeconds)
+    }
 }

@@ -137,7 +137,8 @@ private fun setTimerOf(session: SessionEntity, exercises: List<SessionExerciseWi
     val startedAt = session.setTimerStartedAt ?: return null
     val target = session.setTimerTargetSeconds ?: return null
     val owner = exercises.firstOrNull { e -> e.sets.any { it.id == setId && !it.isCompleted } } ?: return null
-    return com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (owner.exercise.isUnilateral) 2 else 1)
+    return com.loggym.domain.logic.SetTimer(setId, startedAt, target, if (owner.exercise.isUnilateral) 2 else 1,
+        session.setTimerSwitchSeconds ?: com.loggym.domain.logic.SetTimer.SWITCH_SECONDS)
 }
 
 private fun restTimerOf(session: SessionEntity): RestTimer? {

@@ -3,11 +3,11 @@ package com.loggym.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,15 +31,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.plans.RepetitionMode
 import com.loggym.ui.plans.TargetForm
@@ -66,11 +70,17 @@ internal fun PickExerciseDialog(
 ) {
     val resources = LocalResources.current
     val listState = rememberLazyListState(initialIndex, initialOffset)
-    var previousQuery by remember { mutableStateOf(query) }
-    LaunchedEffect(query) {
-        if (previousQuery != query) {
+    // A chave (e não o enum) sobrevive à recriação; "Cadastrar exercício" limpa o filtro para o novo aparecer na volta.
+    var groupKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val group = groupKey?.let(MuscleGroup::fromKey)
+    val visible = remember(exercises, group) { if (group == null) exercises else exercises.filter { group in it.muscleGroups } }
+    val groups = rememberSortedMuscleGroups()
+    val sections = if (group != null || query.isNotBlank()) null else remember(visible, groups) { exerciseSections(visible, groups) }
+    var previousFilter by remember { mutableStateOf(query to groupKey) }
+    LaunchedEffect(query, groupKey) {
+        if (previousFilter != query to groupKey) {
             listState.scrollToItem(0)
-            previousQuery = query
+            previousFilter = query to groupKey
         }
     }
     LaunchedEffect(listState) {
@@ -90,16 +100,19 @@ internal fun PickExerciseDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                MuscleGroupFilterRow(group, { groupKey = it?.key }, PaddingValues())
                 if (failed) LoadError(onRetry)
-                else if (exercises.isEmpty()) Text(resources.getString(R.string.ui_nenhum_exercicio_encontrado))
+                else if (visible.isEmpty()) Text(resources.getString(R.string.ui_nenhum_exercicio_encontrado))
                 if (onCreate != null) {
                     TextButton(onClick = {
                         onPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+                        groupKey = null
                         onCreate()
                     }) { Text(resources.getString(R.string.create_exercise)) }
                 }
+                val headerColor = AlertDialogDefaults.containerColor
                 LazyColumn(Modifier.heightIn(max = 360.dp), state = listState) {
-                    items(exercises, key = { it.id }) { exercise ->
+                    exerciseItems(visible, sections, headerColor) { exercise ->
                         ListItem(
                             headlineContent = { Text(exercise.name) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -202,6 +215,18 @@ internal fun ExerciseTargetDialog(
                         enabled = form.restValue != null,
                     ) { Text(resources.getString(R.string.ui_15_s_2)) }
                 }
+                if (form.unilateral) OutlinedTextField(
+                    value = form.sideRestSeconds,
+                    onValueChange = { value -> onChange { it.copy(sideRestSeconds = value) } },
+                    label = { Text(resources.getString(R.string.side_rest_field)) },
+                    supportingText = {
+                        Text(resources.getString(if (form.trackingType == TrackingType.TIME) R.string.side_rest_hint_time else R.string.side_rest_hint_weight))
+                    },
+                    singleLine = true,
+                    isError = error == TargetFormError.INVALID_SIDE_REST,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().testTag("target-side-rest"),
+                )
                 error?.let {
                     Text(it.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -249,6 +274,7 @@ private fun PrescriptionNumberField(
 private fun TargetFormError.message(): String {
     val resources = LocalResources.current
     return when (this) {
+        TargetFormError.INVALID_SIDE_REST -> resources.getString(R.string.invalid_side_rest)
         TargetFormError.INVALID_REST -> resources.getString(R.string.invalid_rest)
         TargetFormError.INVALID_DURATION -> resources.getString(R.string.ui_informe_uma_duracao_em_segundos_maior_que_zero)
         TargetFormError.MISSING_SETS -> resources.getString(R.string.ui_informe_a_quantidade_de_series)
