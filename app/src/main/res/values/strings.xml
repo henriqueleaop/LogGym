@@ -29,6 +29,7 @@
     <string name="backup_remove_sessions">O histórico e o treino em andamento atuais serão removidos.</string>
     <string name="backup_replace">Substituir dados</string>
     <string name="auto_backup_title">Backup automático</string>
+    <string name="workout_moved_to">Movida para a posição %1$d</string>
     <string name="auto_backup_switch">Gravar automaticamente</string>
     <string name="auto_backup_help">Grava um arquivo .loggym no lugar que você escolher.</string>
     <string name="auto_backup_configure">Configurar backup automático</string>

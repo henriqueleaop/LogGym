@@ -169,6 +169,38 @@ class PlanEditorViewModelTest {
         assertEquals(listOf("B", "A"), final.workouts.map { it.name })
     }
 
+    /** UX-FB-26: o destaque da divisão movida só existe depois de gravar a nova ordem. */
+    @Test
+    fun `mover divisao avisa a nova posicao so depois de gravar - UX-FB-26`() = runTest {
+        listOf("A", "B", "C").forEach { plans.addWorkout(planId, it) }
+        val loaded = awaitPlan { it.workouts.size == 3 }
+        assertNull(viewModel.movedWorkout.value)
+
+        viewModel.moveWorkout(loaded.workouts[0], +1)
+        val moved = viewModel.movedWorkout.awaitFirst { it != null }!!
+        assertEquals(loaded.workouts[0].id to 2, moved.id to moved.position)
+        assertEquals(listOf("B", "A", "C"), awaitPlan { it.workouts[1].name == "A" }.workouts.map { it.name })
+        viewModel.movedWorkoutShown(moved.serial - 1)
+        assertEquals(moved, viewModel.movedWorkout.value)
+        viewModel.movedWorkoutShown(moved.serial)
+        assertNull(viewModel.movedWorkout.value)
+
+        // Primeira divisão para cima não muda nada nem avisa.
+        viewModel.moveWorkout(awaitPlan { true }.workouts[0], -1)
+        viewModel.busy.awaitFirst { !it }
+        assertNull(viewModel.movedWorkout.value)
+
+        val failing = object : com.loggym.domain.repository.PlanRepository by plans {
+            override suspend fun reorderWorkouts(orderedWorkoutIds: List<Long>) = error("falha simulada")
+        }
+        val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), failing,
+            ExerciseRepositoryImpl(database, database.exerciseDao()))
+        val plan = (vm.uiState.awaitFirst { it is PlanEditorUiState.Loaded } as PlanEditorUiState.Loaded).plan
+        vm.moveWorkout(plan.workouts[0], +1)
+        vm.operationFailed.awaitFirst { it }
+        assertNull(vm.movedWorkout.value)
+    }
+
     @Test
     fun `arrastar aplica a ordem final dos exercicios e ignora listas incoerentes`() = runTest {
         plans.addWorkout(planId, "A")

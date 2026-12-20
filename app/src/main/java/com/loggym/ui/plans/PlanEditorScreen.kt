@@ -1,6 +1,10 @@
 package com.loggym.ui.plans
 
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -280,10 +284,37 @@ private fun PlanContent(
         }
     }
 
-    LaunchedEffect(highlightedWorkoutId) {
+    // UX-FB-26: depois de gravar a nova ordem, a divisão movida fica destacada e a lista a acompanha.
+    val moved by viewModel.movedWorkout.collectAsStateWithLifecycle()
+    var highlightSerial by remember { mutableIntStateOf(0) }
+    var movedPosition by remember { mutableStateOf<Pair<Long, Int>?>(null) }
+    LaunchedEffect(moved, plan.workouts.map { it.id }) {
+        val event = moved ?: return@LaunchedEffect
+        val index = plan.workouts.indexOfFirst { it.id == event.id }
+        if (index != event.position - 1) return@LaunchedEffect
+        highlightedWorkoutId = event.id
+        movedPosition = event.id to event.position
+        highlightSerial++
+        // Espera o layout com a nova ordem; marcar o evento antes cancelaria este efeito no meio da rolagem.
+        androidx.compose.runtime.withFrameNanos { }
+        // Item 0 é o status do plano; as divisões começam no índice 1.
+        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == event.id }
+        val info = listState.layoutInfo
+        when {
+            item == null -> listState.animateScrollToItem(index + 1)
+            item.offset < info.viewportStartOffset -> listState.animateScrollBy((item.offset - info.viewportStartOffset).toFloat())
+            item.offset + item.size > info.viewportEndOffset ->
+                // Divisão maior que a tela: o topo, com as setas, fica à vista.
+                listState.animateScrollBy(minOf(item.offset - info.viewportStartOffset, item.offset + item.size - info.viewportEndOffset).toFloat())
+        }
+        viewModel.movedWorkoutShown(event.serial)
+    }
+
+    LaunchedEffect(highlightedWorkoutId, highlightSerial) {
         if (highlightedWorkoutId != null) {
             delay(2_800.milliseconds)
             highlightedWorkoutId = null
+            movedPosition = null
         }
     }
 
@@ -313,6 +344,8 @@ private fun PlanContent(
         }
         items(plan.workouts, key = { it.id }) { workout ->
             WorkoutCard(
+                modifier = Modifier.animateItem(),
+                movedPosition = movedPosition?.takeIf { it.first == workout.id }?.second,
                 workout = workout,
                 isFirst = workout.id == plan.workouts.first().id,
                 isLast = workout.id == plan.workouts.last().id,
@@ -344,6 +377,8 @@ private fun PlanContent(
 
 @Composable
 private fun WorkoutCard(
+    modifier: Modifier,
+    movedPosition: Int?,
     workout: Workout,
     isFirst: Boolean,
     isLast: Boolean,
@@ -405,10 +440,13 @@ private fun WorkoutCard(
         }
     }
 
+    val movedDescription = movedPosition?.let { resources.getString(R.string.workout_moved_to, it) }
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .testTag("plan-editor-workout-${workout.id}"),
+            .testTag("plan-editor-workout-${workout.id}")
+            // UX-FB-26: o leitor de tela anuncia a nova posição da divisão movida.
+            .semantics { if (movedDescription != null) { liveRegion = LiveRegionMode.Polite; stateDescription = movedDescription } },
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
             contentColor = MaterialTheme.colorScheme.onSurface,
