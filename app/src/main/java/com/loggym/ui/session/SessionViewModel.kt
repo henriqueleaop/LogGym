@@ -123,7 +123,8 @@ data class SessionUiState(
     val dirty: Boolean get() = entries.values.any { it.dirty }
     val incompleteCount: Int get() = session?.exercises?.sumOf { exercise ->
         exercise.sets.count { set -> set.isCompleted &&
-            SetValues(set.weightKg, set.reps, set.durationSeconds).isIncomplete(exercise.trackingType) }
+            SetValues(set.weightKg, set.reps, set.durationSeconds, set.sidesSplit, set.weightKgRight, set.repsRight,
+                set.durationSecondsRight).isIncomplete(exercise.trackingType) }
     } ?: 0
 }
 
@@ -593,9 +594,10 @@ class SessionViewModel @Inject constructor(
         if (!persistence.canEdit || state.value.busy || setId in state.value.autoCompleting || find(setId)?.second?.isCompleted != false) return
         val before = state.value.entries[setId] ?: return
         val edited = transform(before)
-        if (edited.weight == before.weight && edited.reps == before.reps && edited.duration == before.duration) return
+        if (edited.copy(revision = before.revision, savedRevision = before.savedRevision, error = before.error) == before) return
         val next = edited.copy(revision = before.revision + 1, error = null)
-        if (listOf(next.weight.substringBefore(',').substringBefore('.'), next.reps, next.duration)
+        if (listOf(next.weight.substringBefore(',').substringBefore('.'), next.reps, next.duration,
+                next.weightRight.substringBefore(',').substringBefore('.'), next.repsRight, next.durationRight)
                 .any { text -> text.count(Char::isDigit) > 6 }) return
         state.update { it.copy(entries = it.entries + (setId to next)) }
         if (state.value.autoCompleteEnabled) eligible[setId] = next.revision else eligible.remove(setId)

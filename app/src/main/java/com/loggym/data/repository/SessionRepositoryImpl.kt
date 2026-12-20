@@ -200,6 +200,10 @@ class SessionRepositoryImpl @Inject constructor(
                 weightKg = lastSet?.weightKg,
                 reps = lastSet?.reps,
                 durationSeconds = lastSet?.durationSeconds,
+                sidesSplit = lastSet?.sidesSplit == true,
+                weightKgRight = lastSet?.weightKgRight,
+                repsRight = lastSet?.repsRight,
+                durationSecondsRight = lastSet?.durationSecondsRight,
                 isCompleted = false,
             ),
         )
@@ -542,7 +546,8 @@ class SessionRepositoryImpl @Inject constructor(
             val last = sessionDao.getLastSet(sessionExerciseId)
             sessionDao.insertSet(SessionSetEntity(sessionExerciseId = sessionExerciseId,
                 position = sessionDao.nextSetPosition(sessionExerciseId), weightKg = last?.weightKg, reps = last?.reps,
-                durationSeconds = last?.durationSeconds, isCompleted = true))
+                durationSeconds = last?.durationSeconds, isCompleted = true, sidesSplit = last?.sidesSplit == true,
+                weightKgRight = last?.weightKgRight, repsRight = last?.repsRight, durationSecondsRight = last?.durationSecondsRight))
         }
     }
 

@@ -70,6 +70,24 @@ class SessionViewModelTest {
         vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
         assertEquals(3, repository.completionCalls)
     }
+    @Test fun editingOnlyTheRightSideOrTheSplitIsSaved() = runTest(dispatcher) {
+        repository.changeSet(10) { it.copy(weightKg = 20.0, reps = 10) }; recreateModel(); runCurrent()
+        vm.edit(10) { it.copy(sidesSplit = true, weightRight = "20", repsRight = "10") }
+        assertTrue(vm.uiState.value.dirty)
+        vm.edit(10) { it.copy(repsRight = "8") }
+        advanceTimeBy(501); runCurrent()
+        assertEquals(SetValues(20.0, 10, sidesSplit = true, weightKgRight = 20.0, repsRight = 8), repository.updates[10L])
+        val revision = vm.uiState.value.entries[10L]!!.revision
+        vm.edit(10) { it.copy(repsRight = "1234567") }
+        assertEquals(revision, vm.uiState.value.entries[10L]!!.revision)
+    }
+    @Test fun completedSetWithMissingRightSideCountsAsIncomplete() = runTest(dispatcher) {
+        repository.changeSet(10) { it.copy(weightKg = 20.0, reps = 10, isCompleted = true, sidesSplit = true, weightKgRight = 20.0, repsRight = 8) }
+        recreateModel(); runCurrent()
+        val complete = vm.uiState.value.incompleteCount
+        repository.changeSet(10) { it.copy(repsRight = null) }; runCurrent()
+        assertEquals(complete + 1, vm.uiState.value.incompleteCount)
+    }
     @Test fun automaticCompletionLocksOnlySourceSetWhileOtherSetRemainsEditable() = runTest(dispatcher) {
         runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
         vm.edit(10) { it.copy(weight = "0", reps = "0") }

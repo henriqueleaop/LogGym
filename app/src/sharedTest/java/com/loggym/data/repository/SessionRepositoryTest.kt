@@ -139,6 +139,26 @@ class SessionRepositoryTest {
         assertEquals(8, prefilled[1].repsRight)
     }
 
+    /** Série extra repete os dois lados da anterior, no rascunho e no treino concluído. */
+    @Test fun extraSetCopiesBothSides() = runBlocking {
+        val uni = exercises.createCustom(ExerciseDraft("Remada unilateral", isUnilateral = true)) as SaveExerciseResult.Saved
+        plans.addExerciseToWorkout(workoutId, uni.exerciseId, ExerciseTarget.Repetitions(1, 10, 10, Duration.ofSeconds(30)))
+        val session = start()
+        val item = session.exercises.single { it.name == "Remada unilateral" }
+        val values = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8)
+        sessions.saveSetAndSetCompleted(item.sets.single().id, values, true)
+        sessions.addSet(item.id)
+        val added = draft().exercises.single { it.id == item.id }.sets.last()
+        assertFalse(added.isCompleted)
+        assertEquals(values, SetValues(added.weightKg, added.reps, added.durationSeconds, added.sidesSplit, added.weightKgRight, added.repsRight, added.durationSecondsRight))
+        assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id))
+        val id = sessions.addCompletedSet(item.id)!!
+        val recorded = sessions.observeSession(session.id).first()!!.exercises.single().sets.single { it.id == id }
+        assertTrue(recorded.sidesSplit)
+        assertEquals(18.0, recorded.weightKgRight!!, 0.0)
+        assertEquals(8, recorded.repsRight)
+    }
+
     /** S16: prancha lateral — esquerda, 5 s de troca, direita; Parar grava cada lado. */
     @Test fun unilateralTimedSetRecordsEachSide() = runBlocking {
         val side = exercises.createCustom(ExerciseDraft("Prancha lateral X", trackingType = TrackingType.TIME, isUnilateral = true)) as SaveExerciseResult.Saved
