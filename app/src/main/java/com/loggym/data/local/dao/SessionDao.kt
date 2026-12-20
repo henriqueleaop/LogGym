@@ -36,6 +36,20 @@ interface SessionDao {
     suspend fun getExerciseHistorySessions(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,
         beforeStartedAt: Instant?, beforeId: Long?): List<SessionEntity>
 
+    /** UX-FB-24: anotações não vazias da identidade em treinos concluídos, depois do cursor. */
+    @Query("""
+        SELECT se.id AS sessionExerciseId, s.id AS sessionId, s.started_at AS startedAt, s.workout_name AS workoutName,
+            se.note AS note FROM session_exercises se
+        INNER JOIN sessions s ON s.id=se.session_id
+        WHERE s.status='COMPLETED' AND se.exercise_id=:exerciseId AND se.note IS NOT NULL AND TRIM(se.note)<>''
+        AND (:beforeStartedAt IS NULL OR s.started_at<:beforeStartedAt
+            OR (s.started_at=:beforeStartedAt AND (s.id<:beforeSessionId
+                OR (s.id=:beforeSessionId AND se.id<:beforeSessionExerciseId))))
+        ORDER BY s.started_at DESC, s.id DESC, se.id DESC LIMIT :limit
+    """)
+    suspend fun getExerciseNotes(exerciseId: Long, beforeStartedAt: Instant?, beforeSessionId: Long?,
+        beforeSessionExerciseId: Long?, limit: Int): List<com.loggym.domain.model.ExerciseNote>
+
     /** RF-170: sessões finalizadas com ao menos uma série concluída da identidade/tipo. */
     @Query("""
         SELECT COUNT(DISTINCT s.id) AS sessionCount, MAX(s.started_at) AS lastStartedAt FROM sessions s

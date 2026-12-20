@@ -285,6 +285,8 @@ class HistoryViewModelTest {
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,
             cursor: com.loggym.domain.model.ExerciseHistoryCursor?) = com.loggym.domain.model.ExerciseHistoryPage(emptyList(), null)
+        override suspend fun getExerciseNotesPage(exerciseId: Long, cursor: com.loggym.domain.model.ExerciseNotesCursor?) =
+            com.loggym.domain.model.ExerciseNotesPage(emptyList(), null)
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType) =
             ExerciseHistoryStats(0, null)
         var fail = false

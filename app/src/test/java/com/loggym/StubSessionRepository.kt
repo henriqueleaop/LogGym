@@ -11,6 +11,7 @@ open class StubSessionRepository : SessionRepository {
     override fun observeSession(sessionId: Long) = flowOf<Session?>(null)
     override fun observeHistory() = flowOf(emptyList<SessionSummary>())
     override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: TrackingType, cursor: ExerciseHistoryCursor?): ExerciseHistoryPage = error("Consulta não configurada")
+    override suspend fun getExerciseNotesPage(exerciseId: Long, cursor: ExerciseNotesCursor?): ExerciseNotesPage = ExerciseNotesPage(emptyList(), null)
     /** Leitura neutra: painéis que não configuram estatísticas recebem um resumo vazio. */
     override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: TrackingType) = ExerciseHistoryStats(0, null)
     override suspend fun startSession(workoutId: Long): StartSessionResult = error("Escrita inesperada")

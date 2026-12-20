@@ -328,18 +328,22 @@ class HistoryDetailViewModel @Inject constructor(
     }
 
     fun startEditing() { if (uiState.value.session != null) handle["historyEditing"] = true }
-    fun stopEditing() { if (!busy.value) { handle["historyEditing"] = false; _editDialog.value = null } }
+    fun stopEditing() { if (!busy.value) { handle["historyEditing"] = false; _editDialog.value = null; notebook.close() } }
 
     fun openTimes() { if (!busy.value && editing.value) _editDialog.value = HistoryEditDialog.Times }
     fun openSet(setId: Long) { if (!busy.value && editing.value) _editDialog.value = HistoryEditDialog.EditSet(setId) }
-    fun openNote(sessionExerciseId: Long) { if (!busy.value && editing.value) _editDialog.value = HistoryEditDialog.Note(sessionExerciseId) }
+    /** UX-FB-24: o caderninho abre também fora do modo de edição, só para leitura. */
+    fun openNote(sessionExerciseId: Long) { if (!busy.value) _editDialog.value = HistoryEditDialog.Note(sessionExerciseId) }
+    val notebook = com.loggym.ui.components.ExerciseNotesLoader(viewModelScope, repository)
     fun saveNote(sessionExerciseId: Long, note: String) {
+        if (!editing.value) return
         operations.launch {
             check(repository.setExerciseNote(sessionExerciseId, note.trim().ifEmpty { null }))
             _editDialog.value = null
+            notebook.close()
         }
     }
-    fun dismissEditDialog() { if (!busy.value) _editDialog.value = null }
+    fun dismissEditDialog() { if (!busy.value) { _editDialog.value = null; notebook.close() } }
 
     /** O término anterior ao início é rejeitado na UI (que ajusta para o dia seguinte) e no repositório. */
     fun saveTimes(startedAt: java.time.Instant, finishedAt: java.time.Instant) {

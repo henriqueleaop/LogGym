@@ -853,6 +853,9 @@ class SessionViewModel @Inject constructor(
         }
     }
 
+    /** UX-FB-24: anotações anteriores do exercício aberto no caderninho. */
+    val notebook = com.loggym.ui.components.ExerciseNotesLoader(viewModelScope, repository)
+
     /** 0.6.1: anotação do exercício neste treino; texto em branco apaga. */
     fun saveNote(id: Long, note: String) = operation {
         check(repository.setExerciseNote(id, note.trim().ifEmpty { null })) { "Exercício não encontrado." }

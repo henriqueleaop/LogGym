@@ -12,7 +12,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -27,6 +26,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -175,8 +176,16 @@ internal fun SessionExerciseBlock(
                         .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // UX-FB-24: o ícone alinha com a borda da série 1; o alvo de toque continua com 48 dp
+                    // e avança 12 dp por baixo do nome, que começa mais cedo e ganha espaço.
                     Box(
-                        Modifier.size(48.dp).testTag("exercise-drag-${exercise.id}")
+                        Modifier
+                            .layout { measurable, _ ->
+                                val target = 48.dp.roundToPx()
+                                val placeable = measurable.measure(Constraints.fixed(target, target))
+                                layout(target - 12.dp.roundToPx(), target) { placeable.place(0, 0) }
+                            }
+                            .testTag("exercise-drag-${exercise.id}")
                             .semantics {
                                 contentDescription = resources.getString(R.string.exercise_drag_handle, exercise.name)
                                 if (actions.isNotEmpty()) customActions = actions
@@ -190,7 +199,7 @@ internal fun SessionExerciseBlock(
                                     onDragCancel = { currentDragCancel() },
                                 )
                             },
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.CenterStart,
                     ) {
                         Icon(painterResource(R.drawable.ic_drag_handle), null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canReorder) 1f else 0.38f))
@@ -207,23 +216,18 @@ internal fun SessionExerciseBlock(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (!isAnyDragging) com.loggym.ui.components.ExerciseNoteText(exercise.note)
                     }
                     if (!isAnyDragging) {
                         if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
                             Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))
                         }
+                        com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onNote,
+                            modifier = Modifier.testTag("exercise-notebook-${exercise.id}"))
                         Box {
                             IconButton(onClick = { menu = true }, enabled = !busy) {
                                 Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.exercise_note_menu)) },
-                                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                                    onClick = { menu = false; onNote() },
-                                    modifier = Modifier.testTag("exercise-note-${exercise.id}"),
-                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.replace_exercise_menu)) },
                                     leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },

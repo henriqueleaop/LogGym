@@ -42,6 +42,49 @@ class ExerciseHistoryRepositoryTest {
         }
         return session
     }
+    private suspend fun noted(exerciseId: Long, note: String?, at: Instant = date, status: SessionStatus = SessionStatus.COMPLETED,
+        workout: String = "Push"): Pair<Long, Long> {
+        val dao = db.sessionDao()
+        val session = dao.insertSession(SessionEntity(status = status, sourcePlanId = null, planName = "P", sourceWorkoutId = null,
+            workoutName = workout, startedAt = at, finishedAt = if (status == SessionStatus.COMPLETED) at.plusSeconds(90) else null))
+        val ex = dao.insertSessionExercise(SessionExerciseEntity(sessionId = session, exerciseId = exerciseId, exerciseName = "Supino",
+            muscleGroups = emptySet(), position = 0, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60, note = note))
+        return session to ex
+    }
+
+    /** UX-FB-24: só anotações não vazias da mesma identidade em treinos concluídos, da mais recente para a mais antiga. */
+    @Test fun exerciseNotesComeFromCompletedSessionsOfTheSameIdentityNewestFirst() = runBlocking {
+        val old = noted(42, "Ombro incomodou", at = date, workout = "Push A")
+        noted(42, null, at = date.plusSeconds(60)); noted(42, "   ", at = date.plusSeconds(120))
+        noted(43, "Outro exercício", at = date.plusSeconds(180))
+        noted(42, "Rascunho", at = date.plusSeconds(240), status = SessionStatus.DRAFT)
+        val recent = noted(42, "Subir carga", at = date.plusSeconds(300), workout = "Push B")
+        val page = repository.getExerciseNotesPage(42, null)
+        assertEquals(listOf(recent.second, old.second), page.notes.map { it.sessionExerciseId })
+        assertEquals(listOf("Subir carga" to "Push B", "Ombro incomodou" to "Push A"), page.notes.map { it.note to it.workoutName })
+        assertEquals(listOf(date.plusSeconds(300), date), page.notes.map { it.startedAt })
+        assertNull(page.nextCursor)
+        // A partir de um treino concluído: só os anteriores a ele, sem o próprio treino.
+        val before = ExerciseNotesCursor(date.plusSeconds(300), recent.first, 0)
+        assertEquals(listOf(old.second), repository.getExerciseNotesPage(42, before).notes.map { it.sessionExerciseId })
+    }
+
+    @Test fun exerciseNotesPageByTwentyAndBreakTiesBySessionAndOccurrence() = runBlocking {
+        val ids = (1..23).map { noted(42, "Nota $it").second } // mesma data: desempate por treino e ocorrência
+        val first = repository.getExerciseNotesPage(42, null)
+        assertEquals(ids.reversed().take(20), first.notes.map { it.sessionExerciseId })
+        val second = repository.getExerciseNotesPage(42, first.nextCursor)
+        assertEquals(ids.reversed().drop(20), second.notes.map { it.sessionExerciseId })
+        assertNull(second.nextCursor)
+        // Duas ocorrências no mesmo treino seguem a ordem decrescente da ocorrência.
+        val dao = db.sessionDao()
+        val session = noted(50, "Primeira", at = date.plusSeconds(10)).first
+        val again = dao.insertSessionExercise(SessionExerciseEntity(sessionId = session, exerciseId = 50, exerciseName = "Supino",
+            muscleGroups = emptySet(), position = 3, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60, note = "Segunda"))
+        assertEquals(listOf("Segunda", "Primeira"), repository.getExerciseNotesPage(50, null).notes.map { it.note })
+        assertEquals(listOf("Primeira"), repository.getExerciseNotesPage(50, ExerciseNotesCursor(date.plusSeconds(10), session, again)).notes.map { it.note })
+    }
+
     @Test fun paginationKeepsAllOccurrencesOfEachSessionTogetherAndUsesIdsToBreakDateTies() = runBlocking {
         val ids = (1..31).map { record(42, occurrences = 2) }
         val first = repository.getExerciseHistoryPage(42, TrackingType.WEIGHT_REPS, null)

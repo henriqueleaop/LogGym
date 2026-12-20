@@ -83,6 +83,16 @@ class SessionRepositoryImpl @Inject constructor(
         }, if (found.size > 25) page.last().let { com.loggym.domain.model.ExerciseHistoryCursor(it.startedAt, it.id) } else null)
     }
 
+    override suspend fun getExerciseNotesPage(exerciseId: Long, cursor: com.loggym.domain.model.ExerciseNotesCursor?):
+        com.loggym.domain.model.ExerciseNotesPage {
+        require(exerciseId > 0)
+        val found = sessionDao.getExerciseNotes(exerciseId, cursor?.startedAt, cursor?.sessionId, cursor?.sessionExerciseId,
+            NOTES_PAGE_SIZE + 1)
+        val page = found.take(NOTES_PAGE_SIZE)
+        return com.loggym.domain.model.ExerciseNotesPage(page, if (found.size > NOTES_PAGE_SIZE) page.last().let {
+            com.loggym.domain.model.ExerciseNotesCursor(it.startedAt, it.sessionId, it.sessionExerciseId) } else null)
+    }
+
     override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType):
         com.loggym.domain.model.ExerciseHistoryStats {
         require(exerciseId > 0)
@@ -797,3 +807,6 @@ class SessionRepositoryImpl @Inject constructor(
 
 /** S16: valores completos de uma série gravada (inclui lados). */
 internal fun SessionSetEntity.values() = SetValues(weightKg, reps, durationSeconds, sidesSplit, weightKgRight, repsRight, durationSecondsRight)
+
+/** UX-FB-24: anotações anteriores carregadas por vez. */
+internal const val NOTES_PAGE_SIZE = 20
