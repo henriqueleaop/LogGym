@@ -20,11 +20,15 @@ import java.security.MessageDigest
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
+import javax.inject.Singleton
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Apenas arquivos privados gerados localmente são usados pelo journal. Nunca caminhos do backup. */
+@Singleton
 class BackupEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: LogGymDatabase,
@@ -35,6 +39,7 @@ class BackupEngine @Inject constructor(
     private val restTimerController: RestTimerController = NoOpRestTimerController,
 ) {
     private var bootstrapped = false
+    private val recovery = Mutex()
     internal var checkpoint: (String) -> Unit = {}
     private val directory get() = File(context.noBackupFilesDir, "loggym-backup").apply { check(isDirectory || mkdirs()) }
     internal fun file(token: String, suffix: String): File {
@@ -56,7 +61,7 @@ class BackupEngine @Inject constructor(
             val settings = preferences.snapshot()
             val header = BackupHeader(magic = if (undo) "LOGGYM_UNDO" else "LOGGYM_BACKUP", mode = mode,
                 createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
-                preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled, settings.settings.autoCompleteEnabled),
+                preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled, settings.settings.autoCompleteEnabled, settings.settings.restSoundEnabled),
                 previousOnboarding = if (undo) settings.onboardingCompleted else null)
             val atomic = AtomicFile(file)
             val stream = atomic.startWrite()
@@ -89,9 +94,16 @@ class BackupEngine @Inject constructor(
             }
         } finally { staging.close(); context.deleteDatabase(name) }
     }
-    private fun BackupHeader.persisted(undo: Boolean) = PersistedPreferences(
-        UserSettings(ThemeMode.fromKey(preferences.theme), preferences.prefillEnabled, preferences.autoCompleteEnabled),
-        if (undo) requireNotNull(previousOnboarding) else true)
+    /** Grava as preferências do arquivo e confere o resultado. Arquivo anterior à v8 mantém o som do descanso do aparelho. */
+    private suspend fun replacePreferences(header: BackupHeader, undo: Boolean) {
+        val source = header.preferences
+        val target = PersistedPreferences(
+            UserSettings(ThemeMode.fromKey(source.theme), source.prefillEnabled, source.autoCompleteEnabled,
+                source.restSoundEnabled ?: preferences.snapshot().settings.restSoundEnabled),
+            if (undo) requireNotNull(header.previousOnboarding) else true)
+        preferences.replace(target)
+        check(preferences.snapshot() == target)
+    }
 
     /** Retorna false após reversão bem-sucedida; falha de recuperação mantém a aplicação bloqueada. */
     suspend fun restore(token: String): Boolean {
@@ -119,8 +131,7 @@ class BackupEngine @Inject constructor(
                     imported
                 }
                 checkpoint("room_applied")
-                preferences.replace(header.persisted(false))
-                check(preferences.snapshot() == header.persisted(false))
+                replacePreferences(header, undo = false)
                 checkpoint("preferences_applied")
                 database.withTransaction { db.execSQL("UPDATE restore_journal SET phase='COMMITTED' WHERE id=1") }
                 checkpoint("committed")
@@ -158,8 +169,7 @@ class BackupEngine @Inject constructor(
             old
         }
         checkpoint("rollback_room")
-        preferences.replace(header.persisted(true))
-        check(preferences.snapshot() == header.persisted(true))
+        replacePreferences(header, undo = true)
         checkpoint("rollback_preferences")
         database.withTransaction { db.execSQL("UPDATE restore_journal SET phase='ROLLED_BACK' WHERE id=1") }
         cleanup()
@@ -177,7 +187,15 @@ class BackupEngine @Inject constructor(
         file(entry.token, "import").delete()
         database.withTransaction { db.execSQL("DELETE FROM restore_journal WHERE id=1") }
     }
-    suspend fun recover() = coordinator.recover {
+    /**
+     * Única por processo: a tela e o backup automático (que pode rodar sem tela) chamam aqui. Depois de concluída, só
+     * repete se houver restauração pendente ou persistência bloqueada, para não interromper telas já abertas.
+     */
+    suspend fun recover() = recovery.withLock {
+        val idle = coordinator.phase.value !in setOf(PersistencePhase.BLOCKED, PersistencePhase.RESTORING, PersistencePhase.RECOVERING)
+        if (!bootstrapped || !idle || journal() != null) recoverNow()
+    }
+    private suspend fun recoverNow() = coordinator.recover {
         journal()?.let { entry -> when (entry.phase) {
             "APPLYING" -> rollback(entry)
             "COMMITTED", "ROLLED_BACK" -> cleanup()

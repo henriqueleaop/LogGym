@@ -276,6 +276,35 @@ class BackupEngineTest {
         assertEquals(18.0, restored.weightKgRight!!, 0.0)
     }
 
+    /** S19: o som do descanso volta pelo v8; arquivo v7 não informa e mantém o do aparelho; a reversão repõe o anterior. */
+    @Test fun restSoundSurvivesRestoreRollbackAndLegacyFiles() = runBlocking {
+        fixture()
+        suspend fun sound() = preferences.snapshot().settings.restSoundEnabled
+        preferences.setRestSoundEnabled(false)
+        val v8 = exported(BackupMode.FULL); val v7 = exported(BackupMode.FULL)
+        engine.file(v7, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(7))) }) }
+        preferences.setRestSoundEnabled(true)
+        assertTrue(engine.restore(v7)); assertTrue(sound())
+        assertTrue(engine.restore(v8)); assertFalse(sound())
+
+        val silent = exported(BackupMode.FULL)
+        preferences.setRestSoundEnabled(true)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(silent)); assertTrue(sound())
+    }
+    /** S19: com a tela aberta, uma segunda chamada (worker ou Activity recriada) não pode bloquear nem apagar arquivos em uso. */
+    @Test fun recoveryRunsOncePerProcessWithoutDisturbingOpenScreens() = runBlocking {
+        val phases = mutableListOf<PersistencePhase>()
+        val watcher = launch(Dispatchers.Unconfined) { coordinator.phase.collect { phases += it } }
+        val before = token(); engine.file(before, "export").writeText("órfão")
+        listOf(async(Dispatchers.IO) { engine.recover() }, async(Dispatchers.IO) { engine.recover() }).awaitAll()
+        assertFalse(engine.file(before, "export").exists())
+        val inUse = token(); engine.file(inUse, "export").writeText("em uso")
+        phases.clear(); engine.recover()
+        assertTrue(engine.file(inUse, "export").exists())
+        assertTrue(phases.none { it == PersistencePhase.RECOVERING })
+        watcher.cancel()
+    }
     @Test fun withoutHistoryRemovesDestinationDraftAndHistoryButKeepsPlansAndPreferences() = runBlocking {
         fixture(); val t = exported(BackupMode.WITHOUT_HISTORY)
         assertEquals(0L, summary(t).sessions); assertFalse(summary(t).hasDraft); assertEquals(0L, summary(t).sets)

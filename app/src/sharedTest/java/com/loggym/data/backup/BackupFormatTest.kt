@@ -13,7 +13,7 @@ import java.io.ByteArrayOutputStream
 @RunWith(AndroidJUnit4::class)
 class BackupFormatTest {
     private fun header(mode: BackupMode = BackupMode.FULL) = BackupHeader(mode = mode, createdAt = 1000,
-        catalog = BackupFormat.catalog, floors = BackupFormat.tables.associateWith { 100L }, preferences = BackupPreferences("dark", false))
+        catalog = BackupFormat.catalog, floors = BackupFormat.tables.associateWith { 100L }, preferences = BackupPreferences("dark", false, restSoundEnabled = false))
     private fun encode(mode: BackupMode = BackupMode.FULL, rows: Sequence<BackupRow> = emptySequence()) = ByteArrayOutputStream().also { BackupFormat.write(it, header(mode), rows) }.toByteArray()
     private fun read(bytes: ByteArray) = BackupFormat.read(bytes.inputStream(), header = {}, row = {})
     @Test fun roundTripPreservesMetadataAndZeroNullAndUnicode() {
@@ -85,15 +85,33 @@ class BackupFormatTest {
     }
     @Test fun rejectsDuplicateKeysMissingFieldsAndWrongTypes() {
         val bytes = encode(); val version = "\"version\":${BackupFormat.VERSION}"
-        assertEquals(BackupPreferences("light", false), read(editBackupText(bytes, "\"theme\":\"dark\"", "\"theme\":\"light\"")).preferences)
+        assertEquals(BackupPreferences("light", false, restSoundEnabled = false), read(editBackupText(bytes, "\"theme\":\"dark\"", "\"theme\":\"light\"")).preferences)
         assertRejects<IllegalArgumentException>("Propriedade duplicada") { read(editBackupText(bytes, version, "$version,$version")) }
         listOf("\"magic\":\"LOGGYM_BACKUP\"," to "",
             "\"prefillEnabled\":false" to "\"prefillEnabled\":\"false\"",
             ",\"autoCompleteEnabled\":false" to "",
             "\"autoCompleteEnabled\":false" to "\"autoCompleteEnabled\":\"false\"",
+            ",\"restSoundEnabled\":false" to "",
             "\"theme\":\"dark\"" to "\"theme\":\"pink\"",
             "\"floors\":{" to "\"unknown\":1,\"floors\":{").forEach { (old, new) ->
             assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, old, new)) }
+        }
+    }
+    /** S19: o som do descanso é obrigatório e booleano a partir da v8, e não pode aparecer em arquivo anterior. */
+    @Test fun v8RequiresRestSoundAndOlderVersionsStayWithoutIt() {
+        val bytes = encode()
+        assertEquals(false, read(bytes).preferences.restSoundEnabled)
+        listOf("\"false\"", "null").forEach { value ->
+            assertRejects<IllegalArgumentException>("Preferência de som inválida") {
+                read(editBackupText(bytes, "\"restSoundEnabled\":false", "\"restSoundEnabled\":$value"))
+            }
+        }
+        val v7 = rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(7))) }
+        assertNull(read(v7).preferences.restSoundEnabled)
+        val version = "\"version\":${BackupFormat.VERSION}"
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, version, "\"version\":7")) }
+        assertRejects<IllegalArgumentException>("Preferência de som ausente") {
+            BackupFormat.write(ByteArrayOutputStream(), header().copy(preferences = BackupPreferences("dark", false)), emptySequence())
         }
     }
     @Test fun rejectsOversizedRecordAndMalformedUtf8() {
