@@ -700,6 +700,7 @@ class SessionViewModelTest {
             override suspend fun updateCustom(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
                 error("Não utilizado")
             override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
+            override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit
             override suspend fun countPlanUsages(exerciseId: Long) = 0
             override suspend fun deleteCustom(exerciseId: Long) = false
         }

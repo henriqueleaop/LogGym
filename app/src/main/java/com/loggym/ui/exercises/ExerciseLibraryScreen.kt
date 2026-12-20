@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,7 @@ import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.ui.components.label
 import com.loggym.ui.components.labels
+import com.loggym.ui.components.variationLabel
 
 /** Conteúdo reutilizável da biblioteca sem Scaffold próprio, para composição na aba Planos | Exercícios. */
 @Composable
@@ -99,6 +101,7 @@ internal fun ExerciseLibraryContent(
             ExerciseDetailsDialog(
                 exercise = exercise,
                 onSaveNote = { note -> viewModel.saveNote(exercise.id, note) },
+                onPrefillChange = { viewModel.setPrefillOverride(exercise.id, it) },
                 onEdit = { viewModel.dismissDialog(); onEditExercise(exercise.id) },
                 onDelete = { viewModel.requestDelete(exercise) },
                 onDismiss = viewModel::dismissDialog,
@@ -158,6 +161,7 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
 internal fun ExerciseDetailsDialog(
     exercise: Exercise,
     onSaveNote: (String) -> Unit,
+    onPrefillChange: (Boolean?) -> Unit,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -182,7 +186,7 @@ internal fun ExerciseDetailsDialog(
                 val groups = exercise.muscleGroups.labels()
                 if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
                 Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
-                    if (exercise.isUnilateral) " · " + resources.getString(R.string.exercise_unilateral_badge) else "")
+                    exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
                 exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 // RF-133: observação do usuário, inclusive em nativos.
                 OutlinedTextField(
@@ -194,6 +198,14 @@ internal fun ExerciseDetailsDialog(
                 )
                 if (noteChanged) {
                     TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
+                }
+                Text(resources.getString(R.string.exercise_prefill_title), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    listOf(null to R.string.exercise_prefill_default, true to R.string.exercise_prefill_always,
+                        false to R.string.exercise_prefill_never).forEach { (value, label) ->
+                        FilterChip(selected = exercise.prefillOverride == value, onClick = { onPrefillChange(value) },
+                            label = { Text(resources.getString(label)) })
+                    }
                 }
             }
         },

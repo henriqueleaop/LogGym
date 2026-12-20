@@ -24,6 +24,7 @@ class SessionMigrationTest {
     @Test fun migrationPreservesV3DraftHistoryAndForeignKeys() = migrate(3)
     @Test fun migrationPreservesV4DraftHistoryAndForeignKeys() = migrate(4)
     @Test fun migrationPreservesV5DraftHistoryAndForeignKeys() = migrate(5)
+    @Test fun migrationPreservesV6DraftHistoryAndForeignKeys() = migrate(6)
     private fun migrate(version: Int) = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "sprint2-migration-test.db"
@@ -64,7 +65,7 @@ class SessionMigrationTest {
                 execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed) VALUES (1,1,0,22.5,8,1), (2,2,0,25,10,1)")
             }
         } finally { helper.close() }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
         try {
             val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences())
             val draft = repository.observeDraft().first()!!
@@ -90,6 +91,13 @@ class SessionMigrationTest {
             // 0.6.1: sem anotação nos treinos existentes.
             assertNull(history.exercises.single().note)
             assertNull(db.planDao().getWorkoutWithExercises(1)!!.workout.color)
+            // v7: variação não informada, sem descanso entre lados e preenchimento conforme os ajustes.
+            val item = history.exercises.single()
+            assertNull(item.equipment); assertFalse(item.isAlternating); assertNull(item.target.sideRestSeconds)
+            assertFalse(draft.restBetweenSides)
+            val exercise = db.exerciseDao().getById(1)!!
+            assertNull(exercise.equipment); assertFalse(exercise.isAlternating); assertNull(exercise.primaryGroup); assertNull(exercise.prefillOverride)
+            assertEquals(250.0, repository.observeHistory().first().single().volumeKg!!, 0.0)
             db.openHelper.writableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
         } finally { db.close(); context.deleteDatabase(name) }
     }

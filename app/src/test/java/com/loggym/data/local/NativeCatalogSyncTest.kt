@@ -46,6 +46,23 @@ class NativeCatalogSyncTest {
         assertEquals(200.0, volume(2)!!, 0.0)
     }
 
+    /** UX-FB-14: quem atualiza o app vê o volume dos treinos antigos com dois halteres recalculado, sem perder nada. */
+    @Test fun `treinos feitos recebem o equipamento do nativo e dois halteres dobram`() = runTest {
+        completedSession(1, idOf("supino_reto_halteres"), unilateral = false)
+        completedSession(2, idOf("supino_reto"), unilateral = false)
+        completedSession(3, idOf("pullover_halter"), unilateral = false)
+        db.execSQL("UPDATE exercises SET equipment = NULL, primary_group = NULL WHERE is_custom = 0")
+        assertEquals(200.0, volume(1)!!, 0.0)
+
+        NativeCatalogSync.sync(db)
+
+        assertEquals(listOf(400.0, 200.0, 200.0), listOf(1L, 2L, 3L).map { volume(it) })
+        assertEquals(com.loggym.domain.model.MuscleGroup.CHEST,
+            database.exerciseDao().getById(idOf("supino_reto_halteres"))!!.primaryGroup)
+        val set = sessions.observeSession(1).first()!!.exercises.single().sets.single()
+        assertEquals(20.0 to 10, set.weightKg to set.reps)
+    }
+
     @Test fun `snapshot sem exercicio de origem nao muda`() = runTest {
         completedSession(1, exerciseId = null, unilateral = true)
         completedSession(2, exerciseId = 99_999, unilateral = true)

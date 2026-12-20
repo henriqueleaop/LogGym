@@ -87,6 +87,10 @@ class ExerciseLibraryViewModel @Inject constructor(
         }
     }
 
+    fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
+        operations.launch { repository.updatePrefillOverride(exerciseId, override) }
+    }
+
     /** RF-17/RF-21: consulta o uso em planos antes de pedir confirmação. */
     fun requestDelete(exercise: Exercise) {
         if (!exercise.isCustom) return

@@ -39,4 +39,6 @@ data class WorkoutExerciseEntity(
     @ColumnInfo(name = "rep_max") val repMax: Int?,
     @ColumnInfo(name = "target_duration_seconds") val targetDurationSeconds: Int? = null,
     @ColumnInfo(name = "rest_seconds") val restSeconds: Int,
+    /** UX-FB-15: só para unilaterais; nulo = padrão (5 s no cronômetro de tempo, nenhum em carga). */
+    @ColumnInfo(name = "side_rest_seconds") val sideRestSeconds: Int? = null,
 )

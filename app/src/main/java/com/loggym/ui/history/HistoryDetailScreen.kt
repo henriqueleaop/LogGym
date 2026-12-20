@@ -181,7 +181,7 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
     OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.medium), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
             Text(exercise.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.session_prescription, exercise.target.summary(exercise.isUnilateral), com.loggym.ui.util.formatRest(exercise.target.rest.seconds)),
+            Text(stringResource(R.string.session_prescription, exercise.target.summary(exercise.isPerSide), com.loggym.ui.util.formatRest(exercise.target.rest.seconds)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             com.loggym.ui.components.ExerciseNoteText(exercise.note)
             Spacer(Modifier.height(LogGymSpacing.extraSmall))

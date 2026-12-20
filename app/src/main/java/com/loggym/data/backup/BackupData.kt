@@ -55,9 +55,13 @@ internal object BackupData {
         listOf("target_sets", "rep_max", "target_duration_seconds", "duration_seconds").forEach { key ->
             require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong())
         }
-        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
+        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
         require(long("reps_right") == null || long("reps_right")!! in 0..Int.MAX_VALUE.toLong())
         listOf("duration_seconds_right", "set_timer_target_seconds").forEach { key -> require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong()) }
+        require(long("is_unilateral") != 1L || long("is_alternating") != 1L)
+        listOf("side_rest_seconds", "set_timer_switch_seconds").forEach { key -> require(long(key) == null || long(key)!! in 0L..InputRules.REST_MAX_SECONDS) }
+        row.values["equipment"]?.takeIf { it != JsonNull }?.let { require(Equipment.fromKey(it.jsonPrimitive.content) != null) }
+        row.values["primary_group"]?.takeIf { it != JsonNull }?.let { require(MuscleGroup.fromKey(it.jsonPrimitive.content) != null) }
         listOf("color", "workout_color").forEach { key -> require(long(key) == null || long(key)!! in 0L until com.loggym.domain.model.WorkoutColors.COUNT.toLong()) }
         listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id").forEach { key ->
             require(long(key) == null || long(key)!! > 0)
@@ -116,7 +120,7 @@ internal object BackupData {
         db.query("SELECT ss.*, e.tracking_type, e.is_unilateral FROM session_sets ss JOIN session_exercises e ON e.id=ss.session_exercise_id").use { c -> while(c.moveToNext()) {
             SetValues(c.optionalDouble("weight_kg"),c.optionalNumber("reps")?.toInt(),c.optionalNumber("duration_seconds")?.toInt(),
                 c.number("sides_split")==1L,c.optionalDouble("weight_kg_right"),c.optionalNumber("reps_right")?.toInt(),c.optionalNumber("duration_seconds_right")?.toInt())
-                .validate(TrackingType.valueOf(c.text("tracking_type")), c.number("is_unilateral")==1L)
+                .validate(TrackingType.valueOf(c.text("tracking_type")), c.number("is_unilateral")==1L || c.number("sides_split")==1L)
         } }
         val references = mapOf("exercises" to "SELECT MAX(exercise_id) FROM session_exercises", "plans" to "SELECT MAX(source_plan_id) FROM sessions", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
         for(table in BackupFormat.tables) {

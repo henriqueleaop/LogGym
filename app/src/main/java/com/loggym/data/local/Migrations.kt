@@ -26,7 +26,6 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-/** S15: marcação de registro parcial; sessões existentes ficam completas. */
 /**
  * S16: séries de tempo com cronômetro, unilateral e cor da divisão. Somente colunas novas com default
  * ou nulas: nenhum dado existente muda (nulo continua nulo, zero continua zero).
@@ -54,6 +53,7 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** S15: marcação de registro parcial; sessões existentes ficam completas. */
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `sessions` ADD COLUMN `is_partial` INTEGER NOT NULL DEFAULT 0")
@@ -64,5 +64,24 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `restore_journal` (`id` INTEGER NOT NULL, `operation_id` TEXT NOT NULL, `undo_sha256` TEXT NOT NULL, `phase` TEXT NOT NULL, `protocol_version` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+    }
+}
+
+/**
+ * UX-FB-13/14/15: variações do exercício, grupo principal, descanso entre lados e preenchimento por exercício.
+ * Somente colunas novas, nulas ou com default neutro; a sincronização do catálogo marca os nativos ao abrir o banco.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `equipment` TEXT")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `is_alternating` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `primary_group` TEXT")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `prefill_override` INTEGER")
+        db.execSQL("ALTER TABLE `workout_exercises` ADD COLUMN `side_rest_seconds` INTEGER")
+        db.execSQL("ALTER TABLE `session_exercises` ADD COLUMN `equipment` TEXT")
+        db.execSQL("ALTER TABLE `session_exercises` ADD COLUMN `is_alternating` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `session_exercises` ADD COLUMN `side_rest_seconds` INTEGER")
+        db.execSQL("ALTER TABLE `sessions` ADD COLUMN `set_timer_switch_seconds` INTEGER")
+        db.execSQL("ALTER TABLE `sessions` ADD COLUMN `rest_between_sides` INTEGER NOT NULL DEFAULT 0")
     }
 }

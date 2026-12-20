@@ -3,6 +3,7 @@ package com.loggym.ui.exercises
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.TrackingType
@@ -25,8 +26,17 @@ data class ExerciseEditorState(
     val error: EditorError? = null,
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     val isUnilateral: Boolean = false,
+    val equipment: Equipment? = null,
+    val isAlternating: Boolean = false,
+    val primaryGroup: MuscleGroup? = null,
 ) {
-    fun toDraft() = ExerciseDraft(name, muscleGroups, description, trackingType, isUnilateral)
+    fun toDraft() = ExerciseDraft(name, muscleGroups, description, trackingType, isUnilateral, equipment, isAlternating, primaryGroup)
+
+    /** Sem escolha explícita, vale o primeiro grupo marcado. */
+    fun toggleGroup(group: MuscleGroup): ExerciseEditorState {
+        val groups = if (group in muscleGroups) muscleGroups - group else muscleGroups + group
+        return copy(muscleGroups = groups, primaryGroup = primaryGroup?.takeIf { it in groups } ?: groups.firstOrNull())
+    }
 
     companion object {
         fun from(exercise: Exercise) = ExerciseEditorState(
@@ -36,6 +46,9 @@ data class ExerciseEditorState(
             description = exercise.description.orEmpty(),
             trackingType = exercise.trackingType,
             isUnilateral = exercise.isUnilateral,
+            equipment = exercise.equipment,
+            isAlternating = exercise.isAlternating,
+            primaryGroup = exercise.mainGroup,
         )
     }
 }
@@ -89,6 +102,8 @@ class ExerciseEditorViewModel @Inject constructor(
         editingId = editingId, name = savedState["name"] ?: "", description = savedState["description"] ?: "",
         trackingType = TrackingType.entries.firstOrNull { it.key == savedState.get<String>("type") } ?: TrackingType.WEIGHT_REPS,
         isUnilateral = savedState["unilateral"] ?: false,
+        equipment = Equipment.fromKey(savedState["equipment"]), isAlternating = savedState["alternating"] ?: false,
+        primaryGroup = savedState.get<String>("primaryGroup")?.let(MuscleGroup::fromKey),
         muscleGroups = savedState.get<ArrayList<String>>("groups").orEmpty().mapNotNull(MuscleGroup::fromKey).toSet(),
     )
 
@@ -100,6 +115,9 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["description"] = next.description
         savedState["type"] = next.trackingType.key
         savedState["unilateral"] = next.isUnilateral
+        savedState["equipment"] = next.equipment?.key
+        savedState["alternating"] = next.isAlternating
+        savedState["primaryGroup"] = next.primaryGroup?.key
         savedState["groups"] = ArrayList(next.muscleGroups.map { it.key })
     }
     fun save() {

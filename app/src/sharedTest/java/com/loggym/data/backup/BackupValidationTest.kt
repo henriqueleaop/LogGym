@@ -105,7 +105,7 @@ class BackupValidationTest {
                 "UPDATE sessions SET status='DRAFT', finished_at=NULL, rest_started_at=1000",
                 "UPDATE sessions SET status='DRAFT', finished_at=NULL, rest_started_at=1000, rest_ends_at=601001",
                 "UPDATE session_sets SET is_completed=0", "DELETE FROM session_sets",
-                "UPDATE session_sets SET duration_seconds=30", "UPDATE session_sets SET sides_split=1, reps_right=8",
+                "UPDATE session_sets SET duration_seconds=30", "UPDATE session_sets SET sides_split=0, reps_right=8",
                 "UPDATE session_exercises SET rep_min=13").forEach { mutation ->
                 isolated {
                     db.execSQL(mutation)

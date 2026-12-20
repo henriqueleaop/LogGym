@@ -42,4 +42,8 @@ data class SessionExerciseEntity(
     @ColumnInfo(name = "is_unilateral", defaultValue = "0") val isUnilateral: Boolean = false,
     /** 0.6.1: anotação livre do usuário sobre o exercício neste treino (nula = sem anotação). */
     val note: String? = null,
+    /** UX-FB-14: acompanham o cadastro do exercício, como [isUnilateral]. */
+    val equipment: com.loggym.domain.model.Equipment? = null,
+    @ColumnInfo(name = "is_alternating", defaultValue = "0") val isAlternating: Boolean = false,
+    @ColumnInfo(name = "side_rest_seconds") val sideRestSeconds: Int? = null,
 )

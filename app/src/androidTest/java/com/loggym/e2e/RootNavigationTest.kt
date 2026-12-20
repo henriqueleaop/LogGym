@@ -79,26 +79,27 @@ class RootNavigationTest {
         compose.waitUntil(10000) { compose.onAllNodesWithTag("root-navigation").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasText("Peito"))
         compose.onNodeWithText("Peito").performClick()
         subtab("plans"); subtab("exercises")
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
         tab("statistics"); tab("plans")
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
         compose.activityRule.scenario.recreate()
         awaitTab("plans")
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
         back()
         compose.onNodeWithTag("tab-home").assertIsSelected()
         tab("plans")
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
-        compose.onNodeWithText("Peito").assertIsSelected()
+        assertChestSelected()
     }
     @Test fun libraryScrollSurvivesTabSwitchAndActivityRecreation() {
         tab("plans"); subtab("exercises")
@@ -132,7 +133,9 @@ class RootNavigationTest {
         click("Novo exercício")
         compose.onNodeWithTag("root-navigation").assertDoesNotExist()
         compose.onNodeWithText("Nome").performTextInput("Cancelado S7")
-        click("Cancelar")
+        click("Cancelar"); click("Continuar editando")
+        compose.onNodeWithText("Nome").assertTextContains("Cancelado S7")
+        click("Cancelar"); click("Descartar")
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
@@ -195,6 +198,7 @@ class RootNavigationTest {
         compose.onNodeWithTag("root-navigation").assertDoesNotExist()
         compose.onNodeWithText("Nome").performTextInput("Voltar sem salvar S7")
         compose.onNodeWithContentDescription("Voltar").performClick()
+        click("Descartar")
         compose.onNode(hasSetTextAction()).assertTextContains("busca anterior")
         assertTrue(runBlocking { exercises.observeAll().first().none { it.name == "Voltar sem salvar S7" } })
         click("Cadastrar exercício")
@@ -210,6 +214,11 @@ class RootNavigationTest {
         compose.waitUntil(10000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size == 1 }
         }
+    }
+
+    private fun assertChestSelected() {
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasText("Peito"))
+        compose.onNodeWithText("Peito").assertIsSelected()
     }
 
     private fun click(text: String) {

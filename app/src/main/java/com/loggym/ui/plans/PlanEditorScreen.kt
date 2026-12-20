@@ -234,6 +234,7 @@ fun PlanEditorScreen(
         )
         is PlanEditorDialog.ExerciseDetails -> library.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
             com.loggym.ui.exercises.ExerciseDetailsDialog(exercise, onSaveNote = { viewModel.saveNote(exercise.id, it) },
+                onPrefillChange = { viewModel.setPrefillOverride(exercise.id, it) },
                 onEdit = null, onDelete = null, onDismiss = viewModel::dismissDialog)
         }
         is PlanEditorDialog.ApplyToDraft -> ApplyToDraftDialog(
@@ -649,7 +650,7 @@ private fun WorkoutExerciseRow(
                 ) {
                     Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     Text(
-                        "${target.summary(item.exercise.isUnilateral)} · ${restLabel(target.rest.seconds)}",
+                        "${target.summary(item.exercise.isPerSide)} · ${restLabel(target.rest.seconds)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

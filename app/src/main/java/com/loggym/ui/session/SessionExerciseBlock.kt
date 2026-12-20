@@ -181,7 +181,7 @@ internal fun SessionExerciseBlock(
                         Text(
                             if (isAnyDragging) stringResource(R.string.session_exercise_progress,
                                 exercise.completedSetCount, exercise.sets.size)
-                            else resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isUnilateral),
+                            else resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
                                 formatRest(exercise.target.rest.seconds)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

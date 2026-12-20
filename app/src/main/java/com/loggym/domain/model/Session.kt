@@ -26,6 +26,8 @@ data class Session(
     val setTimer: com.loggym.domain.logic.SetTimer? = null,
     /** S16: snapshot da cor da divisão (índice da paleta); nulo = automática. */
     val workoutColor: Int? = null,
+    /** UX-FB-15: [restTimer] é o descanso entre os lados de uma série. */
+    val restBetweenSides: Boolean = false,
 ) {
     val completedSetCount: Int get() = exercises.sumOf { it.completedSetCount }
     val pendingSetCount: Int get() = exercises.sumOf { exercise -> exercise.sets.count { !it.isCompleted } }
@@ -46,7 +48,10 @@ data class SessionExercise(
     val isUnilateral: Boolean = false,
     /** 0.6.1: anotação do usuário sobre o exercício neste treino. */
     val note: String? = null,
+    val equipment: Equipment? = null,
+    val isAlternating: Boolean = false,
 ) {
+    val isPerSide: Boolean get() = isUnilateral || isAlternating
     val completedSetCount: Int get() = sets.count { it.isCompleted }
     val isCompleted: Boolean get() = sets.isNotEmpty() && sets.all { it.isCompleted }
 }

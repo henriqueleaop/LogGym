@@ -66,7 +66,7 @@ interface SessionDao {
                 WHERE se.session_id = s.id AND ss.is_completed = 1) AS completedSets,
             (SELECT SUM(CASE
                     WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
-                    WHEN se.is_unilateral = 1 THEN ss.weight_kg * ss.reps * 2
+                    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment = 'dumbbells' THEN ss.weight_kg * ss.reps * 2
                     ELSE ss.weight_kg * ss.reps END)
                 FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
                 WHERE se.session_id = s.id AND ss.is_completed = 1 AND se.tracking_type = 'WEIGHT_REPS'
@@ -172,7 +172,8 @@ interface SessionDao {
             rep_min = :repMin,
             rep_max = :repMax,
             rest_seconds = :restSeconds,
-            target_duration_seconds = :targetDurationSeconds
+            target_duration_seconds = :targetDurationSeconds,
+            side_rest_seconds = :sideRestSeconds
         WHERE id = :sessionExerciseId AND session_id IN (
             SELECT id FROM sessions WHERE status = 'DRAFT'
         )
@@ -184,6 +185,7 @@ interface SessionDao {
         repMax: Int?,
         restSeconds: Int,
         targetDurationSeconds: Int?,
+        sideRestSeconds: Int?,
     ): Int
 
     @Query("""
@@ -282,15 +284,16 @@ interface SessionDao {
     )
     suspend fun deleteUncompletedSet(setId: Long): Int
 
-    @Query("UPDATE sessions SET rest_started_at = :startedAt, rest_ends_at = :endsAt WHERE id = :sessionId AND status = 'DRAFT'")
-    suspend fun updateRest(sessionId: Long, startedAt: Instant?, endsAt: Instant?)
+    @Query("UPDATE sessions SET rest_started_at = :startedAt, rest_ends_at = :endsAt, rest_between_sides = :betweenSides WHERE id = :sessionId AND status = 'DRAFT'")
+    suspend fun updateRest(sessionId: Long, startedAt: Instant?, endsAt: Instant?, betweenSides: Boolean = false)
 
     /** S16: cronômetro da série de tempo (um por treino); nulos encerram. */
     @Query("""
-        UPDATE sessions SET set_timer_set_id = :setId, set_timer_started_at = :startedAt, set_timer_target_seconds = :targetSeconds
+        UPDATE sessions SET set_timer_set_id = :setId, set_timer_started_at = :startedAt, set_timer_target_seconds = :targetSeconds,
+            set_timer_switch_seconds = :switchSeconds
         WHERE id = :sessionId AND status = 'DRAFT'
     """)
-    suspend fun updateSetTimer(sessionId: Long, setId: Long?, startedAt: Instant?, targetSeconds: Int?)
+    suspend fun updateSetTimer(sessionId: Long, setId: Long?, startedAt: Instant?, targetSeconds: Int?, switchSeconds: Int? = null)
 
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     suspend fun getSessionEntity(sessionId: Long): SessionEntity?
@@ -336,8 +339,8 @@ interface SessionDao {
     @Query(
         """
         UPDATE sessions
-        SET status = 'COMPLETED', finished_at = :finishedAt, rest_started_at = NULL, rest_ends_at = NULL,
-            is_partial = :partial, set_timer_set_id = NULL, set_timer_started_at = NULL, set_timer_target_seconds = NULL
+        SET status = 'COMPLETED', finished_at = :finishedAt, rest_started_at = NULL, rest_ends_at = NULL, rest_between_sides = 0,
+            set_timer_switch_seconds = NULL, is_partial = :partial, set_timer_set_id = NULL, set_timer_started_at = NULL, set_timer_target_seconds = NULL
         WHERE id = :sessionId AND status = 'DRAFT'
         """,
     )

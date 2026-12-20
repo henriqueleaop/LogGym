@@ -16,4 +16,16 @@ data class Exercise(
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     /** S16: um lado por vez. */
     val isUnilateral: Boolean = false,
-)
+    val equipment: Equipment? = null,
+    /** Um lado de cada vez, alternando a cada repetição; valores únicos por série. */
+    val isAlternating: Boolean = false,
+    /** Grupo escolhido como principal; use [mainGroup] para agrupar. */
+    val primaryGroup: MuscleGroup? = null,
+    /** Pré-preenchimento neste exercício: nulo segue a preferência geral. */
+    val prefillOverride: Boolean? = null,
+) {
+    val mainGroup: MuscleGroup? get() = primaryGroup?.takeIf { it in muscleGroups } ?: muscleGroups.minByOrNull { it.ordinal }
+
+    /** Repetições prescritas para cada lado. */
+    val isPerSide: Boolean get() = isUnilateral || isAlternating
+}

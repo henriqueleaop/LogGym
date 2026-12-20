@@ -139,6 +139,68 @@ class SessionRepositoryTest {
         assertEquals(8, prefilled[1].repsRight)
     }
 
+    /** UX-FB-14: SQL e Kotlin concordam em todas as variações, inclusive depois de editar o cadastro. */
+    @Test fun variationVolumeMatchesBetweenSqlAndKotlinAndFollowsTheExercise() = runBlocking {
+        val drafts = listOf(
+            ExerciseDraft("V barra", equipment = Equipment.BARBELL) to 200.0,
+            ExerciseDraft("V halteres", equipment = Equipment.DUMBBELLS) to 400.0,
+            ExerciseDraft("V um halter", equipment = Equipment.DUMBBELL) to 200.0,
+            ExerciseDraft("V alternada", equipment = Equipment.DUMBBELLS, isAlternating = true) to 400.0,
+            ExerciseDraft("V unilateral", equipment = Equipment.DUMBBELLS, isUnilateral = true) to 400.0,
+            ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0)
+        for ((draft, expected) in drafts) {
+            val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
+            val session = start()
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ZERO))!!
+            val item = draft().exercises.single { it.id == added }
+            sessions.saveSetAndSetCompleted(item.sets.single().id, SetValues(20.0, 10), true)
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id))
+            suspend fun check(volume: Double) {
+                assertEquals(draft.name, volume, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(sessions.observeSession(session.id).first()!!)!!, 0.0)
+                assertEquals(draft.name, volume, sessions.observeHistory().first().single { it.id == session.id }.volumeKg!!, 0.0)
+            }
+            check(expected)
+            exercises.updateCustom(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
+            check(200.0)
+            exercises.updateCustom(id, draft)
+            check(expected)
+        }
+    }
+
+    /** Séries já divididas por lado continuam íntegras e editáveis se o exercício deixa de ser unilateral. */
+    @Test fun splitSetsSurviveWhenExerciseStopsBeingUnilateral() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Remada serrote", isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ZERO))!!
+        val set = draft().exercises.single { it.id == added }.sets.single()
+        val values = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8)
+        sessions.saveSetAndSetCompleted(set.id, values, true)
+        exercises.updateCustom(id, ExerciseDraft("Remada serrote", isAlternating = true))
+        sessions.saveSetAndSetCompleted(set.id, values, false)
+        sessions.saveSetAndSetCompleted(set.id, values, true)
+        assertEquals(20.0 * 10 + 18.0 * 8, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(draft())!!, 0.0)
+    }
+
+    /** Pré-preenchimento por exercício prevalece sobre a preferência geral, nos dois sentidos. */
+    @Test fun prefillOverridePrevailsOverTheGeneralSetting() = runBlocking {
+        val session = start()
+        val id = session.exercises[0].exerciseId!!
+        sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(42.0, 7), true)
+        sessions.finishSession(session.id)
+        suspend fun firstWeight(): Double? {
+            val started = start()
+            return started.exercises[0].sets[0].weightKg.also { sessions.discardSession(started.id) }
+        }
+        assertEquals(42.0, firstWeight()!!, 0.0)
+        exercises.updatePrefillOverride(id, false)
+        assertNull(firstWeight())
+        preferences.setPrefillEnabled(false)
+        exercises.updatePrefillOverride(id, null)
+        assertNull(firstWeight())
+        exercises.updatePrefillOverride(id, true)
+        assertEquals(42.0, firstWeight()!!, 0.0)
+    }
+
     /** Série extra repete os dois lados da anterior, no rascunho e no treino concluído. */
     @Test fun extraSetCopiesBothSides() = runBlocking {
         val uni = exercises.createCustom(ExerciseDraft("Remada unilateral", isUnilateral = true)) as SaveExerciseResult.Saved

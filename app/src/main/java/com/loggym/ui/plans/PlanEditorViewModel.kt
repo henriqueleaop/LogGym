@@ -350,6 +350,10 @@ class PlanEditorViewModel @Inject constructor(
         operations.launch { exerciseRepository.updateUserNote(exerciseId, note.take(InputRules.USER_NOTE_MAX_LENGTH)) }
     }
 
+    fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
+        operations.launch { exerciseRepository.updatePrefillOverride(exerciseId, override) }
+    }
+
     fun openEditTarget(workout: Workout, item: WorkoutExercise) {
         _dialog.value = PlanEditorDialog.Target(
             workoutId = workout.id,

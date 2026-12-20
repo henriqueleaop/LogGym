@@ -73,7 +73,7 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.set_number, index), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge)
-                    Text(exercise.name + " · " + exercise.target.summary(exercise.isUnilateral), style = MaterialTheme.typography.bodyMedium,
+                    Text(exercise.name + " · " + exercise.target.summary(exercise.isPerSide), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (set.isCompleted) AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(R.string.set_completed)) })

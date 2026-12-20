@@ -133,6 +133,7 @@ class PlanRepositoryImpl @Inject constructor(
             repMax = target.repMax,
             restSeconds = target.rest.seconds.toInt(),
             durationSeconds = target.durationSeconds,
+            sideRestSeconds = target.sideRestSeconds,
         )
 
     override suspend fun removeExerciseFromWorkout(workoutExerciseId: Long) = coordinator.write {
@@ -166,5 +167,6 @@ class PlanRepositoryImpl @Inject constructor(
         repMax = repMax,
         restSeconds = rest.seconds.toInt(),
         targetDurationSeconds = durationSeconds,
+        sideRestSeconds = sideRestSeconds,
     )
 }

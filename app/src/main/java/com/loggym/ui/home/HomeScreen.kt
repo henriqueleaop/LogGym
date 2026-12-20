@@ -719,7 +719,7 @@ private fun WorkoutExercisePreviewRow(item: WorkoutExercise) {
             shape = RoundedCornerShape(8.dp),
         ) {
             Text(
-                text = item.target.summary(item.exercise.isUnilateral),
+                text = item.target.summary(item.exercise.isPerSide),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,

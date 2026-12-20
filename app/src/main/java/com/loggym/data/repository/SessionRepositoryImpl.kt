@@ -12,6 +12,7 @@ import com.loggym.data.local.entity.SessionEntity
 import com.loggym.data.local.entity.SessionExerciseEntity
 import com.loggym.data.local.entity.SessionSetEntity
 import com.loggym.data.local.relation.WorkoutWithExercises
+import com.loggym.data.mapper.target
 import com.loggym.data.mapper.toDomain
 import com.loggym.data.mapper.toSummary
 import com.loggym.domain.logic.RestTimer
@@ -108,40 +109,7 @@ class SessionRepositoryImpl @Inject constructor(
         workout.exercises
             .sortedBy { it.workoutExercise.position }
             .forEachIndexed { position, item ->
-                val prescription = item.workoutExercise
-                val sessionExerciseId = sessionDao.insertSessionExercise(
-                    SessionExerciseEntity(
-                        sessionId = sessionId,
-                        exerciseId = item.exercise.id,
-                        exerciseName = item.exercise.name,
-                        muscleGroups = item.exercise.muscleGroups,
-                        position = position,
-                        targetSets = prescription.targetSets,
-                        repMin = prescription.repMin,
-                        repMax = prescription.repMax,
-                        restSeconds = prescription.restSeconds,
-                        targetDurationSeconds = prescription.targetDurationSeconds,
-                        trackingType = item.exercise.trackingType,
-                        isUnilateral = item.exercise.isUnilateral,
-                    ),
-                )
-                val previous = if (prefillEnabled) sessionDao.getLastCompletedSets(item.exercise.id, item.exercise.trackingType)
-                    .map { it.values().fitTo(item.exercise.isUnilateral) } else emptyList()
-                val sets = SetPrefill.build(prescription.targetSets, previous).mapIndexed { setPosition, values ->
-                    SessionSetEntity(
-                        sessionExerciseId = sessionExerciseId,
-                        position = setPosition,
-                        weightKg = values.weightKg,
-                        reps = values.reps,
-                        durationSeconds = values.durationSeconds,
-                        sidesSplit = values.sidesSplit,
-                        weightKgRight = values.weightKgRight,
-                        repsRight = values.repsRight,
-                        durationSecondsRight = values.durationSecondsRight,
-                        isCompleted = false,
-                    )
-                }
-                sessionDao.insertSets(sets)
+                insertDraftExercise(sessionId, item.exercise, item.workoutExercise.target(), position, prefillEnabled)
             }
         return sessionId
     }
@@ -149,8 +117,10 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun updateSetValues(setId: Long, values: SetValues) = coordinator.write { database.withTransaction {
         val exercise = sessionDao.getExerciseOfSet(setId) ?: return@withTransaction
         check(sessionDao.countDraftExercise(exercise.id) > 0) { "O treino não está em andamento." }
-        check(sessionDao.getSet(setId)?.isCompleted == false) { "Desmarque a série para editar." }
-        values.validate(exercise.trackingType, exercise.isUnilateral)
+        val before = sessionDao.getSet(setId)
+        check(before?.isCompleted == false) { "Desmarque a série para editar." }
+        // Uma série já dividida continua válida se o exercício deixou de ser unilateral.
+        values.validate(exercise.trackingType, exercise.isUnilateral || before.sidesSplit)
         sessionDao.updateSetValues(setId, values.weightKg, values.reps, values.durationSeconds, values.sidesSplit, values.weightKgRight, values.repsRight, values.durationSecondsRight)
         Unit
     }
@@ -163,7 +133,7 @@ class SessionRepositoryImpl @Inject constructor(
                 val exercise = requireNotNull(sessionDao.getExerciseOfSet(setId))
                 check(sessionDao.countDraftExercise(exercise.id) > 0) { "O treino não está em andamento." }
                 val before = requireNotNull(sessionDao.getSet(setId))
-                values.validate(exercise.trackingType, exercise.isUnilateral)
+                values.validate(exercise.trackingType, exercise.isUnilateral || before.sidesSplit)
                 if (before.isCompleted == completed) return@withTransaction
                 sessionDao.updateSetValues(setId, values.weightKg, values.reps, values.durationSeconds, values.sidesSplit, values.weightKgRight, values.repsRight, values.durationSecondsRight)
                 check(sessionDao.updateSetCompleted(setId, completed) > 0)
@@ -275,9 +245,12 @@ class SessionRepositoryImpl @Inject constructor(
                 trackingType = exercise.trackingType,
                 isUnilateral = exercise.isUnilateral,
                 note = note,
+                equipment = exercise.equipment,
+                isAlternating = exercise.isAlternating,
+                sideRestSeconds = target.sideRestSeconds,
             ),
         )
-        val previous = if (prefillEnabled) {
+        val previous = if (exercise.prefillOverride ?: prefillEnabled) {
             sessionDao.getLastCompletedSets(exercise.id, exercise.trackingType)
                 .map { it.values().fitTo(exercise.isUnilateral) }
         } else {
@@ -348,7 +321,7 @@ class SessionRepositoryImpl @Inject constructor(
             val matching = sessionDao.getSessionExercisesWithSets(sessionId)
                 .filter { it.exercise.exerciseId == exerciseId && it.exercise.trackingType == target.trackingType }
             if (matching.isEmpty()) return@withTransaction false
-            val previous = if (prefillEnabled) {
+            val previous = if (database.exerciseDao().getById(exerciseId)?.prefillOverride ?: prefillEnabled) {
                 sessionDao.getLastCompletedSets(exerciseId, target.trackingType)
                     .map { it.values().fitTo(matching.first().exercise.isUnilateral) }
             } else {
@@ -362,6 +335,7 @@ class SessionRepositoryImpl @Inject constructor(
                     repMax = target.repMax,
                     restSeconds = target.rest.seconds.toInt(),
                     targetDurationSeconds = target.durationSeconds,
+                    sideRestSeconds = target.sideRestSeconds,
                 )
                 val sortedSets = item.sets.sortedBy { it.position }
                 when {
