@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -23,7 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
@@ -67,6 +68,8 @@ internal fun SessionExerciseBlock(
     onHeaderPositioned: (Float) -> Unit,
     onDragStart: () -> Unit,
     onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+    highlighted: Boolean,
     onMove: (Int) -> Unit,
     onOpenHistory: () -> Unit,
     onClear: () -> Unit,
@@ -80,6 +83,7 @@ internal fun SessionExerciseBlock(
     val isAnyDragging = reorder.draggedId != null
     val currentDragStart by rememberUpdatedState(onDragStart)
     val currentDragEnd by rememberUpdatedState(onDragEnd)
+    val currentDragCancel by rememberUpdatedState(onDragCancel)
 
     // Vizinhos deslizam suavemente quando trocam de posição durante o arraste (igual ao editor de plano).
     val slideScope = rememberCoroutineScope()
@@ -125,6 +129,8 @@ internal fun SessionExerciseBlock(
             .padding(vertical = if (isAnyDragging) LogGymSpacing.extraSmall else LogGymSpacing.medium)
             .testTag("exercise-block-${exercise.id}"),
     ) {
+        if (highlighted) Box(Modifier.matchParentSize().testTag("exercise-focus-${exercise.id}")
+            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f), ExerciseReorderDefaults.DragShape))
         if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().testTag("exercise-drag-placeholder-${exercise.id}"))
         Surface(
             Modifier.fillMaxWidth().graphicsLayer {
@@ -143,7 +149,7 @@ internal fun SessionExerciseBlock(
             Column(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.fillMaxWidth().testTag("exercise-header-${exercise.id}")
-                        .onGloballyPositioned { onHeaderPositioned(it.boundsInRoot().top) },
+                        .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -158,7 +164,7 @@ internal fun SessionExerciseBlock(
                                     onDragStart = { currentDragStart() },
                                     onVerticalDrag = { change, amount -> change.consume(); reorder.dragBy(amount) },
                                     onDragEnd = { currentDragEnd() },
-                                    onDragCancel = { reorder.cancel() },
+                                    onDragCancel = { currentDragCancel() },
                                 )
                             },
                         contentAlignment = Alignment.Center,

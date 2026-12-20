@@ -81,6 +81,15 @@ import com.loggym.ui.util.formatRest
 import java.time.Duration
 import java.util.Locale
 
+/** Exercício a manter à vista; [token] distingue pedidos seguidos para o mesmo exercício. */
+private data class ExerciseFocusRequest(val id: Long, val headerTop: Float, val token: Int)
+
+/** Tempo que a rolagem acompanha a expansão dos cards depois de soltar. */
+private const val FOCUS_FOLLOW_NANOS = 700_000_000L
+private const val FOCUS_HIGHLIGHT_MILLIS = 2_000L
+/** O cabeçalho para na metade de cima da tela, para as séries também ficarem visíveis. */
+private const val FOCUS_MAX_VIEWPORT_FRACTION = 0.4f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionScreen(
@@ -191,6 +200,31 @@ fun SessionScreen(
         val now = headerTops[id] ?: return@LaunchedEffect
         val delta = now - anchor
         if (kotlin.math.abs(delta) > 0.5f) listState.scrollBy(delta)
+    }
+    // UX-FB-18: ao soltar (ou mover pelo leitor de tela) os cards expandem; a rolagem acompanha para o exercício
+    // continuar onde foi solto, com a borda destacada por instantes.
+    var focusRequest by remember { mutableStateOf<ExerciseFocusRequest?>(null) }
+    var highlightedId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(focusRequest) {
+        val request = focusRequest ?: return@LaunchedEffect
+        val (top, bottom) = viewportBounds ?: return@LaunchedEffect
+        val target = request.headerTop.coerceIn(top, top + (bottom - top) * FOCUS_MAX_VIEWPORT_FRACTION)
+        val start = withFrameNanos { it }
+        do {
+            val now = withFrameNanos { it }
+            val delta = (headerTops[request.id] ?: break) - target
+            if (kotlin.math.abs(delta) > 0.5f) listState.scrollBy(delta)
+        } while (now - start < FOCUS_FOLLOW_NANOS)
+    }
+    LaunchedEffect(focusRequest, highlightedId) {
+        if (highlightedId != null) {
+            kotlinx.coroutines.delay(FOCUS_HIGHLIGHT_MILLIS)
+            highlightedId = null
+        }
+    }
+    fun focusExercise(id: Long, moved: Boolean) {
+        focusRequest = headerTops[id]?.let { ExerciseFocusRequest(id, it, (focusRequest?.token ?: 0) + 1) }
+        highlightedId = id.takeIf { moved }
     }
     val displayedExercises = state.session?.let { reorder.displayed(it.exercises) { e -> e.id } }.orEmpty()
     val currentDisplayedIds by rememberUpdatedState(displayedExercises.map { it.id })
@@ -360,8 +394,13 @@ fun SessionScreen(
                                         dragAnchorTop = headerTops[exercise.id]
                                         reorder.start(exercise.id, currentDisplayedIds)
                                     },
-                                    onDragEnd = { reorder.end(persistedIds) },
-                                    onMove = { delta -> viewModel.moveExercise(exercise.id, delta) },
+                                    onDragEnd = { focusExercise(exercise.id, moved = reorder.end(persistedIds)) },
+                                    onDragCancel = { reorder.cancel(); focusExercise(exercise.id, moved = false) },
+                                    highlighted = highlightedId == exercise.id,
+                                    onMove = { delta ->
+                                        focusExercise(exercise.id, moved = true)
+                                        viewModel.moveExercise(exercise.id, delta)
+                                    },
                                     onOpenHistory = {
                                         viewModel.setHistoryOpen(true)
                                         focus.clearFocus(); keyboard?.hide(); historyId = exercise.id

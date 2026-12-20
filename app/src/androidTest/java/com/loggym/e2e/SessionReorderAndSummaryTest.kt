@@ -280,6 +280,49 @@ class SessionReorderAndSummaryTest {
         assertEquals("Nenhum exercício pode ser perdido ou duplicado", ids.toSet(), finalOrder.toSet())
     }
 
+    /** UX-FB-18: com a lista rolada, soltar um exercício o mantém à vista em vez de levar a lista ao início. */
+    @Test
+    fun reorderedExerciseStaysInViewAndIsHighlighted() {
+        val ids = createWorkoutAndStart("Plano Foco", "Treino Foco",
+            (1..7).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 4) })
+        mountSession()
+        waitForExercise(ids[0])
+        compose.onNodeWithTag("exercise-header-${ids[5]}").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithTag("exercise-drag-${ids[5]}").performTouchInput {
+            down(center)
+            repeat(3) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 8.dp.toPx() })) }
+        }
+        // Os cards recolhem ao iniciar o arraste; as trocas passam a usar as alturas recolhidas.
+        compose.waitForIdle()
+        compose.onNodeWithTag("exercise-drag-${ids[5]}").performTouchInput {
+            repeat(6) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 16.dp.toPx() })) }
+            advanceEventTime(16L)
+            up()
+        }
+        compose.waitUntil(10_000) {
+            runBlocking { sessions.observeDraft().first()!!.exercises.indexOfFirst { it.id == ids[5] } } < 5
+        }
+        compose.waitUntil(3_000) { compose.onAllNodesWithTag("exercise-focus-${ids[5]}").fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        fun top(id: Long) = compose.onNodeWithTag("exercise-header-$id").fetchSemanticsNode().positionInRoot.y
+        val viewport = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        assertTrue("O exercício solto deve ficar à vista: ${top(ids[5])} em $viewport", top(ids[5]) in viewport.top..viewport.center.y)
+
+        // Mover pelo leitor de tela também mantém o exercício à vista.
+        val actions = compose.onNodeWithTag("exercise-drag-${ids[5]}").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        val before = runBlocking { sessions.observeDraft().first()!!.exercises.indexOfFirst { it.id == ids[5] } }
+        compose.runOnIdle { assertTrue(actions.first { "para baixo" in it.label }.action()) }
+        compose.waitUntil(10_000) {
+            runBlocking { sessions.observeDraft().first()!!.exercises.indexOfFirst { it.id == ids[5] } } == before + 1
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertTrue("O exercício movido deve ficar à vista: ${top(ids[5])} em $viewport", top(ids[5]) in viewport.top..viewport.center.y)
+    }
+
     @Test
     fun simplifiedHeaderAccessibleProgressAndLiveSummaryMetricsWithoutRestOverlap() {
         val ids = createWorkoutAndStart(
