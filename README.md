@@ -20,8 +20,8 @@ A versão configurada no código é **0.6.1** (versionCode 8). Consulte o [estad
 | --- | --- |
 | Linguagem e build | Kotlin 2.4, AGP 9, Gradle 9.8 (wrapper) |
 | UI e navegação | Jetpack Compose, Material 3, Navigation Compose, identidade A5 / Índigo Técnico |
-| Persistência | Room 2.8 / SQLite (esquema v6), DataStore Preferences |
-| Backup | Arquivo `.loggym` v5, importação v2–v5 via SAF |
+| Persistência | Room 2.8 / SQLite (esquema v7), DataStore Preferences |
+| Backup | Arquivo `.loggym` v6, importação v2–v6 via SAF |
 | Injeção e assincronismo | Hilt, KSP, Coroutines e Flow |
 | Testes | JUnit 4, Robolectric e Compose UI Test |
 

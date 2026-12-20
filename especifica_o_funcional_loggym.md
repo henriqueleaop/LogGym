@@ -2,7 +2,7 @@
 
 Abaixo encontra-se a especificação funcional consolidada do aplicativo **LogGym**, estruturada para organizar as premissas, requisitos funcionais, regras arquiteturais e lacunas de produto. 
 
-Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.6.1, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1.
+Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.6.1, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17), ainda não integrada, reviu o equipamento, o volume por variação e o tamanho do catálogo.
 
 Para facilitar a leitura e o rastreio das decisões, foram utilizadas as seguintes marcações de origem:
 * **[D]** = Definido explicitamente no contexto original.
@@ -472,3 +472,21 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-170 | O painel de histórico individual apresenta quantidade de sessões e última execução do exercício por identidade/tipo, considerando apenas sessões finalizadas com ao menos uma série concluída. |
 
 [Contrato S10](docs/decisoes/S10-estatisticas.md). Somente leitura; seção 18 inalterada (sem recordes, gráficos, volume ou estatísticas musculares). Sem Room/DataStore/backup novos.
+
+## Melhorias do backlog — S17
+
+| RF | Requisito |
+| --- | --- |
+| RF-181 | O exercício pode informar equipamento (barra, dois halteres, um halter, máquina, polia) e execução bilateral, unilateral ou alternada. Dois halteres, alternada ou unilateral contam carga × repetições × 2, sem acumular, também nos treinos já feitos. |
+| RF-182 | A biblioteca nativa tem cerca de 200 exercícios, agrupados pelo grupo muscular principal, na lista e no seletor. |
+| RF-183 | Criar e editar exercício personalizado usam a mesma tela, acessível também pelo plano. Sair com alterações não salvas pede confirmação. |
+| RF-184 | O usuário pode trocar um exercício por outro no plano e no treino em andamento. Séries concluídas permanecem no exercício original. |
+| RF-185 | Exercícios unilaterais podem ter descanso entre lados, de 0 a 600 s, opcional e por exercício do plano. |
+| RF-186 | O histórico pode ser filtrado por período, grupo principal, exercício e divisão, com totais de séries, treinos e volume. Parciais ficam fora por padrão. |
+| RF-187 | O histórico do exercício apresenta a evolução da maior carga, do volume ou da maior duração por treino. |
+| RF-188 | Em treino concluído, o usuário pode adicionar, trocar (mesmo tipo de registro) e reordenar exercícios. |
+| RF-189 | A exclusão de um treino concluído pode ser desfeita enquanto o aviso estiver visível. |
+| RF-190 | O pré-preenchimento pode ser definido por exercício: preferência geral, sempre ou nunca. |
+| RF-191 | Tocar em um dia treinado do mapa de frequência abre o histórico nesse dia. |
+
+[Contrato S17](docs/decisoes/S17-melhorias-backlog.md). RF-135, RF-136 (distância) e RF-139 continuam pendentes.

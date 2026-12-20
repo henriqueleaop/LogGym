@@ -263,6 +263,12 @@ class SessionRepositoryTest {
         // Série concluída e exercício bilateral não iniciam.
         assertFalse(sessions.startSideRest(set.id))
         assertFalse(sessions.startSideRest(session.exercises[0].sets[0].id))
+        // Com o descanso já configurado, deixar de ser unilateral também bloqueia.
+        val pending = draft().exercises.single { it.id == added }.sets[1].id
+        exercises.updateCustom(id, ExerciseDraft("Serrote"))
+        assertFalse(sessions.startSideRest(pending))
+        exercises.updateCustom(id, ExerciseDraft("Serrote", isUnilateral = true))
+        assertTrue(sessions.startSideRest(pending))
     }
 
     /** UX-FB-15: em tempo, o valor substitui a troca de 5 s; zero passa direto ao outro lado. */

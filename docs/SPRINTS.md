@@ -26,6 +26,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S15 | #32 / 4bae2f1 | Histórico por calendário, edição, parcial e frequência |
 | S16 | #33 / 0174898 | Tempo, unilateral, conclusão e cor |
 | 0.6.1 | #34 / 9076dfe | Cor e unilateral retroativos, anotação |
+| S17 | Não integrada | Variações, catálogo, troca de exercício, filtros e evolução |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -283,3 +284,20 @@ Integrado pelo PR #34 (9076dfe), com CI aprovada no PR e na main.
 - Anotação por exercício no treino (menu ⋮ e edição do histórico), exibida no histórico e incluída no backup (v5; banco v6).
 - Versão 0.6.1 (versionCode 8). [Detalhes](decisoes/S16-treino-tempo-unilateral.md#ajustes-da-061-feedback-do-henrique-19122026).
 
+## Sprint 17 — Melhorias do backlog (implementada, sem integração)
+
+Plano aprovado pelo Rhuan em 19/12/2026 e implementado na branch `feat/melhorias-backlog`. [Contrato](decisoes/S17-melhorias-backlog.md).
+
+- **Exercícios:** equipamento, execução alternada, volume por variação, catálogo com 220 nativos por grupo, edição na tela do cadastro e pré-preenchimento por exercício.
+- **Treino:** trocar exercício, descanso entre lados e exercício reordenado sempre à vista.
+- **Histórico:** filtros, evolução por exercício, edição de exercícios em treino concluído, desfazer exclusão e acesso pelo mapa.
+- **Frequência:** média desde o primeiro treino, mapa alinhado e sem tons por carga.
+- **Dados:** Room **v7**, backup público **v6** e catálogo nativo **v3**. Arquivos v2–v5 continuam importáveis.
+- **Versão:** continua 0.6.1; mudança de versão e release dependem de autorização.
+- **Verificação (19/12/2026, Windows 11 + emulador API 37):**
+  - JVM: 404 testes, nenhuma falha, 1 ignorado (o gerador de demonstração). `assembleDebug` e `lintDebug` aprovados.
+  - Instrumentados: 148 testes sem falha no commit 8b275b0. O percurso novo, `HistoryInsightsFlowTest` (2 testes), passou em tema claro, escuro e com fonte 1,5×.
+  - **Pendente:** repetir os instrumentados. Depois daquela rodada mudaram a ordem dos grupos no texto do exercício, os títulos de mês no resultado filtrado e a rolagem dos filtros. Essas mudanças passaram só nos testes JVM.
+  - Mutações: 18 regras quebradas, uma por vez. Duas não tinham teste válido (recusar a troca no plano entre tipos diferentes e bloquear o descanso entre lados em exercício bilateral); ganharam testes, que passaram a detectá-las. Uma sobrevive por ser equivalente: a exclusão das séries de tempo em `SET_VOLUME_SQL`, pois elas não têm repetições.
+  - `lintDebug` falhou algumas vezes por erro interno (`FileNotFoundException`) quando executado junto com a compilação dos testes, e passou isolado. A CI usa uma única invocação; se a falha aparecer lá, separar os passos.
+- **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S17.md) pendente, inclusive a revisão técnica do catálogo.
