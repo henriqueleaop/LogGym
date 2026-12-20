@@ -96,6 +96,7 @@ object TestDatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): LogGymDatabase =
         Room.inMemoryDatabaseBuilder(context, LogGymDatabase::class.java)
+            .addCallback(com.loggym.data.local.BackupRevisionCallback())
             .addCallback(NativeExerciseSeedCallback())
             .build()
 

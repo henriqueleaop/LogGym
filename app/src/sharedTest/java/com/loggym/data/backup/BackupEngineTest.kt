@@ -45,7 +45,7 @@ class BackupEngineTest {
     private fun token() = UUID.randomUUID().toString().also { tokens.add(it) }
     @Before fun setup() = runBlocking {
         coordinator = PersistenceCoordinator()
-        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(NativeExerciseSeedCallback()).build()
+        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
         store = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = preferenceScope) {
             java.io.File(context.filesDir, "$name.preferences_pb")
         }

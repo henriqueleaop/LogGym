@@ -23,7 +23,8 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): LogGymDatabase =
         Room.databaseBuilder(context, LogGymDatabase::class.java, LogGymDatabase.NAME)
-            .addMigrations(com.loggym.data.local.MIGRATION_1_2, com.loggym.data.local.MIGRATION_2_3, com.loggym.data.local.MIGRATION_3_4, com.loggym.data.local.MIGRATION_4_5, com.loggym.data.local.MIGRATION_5_6, com.loggym.data.local.MIGRATION_6_7, com.loggym.data.local.MIGRATION_7_8)
+            .addMigrations(com.loggym.data.local.MIGRATION_1_2, com.loggym.data.local.MIGRATION_2_3, com.loggym.data.local.MIGRATION_3_4, com.loggym.data.local.MIGRATION_4_5, com.loggym.data.local.MIGRATION_5_6, com.loggym.data.local.MIGRATION_6_7, com.loggym.data.local.MIGRATION_7_8, com.loggym.data.local.MIGRATION_8_9)
+            .addCallback(com.loggym.data.local.BackupRevisionCallback())
             .addCallback(NativeExerciseSeedCallback())
             .build()
 
