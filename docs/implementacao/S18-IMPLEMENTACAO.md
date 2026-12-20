@@ -16,7 +16,7 @@ Ambiente: Windows 11, emulador próprio com API 37 e banco isolado.
 | Regras quebradas de propósito | 27, todas detectadas. Duas não tinham teste (carga indo para séries anteriores; descanso com outra série cronometrada) e ganharam |
 | Encerramento do processo (`kill -9`) | Aprovado no descanso entre lados e no normal |
 
-Capturas em `build/s18-visual/index.html`, pasta ignorada pelo Git: 18 telas em quatro combinações de tema, fonte e largura.
+Capturas conferidas: 18 telas em quatro combinações de tema, fonte e largura. Os arquivos, nunca versionados, foram excluídos após a aprovação; `UnilateralAndCatalogFlowTest` os gera de novo.
 
 ### Problemas achados e corrigidos na verificação
 
