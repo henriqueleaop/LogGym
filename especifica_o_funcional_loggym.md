@@ -489,7 +489,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-190 | O pré-preenchimento pode ser definido por exercício: preferência geral, sempre ou nunca. |
 | RF-191 | Tocar em um dia treinado do mapa de frequência abre o histórico nesse dia. |
 
-[Contrato S17](docs/decisoes/S17-melhorias-backlog.md). A S18 substitui o RF-182 e complementa o RF-185. RF-135, RF-136 (distância) e RF-139 continuam pendentes.
+[Contrato S17](docs/decisoes/S17-melhorias-backlog.md). A S18 substitui o RF-182 e complementa o RF-185. RF-135, RF-136 (distância) e RF-139 não foram implementados e saíram do backlog em 20/12/2026, por decisão do responsável.
 
 ## Refinamentos — S18
 

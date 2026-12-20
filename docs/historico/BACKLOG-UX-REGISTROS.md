@@ -179,8 +179,37 @@ Pontos a refinar antes de implementar:
 | UX-FB-21 | Permitir a edição de exercícios nativos |
 | UX-FB-22 | Permitir a criação de grupos musculares personalizados |
 | UX-FB-23 | Em exercícios que trabalham mais de um grupo muscular, permitir personalizar a participação de cada grupo. Exemplo: puxada alta, fator 1 para costas e 0,5 para bíceps |
+| UX-FB-24 | Caderninho para anotação: mostrar o histórico de anotações do exercício, colocar o caderninho fora dos três pontinhos e não mostrar a anotação embaixo do nome, e sim nesse novo modal |
 
 Pontos a refinar antes de implementar:
 - **UX-FB-21:** hoje os nativos não são editáveis (RF-18), e a atualização do catálogo regrava os dados deles. Definir quais campos mudam, se a edição sobrevive às atualizações, se há "restaurar original" e o efeito nos treinos já feitos.
 - **UX-FB-22:** os grupos são um enum fixo (`MuscleGroup`), gravado no banco e no backup. Definir como um grupo novo aparece nos filtros, na árvore do catálogo e no histórico, e o que ocorre ao renomear ou excluir um grupo em uso. Exige migração e nova versão do backup.
 - **UX-FB-23:** hoje os filtros do histórico contam só o grupo principal. Definir se o fator vale para séries, volume ou ambos, os valores permitidos, o padrão dos nativos e se treinos antigos são recalculados. Exige migração, backup e paridade entre SQL e Kotlin. Convém planejar junto com o UX-FB-22.
+- **UX-FB-24:** hoje a anotação é do exercício naquele treino (até 300 caracteres). Ela é editada pelo menu de três pontos e aparece abaixo do exercício, no treino em andamento e no detalhe do histórico. As anteriores já ficam gravadas em cada treino, então o histórico pode ser montado sem migração. Definir:
+  - se a mudança vale também no detalhe do treino concluído e no histórico do exercício, que também mostra a anotação;
+  - se o botão indica que já há anotação, já que o texto deixa de ficar visível;
+  - se o histórico mostra data e treino, quantas anotações aparecem e se as antigas podem ser editadas ali;
+  - se a observação fixa do exercício (RF-133) aparece no mesmo modal.
+
+### Seletor de cores e reordenação das divisões (Rhuan, 20/12/2026)
+
+**Backlog registrado, sem implementação autorizada.** Pedido com três imagens de referência: o diálogo atual "Editar divisão", uma grade compacta de amostras circulares com um botão "+" e um seletor de cor personalizada.
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-25 | **Seletor de cor da divisão.** Remover a opção "Automática", sem equivalente, e marcar a cor escolhida na própria amostra (contorno ou símbolo de confirmação). Trocar a paleta atual por uma grade compacta de amostras circulares, mais harmoniosa, com tons quentes, frios e neutros, tamanho e espaçamento consistentes e sem poluir a tela. Acrescentar um botão "+" que abre um seletor de cor personalizada com área de saturação e luminosidade, controle deslizante de matiz, campo hexadecimal e os botões Cancelar e Salvar. Ao salvar, a cor é aplicada à divisão, aparece selecionada e continua gravada ao reabrir o plano. Cancelar não muda a cor anterior. Divisões que usavam a automática recebem uma cor válida, sem perda de dados |
+| UX-FB-26 | **Reordenação das divisões.** Hoje a divisão muda de lugar sem transição. Pedido: animação curta ao trocar de posição (por exemplo `animateItem` do Compose), destaque temporário e sutil da divisão movida, que some sozinho, e rolagem suave até ela quando a nova posição sai da tela. A lógica de reordenação e a gravação da ordem não mudam |
+
+Critérios de aceite informados: os da descrição acima, mais a ausência de regressão na reordenação e a ordem final gravada corretamente. Orientações: reaproveitar componentes e o Design System A5, sem dependências externas desnecessárias, considerando acessibilidade e desempenho.
+
+Pontos a refinar antes de implementar:
+- **UX-FB-25:**
+  - Hoje a cor é um índice de 0 a 19 da `WorkoutPalette`, gravado na divisão (`workouts.color`) e copiado para cada treino (`sessions.workout_color`). Nulo significa automática, calculada pela posição da divisão. Trocar a paleta muda o significado dos índices, então é preciso definir como as cores atuais são convertidas, para que nenhuma divisão nem treino antigo mude de cor sem querer.
+  - Para remover a automática sem mudar o que se vê, a migração precisa gravar a cor que cada divisão e cada treino exibem hoje.
+  - A cor personalizada exige guardar um valor ARGB, e não um índice. Isso pede migração do Room, uma nova versão do backup e uma regra para versões que não conhecem esse valor.
+  - Definir o contraste da bolinha e do mapa no tema claro e escuro, quantas cores personalizadas ficam na grade e se a mesma cor pode ser usada por mais de uma divisão.
+  - Verificar se dá para construir o seletor sem biblioteca externa.
+- **UX-FB-26:**
+  - Hoje a divisão é movida pelas setas para cima e para baixo do editor de plano (`moveWorkout`), e a lista já rola até uma divisão em outros fluxos.
+  - A S18 implementou destaque e acompanhamento para os exercícios (`ExerciseReorderState`). Convém reaproveitar esse padrão, inclusive a regra de destacar só depois que a nova ordem é gravada.
+  - Definir a duração do destaque e o anúncio para o TalkBack.
