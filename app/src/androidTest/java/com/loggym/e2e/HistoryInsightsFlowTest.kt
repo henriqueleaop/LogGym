@@ -22,7 +22,7 @@ import java.time.*
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 
-/** S17: mapa → dia, filtros, desfazer exclusão, edição de exercícios concluídos, evolução e descanso entre lados. */
+/** S17: mapa → dia, filtros, desfazer exclusão, edição de exercícios concluídos, e evolução. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class HistoryInsightsFlowTest {
@@ -120,19 +120,6 @@ class HistoryInsightsFlowTest {
         compose.onNodeWithTag("progress-chart").performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("progress-value") and hasText("60 kg")).fetchSemanticsNodes().isEmpty() }
         compose.clickNode("Volume"); capture("10-evolucao-volume")
-    }
-
-    @Test fun sideRestStartsFromTheSetWithoutCompletingIt() {
-        tab("home"); compose.clickNode("Iniciar")
-        val lunge = compose.run { waitUntil(10_000) { runBlocking { sessions.observeDraft().first() } != null }
-            runBlocking { sessions.observeDraft().first()!!.exercises[1] } }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("side-rest-${lunge.id}"))
-        compose.onNodeWithTag("side-rest-${lunge.id}").performClick()
-        waitTag("rest-banner"); capture("11-entre-lados")
-        assertTrue(compose.onAllNodesWithText("ENTRE LADOS", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        val draft = runBlocking { sessions.observeDraft().first()!! }
-        assertTrue(draft.restBetweenSides)
-        assertEquals(0, draft.completedSetCount)
     }
 
     private fun pick(filter: String, option: String) {

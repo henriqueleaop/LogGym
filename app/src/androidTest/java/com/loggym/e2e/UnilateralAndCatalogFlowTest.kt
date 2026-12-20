@@ -1,0 +1,285 @@
+package com.loggym.e2e
+
+import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.loggym.MainActivity
+import com.loggym.domain.logic.SetValues
+import com.loggym.domain.model.*
+import com.loggym.domain.repository.*
+import dagger.hilt.android.testing.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.Duration
+import javax.inject.Inject
+
+/** S18: execução por lado, catálogo por exercício pai e ações diretas na biblioteca e no plano. */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+class UnilateralAndCatalogFlowTest {
+    @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
+    @Inject lateinit var plans: PlanRepository
+    @Inject lateinit var exercises: ExerciseRepository
+    @Inject lateinit var sessions: SessionRepository
+    @Inject lateinit var preferences: UserPreferencesRepository
+    private val arguments get() = InstrumentationRegistry.getArguments()
+    private var planId = 0L
+    private var bench = 0L
+    private var row = 0L
+    private var plank = 0L
+
+    @Before fun setup() {
+        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        runBlocking {
+            preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
+            planId = plans.createPlan("Plano S18"); plans.setActivePlan(planId)
+            val workout = plans.addWorkout(planId, "Costas")
+            bench = exercises.observeAll().first().single { it.name == "Supino reto com barra" }.id
+            row = create(ExerciseDraft("Serrote S18", setOf(MuscleGroup.BACK), isUnilateral = true, equipment = Equipment.DUMBBELL))
+            plank = create(ExerciseDraft("Lateral S18", setOf(MuscleGroup.ABS), trackingType = TrackingType.TIME, isUnilateral = true))
+            plans.addExerciseToWorkout(workout, row, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(90), sideRestSeconds = 60))
+            plans.addExerciseToWorkout(workout, plank, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(60), sideRestSeconds = 40))
+            plans.addExerciseToWorkout(workout, bench, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
+        }
+        compose.clickNode("Pular por enquanto")
+    }
+
+    private suspend fun create(draft: ExerciseDraft) = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
+    private fun draft() = runBlocking { sessions.observeDraft().first()!! }
+
+    @Test fun eachSideIsConfirmedAloneAndRestsStartByThemselves() {
+        runBlocking {
+            sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id)
+            draft().exercises[0].sets.forEach { sessions.updateSetValues(it.id, SetValues(15.0, 10)) }
+        }
+        val sets = draft().exercises[0].sets.map { it.id }
+        tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
+        compose.onAllNodesWithText("15 kg").assertCountEquals(6)
+        capture("01-blocos")
+        compose.onNodeWithTag("set-${sets[0]}-left-primary").performClick()
+        waitTag("rest-banner")
+        compose.onNodeWithText("Descanso entre lados").assertExists()
+        compose.onNodeWithText("A seguir: lado direito").assertExists()
+        capture("02-descanso-entre-lados")
+        draft().let {
+            assertEquals(listOf(SetSide.LEFT, false), it.exercises[0].sets[0].let { set -> listOf(set.confirmedSide, set.isCompleted) })
+            assertTrue(it.restBetweenSides)
+        }
+        compose.onNodeWithTag("set-${sets[0]}-left-primary").assertIsSelected()
+        compose.onNodeWithTag("set-${sets[0]}-right-primary").assertIsNotSelected()
+
+        // Segundo lado pela folha, com valores próprios; a carga vai só ao lado direito das próximas.
+        compose.onNodeWithTag("set-${sets[0]}-right-edit").performClick()
+        waitTag("set-editor-${sets[0]}-right")
+        compose.onNodeWithText("Série 1 · lado direito").assertExists()
+        capture("03-folha-do-lado")
+        compose.onNodeWithTag("set-${sets[0]}-weight").performTextReplacement("12")
+        compose.onNodeWithTag("set-${sets[0]}-reps").performTextReplacement("8")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        if (runCatching { compose.onNodeWithTag("set-apply-next").assertIsOff() }.isSuccess) compose.onNodeWithTag("set-apply-next").performClick()
+        compose.onNodeWithText("Confirmar lado").performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].sets[0].isCompleted }
+        draft().let {
+            assertFalse(it.restBetweenSides)
+            assertEquals(90, Duration.between(it.restTimer!!.startedAt, it.restTimer.endsAt).seconds)
+            it.exercises[0].sets[0].let { set -> assertEquals(listOf(15.0, 10, 12.0, 8), listOf(set.weightKg, set.reps, set.weightKgRight, set.repsRight)) }
+            it.exercises[0].sets[1].let { set -> assertEquals(listOf(15.0, 10, 12.0, 10), listOf(set.weightKg, set.reps, set.weightKgRight, set.repsRight)) }
+        }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Descanso").fetchSemanticsNodes().isNotEmpty() }
+        capture("04-descanso-entre-series")
+
+        // Corrigir o esquerdo mantém o direito confirmado e encerra o descanso daquela série.
+        compose.onNodeWithTag("set-${sets[0]}-left-primary").performClick()
+        compose.onNodeWithText("Desmarcar lado esquerdo").performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].sets[0].confirmedSide == SetSide.RIGHT }
+        assertNull(draft().restTimer)
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitForIdle()
+
+        // Recriação da tela no meio da série: o lado confirmado continua.
+        compose.activityRule.scenario.recreate()
+        waitTag("set-${sets[0]}-right-primary")
+        compose.onNodeWithTag("set-${sets[0]}-right-primary").assertIsSelected()
+        compose.onNodeWithTag("set-${sets[0]}-left-primary").assertIsNotSelected()
+    }
+
+    @Test fun timedSideStopsIntoTheSideRestAndFinishingWarnsAboutHalfSets() {
+        startWorkout()
+        val plankSet = draft().exercises[1].sets.single().id
+        compose.onNodeWithTag("session-exercises").performScrollToNode(hasTestTag("set-$plankSet-left-primary"))
+        compose.onNodeWithTag("set-$plankSet-left-primary").performClick()
+        waitTag("set-timer-banner"); capture("05-cronometro-do-lado")
+        val timer = draft().setTimer!!
+        assertEquals(2, timer.sides)
+        compose.waitUntil(15_000) { java.time.Instant.now().isAfter(timer.startedAt.plusMillis(1_100)) }
+        compose.onNodeWithTag("set-timer-stop").performClick()
+        compose.waitUntil(10_000) { draft().exercises[1].sets.single().confirmedSide == SetSide.LEFT }
+        assertTrue(draft().restBetweenSides)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Descanso entre lados").fetchSemanticsNodes().isNotEmpty() }
+        val other = draft().exercises[0].sets[0].id
+        runBlocking { for (side in SetSide.entries) sessions.confirmSide(other, side, com.loggym.domain.logic.SideValues(10.0, 10)) }
+        // A tela só oferece finalizar depois de receber a série concluída.
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("1 de 5 séries concluídas").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Finalizar").performClick()
+        compose.waitForNode("1 série tem só um lado confirmado e não será registrada.")
+        capture("06-finalizar-com-um-lado")
+    }
+
+    @Test fun libraryGroupsByParentAndCustomExercisesHaveDirectActions() {
+        library()
+        waitTag("exercise-edit-$row"); capture("07-biblioteca")
+        compose.onNodeWithTag("exercise-edit-$row").assertContentDescriptionEquals("Editar Serrote S18").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+        compose.onNodeWithTag("exercise-delete-$row").assertContentDescriptionEquals("Excluir Serrote S18").assertWidthIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+        assertTrue(compose.onAllNodesWithText("Personalizado").fetchSemanticsNodes().isEmpty())
+
+        val list = compose.onNodeWithTag("exercise-library-list")
+        list.performScrollToNode(hasTestTag("family-supino")); clearOfNewButton(list)
+        compose.onNodeWithTag("family-supino").performClick()
+        // Aberta, a família sobe e já mostra variações.
+        val firstVariant = runBlocking { exercises.observeAll().first().filter { it.catalog?.parentKey == "supino" }.minBy { it.name }.id }
+        waitTag("exercise-row-$firstVariant"); capture("08-familia-aberta")
+        compose.onNodeWithTag("family-supino").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("exercise-row-$bench"))
+        assertTrue(compose.onAllNodesWithTag("exercise-edit-$bench").fetchSemanticsNodes().isEmpty())
+        // Trocar de aba e recriar a tela preservam a família; Voltar recolhe antes de sair da biblioteca.
+        compose.activityRule.scenario.recreate()
+        waitTag("exercise-row-$bench")
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-row-$bench").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-library-list").assertExists()
+
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("barra supino")
+        waitTag("exercise-row-$bench"); capture("09-busca")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.waitForIdle(); clearOfNewButton(list)
+        compose.onNodeWithTag("exercise-row-$bench").performClick()
+        compose.waitForNode("Variação de Supino")
+        compose.clickNode("Fechar")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        waitTag("exercise-delete-$row")
+        compose.onNodeWithTag("exercise-delete-$row").performClick()
+        compose.clickNode("Cancelar")
+        compose.onNodeWithTag("exercise-edit-$row").performClick()
+        waitName("Serrote S18")
+    }
+
+    @Test fun planMenuEditsTheCustomExerciseAndTheRowEditsTheTarget() {
+        val items = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        tab("plans"); compose.clickNode("Plano S18")
+        waitTag("plan-exercise-menu-${items[0].id}")
+        compose.onNodeWithTag("plan-exercise-menu-${items[0].id}").performClick()
+        compose.onNodeWithText("Editar exercício").assertIsEnabled()
+        compose.onNodeWithText("Trocar exercício").assertExists()
+        assertTrue(compose.onAllNodesWithText("Editar meta").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Ver exercício").fetchSemanticsNodes().isEmpty())
+        capture("10-menu-do-plano")
+        compose.onNodeWithText("Editar exercício").performClick()
+        waitName("Serrote S18")
+        compose.onNodeWithText("Nome").performTextReplacement("Serrote editado S18")
+        compose.clickNode("Salvar")
+        compose.waitForNode("Serrote editado S18")
+        compose.onNodeWithTag("plan-exercise-menu-${items[2].id}").performScrollTo().performClick()
+        compose.onNode(hasText("Editar exercício") and hasClickAction()).assertIsNotEnabled()
+        capture("11-menu-nativo")
+        androidx.test.espresso.Espresso.pressBack()
+
+        compose.clickNode("Serrote editado S18")
+        val field = compose.onNodeWithTag("target-side-rest").performScrollTo()
+        field.assertTextContains("Entre lados (s)").assertTextContains("60")
+        capture("12-meta-entre-lados")
+        for (bad in listOf("abc", "-1", "1,5", "601")) {
+            field.performTextReplacement(bad)
+            compose.onNodeWithText("Use segundos inteiros, de 0 a 600.").assertExists()
+            compose.onNodeWithText("Salvar").assertIsNotEnabled()
+        }
+        capture("13-meta-invalida")
+        field.performTextReplacement("")
+        compose.onNodeWithText("0 = sem descanso entre lados").assertExists()
+        compose.clickNode("Salvar")
+        compose.waitUntil(10_000) {
+            runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises[0].target.sideRestSeconds } == 0
+        }
+        // Bilateral não mostra o campo.
+        compose.clickNode("Supino reto com barra")
+        compose.waitForNode("Descanso")
+        assertTrue(compose.onAllNodesWithTag("target-side-rest").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun pickerUsesTheSameTreeAndSelectsTheExerciseJustCreated() {
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício")
+        waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-list").performScrollToNode(hasTestTag("family-agachamento"))
+        compose.onNodeWithTag("family-agachamento").performClick()
+        // Tocar no pai só abre as variações: nada é escolhido.
+        compose.waitForNode("Agachamento livre"); capture("14-seletor")
+        assertEquals(3, runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size })
+        compose.clickNode("Cadastrar exercício")
+        compose.onNodeWithText("Nome").performTextInput("Criado pelo seletor S18")
+        compose.clickNode("Salvar")
+        compose.clickNode("Criado pelo seletor S18")
+        compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.clickNode("Salvar")
+        compose.waitUntil(10_000) {
+            runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.last().exercise.name } == "Criado pelo seletor S18"
+        }
+    }
+
+    /** O destaque só aparece depois que a nova ordem foi gravada, some sozinho e não muda a altura do bloco. */
+    @Test fun movedExerciseIsHighlightedForAMomentWithoutChangingItsHeight() {
+        startWorkout()
+        val id = draft().exercises[0].id
+        fun height() = compose.onNodeWithTag("exercise-header-$id").fetchSemanticsNode().boundsInRoot.height
+        waitTag("exercise-drag-$id")
+        val before = height()
+        val action = compose.onNodeWithTag("exercise-drag-$id").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            .first { "para baixo" in it.label }
+        compose.runOnIdle { assertTrue(action.action()) }
+        waitTag("exercise-focus-$id")
+        assertEquals(1, draft().exercises.indexOfFirst { it.id == id })
+        assertEquals(before, height(), 1f)
+        capture("15-destaque")
+        compose.onNodeWithTag("exercise-header-$id").assertIsDisplayed()
+        compose.waitUntil(6_000) { compose.onAllNodesWithTag("exercise-focus-$id").fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun startWorkout() {
+        tab("home"); compose.clickNode("Iniciar")
+        compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first() } != null }
+        waitTag("session-exercises")
+    }
+    private fun library() {
+        tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); waitTag("exercise-library-list")
+    }
+    /** Rolar até um item o deixa na borda de baixo, sob o botão "Novo exercício". */
+    private fun clearOfNewButton(list: SemanticsNodeInteraction) {
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 120f * compose.activity.resources.displayMetrics.density) }
+        compose.waitForIdle()
+    }
+    /** O cadastro é lido do banco depois de a tela abrir. */
+    private fun waitName(name: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasText("Nome") and hasText(name, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun waitTag(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun tab(name: String) { waitTag("tab-$name"); compose.onNodeWithTag("tab-$name").performClick(); compose.waitForIdle() }
+
+    /** Capturas opcionais para conferência visual; nunca são asserções. */
+    private fun capture(name: String) {
+        val label = arguments.getString("evidenceTheme") ?: return
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.waitForIdle(300, 5_000)
+        val config = instrumentation.targetContext.resources.configuration
+        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "s18-evidence/$label-${config.fontScale}-${config.screenWidthDp}dp").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use {
+            assertTrue(requireNotNull(instrumentation.uiAutomation.takeScreenshot()).compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
+}

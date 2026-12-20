@@ -37,7 +37,7 @@ class SessionSetTilesTest {
                 LogGymTheme {
                     Column(Modifier.width(320.dp)) {
                         SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
-                            onPrimary = { events += "primary-${it.id}" }, onEdit = { events += "edit-${it.id}" },
+                            onPrimary = { events += "primary-${it.set.id}" }, onEdit = { events += "edit-${it.set.id}" },
                             onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
                     }
                 }
@@ -61,6 +61,53 @@ class SessionSetTilesTest {
         compose.runOnIdle { assertEquals(listOf("primary-12", "edit-12", "add", "remove-13"), events) }
     }
 
+    /** S18: cada série unilateral é uma coluna, esquerdo em cima e direito embaixo, com ações e leitura próprias. */
+    @Test fun unilateralSetStacksLeftOverRightWithIndependentActions() {
+        val scale = mutableStateOf(1f)
+        val width = mutableStateOf(320.dp)
+        val events = mutableListOf<String>()
+        val sets = listOf(SessionSet(31, 0, 15.0, 10, false, sidesSplit = true, weightKgRight = 15.0, confirmedSide = SetSide.LEFT),
+            SessionSet(32, 1, 15.0, null, false), SessionSet(33, 2, 12.5, 12, true), SessionSet(34, 3, 12.5, 12, false))
+        val exercise = SessionExercise(1, 2, "Serrote", emptySet(), 0,
+            ExerciseTarget.Repetitions(4, 8, 12, Duration.ofSeconds(37), 20), sets, isUnilateral = true)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
+                LogGymTheme {
+                    Column(Modifier.width(width.value)) {
+                        SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
+                            onPrimary = { events += "primary-${it.set.id}-${it.side}" }, onEdit = { events += "edit-${it.set.id}-${it.side}" },
+                            onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
+                    }
+                }
+            }
+        }
+        for (size in listOf(320.dp, 360.dp)) for (factor in listOf(1f, 1.5f, 2f)) {
+            compose.runOnIdle { width.value = size; scale.value = factor }
+            val left = compose.onNodeWithTag("set-31-left-primary").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).assertIsSelected()
+                .fetchSemanticsNode().boundsInRoot
+            val right = compose.onNodeWithTag("set-31-right-primary").assertHeightIsAtLeast(48.dp).assertIsNotSelected()
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("D abaixo de E em $size/$factor", right.top >= left.bottom)
+            assertEquals(left.left, right.left, 1f)
+            val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().boundsInRoot
+            assertTrue("Séries lado a lado em $size/$factor", next.left >= left.right || next.top >= right.bottom)
+            if (factor == 1f) assertEquals(left.top, next.top, 1f)
+        }
+        compose.onNodeWithTag("set-31-left-primary").assertContentDescriptionEquals(
+            "Série 1, lado esquerdo, 10 repetições de 8 a 12, 15 quilogramas, confirmado")
+        compose.onNodeWithTag("set-31-right-primary").assertContentDescriptionEquals(
+            "Série 1, lado direito, sem valor repetições de 8 a 12, 15 quilogramas, pendente")
+        compose.onNodeWithTag("set-31-right-primary").performClick()
+        compose.onNodeWithTag("set-31-left-edit").performClick()
+        compose.onNodeWithTag("set-32-left-primary").performClick()
+        val remove = compose.onNodeWithTag("set-row-32").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            .single { it.label == "Remover série 2 (dois lados)" }
+        compose.runOnIdle { remove.action() }
+        assertFalse(SemanticsActions.CustomActions in compose.onNodeWithTag("set-row-33").fetchSemanticsNode().config)
+        compose.runOnIdle { assertEquals(listOf("primary-31-RIGHT", "edit-31-LEFT", "primary-32-LEFT", "remove-32"), events) }
+    }
+
     @Test fun longPressOnPrimaryTileOpensEditorBeforeReleaseWithoutFiringPrimaryInLightAndDark() {
         val dark = mutableStateOf(false)
         val events = mutableListOf<String>()
@@ -71,7 +118,7 @@ class SessionSetTilesTest {
             LogGymTheme(darkTheme = dark.value) {
                 Column(Modifier.width(320.dp)) {
                     SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, busy = false, completing = emptySet(),
-                        onPrimary = { events += "primary-${it.id}" }, onEdit = { events += "edit-${it.id}" },
+                        onPrimary = { events += "primary-${it.set.id}" }, onEdit = { events += "edit-${it.set.id}" },
                         onRemove = { events += "remove-${it.id}" }, onAdd = { events += "add" })
                 }
             }

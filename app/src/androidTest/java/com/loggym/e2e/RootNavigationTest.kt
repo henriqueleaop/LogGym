@@ -104,11 +104,15 @@ class RootNavigationTest {
     @Test fun libraryScrollSurvivesTabSwitchAndActivityRecreation() {
         tab("plans"); subtab("exercises")
         fun loaded() = compose.waitUntil(10000) {
-            compose.onAllNodesWithText("Nativo").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag("muscle-filter-row")).fetchSemanticsNodes().isNotEmpty()
         }
         fun position() = compose.onNodeWithTag("exercise-library-list").fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
         loaded()
+        // Com busca ativa a posição também precisa sobreviver; a busca nova é que volta ao começo.
+        compose.onNode(hasSetTextAction()).performTextReplacement("a")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.waitForIdle()
         compose.onNodeWithTag("exercise-library-list").performScrollToIndex(35)
         val expected = position()
         assertTrue(expected > 0f)
