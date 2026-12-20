@@ -122,6 +122,10 @@ class AutoBackupManagerTest {
         manager.configure { it.copy(frequency = AutoBackupFrequency.EVERY_CHANGE) }
         settle { scheduler.published.isNotEmpty() }; assertTrue("cancelPeriodic" in scheduler.calls)
         scheduler.calls.clear()
+        manager.configure { it.copy(frequency = AutoBackupFrequency.PERIODIC) }
+        settle { scheduler.calls.any { it.startsWith("periodic") } }
+        assertTrue("o envio por alteração deixa de valer", "cancelPublish" in scheduler.calls)
+        scheduler.calls.clear()
         manager.configure { it.copy(enabled = false) }; settle { scheduler.calls.size >= 3 }
         assertEquals(listOf("cancelPublish", "cancelPeriodic", "cancelReconcile"), scheduler.calls)
         time.advanceTimeBy(100_000); edit(); quiet(); assertTrue("a espera em curso também foi cancelada", scheduler.published.isEmpty())
