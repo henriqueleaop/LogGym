@@ -65,4 +65,4 @@ Se o Drive falhar em H02, H05, H07 ou H08, pare e registre o que ocorreu: pelo p
 
 | Data | Versão | Responsável | Resultado | Evidência |
 | --- | --- | --- | --- | --- |
-| — | 0.7.0-homolog-s19 | — | Pendente | — |
+| — | 0.7.0-homolog-s19 ou 0.8.0 | — | Pendente | — |

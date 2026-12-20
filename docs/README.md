@@ -4,15 +4,15 @@ Este índice reúne as fontes de consulta para desenvolvimento, planejamento e v
 
 ## Estado do projeto
 
-Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, cuja release ainda não foi publicada. A S19 (backup automático) está na branch local `feature/S19-backup-automatico`, sem integração, e os números de banco e backup abaixo valem para ela.
+Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, publicada neste repositório. A S19 (backup automático) foi entregue pelo [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) e compõe a versão 0.8.0, cuja release ainda não foi publicada.
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 0.7.0 / versionCode 9 no código |
-| Entregas | S1 a S18 e patch 0.6.1 integrados; S19 em homologação; [cronologia](SPRINTS.md) |
+| Aplicativo | 0.8.0 / versionCode 10 no código |
+| Entregas | S1 a S19 e patch 0.6.1; homologação humana da S19 pendente; [cronologia](SPRINTS.md) |
 | Banco | Room v9, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 |
 | Backup | Exportação v8 e importação v2–v8; catálogo nativo v3; backup automático (S19) |
-| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 será a primeira neste repositório |
+| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
 ### Verificações e pendências registradas

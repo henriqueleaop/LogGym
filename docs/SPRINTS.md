@@ -28,7 +28,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | 0.6.1 | #34 / 9076dfe | Cor e unilateral retroativos, anotação |
 | S17 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Variações, catálogo, troca de exercício, filtros e evolução |
 | S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
-| S19 | Não integrada (branch local `feature/S19-backup-automatico`) | Backup automático |
+| S19 | [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) | Backup automático |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -329,6 +329,6 @@ Pedido do Rhuan em 20/12/2026, com plano aprovado e cinco refinamentos. Branch `
 - **Segurança:** revisão exata do arquivo publicado, conferência por SHA-256, última cópia íntegra preservada em falhas e trabalhos antigos invalidados ao trocar destino, desligar ou restaurar. Após restaurar, a gravação espera confirmação.
 - **Dados:** Room **v9** e backup público **v8** (som do descanso). Arquivos v2–v7 continuam importáveis; o app 0.7.0 não abre o v8.
 - **Conclusão automática removida:** a pedido do Rhuan, a opção "Concluir séries automaticamente" saiu de Ajustes; Salvar guarda os valores e só "Concluir série" conclui ([análise](decisoes/S19-backup-automatico.md#remoção-da-conclusão-automática)).
-- **Versão:** continua 0.7.0 (versionCode 9) no código; mudança de versão depende de autorização.
+- **Versão:** 0.8.0 (versionCode 10), autorizada pelo Rhuan em 20/12/2026.
 - **Verificação:** resultados e matriz B01–B17 no [registro de implementação](implementacao/S19-IMPLEMENTACAO.md).
 - **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S19.md) pendente, com o teste do Drive e da consulta pelo GPT.
