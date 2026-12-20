@@ -20,13 +20,12 @@ import javax.inject.Inject
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class AutoCompleteAndExerciseHistoryFlowTest {
+class SaveHistoryAndClearFlowTest {
     @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
     @get:Rule(order = 2) val compose = createAndroidComposeRule<MainActivity>()
     @Inject lateinit var plans: PlanRepository
     @Inject lateinit var exercises: ExerciseRepository
     @Inject lateinit var sessions: SessionRepository
-    @Inject lateinit var preferences: UserPreferencesRepository
     @Before fun setup() {
         hilt.inject()
         waitFor("Pular por enquanto")
@@ -46,14 +45,15 @@ class AutoCompleteAndExerciseHistoryFlowTest {
         }
     }
     private fun draft() = runBlocking { sessions.observeDraft().first()!! }
-    @Test fun optionalAutomationHistoryAndClearPreserveWorkoutAndRest() {
-        click("Pular por enquanto"); click("Configurações")
-        compose.onNodeWithText("Concluir séries automaticamente").assertIsOff()
-        click("Concluir séries automaticamente"); androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); click("Retomar")
-        // Salvar sem alteração efetiva não conclui (RF-162).
+    @Test fun savingKeepsSetsPendingAndHistoryAndClearPreserveWorkoutAndRest() {
+        click("Pular por enquanto"); click("Retomar")
+        // Salvar grava os valores e nunca conclui a série; só "Concluir série" conclui.
         openSet(1, "Halter S6"); click("Salvar")
         assertEquals(0, draft().completedSetCount)
         openSet(1, "Halter S6"); field("Carga (kg)", 0).performTextReplacement("22,5"); click("Salvar")
+        compose.waitUntil(10000) { draft().exercises[0].sets[0].weightKg == 22.5 }
+        assertEquals(0, draft().completedSetCount)
+        openSet(1, "Halter S6"); click("Concluir série")
         awaitCount(1)
         // Fechar a folha (Voltar) guarda os valores sem o evento de conclusão.
         openSet(2, "Halter S6")
@@ -78,9 +78,10 @@ class AutoCompleteAndExerciseHistoryFlowTest {
         assertEquals(1, draft().completedSetCount); assertEquals(rest, draft().restTimer)
         compose.activityRule.scenario.recreate()
         openSet(2, "Halter S6"); field("Carga (kg)", 1).performTextReplacement("30,5"); click("Salvar")
+        compose.waitUntil(10000) { draft().exercises[0].sets[1].weightKg == 30.5 }
+        assertEquals(1, draft().completedSetCount)
+        openSet(1, "Prancha S6"); field("Duração (s)", 0).performTextReplacement("46"); click("Concluir série")
         awaitCount(2)
-        openSet(1, "Prancha S6"); field("Duração (s)", 0).performTextReplacement("46"); click("Salvar")
-        awaitCount(3)
         val beforeClear = draft()
         click("Mais opções de Halter S6"); click("Limpar exercício"); click("Limpar")
         compose.waitUntil(10000) { draft().exercises[0].sets.none { it.isCompleted } }

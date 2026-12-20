@@ -13,6 +13,7 @@ Registro de 20/12/2026. Branch `feature/S19-backup-automatico`, criada de `origi
 7. Leitura automática sem segurar as gravações do treino (problema achado na medição).
 8. Descrição dos intervalos com plural (aviso do lint).
 9. Documentação.
+10. Remoção da conclusão automática.
 
 ## Ambiente
 
@@ -96,6 +97,17 @@ No app de depuração, com dados novos, pelo seletor do sistema (DocumentsUI):
 ## Interface
 
 Capturas no emulador em 320 dp: tela inicial da configuração, diálogo "Onde gravar?", estado gravado, seções Arquivo e Condições, tema escuro com fonte 2× (Ajustes e configuração), diálogo do nome com fonte 2× e paisagem, que manteve a posição da rolagem. Ajustes feitos depois das capturas: o interruptor passou a se chamar "Gravar automaticamente", para não repetir o título.
+
+## Remoção da conclusão automática
+
+Feita depois da entrega do backup, a pedido do Rhuan ([análise e contrato](../decisoes/S19-backup-automatico.md#remoção-da-conclusão-automática)), em um commit próprio.
+
+- **Testes retirados:** 9 casos de `SessionViewModelTest` e 1 de `SettingsViewModelTest`, que só existiam para a conclusão automática.
+- **Testes reescritos:** `SessionViewModelTest.savingAndLeavingOnlySaveValuesWithoutCompleting` (salvar e sair guardam valores sem concluir) e `clearWinsOverAnOlderSaveStillRunning`; `BackupEngineTest.automaticCompletionInTheFileIsIgnoredOnRestore` (arquivo com o campo ligado continua importável e não muda as preferências). O fluxo instrumentado virou `SaveHistoryAndClearFlowTest`: Salvar deixa a série pendente e só "Concluir série" conclui.
+- **JVM** (`assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest`): aprovado; 479 testes, nenhuma falha, 1 ignorado. Lint sem erros, com os mesmos 24 avisos.
+- **Instrumentados** (emulador API 37, 320×640): 209 testes, 4 falhas. Três são as antigas. A quarta, `SessionScreenTest.timedSetAndIncompleteSetFinishWithWarningAndNullPreserved`, foi tempo esgotado do Compose; não usa a opção removida e passou 3 de 3 vezes isolada.
+- **Mutação:** "Salvar" voltando a concluir a série foi detectado por `SaveHistoryAndClearFlowTest` (`expected:<0> but was:<1>`).
+- **Tela real:** Ajustes mostra só "Usar valores do último treino" e "Som ao concluir descanso" em Preferências de treino.
 
 ## Pendências
 

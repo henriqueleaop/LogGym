@@ -417,25 +417,16 @@ class BackupEngineTest {
         engine.recover()
         assertEquals(PersistencePhase.READY, coordinator.phase.value)
     }
-    @Test fun bothModalitiesRestoreAutomaticPreferenceAndPreserveItsValueOnRollback() = runBlocking {
+    @Test fun automaticCompletionInTheFileIsIgnoredOnRestore() = runBlocking {
         fixture()
         for (mode in BackupMode.entries) {
-            preferences.setAutoCompleteEnabled(true)
             val t = exported(mode)
-            preferences.setAutoCompleteEnabled(false)
-            engine.checkpoint = { if (it == "preferences_applied") throw IOException() }
-            assertFalse(engine.restore(t))
-            assertFalse(preferences.snapshot().settings.autoCompleteEnabled)
-            engine.checkpoint = {}
-            val retry = exported(mode)
-            preferences.setAutoCompleteEnabled(true)
-            assertTrue(engine.restore(retry))
-            assertFalse(preferences.snapshot().settings.autoCompleteEnabled)
-            preferences.setAutoCompleteEnabled(true)
-            val enabled = exported(mode)
-            preferences.setAutoCompleteEnabled(false)
-            assertTrue(engine.restore(enabled))
-            assertTrue(preferences.snapshot().settings.autoCompleteEnabled)
+            val source = engine.file(t, "import")
+            source.writeBytes(rewriteBackupHeader(source.readBytes()) { h -> JsonObject(h + ("preferences" to
+                JsonObject(h.getValue("preferences").jsonObject + ("autoCompleteEnabled" to JsonPrimitive(true))))) })
+            val before = preferences.snapshot().settings
+            assertTrue(engine.restore(t))
+            assertEquals(before, preferences.snapshot().settings)
         }
     }
     @Test fun v1PublicImportNeverChangesLocalDataButInterruptedS5UndoStillRecovers() = runBlocking {
@@ -450,7 +441,7 @@ class BackupEngineTest {
 
         val applying = exported(BackupMode.FULL)
         plans.renamePlan(plan, "Destino anterior")
-        preferences.setAutoCompleteEnabled(false)
+        preferences.setPrefillEnabled(!settings.settings.prefillEnabled)
         engine.checkpoint = { if (it == "room_applied") throw ProcessDeath() }
         assertTrue(runCatching { engine.restore(applying) }.exceptionOrNull() is ProcessDeath)
         val undo = engine.file(applying, "undo")
@@ -458,7 +449,7 @@ class BackupEngineTest {
         db.withTransaction { db.openHelper.writableDatabase.execSQL("UPDATE restore_journal SET undo_sha256=? WHERE id=1", arrayOf(engine.hash(undo))) }
         restart()
         assertEquals("Destino anterior", plans.observePlan(plan).first()!!.name)
-        assertFalse(preferences.snapshot().settings.autoCompleteEnabled)
+        assertEquals(!settings.settings.prefillEnabled, preferences.snapshot().settings.prefillEnabled)
         assertEquals(original, sessions.observeDraft().first())
     }
 

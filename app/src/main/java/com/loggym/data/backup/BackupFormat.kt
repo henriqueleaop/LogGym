@@ -13,7 +13,11 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 
-/** [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido. */
+/**
+ * [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido.
+ * [autoCompleteEnabled]: a conclusão automática foi removida; o campo continua no formato para que v2–v8 sigam
+ * compatíveis, é gravado como falso e ignorado na importação.
+ */
 @Serializable
 data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false,
     val restSoundEnabled: Boolean? = null)

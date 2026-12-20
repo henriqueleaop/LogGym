@@ -61,14 +61,14 @@ internal data class SetTarget(val set: SessionSet, val side: SetSide? = null)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>, busy: Boolean,
-    completing: Set<Long>, onPrimary: (SetTarget) -> Unit, onEdit: (SetTarget) -> Unit,
+    onPrimary: (SetTarget) -> Unit, onEdit: (SetTarget) -> Unit,
     onRemove: (SessionSet) -> Unit, onAdd: () -> Unit, counting: SetTarget? = null) {
     val nextId = exercise.sets.firstOrNull { !it.isCompleted }?.id
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
         verticalArrangement = Arrangement.spacedBy(if (exercise.isUnilateral) LogGymSpacing.medium else LogGymSpacing.small)) {
         exercise.sets.forEachIndexed { position, set ->
             val entry = entries[set.id] ?: SetEntry.from(set)
-            val locked = busy || set.id in completing
+            val locked = busy
             if (exercise.isUnilateral) SetColumn(exercise, set, position + 1, entry, set.id == nextId, locked,
                 counting?.takeIf { it.set.id == set.id }?.side, onPrimary, onEdit) { onRemove(set) }
             else SetTile(exercise, set, position + 1, entry, set.id == nextId, locked,

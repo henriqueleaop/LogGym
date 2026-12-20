@@ -24,15 +24,7 @@ class SessionViewModelTest {
     private val store = TestViewModelStore()
     private lateinit var vm: SessionViewModel
     private val persistence = com.loggym.domain.backup.PersistenceCoordinator()
-    private val preferences = com.loggym.FakeUserPreferences()
     private val draftTimerStore = com.loggym.FakeDraftTimerStore()
-    private var failPreferenceRead = false
-    private val preferenceSource = object : com.loggym.domain.repository.UserPreferencesRepository by preferences {
-        override val settings: Flow<UserSettings> get() = flow {
-            if (failPreferenceRead) throw java.io.IOException()
-            emitAll(preferences.settings)
-        }
-    }
 
     @Before fun setup() {
         Dispatchers.setMain(dispatcher)
@@ -40,37 +32,10 @@ class SessionViewModelTest {
     }
     private fun recreateModel() {
         store.clear()
-        vm = store.retain(SessionViewModel(repository, clock, persistence, preferenceSource, draftTimerStore))
+        vm = store.retain(SessionViewModel(repository, clock, persistence, draftTimerStore))
     }
     @After fun close() { store.clear(); Dispatchers.resetMain() }
 
-    @Test fun defaultOffAndPrefillOrIdenticalCallbackNeverMakesASetEligible() = runTest(dispatcher) {
-        repository.changeSet(10) { it.copy(weightKg = 0.0, reps = 8) }; recreateModel(); runCurrent()
-        assertFalse(vm.uiState.value.autoCompleteEnabled)
-        vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
-        assertEquals(0, repository.completionCalls)
-        preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.finishEditing(10); runCurrent(); assertEquals(0, repository.completionCalls)
-        val revision = vm.uiState.value.entries[10L]!!.revision
-        vm.edit(10) { it.copy(weight = it.weight) }; vm.finishEditing(10); runCurrent()
-        assertEquals(revision, vm.uiState.value.entries[10L]!!.revision)
-        assertEquals(0, repository.completionCalls)
-    }
-    @Test fun oneEditedFieldAfterDebounceCompletesOnceAndManualUncheckRequiresNewEdit() = runTest(dispatcher) {
-        repository.changeSet(10) { it.copy(weightKg = 0.0, reps = 0) }; recreateModel(); runCurrent()
-        preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.edit(10) { it.copy(weight = "22,5") }; advanceTimeBy(500); runCurrent()
-        assertFalse(vm.uiState.value.dirty)
-        vm.finishEditing(10); vm.finishEditing(10); runCurrent(); vm.finishEditing(10); runCurrent()
-        assertEquals(1, repository.completionCalls)
-        assertEquals(SetValues(22.5, 0), repository.checkedValues)
-        vm.toggle(10); runCurrent()
-        vm.finishEditing(10); runCurrent()
-        assertEquals(2, repository.completionCalls)
-        assertFalse(repository.draft.value!!.exercises[0].sets[0].isCompleted)
-        vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
-        assertEquals(3, repository.completionCalls)
-    }
     @Test fun replacingFlushesTypedValuesKeepsTargetAndAsksForOneWhenTypeChanges() = runTest(dispatcher) {
         runCurrent()
         val first = vm.uiState.value.session!!.exercises[0]
@@ -141,16 +106,6 @@ class SessionViewModelTest {
         assertNotNull(vm.uiState.value.error)
         assertFalse(vm.uiState.value.busy)
     }
-    @Test fun automaticCompletionConfirmsOnlyTheEditedSide() = runTest(dispatcher) {
-        unilateral(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.editSide(10, SetSide.LEFT, SideEntry("16", "10"))
-        vm.finishEditing(10, SetSide.RIGHT); runCurrent()
-        assertTrue(repository.sides.isEmpty())
-        vm.finishEditing(10, SetSide.LEFT); vm.finishEditing(10, SetSide.LEFT); runCurrent()
-        assertEquals(listOf(SideCall(10, SetSide.LEFT, SideValues(16.0, 10), false)), repository.sides)
-        assertEquals(0, repository.completionCalls)
-        assertTrue(vm.uiState.value.autoCompleting.isEmpty())
-    }
     @Test fun typedWeightSuggestsTheOtherSideAndPropagatesOnlyToPendingOnes() = runTest(dispatcher) {
         unilateral(SessionSet(10, 0, null, null, false), SessionSet(12, 1, 7.0, 5, false, confirmedSide = SetSide.LEFT), SessionSet(13, 2, 9.0, 6, false))
         vm.editSide(10, SetSide.LEFT, SideEntry("15", "10"), propagateWeight = true)
@@ -175,90 +130,27 @@ class SessionViewModelTest {
         repository.changeSet(10) { it.copy(repsRight = null) }; runCurrent()
         assertEquals(complete + 1, vm.uiState.value.incompleteCount)
     }
-    @Test fun automaticCompletionLocksOnlySourceSetWhileOtherSetRemainsEditable() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.edit(10) { it.copy(weight = "0", reps = "0") }
-        runCurrent(); assertEquals(0, repository.completionCalls)
-        val gate = CompletableDeferred<Unit>(); repository.checkGate = gate
-        vm.finishEditing(10); runCurrent()
-        assertEquals(setOf(10L), vm.uiState.value.autoCompleting); assertFalse(vm.uiState.value.busy)
-        vm.edit(10) { it.copy(weight = "99") }; vm.remove(10)
-        assertEquals("0", vm.uiState.value.entries[10L]!!.weight); assertFalse(vm.uiState.value.busy)
-        vm.edit(11) { it.copy(duration = "45") }
-        assertEquals("45", vm.uiState.value.entries[11L]!!.duration)
-        gate.complete(Unit); runCurrent(); vm.finishEditing(11); runCurrent()
-        assertTrue(repository.draft.value!!.exercises.all { it.sets.single().isCompleted })
-        assertEquals(2, repository.completionCalls)
-    }
-    @Test fun missingFieldsAndInvalidDurationDoNotCompleteButManualIncompleteCheckStillWorks() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.edit(10) { it.copy(weight = "0") }; vm.finishEditing(10)
-        vm.edit(11) { it.copy(duration = "0") }; vm.finishEditing(11); runCurrent()
-        assertEquals(0, repository.completionCalls); assertNotNull(vm.uiState.value.entries[11L]!!.error)
-        vm.edit(11) { it.copy(duration = "45") }; vm.finishEditing(11); runCurrent()
-        assertEquals(1, repository.completionCalls)
-        vm.toggle(10); runCurrent(); assertTrue(repository.draft.value!!.exercises[0].sets[0].isCompleted)
-        assertNotNull(vm.uiState.value.message)
-    }
-    @Test fun historyAndLifecycleAndBackupOnlySaveValuesWithoutCompleting() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.edit(10) { it.copy(weight = "25", reps = "8") }
-        vm.setHistoryOpen(true); vm.finishEditing(10); runCurrent()
-        assertEquals(0, repository.completionCalls)
-        vm.setHistoryOpen(false); runCurrent(); assertEquals(0, repository.completionCalls)
+    @Test fun savingAndLeavingOnlySaveValuesWithoutCompleting() = runTest(dispatcher) {
+        runCurrent()
+        vm.edit(10) { it.copy(weight = "25", reps = "8") }; advanceTimeBy(500); runCurrent()
+        assertEquals(SetValues(25.0, 8), repository.updates[10L])
+        vm.edit(10) { it.copy(weight = "30") }
         vm.setActive(false); runCurrent()
-        persistence.capture { assertEquals(SetValues(25.0, 8), repository.updates[10L]) }
+        persistence.capture { assertEquals(SetValues(30.0, 8), repository.updates[10L]) }
         assertEquals(0, repository.completionCalls)
-        vm.finishEditing(10); runCurrent(); assertEquals(1, repository.completionCalls)
+        assertFalse(repository.draft.value!!.exercises[0].sets[0].isCompleted)
     }
-    @Test fun clearInvalidatesAutomaticEventWaitingBehindOlderSave() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
+    @Test fun clearWinsOverAnOlderSaveStillRunning() = runTest(dispatcher) {
+        runCurrent()
         val gate = CompletableDeferred<Unit>(); repository.saveGate = gate
         vm.edit(10) { it.copy(weight = "20", reps = "8") }; advanceTimeBy(500); runCurrent()
-        vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
+        vm.edit(10) { it.copy(weight = "25") }; runCurrent()
         vm.requestClearExercise(1); vm.confirmClearExercise(); runCurrent()
         gate.complete(Unit); runCurrent(); advanceTimeBy(1000); runCurrent()
         assertEquals(0, repository.completionCalls)
         assertNull(repository.draft.value!!.exercises[0].sets[0].weightKg)
         assertEquals("", vm.uiState.value.entries[10L]!!.weight)
     }
-    @Test fun changingPreferenceInvalidatesQueuedIntentAndDoesNotCheckExistingValues() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        val gate = CompletableDeferred<Unit>(); repository.saveGate = gate
-        vm.edit(10) { it.copy(weight = "20", reps = "8") }; advanceTimeBy(500); runCurrent()
-        vm.edit(10) { it.copy(weight = "25") }; vm.finishEditing(10); runCurrent()
-        preferences.setAutoCompleteEnabled(false); runCurrent(); gate.complete(Unit); runCurrent()
-        assertEquals(0, repository.completionCalls)
-        preferences.setAutoCompleteEnabled(true); runCurrent(); vm.finishEditing(10); runCurrent()
-        assertEquals(0, repository.completionCalls)
-    }
-    @Test fun failedAutomaticWriteKeepsBuffersAndCanBeCheckedManually() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.edit(10) { it.copy(weight = "25", reps = "8") }; repository.failWrites = true
-        vm.finishEditing(10); runCurrent(); vm.finishEditing(10); runCurrent()
-        assertEquals(1, repository.completionCalls); assertEquals("25", vm.uiState.value.entries[10L]!!.weight)
-        assertFalse(repository.draft.value!!.exercises[0].sets[0].isCompleted)
-        assertNotNull(vm.uiState.value.error); assertTrue(vm.uiState.value.autoCompleting.isEmpty())
-        repository.failWrites = false; vm.toggle(10); runCurrent()
-        assertTrue(repository.draft.value!!.exercises[0].sets[0].isCompleted)
-    }
-    @Test fun preferenceReadFailureDisablesAutomationAndCanRetryWithoutLosingManualControls() = runTest(dispatcher) {
-        failPreferenceRead = true; recreateModel(); runCurrent()
-        assertNotNull(vm.uiState.value.preferenceError); assertFalse(vm.uiState.value.autoCompleteEnabled)
-        vm.edit(10) { it.copy(weight = "0", reps = "0") }; vm.finishEditing(10); runCurrent()
-        assertEquals(0, repository.completionCalls)
-        failPreferenceRead = false; preferences.setAutoCompleteEnabled(true); vm.retryPreference(); runCurrent()
-        vm.finishEditing(10); runCurrent(); assertEquals(0, repository.completionCalls)
-        vm.toggle(10); runCurrent(); assertEquals(1, repository.completionCalls)
-    }
-    @Test fun staleViewModelCannotSubmitAutomaticWriteAfterGenerationChange() = runTest(dispatcher) {
-        runCurrent(); preferences.setAutoCompleteEnabled(true); runCurrent()
-        vm.edit(10) { it.copy(weight = "25", reps = "8") }
-        persistence.restore {}
-        vm.finishEditing(10); runCurrent()
-        assertEquals(0, repository.completionCalls); assertTrue(vm.uiState.value.autoCompleting.isEmpty())
-    }
-
     @Test fun exportBeforeDebounceFlushesZeroTimeAndNullWithoutCheckingOrChangingRest() = runTest(dispatcher) {
         runCurrent()
         val timer = RestTimer(clock.instant(), clock.instant().plusSeconds(37))
@@ -589,9 +481,8 @@ class SessionViewModelTest {
         assertNull(vm.uiState.value.dialog)
     }
 
-    @Test fun reorderAndMoveExercisePreserveBuffersRestAndDoNotTriggerAutoComplete() = runTest(dispatcher) {
+    @Test fun reorderAndMoveExercisePreserveBuffersRestAndDoNotCompleteSets() = runTest(dispatcher) {
         runCurrent()
-        preferences.setAutoCompleteEnabled(true); runCurrent()
         val timer = RestTimer(clock.instant(), clock.instant().plusSeconds(45))
         repository.draft.value = repository.draft.value!!.copy(restTimer = timer); runCurrent()
 
@@ -688,7 +579,6 @@ class SessionViewModelTest {
         vm.edit(10) { it.copy(weight = "50", reps = "8") }
         vm.toggle(10); runCurrent()
         clock.now = clock.now.plusSeconds(10)
-        vm.setHistoryOpen(true); vm.setHistoryOpen(false)
         vm.requestClearExercise(1); vm.dismissDialog()
         vm.requestDiscard(); vm.dismissDialog()
         vm.moveExercise(1, 1); runCurrent()
@@ -718,7 +608,7 @@ class SessionViewModelTest {
         clock.now = clock.now.plusSeconds(75) // 75s enquanto processo estava morto
         val freshStore = TestViewModelStore()
         val restoredVm = freshStore.retain(
-            SessionViewModel(repository, clock, persistence, preferenceSource, survivingStore),
+            SessionViewModel(repository, clock, persistence, survivingStore),
         )
         runCurrent()
         assertEquals(120L, restoredVm.uiState.value.elapsedSeconds)
@@ -813,7 +703,6 @@ class SessionViewModelTest {
             repository = repository,
             clock = clock,
             persistence = persistence,
-            preferences = preferences,
             draftTimerStore = draftTimerStore,
             exerciseRepository = fakeExercises,
             savedStateHandle = handle,

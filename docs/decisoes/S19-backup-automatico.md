@@ -83,6 +83,20 @@ O backup automático grava uma cópia `.loggym` em um destino escolhido pela pes
 
 A pausa é gravada antes de a restauração começar e invalida o que estiver na fila. Se a restauração for concluída, a gravação espera confirmação. Se for desfeita, a pausa sai. Uma restauração interrompida é decidida pela recuperação, como antes. Estados intermediários nunca são gravados no destino.
 
+## Remoção da conclusão automática
+
+Pedido do Rhuan em 20/12/2026, depois da entrega do backup automático: avaliar e, se pertinente, retirar a opção **Concluir séries automaticamente** de Ajustes.
+
+**Análise.** A opção nasceu na [S6](S6-execucao.md#conclusão-automática-opcional), quando as séries eram editadas na própria lista: concluía ao tocar em Concluído no teclado ou ao passar para outra série. Desde a S11 a série é editada numa folha com dois botões, **Salvar** e **Concluir série**, e a opção passou a agir só no Salvar. Ligada, os dois botões faziam a mesma coisa e não havia como guardar valores sem concluir. O texto de ajuda descrevia gestos que não existem mais. A remoção foi considerada pertinente.
+
+**Novo contrato.** A conclusão é sempre explícita: "Concluir série" (ou o lado, no unilateral) e o toque de conclusão no bloco da série. Salvar e fechar a folha só guardam os valores. A RF-162 deixa de valer e a RF-80 fica só com a marcação manual (RF-212).
+
+**Dados.**
+- Ajustes, `SettingsViewModel`, o repositório de preferências e `UserSettings` não têm mais a preferência. O estado e os eventos de conclusão automática saíram de `SessionViewModel`.
+- A chave `auto_complete_enabled` que já exista no DataStore passa a ser ignorada e some na próxima restauração, que reescreve as preferências.
+- O backup mantém `autoCompleteEnabled` no cabeçalho, porque o campo é obrigatório nos formatos v2–v8. Ele é gravado como `false` e ignorado ao importar. Nenhum formato muda e arquivos antigos com o valor ligado continuam importáveis.
+- A assinatura das preferências do backup automático não inclui mais o campo; depois de atualizar, a primeira comparação pode apontar uma alteração e gerar uma gravação.
+
 ## Impactos
 
 | Contrato | Mudança |
@@ -91,6 +105,7 @@ A pausa é gravada antes de a restauração começar e invalida o que estiver na
 | Backup público | v8 exporta o som do descanso; importa v2–v8 |
 | DataStore | novo arquivo `auto_backup`, local ao aparelho |
 | Catálogo, histórico, rascunho e undo | sem mudança de formato |
+| Preferências | conclusão automática removida; campo do backup mantido por compatibilidade |
 | Permissões | o WorkManager acrescenta `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` e `WAKE_LOCK`; `INTERNET` não entrou |
 | Dependências | `androidx.work:work-runtime` e `work-testing` |
 

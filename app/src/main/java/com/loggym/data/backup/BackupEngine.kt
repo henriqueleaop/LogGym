@@ -77,7 +77,8 @@ class BackupEngine @Inject constructor(
     private fun write(file: File, mode: BackupMode, settings: com.loggym.domain.repository.PersistedPreferences, undo: Boolean) {
         val header = BackupHeader(magic = if (undo) "LOGGYM_UNDO" else "LOGGYM_BACKUP", mode = mode,
             createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
-            preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled, settings.settings.autoCompleteEnabled, settings.settings.restSoundEnabled),
+            preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled,
+                restSoundEnabled = settings.settings.restSoundEnabled),
             previousOnboarding = if (undo) settings.onboardingCompleted else null)
         val atomic = AtomicFile(file)
         val stream = atomic.startWrite()
@@ -149,7 +150,7 @@ class BackupEngine @Inject constructor(
     private suspend fun replacePreferences(header: BackupHeader, undo: Boolean) {
         val source = header.preferences
         val target = PersistedPreferences(
-            UserSettings(ThemeMode.fromKey(source.theme), source.prefillEnabled, source.autoCompleteEnabled,
+            UserSettings(ThemeMode.fromKey(source.theme), source.prefillEnabled,
                 source.restSoundEnabled ?: preferences.snapshot().settings.restSoundEnabled),
             if (undo) requireNotNull(header.previousOnboarding) else true)
         preferences.replace(target)

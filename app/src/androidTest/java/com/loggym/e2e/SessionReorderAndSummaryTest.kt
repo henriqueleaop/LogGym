@@ -102,7 +102,7 @@ class SessionReorderAndSummaryTest {
     }
 
     private fun mountSession() {
-        vm = models.retain(SessionViewModel(sessions, clock, preferences = preferences, draftTimerStore = draftTimerStore))
+        vm = models.retain(SessionViewModel(sessions, clock, draftTimerStore = draftTimerStore))
         val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
         compose.setContent {
             var open by remember { mutableStateOf(true) }
@@ -111,7 +111,7 @@ class SessionReorderAndSummaryTest {
                     SessionScreen(onBack = { open = false }, viewModel = vm, historyViewModel = historyVm)
                 } else {
                     Button(onClick = {
-                        vm = models.retain(SessionViewModel(sessions, clock, preferences = preferences, draftTimerStore = draftTimerStore))
+                        vm = models.retain(SessionViewModel(sessions, clock, draftTimerStore = draftTimerStore))
                         open = true
                     }) { Text("Retomar sessao") }
                 }

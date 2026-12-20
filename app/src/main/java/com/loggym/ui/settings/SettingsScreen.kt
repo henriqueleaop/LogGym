@@ -65,11 +65,6 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                     SwitchLabel(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), Modifier.weight(1f))
                     Switch(checked = settings.prefillEnabled, onCheckedChange = null, enabled = !blocked)
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(settings.autoCompleteEnabled,
-                    enabled = !blocked, role = Role.Switch, onValueChange = viewModel::setAutoComplete), verticalAlignment = Alignment.CenterVertically) {
-                    SwitchLabel(stringResource(R.string.auto_complete_label), stringResource(R.string.auto_complete_help), Modifier.weight(1f))
-                    Switch(checked = settings.autoCompleteEnabled, onCheckedChange = null, enabled = !blocked)
-                }
                 Row(
                     Modifier
                         .fillMaxWidth()

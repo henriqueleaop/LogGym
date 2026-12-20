@@ -31,6 +31,7 @@ Marque cada item com OK, Falhou ou Não testado, e anote o que viu.
 | H12 | Escolha "Sem histórico" e grave | Ao importar o arquivo, o resumo mostra 0 treinos concluídos |
 | H13 | Tema escuro, fonte grande e TalkBack na tela Backup automático | Textos legíveis, nada cortado; o leitor anuncia estado dos interruptores e a situação |
 | H14 | Durante um treino com "A cada alteração" ligado, registre séries normalmente | O registro não fica lento nem perde valores |
+| H15 | Ajustes, e depois uma série no treino: altere a carga e toque em Salvar; em seguida, em Concluir série | Ajustes não mostra "Concluir séries automaticamente". Salvar guarda a carga e deixa a série pendente; só Concluir série a conclui |
 
 Se o Drive falhar em H02, H05, H07 ou H08, pare e registre o que ocorreu: pelo plano, o suporte ao Drive só é documentado após este teste, e o uso da API do Google depende de nova decisão.
 
