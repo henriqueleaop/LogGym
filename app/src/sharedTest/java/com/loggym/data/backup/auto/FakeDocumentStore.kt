@@ -10,7 +10,7 @@ import java.io.IOException
  * Destino em memória. Como nos provedores por caminho, renomear muda o endereço; regravar trunca antes de escrever, de modo
  * que uma falha no meio deixa o arquivo estragado de verdade. [before] e [during] simulam falha, revogação ou queda do processo.
  */
-internal class FakeDocumentStore : DocumentStore {
+class FakeDocumentStore : DocumentStore {
     data class Content(val name: String, val bytes: ByteArray)
     val files = linkedMapOf<String, Content>()
     val log = mutableListOf<String>()
@@ -60,7 +60,7 @@ internal class FakeDocumentStore : DocumentStore {
     companion object { const val FOLDER = "content://pasta" }
 }
 
-internal class InMemoryAutoBackupStore(initial: com.loggym.domain.backup.auto.AutoBackupState = com.loggym.domain.backup.auto.AutoBackupState()) :
+class InMemoryAutoBackupStore(initial: com.loggym.domain.backup.auto.AutoBackupState = com.loggym.domain.backup.auto.AutoBackupState()) :
     com.loggym.domain.backup.auto.AutoBackupStore {
     val value = kotlinx.coroutines.flow.MutableStateFlow(initial)
     override val state = value
