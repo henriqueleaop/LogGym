@@ -680,6 +680,59 @@ class SessionRepositoryTest {
         assertEquals(20.0, start().exercises[0].sets[0].weightKg!!, 0.0)
     }
 
+    /** Desfazer devolve o treino idêntico (ids, lados, anotação); depois de descartado, a exclusão é definitiva. */
+    @Test fun deletedSessionCanBeRestoredIdenticallyUntilForgotten() = runBlocking {
+        val session = start()
+        sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(20.0, 10), true)
+        sessions.saveSetAndSetCompleted(session.exercises[1].sets[0].id, SetValues(durationSeconds = 40), true)
+        sessions.setExerciseNote(session.exercises[0].id, "banco 3")
+        sessions.finishSession(session.id, partial = true)
+        val before = sessions.observeSession(session.id).first()!!
+        assertTrue(sessions.deleteCompletedSession(session.id))
+        assertNull(sessions.observeSession(session.id).first())
+        assertTrue(sessions.undoDeleteCompletedSession())
+        assertEquals(before, sessions.observeSession(session.id).first())
+        assertFalse(sessions.undoDeleteCompletedSession())
+        assertTrue(sessions.deleteCompletedSession(session.id))
+        sessions.forgetDeletedSession()
+        assertFalse(sessions.undoDeleteCompletedSession())
+        assertTrue(sessions.observeHistory().first().isEmpty())
+    }
+
+    @Test fun completedSessionExercisesCanBeAddedReplacedAndReorderedWithoutTouchingDrafts() = runBlocking {
+        val other = (exercises.createCustom(ExerciseDraft("Trocado", muscleGroups = setOf(MuscleGroup.CALVES),
+            equipment = Equipment.DUMBBELLS)) as SaveExerciseResult.Saved).exerciseId
+        val timed = (exercises.createCustom(ExerciseDraft("Tempo", trackingType = TrackingType.TIME)) as SaveExerciseResult.Saved).exerciseId
+        val session = start()
+        sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(20.0, 10), true)
+        sessions.setExerciseNote(session.exercises[0].id, "fica")
+        assertNull(sessions.addCompletedExercise(session.id, other))
+        assertFalse(sessions.replaceCompletedExercise(session.exercises[0].id, other))
+        assertFalse(sessions.reorderCompletedExercises(session.id, session.exercises.map { it.id }.reversed()))
+        sessions.finishSession(session.id)
+        suspend fun done() = sessions.observeSession(session.id).first()!!
+        val original = done().exercises.single()
+
+        assertFalse(sessions.replaceCompletedExercise(original.id, timed))
+        assertTrue(sessions.replaceCompletedExercise(original.id, other))
+        val replaced = done().exercises.single()
+        assertEquals(listOf(other, "Trocado", setOf(MuscleGroup.CALVES), Equipment.DUMBBELLS),
+            listOf(replaced.exerciseId, replaced.name, replaced.muscleGroups, replaced.equipment))
+        assertEquals(original.sets, replaced.sets)
+        assertEquals("fica", replaced.note)
+        assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)
+
+        val setId = sessions.addCompletedExercise(session.id, timed)!!
+        val added = done().exercises[1]
+        assertEquals(setId, added.sets.single().id)
+        assertTrue(added.sets.single().isCompleted)
+        assertNull(added.sets.single().durationSeconds)
+        assertTrue(sessions.updateCompletedSet(setId, SetValues(durationSeconds = 45)))
+        assertFalse(sessions.reorderCompletedExercises(session.id, listOf(added.id)))
+        assertTrue(sessions.reorderCompletedExercises(session.id, listOf(added.id, original.id)))
+        assertEquals(listOf("Tempo", "Trocado"), done().exercises.map { it.name })
+    }
+
     @Test fun completedSessionTimesAndSetsCanBeEditedButNeverEmptiedOrDraftsTouched() = runBlocking {
         val done = start()
         val firstSet = done.exercises[0].sets[0].id

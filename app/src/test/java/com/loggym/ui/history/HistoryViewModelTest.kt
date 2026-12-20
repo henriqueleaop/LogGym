@@ -25,13 +25,18 @@ class HistoryViewModelTest {
     @get:Rule val main = MainDispatcherRule()
     private val models = TestViewModelStore()
     private val repository = FakeRepository()
+    private val library = object : com.loggym.domain.repository.ExerciseRepository by
+        (java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(com.loggym.domain.repository.ExerciseRepository::class.java)) { _, _, _ ->
+            error("Não utilizado") } as com.loggym.domain.repository.ExerciseRepository) {
+        override fun observeAll() = flowOf(emptyList<Exercise>())
+    }
     private val zone = ZoneId.of("America/Sao_Paulo")
     /** 18/12/2026 12:00 em São Paulo. */
     private val clock = Clock.fixed(Instant.parse("2026-12-18T15:00:00Z"), ZoneOffset.UTC)
     @After fun close() { models.clear() }
 
     private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator()))
-    private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, PersistenceCoordinator()))
+    private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, library, PersistenceCoordinator()))
     private fun summary(id: Long, start: String, partial: Boolean = false) =
         SessionSummary(id, "Plano", "Divisão $id", Instant.parse(start), Instant.parse(start).plusSeconds(3_000), isPartial = partial)
 
@@ -85,6 +90,43 @@ class HistoryViewModelTest {
         assertEquals(listOf(7L to "Nome novo"), restored.exerciseOptions)
         vm.clearFilter()
         assertEquals(2, vm.uiState.awaitFirst { it.filtered == null }.visible.size)
+    }
+
+    @Test fun openingADayFromTheMapClearsFiltersAndUndoRestoresOnlyUntilTheNoticeIsGone() = runTest {
+        repository.history.value = listOf(summary(2, "2026-12-10T20:00:00Z"), summary(1, "2026-11-08T12:00:00Z"))
+        val vm = list()
+        vm.uiState.awaitFirst { !it.isLoading }
+        vm.setFilter(com.loggym.domain.logic.HistoryFilter(workoutName = "X"))
+        vm.uiState.awaitFirst { it.filtered != null }
+        vm.openDate(LocalDate.of(2026, 11, 8))
+        val opened = vm.uiState.awaitFirst { it.selectedDate != null && it.filtered == null }
+        assertEquals(listOf(1L), opened.visible.map { it.id })
+
+        vm.requestDelete(opened.visible.single()); vm.confirmDelete()
+        assertEquals(com.loggym.R.string.history_deleted, vm.message.value)
+        vm.undoDelete()
+        assertEquals(com.loggym.R.string.history_restored, vm.message.value)
+        vm.messageShown()
+        vm.undoDelete()
+        assertEquals(com.loggym.R.string.history_restore_failed, vm.message.value)
+    }
+
+    @Test fun pickingAnExerciseReplacesOrAddsAndOpensTheEmptySet() = runTest {
+        fun exercise(id: Long) = com.loggym.domain.model.SessionExercise(id, id, "E$id", emptySet(), 0, InputRules.DEFAULT_TARGET, emptyList())
+        repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, listOf(exercise(3), exercise(4)))
+        val vm = detail()
+        vm.uiState.awaitFirst { it.session != null }
+        val chosen = Exercise(50, "Novo", emptySet(), null, null, false)
+        vm.openPicker(); assertNull(vm.editDialog.value)
+        vm.startEditing()
+        vm.openPicker(replacingId = 3); vm.pick(chosen)
+        assertEquals(listOf(3L to 50L), repository.replaced)
+        assertNull(vm.editDialog.value)
+        vm.openPicker(); vm.pick(chosen)
+        assertEquals(HistoryEditDialog.EditSet(77), vm.editDialog.value)
+        vm.dismissEditDialog()
+        vm.move(3, -1); assertNull(repository.order)
+        vm.move(3, 1); assertEquals(listOf(4L, 3L), repository.order)
     }
 
     @Test fun selectingTrainedDayFiltersAndSelectingAgainClears() = runTest {
@@ -271,7 +313,16 @@ class HistoryViewModelTest {
         override suspend fun removeSet(setId: Long) = false
         override suspend fun skipRest(sessionId: Long) = Unit
         override suspend fun finishSession(sessionId: Long, partial: Boolean): FinishSessionResult = error("Não utilizado")
+        val replaced = mutableListOf<Pair<Long, Long>>()
+        var order: List<Long>? = null
+        private var canUndo = false
+        override suspend fun undoDeleteCompletedSession() = canUndo.also { canUndo = false }
+        override fun forgetDeletedSession() { canUndo = false }
+        override suspend fun replaceCompletedExercise(sessionExerciseId: Long, exerciseId: Long) = replaced.add(sessionExerciseId to exerciseId)
+        override suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = 77
+        override suspend fun reorderCompletedExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>): Boolean { order = orderedSessionExerciseIds; return true }
         override suspend fun deleteCompletedSession(sessionId: Long): Boolean {
+            canUndo = true
             val before = history.value.size
             history.value = history.value.filterNot { it.id == sessionId }
             if (session.value?.id == sessionId) session.value = null

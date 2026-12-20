@@ -20,6 +20,7 @@ import com.loggym.ui.theme.LogGymSpacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
+    onOpenDay: ((java.time.LocalDate) -> Unit)? = null,
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -44,7 +45,7 @@ fun StatisticsScreen(
                     EmptyState(stringResource(R.string.statistics_empty))
                 }
                 else -> {
-                    state.activity?.let { activity -> item(key = "activity") { ActivityCard(activity) } }
+                    state.activity?.let { activity -> item(key = "activity") { ActivityCard(activity, onDayClick = onOpenDay) } }
                     item(key = "summary") { HistorySummary(state.overview!!) }
                 }
             }

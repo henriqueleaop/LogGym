@@ -103,6 +103,20 @@ interface SessionRepository {
     /** S15: exclui um treino concluído do histórico (séries e estatísticas saem junto). */
     suspend fun deleteCompletedSession(sessionId: Long): Boolean
 
+    /** Devolve o último treino excluído, com os mesmos dados e identidades; false se não há mais o que desfazer. */
+    suspend fun undoDeleteCompletedSession(): Boolean = false
+
+    /** Encerra a possibilidade de desfazer a última exclusão. */
+    fun forgetDeletedSession() = Unit
+
+    /** Acrescenta um exercício a um treino concluído, com uma série de valores ausentes; retorna o id dessa série. */
+    suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = null
+
+    /** Corrige qual exercício foi feito em um treino concluído, mantendo as séries; só entre exercícios do mesmo tipo. */
+    suspend fun replaceCompletedExercise(sessionExerciseId: Long, exerciseId: Long): Boolean = false
+
+    suspend fun reorderCompletedExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>): Boolean = false
+
     /** S15: marca/desmarca registro parcial de um treino concluído, sem alterar séries. */
     suspend fun setSessionPartial(sessionId: Long, partial: Boolean): Boolean
 

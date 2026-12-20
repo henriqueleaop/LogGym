@@ -50,6 +50,9 @@ fun HistoryScreen(
     onOpenSession: (Long) -> Unit,
     feedback: Int? = null,
     onFeedbackConsumed: () -> Unit = {},
+    /** Dia escolhido no mapa de frequência (ISO). */
+    openDate: String? = null,
+    onOpenDateConsumed: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,9 +63,19 @@ fun HistoryScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(feedback) { feedback?.let { viewModel.showMessage(it); onFeedbackConsumed() } }
     val messageText = message?.let { stringResource(it) }
-    LaunchedEffect(messageText) {
-        if (messageText != null) { viewModel.messageShown(); snackbar.showSnackbar(messageText) }
+    val messageCount by viewModel.messageCount.collectAsStateWithLifecycle()
+    val undoLabel = stringResource(R.string.history_undo)
+    LaunchedEffect(messageText, messageCount) {
+        if (messageText == null) return@LaunchedEffect
+        val undoable = message == R.string.history_deleted
+        val result = snackbar.showSnackbar(messageText, actionLabel = if (undoable) undoLabel else null,
+            duration = if (undoable) SnackbarDuration.Long else SnackbarDuration.Short)
+        if (undoable && result == SnackbarResult.ActionPerformed) viewModel.undoDelete() else viewModel.messageShown()
     }
+    // Girar a tela mantém o aviso; sair dela torna a exclusão definitiva.
+    val activity = androidx.activity.compose.LocalActivity.current
+    DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) viewModel.messageShown() } }
+    LaunchedEffect(openDate) { openDate?.let { viewModel.openDate(LocalDate.parse(it)); onOpenDateConsumed() } }
     val rows: @Composable (List<SessionSummary>) -> Unit = { sessions ->
         OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
             sessions.forEachIndexed { index, session ->

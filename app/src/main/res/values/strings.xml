@@ -425,8 +425,14 @@
     <string name="history_marked_complete">Treino marcado como completo</string>
     <string name="history_delete">Excluir treino</string>
     <string name="history_delete_title">Excluir o treino de %1$s?</string>
-    <string name="history_delete_message">Ele sai do histórico e das estatísticas. Não é possível desfazer.</string>
+    <string name="history_delete_message">Ele sai do histórico e das estatísticas. Logo depois, o aviso permite desfazer.</string>
     <string name="history_delete_confirm">Excluir</string>
+    <string name="history_undo">Desfazer</string>
+    <string name="history_restored">Treino restaurado</string>
+    <string name="history_restore_failed">Não foi possível desfazer.</string>
+    <string name="history_exercise_actions">Ações de %1$s</string>
+    <string name="history_move_up">Mover para cima</string>
+    <string name="history_move_down">Mover para baixo</string>
     <string name="history_deleted">Treino excluído</string>
     <string name="more_actions">Mais ações</string>
     <string name="duration_hours_minutes">%1$d h %2$02d min</string>

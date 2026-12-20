@@ -3,6 +3,7 @@ package com.loggym.ui.statistics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -17,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -44,7 +47,7 @@ import java.util.Locale
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier) {
+fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier, onDayClick: ((java.time.LocalDate) -> Unit)? = null) {
     OutlinedCard(modifier.fillMaxWidth().testTag("activity-card"), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
             Text(stringResource(R.string.activity_title), Modifier.semantics { heading() },
@@ -63,7 +66,7 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier) {
                 (activity.workouts.firstOrNull()?.let { ". " + stringResource(R.string.activity_top_workout, it.second) } ?: "")
             Column(Modifier.fillMaxWidth().testTag("activity-grid").clearAndSetSemantics { contentDescription = description },
                 verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-                ActivityGrid(activity.weeks)
+                ActivityGrid(activity.weeks, onDayClick)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(first.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
@@ -89,14 +92,22 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier) {
 
 /** Mapa desenhado em pixels inteiros ([ActivityGridLayout]) para manter as células alinhadas em qualquer largura. */
 @Composable
-private fun ActivityGrid(weeks: List<List<ActivityCell>>) {
+private fun ActivityGrid(weeks: List<List<ActivityCell>>, onDayClick: ((java.time.LocalDate) -> Unit)?) {
+    val currentClick by androidx.compose.runtime.rememberUpdatedState(onDayClick)
     val neutral = MaterialTheme.colorScheme.surfaceVariant
     val fallback = MaterialTheme.colorScheme.primary
     val colors = weeks.map { week -> week.map { cell -> cell.day?.let { WorkoutPalette.color(it.color) } ?: fallback } }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val layout = ActivityGridLayout(constraints.maxWidth, with(density) { 3.dp.roundToPx() }, weeks.size)
-        Canvas(Modifier.fillMaxWidth().height(with(density) { layout.height.toDp() })) {
+        // Dias sem treino não abrem nada. No TalkBack, o calendário do Histórico oferece os mesmos dias com rótulo.
+        val tap = if (onDayClick == null) Modifier else Modifier.pointerInput(weeks, layout) {
+            detectTapGestures { offset ->
+                layout.cellAt(offset.x, offset.y)?.let { (column, row) -> weeks[column][row] }
+                    ?.takeIf { it.status != null }?.let { currentClick?.invoke(it.date) }
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(with(density) { layout.height.toDp() }).testTag("activity-map").then(tap)) {
             val radius = CornerRadius(3.dp.toPx())
             val stroke = 1.dp.toPx()
             weeks.forEachIndexed { column, week ->

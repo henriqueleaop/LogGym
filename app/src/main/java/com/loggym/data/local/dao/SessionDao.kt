@@ -114,6 +114,26 @@ interface SessionDao {
     @Query("DELETE FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
     suspend fun deleteCompleted(sessionId: Long): Int
 
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
+    suspend fun getCompletedWithExercises(sessionId: Long): SessionWithExercises?
+
+    @Query("""
+        UPDATE session_exercises SET position = :position
+        WHERE id = :sessionExerciseId AND session_id IN (SELECT id FROM sessions WHERE status = 'COMPLETED')
+    """)
+    suspend fun updateCompletedExercisePosition(sessionExerciseId: Long, position: Int): Int
+
+    /** Corrige a identidade do exercício em um treino concluído; meta, anotação e séries ficam. */
+    @Query("""
+        UPDATE session_exercises SET exercise_id = :exerciseId, exercise_name = :name, muscle_groups = :muscleGroups,
+            is_unilateral = :unilateral, is_alternating = :alternating, equipment = :equipment
+        WHERE id = :sessionExerciseId AND session_id IN (SELECT id FROM sessions WHERE status = 'COMPLETED')
+    """)
+    suspend fun updateCompletedExerciseIdentity(sessionExerciseId: Long, exerciseId: Long, name: String,
+        muscleGroups: Set<com.loggym.domain.model.MuscleGroup>, unilateral: Boolean, alternating: Boolean,
+        equipment: com.loggym.domain.model.Equipment?): Int
+
     /** S15: correção de horários de um treino concluído. */
     @Query("UPDATE sessions SET started_at = :startedAt, finished_at = :finishedAt WHERE id = :sessionId AND status = 'COMPLETED'")
     suspend fun updateCompletedTimes(sessionId: Long, startedAt: Instant, finishedAt: Instant): Int
@@ -274,6 +294,9 @@ interface SessionDao {
         """,
     )
     suspend fun getExerciseOfSet(setId: Long): SessionExerciseEntity?
+
+    @Query("SELECT * FROM session_exercises WHERE id = :sessionExerciseId")
+    suspend fun getSessionExercise(sessionExerciseId: Long): SessionExerciseEntity?
 
     @Query("SELECT * FROM session_sets WHERE id = :setId")
     suspend fun getSet(setId: Long): SessionSetEntity?

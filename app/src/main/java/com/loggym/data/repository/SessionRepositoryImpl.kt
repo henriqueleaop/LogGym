@@ -21,6 +21,7 @@ import com.loggym.domain.logic.SetValues
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
+import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.SessionStatus
 import com.loggym.domain.model.SessionSummary
 import com.loggym.domain.model.StartSessionResult
@@ -569,8 +570,65 @@ class SessionRepositoryImpl @Inject constructor(
         return result
     }
 
-    override suspend fun deleteCompletedSession(sessionId: Long): Boolean =
-        coordinator.write { sessionDao.deleteCompleted(sessionId) > 0 }
+    /** Cópia do último treino excluído, só em memória: some ao descartar ou ao encerrar o app. */
+    @Volatile private var lastDeleted: com.loggym.data.local.relation.SessionWithExercises? = null
+
+    override suspend fun deleteCompletedSession(sessionId: Long): Boolean = coordinator.write {
+        database.withTransaction {
+            val copy = sessionDao.getCompletedWithExercises(sessionId)
+            (sessionDao.deleteCompleted(sessionId) > 0).also { if (it) lastDeleted = copy }
+        }
+    }
+
+    override suspend fun undoDeleteCompletedSession(): Boolean = coordinator.write {
+        val copy = lastDeleted ?: return@write false
+        database.withTransaction {
+            if (sessionDao.getSessionEntity(copy.session.id) != null) return@withTransaction false
+            sessionDao.insertSession(copy.session)
+            copy.exercises.forEach { item ->
+                sessionDao.insertSessionExercise(item.exercise)
+                sessionDao.insertSets(item.sets)
+            }
+            true
+        }.also { lastDeleted = null }
+    }
+
+    override fun forgetDeletedSession() { lastDeleted = null }
+
+    override suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = coordinator.write {
+        database.withTransaction {
+            if (sessionDao.getSessionEntity(sessionId)?.status != SessionStatus.COMPLETED) return@withTransaction null
+            val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
+            val target = if (exercise.trackingType == TrackingType.TIME) ExerciseTarget.Timed(1, 30, Duration.ofSeconds(90))
+                else InputRules.DEFAULT_TARGET.copy(targetSets = 1)
+            val id = sessionDao.insertSessionExercise(SessionExerciseEntity(sessionId = sessionId, exerciseId = exercise.id,
+                exerciseName = exercise.name, muscleGroups = exercise.muscleGroups, position = sessionDao.nextSessionExercisePosition(sessionId),
+                targetSets = target.targetSets, repMin = target.repMin, repMax = target.repMax, targetDurationSeconds = target.durationSeconds,
+                restSeconds = target.rest.seconds.toInt(), trackingType = exercise.trackingType, isUnilateral = exercise.isUnilateral,
+                equipment = exercise.equipment, isAlternating = exercise.isAlternating))
+            // Valores ausentes (não zero) até a pessoa preencher; nada é inventado a partir de outro treino.
+            sessionDao.insertSet(SessionSetEntity(sessionExerciseId = id, position = 0, weightKg = null, reps = null, isCompleted = true))
+        }
+    }
+
+    override suspend fun replaceCompletedExercise(sessionExerciseId: Long, exerciseId: Long): Boolean = coordinator.write {
+        database.withTransaction {
+            val current = sessionDao.getSessionExercise(sessionExerciseId) ?: return@withTransaction false
+            val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction false
+            if (exercise.trackingType != current.trackingType) return@withTransaction false
+            sessionDao.updateCompletedExerciseIdentity(sessionExerciseId, exercise.id, exercise.name, exercise.muscleGroups,
+                exercise.isUnilateral, exercise.isAlternating, exercise.equipment) > 0
+        }
+    }
+
+    override suspend fun reorderCompletedExercises(sessionId: Long, orderedSessionExerciseIds: List<Long>): Boolean = coordinator.write {
+        database.withTransaction {
+            if (sessionDao.getSessionEntity(sessionId)?.status != SessionStatus.COMPLETED) return@withTransaction false
+            if (orderedSessionExerciseIds.sorted() != sessionDao.getSessionExerciseIds(sessionId).sorted()) return@withTransaction false
+            orderedSessionExerciseIds.forEachIndexed { position, id -> sessionDao.updateCompletedExercisePosition(id, position) }
+            true
+        }
+    }
 
     override suspend fun setSessionPartial(sessionId: Long, partial: Boolean): Boolean =
         coordinator.write { sessionDao.updatePartial(sessionId, partial) > 0 }
