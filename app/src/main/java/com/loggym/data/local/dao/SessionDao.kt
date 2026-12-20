@@ -12,6 +12,16 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
 /**
+ * Volume de uma série de carga/repetições, com a mesma regra de [com.loggym.domain.logic.SetVolume]; nulo se não contribui.
+ * Quem usa deve restringir a séries concluídas.
+ */
+private const val SET_VOLUME_SQL = """CASE
+    WHEN se.tracking_type <> 'WEIGHT_REPS' THEN NULL
+    WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
+    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment = 'dumbbells' THEN ss.weight_kg * ss.reps * 2
+    ELSE ss.weight_kg * ss.reps END"""
+
+/**
  * As alterações de séries só atingem rascunhos: o histórico concluído é somente leitura (RF-128).
  */
 @Dao
@@ -64,16 +74,41 @@ interface SessionDao {
             (SELECT COUNT(*) FROM session_exercises se WHERE se.session_id = s.id) AS exerciseCount,
             (SELECT COUNT(*) FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
                 WHERE se.session_id = s.id AND ss.is_completed = 1) AS completedSets,
-            (SELECT SUM(CASE
-                    WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
-                    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment = 'dumbbells' THEN ss.weight_kg * ss.reps * 2
-                    ELSE ss.weight_kg * ss.reps END)
+            (SELECT SUM($SET_VOLUME_SQL)
                 FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
-                WHERE se.session_id = s.id AND ss.is_completed = 1 AND se.tracking_type = 'WEIGHT_REPS'
-                AND ss.weight_kg IS NOT NULL AND ss.reps IS NOT NULL) AS volumeKg
+                WHERE se.session_id = s.id AND ss.is_completed = 1) AS volumeKg
         FROM sessions s WHERE s.status = 'COMPLETED' ORDER BY s.started_at DESC, s.id DESC
     """)
     fun observeHistoryRows(): Flow<List<SessionHistoryRow>>
+
+    /** UX-FB-09: totais por ocorrência de exercício nos treinos concluídos; o exercício pode já ter sido excluído. */
+    @Query("""
+        SELECT se.session_id AS sessionId, se.exercise_id AS exerciseId, se.exercise_name AS exerciseName,
+            se.muscle_groups AS muscleGroups, e.muscle_groups AS currentGroups, e.primary_group AS primaryGroup,
+            COALESCE(SUM(ss.is_completed), 0) AS completedSets,
+            SUM(CASE WHEN ss.is_completed = 1 THEN $SET_VOLUME_SQL END) AS volumeKg
+        FROM session_exercises se INNER JOIN sessions s ON s.id = se.session_id
+        LEFT JOIN session_sets ss ON ss.session_exercise_id = se.id
+        LEFT JOIN exercises e ON e.id = se.exercise_id
+        WHERE s.status = 'COMPLETED' GROUP BY se.id ORDER BY s.started_at DESC, se.position
+    """)
+    fun observeHistoryExerciseRows(): Flow<List<HistoryExerciseRow>>
+
+    /** UX-FB-08: um ponto por treino completo. Em série dividida por lado vale o maior dos dois. */
+    @Query("""
+        SELECT s.id AS sessionId, s.started_at AS startedAt,
+            MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
+                ELSE ss.weight_kg END) AS maxWeightKg,
+            SUM($SET_VOLUME_SQL) AS volumeKg,
+            MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.duration_seconds, ss.duration_seconds_right), COALESCE(ss.duration_seconds_right, ss.duration_seconds))
+                ELSE ss.duration_seconds END) AS maxDurationSeconds
+        FROM sessions s INNER JOIN session_exercises se ON se.session_id = s.id
+        INNER JOIN session_sets ss ON ss.session_exercise_id = se.id
+        WHERE s.status = 'COMPLETED' AND s.is_partial = 0 AND ss.is_completed = 1
+            AND se.exercise_id = :exerciseId AND se.tracking_type = :trackingType
+        GROUP BY s.id ORDER BY s.started_at, s.id
+    """)
+    suspend fun getExerciseProgress(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType): List<ExerciseProgressRow>
 
     /** S15: exclusão restrita a sessões concluídas; exercícios e séries saem por CASCADE. */
     @Query("DELETE FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
@@ -351,6 +386,20 @@ interface SessionDao {
 }
 
 data class ExerciseHistoryStatsRow(val sessionCount: Int, val lastStartedAt: Instant?)
+
+data class HistoryExerciseRow(
+    val sessionId: Long,
+    val exerciseId: Long?,
+    val exerciseName: String,
+    val muscleGroups: Set<com.loggym.domain.model.MuscleGroup>,
+    val currentGroups: Set<com.loggym.domain.model.MuscleGroup>?,
+    val primaryGroup: com.loggym.domain.model.MuscleGroup?,
+    val completedSets: Int,
+    val volumeKg: Double?,
+)
+
+data class ExerciseProgressRow(val sessionId: Long, val startedAt: Instant, val maxWeightKg: Double?, val volumeKg: Double?,
+    val maxDurationSeconds: Int?)
 
 data class SessionHistoryRow(
     val id: Long,

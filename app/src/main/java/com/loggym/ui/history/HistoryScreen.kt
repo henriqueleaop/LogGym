@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -62,6 +63,17 @@ fun HistoryScreen(
     LaunchedEffect(messageText) {
         if (messageText != null) { viewModel.messageShown(); snackbar.showSnackbar(messageText) }
     }
+    val rows: @Composable (List<SessionSummary>) -> Unit = { sessions ->
+        OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
+            sessions.forEachIndexed { index, session ->
+                if (index > 0) HorizontalDivider(Modifier.padding(start = 72.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant)
+                HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
+                    onTogglePartial = { viewModel.togglePartial(session) },
+                    onDelete = { viewModel.requestDelete(session) })
+            }
+        }
+    }
     Scaffold(
         topBar = { HistoryTopBar(stringResource(R.string.history_title), showBack = false) },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -76,6 +88,18 @@ fun HistoryScreen(
                 state.failed -> item(key = "error") { HistoryError(viewModel::retry) }
                 state.sessions.isEmpty() -> item(key = "empty") { EmptyState(stringResource(R.string.history_empty)) }
                 else -> {
+                    item(key = "filters") { HistoryFilterBar(state, viewModel::setFilter, viewModel::clearFilter) }
+                    val filtered = state.filtered
+                    if (filtered != null) {
+                        item(key = "filter-summary") { HistoryFilterSummary(state.filter, filtered) }
+                        if (filtered.sessions.isEmpty()) item(key = "filter-empty") {
+                            EmptyState(stringResource(R.string.history_filter_empty), Modifier.padding(top = 0.dp))
+                        } else items(filtered.sessions, key = { "filtered-${it.id}" }) { session ->
+                            HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
+                                onTogglePartial = { viewModel.togglePartial(session) }, onDelete = { viewModel.requestDelete(session) })
+                        }
+                        return@LazyColumn
+                    }
                     item(key = "calendar") {
                         TrainingMonthCalendar(
                             month = state.month, days = state.days, dayColors = state.dayColors, today = state.today, selected = state.selectedDate,
@@ -99,15 +123,7 @@ fun HistoryScreen(
                             }
                         }
                     } else item(key = "rows-${state.month}-${state.selectedDate}") {
-                        OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
-                            state.visible.forEachIndexed { index, session ->
-                                if (index > 0) HorizontalDivider(Modifier.padding(start = 72.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant)
-                                HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
-                                    onTogglePartial = { viewModel.togglePartial(session) },
-                                    onDelete = { viewModel.requestDelete(session) })
-                            }
-                        }
+                        rows(state.visible)
                     }
                 }
             }

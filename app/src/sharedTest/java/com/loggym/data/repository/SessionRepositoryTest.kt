@@ -201,6 +201,44 @@ class SessionRepositoryTest {
         assertEquals(42.0, firstWeight()!!, 0.0)
     }
 
+    /** UX-FB-08/09: agregados por exercício com grupo principal atual, lado maior, parciais e exercício excluído. */
+    @Test fun historyTotalsAndProgressAggregateByExercise() = runBlocking {
+        val id = (exercises.createCustom(ExerciseDraft("Panturrilha P", muscleGroups = setOf(MuscleGroup.QUADS, MuscleGroup.CALVES),
+            primaryGroup = MuscleGroup.CALVES, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        suspend fun train(partial: Boolean, vararg values: SetValues): Long {
+            clock.now = clock.now.plusSeconds(86_400)
+            val session = start()
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(values.size, 10, 10, Duration.ZERO))!!
+            draft().exercises.single { it.id == added }.sets.forEachIndexed { i, set -> sessions.saveSetAndSetCompleted(set.id, values[i], true) }
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id, partial))
+            return session.id
+        }
+        val split = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 25.0, repsRight = 8)
+        val first = train(false, SetValues(22.0, 10), split)
+        val partial = train(true, SetValues(90.0, 1))
+        val empty = train(false, SetValues(null, 12))
+        suspend fun totals(session: Long) = sessions.observeHistoryExercises().first().single { it.sessionId == session && it.exerciseId == id }
+        totals(first).let { row ->
+            assertEquals(MuscleGroup.CALVES, row.mainGroup)
+            assertEquals(2, row.completedSets)
+            assertEquals(440.0 + 400.0, row.volumeKg!!, 0.0)
+            assertEquals(sessions.observeHistory().first().single { it.id == first }.volumeKg!!, row.volumeKg, 0.0)
+        }
+        assertEquals(1, totals(partial).completedSets)
+        assertNull(totals(empty).volumeKg)
+        val points = sessions.getExerciseProgress(id, TrackingType.WEIGHT_REPS)
+        assertEquals(listOf(first, empty), points.map { it.sessionId })
+        assertEquals(25.0, points[0].maxWeightKg!!, 0.0)
+        assertEquals(840.0, points[0].volumeKg!!, 0.0)
+        assertNull(points[1].maxWeightKg)
+        assertTrue(sessions.getExerciseProgress(id, TrackingType.TIME).isEmpty())
+        exercises.deleteCustom(id)
+        // Sem cadastro, vale o grupo registrado no treino.
+        val orphan = sessions.observeHistoryExercises().first().single { it.sessionId == first }
+        assertEquals(2, orphan.completedSets)
+        assertNotNull(orphan.mainGroup)
+    }
+
     /** UX-FB-15: descanso entre lados em carga — opcional, não conclui a série e não vira descanso entre séries. */
     @Test fun sideRestIsOptionalAndDoesNotCompleteTheSet() = runBlocking {
         val id = (exercises.createCustom(ExerciseDraft("Serrote", isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId

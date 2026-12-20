@@ -5,8 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.R
 import com.loggym.domain.backup.PersistenceCoordinator
+import com.loggym.domain.logic.HistoryExerciseTotals
+import com.loggym.domain.logic.HistoryFilter
+import com.loggym.domain.logic.HistoryFilterResult
+import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.TrainingDayStatus
 import com.loggym.domain.logic.TrainingDays
+import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
 import com.loggym.domain.model.SessionSummary
@@ -39,10 +44,18 @@ data class HistoryUiState(
     val visible: List<SessionSummary> = emptyList(),
     /** Mês do treino mais recente, oferecido quando o mês visível está vazio. */
     val latestMonth: YearMonth? = null,
+    /** UX-FB-09: com filtro ativo, [filtered] substitui o calendário e a lista do mês. */
+    val filter: HistoryFilter = HistoryFilter(),
+    val filtered: HistoryFilterResult? = null,
+    val exerciseOptions: List<Pair<Long, String>> = emptyList(),
+    val workoutOptions: List<String> = emptyList(),
 ) {
     val canGoBack: Boolean get() = month > monthRange.start
     val canGoForward: Boolean get() = month < monthRange.endInclusive
 }
+
+private val PtBrCollator: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
+    .let { collator -> Comparator { a, b -> collator.compare(a, b) } }
 
 /** Ações secundárias sobre um treino concluído, compartilhadas por lista e detalhe. */
 sealed interface HistorySessionDialog {
@@ -51,6 +64,7 @@ sealed interface HistorySessionDialog {
 
 private const val KEY_MONTH = "historyMonth"
 private const val KEY_DAY = "historyDay"
+private const val KEY_FILTER = "historyFilter"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -75,22 +89,29 @@ class HistoryViewModel @Inject constructor(
     private val _message = MutableStateFlow<Int?>(null)
     val message: StateFlow<Int?> = _message.asStateFlow()
 
-    private val history: Flow<Result<List<SessionSummary>>?> = refresh.flatMapLatest {
-        repository.observeHistory().map<List<SessionSummary>, Result<List<SessionSummary>>?> { Result.success(it) }
+    private val filter: StateFlow<HistoryFilter> = savedState.getStateFlow<ArrayList<String?>?>(KEY_FILTER, null)
+        .map(::decodeFilter).stateIn(viewModelScope, SharingStarted.Eagerly, decodeFilter(savedState[KEY_FILTER]))
+
+    private class Loaded(val sessions: List<SessionSummary>, val exercises: List<HistoryExerciseTotals>)
+
+    private val history: Flow<Result<Loaded>?> = refresh.flatMapLatest {
+        combine(repository.observeHistory(), repository.observeHistoryExercises(), ::Loaded)
+            .map<Loaded, Result<Loaded>?> { Result.success(it) }
             .onStart { emit(null) }
             .catch { emit(Result.failure(it)) }
     }
 
-    val uiState: StateFlow<HistoryUiState> = combine(history, month, day) { result, monthKey, dayKey ->
+    val uiState: StateFlow<HistoryUiState> = combine(history, month, day, filter) { result, monthKey, dayKey, filter ->
         val today = LocalDate.now(clock.withZone(zone))
         when {
             result == null -> HistoryUiState(today = today, month = YearMonth.from(today))
             result.isFailure -> HistoryUiState(isLoading = false, failed = true, today = today, month = YearMonth.from(today))
-            else -> build(result.getOrThrow(), today, monthKey, dayKey)
+            else -> build(result.getOrThrow(), today, monthKey, dayKey, filter)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
 
-    private fun build(sessions: List<SessionSummary>, today: LocalDate, monthKey: String?, dayKey: String?): HistoryUiState {
+    private fun build(loaded: Loaded, today: LocalDate, monthKey: String?, dayKey: String?, filter: HistoryFilter): HistoryUiState {
+        val sessions = loaded.sessions
         val range = TrainingDays.monthRange(sessions, today, zone)
         val requested = monthKey?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: YearMonth.from(today)
         val visibleMonth = requested.coerceIn(range.start, range.endInclusive)
@@ -111,6 +132,12 @@ class HistoryViewModel @Inject constructor(
             selectedDate = selected,
             visible = visible,
             latestMonth = sessions.firstOrNull()?.let { YearMonth.from(TrainingDays.dayOf(it.startedAt, zone)) },
+            filter = filter,
+            filtered = if (filter.isActive) filter.apply(sessions, loaded.exercises, today, zone) else null,
+            // Do mais recente ao mais antigo: vale o último nome usado.
+            exerciseOptions = loaded.exercises.filter { it.exerciseId != null && it.completedSets > 0 }.distinctBy { it.exerciseId }
+                .map { it.exerciseId!! to it.exerciseName }.sortedWith(compareBy(PtBrCollator) { it.second }),
+            workoutOptions = sessions.map { it.workoutName }.distinct().sortedWith(PtBrCollator),
         )
     }
 
@@ -133,6 +160,21 @@ class HistoryViewModel @Inject constructor(
         savedState[KEY_MONTH] = YearMonth.from(date).toString()
         savedState[KEY_DAY] = if (state.selectedDate == date) null else date.toString()
     }
+
+    fun setFilter(filter: HistoryFilter) { savedState[KEY_FILTER] = encodeFilter(filter) }
+    fun clearFilter() { savedState[KEY_FILTER] = null }
+
+    /** Lista de textos: cabe no estado salvo sem depender da serialização da classe. */
+    private fun encodeFilter(filter: HistoryFilter): ArrayList<String?>? = if (!filter.isActive) null else arrayListOf(
+        filter.period?.name, filter.from?.toString(), filter.to?.toString(), filter.group?.key,
+        filter.exerciseId?.toString(), filter.workoutName, filter.includePartials.toString())
+
+    private fun decodeFilter(saved: ArrayList<String?>?): HistoryFilter = saved?.takeIf { it.size == 7 }?.let {
+        runCatching {
+            HistoryFilter(it[0]?.let(HistoryPeriod::valueOf), it[1]?.let(LocalDate::parse), it[2]?.let(LocalDate::parse),
+                it[3]?.let(MuscleGroup::fromKey), it[4]?.toLong(), it[5], it[6].toBoolean())
+        }.getOrNull()
+    } ?: HistoryFilter()
 
     fun clearDate() { savedState[KEY_DAY] = null }
 

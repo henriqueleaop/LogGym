@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -14,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
 import com.loggym.domain.model.ExerciseHistoryStats
 import com.loggym.domain.model.summary
@@ -32,7 +34,15 @@ fun ExerciseHistorySheet(name: String, state: ExerciseHistoryUiState, onClose: (
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.exercise_history_close)) }
         }
         ExerciseHistoryStatsLine(state.stats, Modifier.padding(horizontal = 16.dp))
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(LogGymSpacing.screen),
+        var tab by rememberSaveable { mutableIntStateOf(0) }
+        PrimaryTabRow(tab, containerColor = androidx.compose.ui.graphics.Color.Transparent) {
+            listOf(R.string.exercise_history_tab_sessions, R.string.exercise_history_tab_progress).forEachIndexed { index, label ->
+                Tab(tab == index, { tab = index }, text = { Text(stringResource(label)) }, modifier = Modifier.testTag("exercise-history-tab-$index"))
+            }
+        }
+        val type = state.type
+        if (tab == 1 && type != null) ExerciseProgressPane(state, type, onRetry)
+        else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
             if (state.entries.isEmpty() && !state.loading && !state.failed) item { EmptyState(stringResource(R.string.exercise_history_empty)) }
             state.entries.forEachIndexed { sessionIndex, entry ->
@@ -80,4 +90,13 @@ private fun ExerciseHistoryStatsLine(stats: ExerciseHistoryStats?, modifier: Mod
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Folha aberta fora do treino (biblioteca e plano), com seu próprio carregamento. */
+@Composable
+internal fun ExerciseHistoryHost(exercise: com.loggym.domain.model.Exercise, onClose: () -> Unit,
+    viewModel: ExerciseHistoryViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(exercise.id, exercise.trackingType) { viewModel.open(exercise.id, exercise.trackingType) }
+    ExerciseHistorySheet(exercise.name, state, onClose = { viewModel.close(); onClose() }, viewModel::more, viewModel::retry)
 }

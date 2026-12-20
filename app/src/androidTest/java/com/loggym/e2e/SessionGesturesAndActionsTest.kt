@@ -90,7 +90,7 @@ class SessionGesturesAndActionsTest {
         sessions.updateSetValues(draft.exercises[2].sets[0].id, SetValues(durationSeconds = 45))
 
         vm = models.retain(SessionViewModel(sessions, clock, preferences = preferences))
-        val historyVm = models.retain(ExerciseHistoryViewModel(sessions))
+        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
         compose.setContent {
             var open by remember { mutableStateOf(true) }
             LogGymTheme(darkTheme = dark.value) {

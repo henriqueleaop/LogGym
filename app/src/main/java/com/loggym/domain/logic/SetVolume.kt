@@ -12,7 +12,7 @@ import java.math.BigDecimal
  * - UX-FB-14: dois halteres, alternada ou unilateral contam × 2, sem acumular (a carga anotada é a de um lado);
  * - unilateral com divisão: esquerda + direita; lado incompleto não contribui com a série;
  * - séries de tempo não entram (a carga ali é só referência).
- * `null` = a série não contribui; zero é contribuição válida. O SQL de `SessionDao.observeHistoryRows` replica a regra.
+ * `null` = a série não contribui; zero é contribuição válida. `SET_VOLUME_SQL`, em `SessionDao`, replica a regra.
  */
 object SetVolume {
     fun doubles(unilateral: Boolean, alternating: Boolean, equipment: Equipment?): Boolean =

@@ -66,6 +66,27 @@ class HistoryViewModelTest {
         assertEquals(YearMonth.of(2026, 12), vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 12) }.month)
     }
 
+    /** UX-FB-09: o filtro substitui o mês, sobrevive à recriação e ao limpar devolve o calendário. */
+    @Test fun filterSurvivesRecreationAndClearingRestoresTheMonth() = runTest {
+        repository.history.value = listOf(summary(2, "2026-12-17T12:00:00Z"), summary(1, "2026-12-16T12:00:00Z"))
+        repository.exercises.value = listOf(
+            com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "Nome novo", MuscleGroup.CALVES, 3, 10.0),
+            com.loggym.domain.logic.HistoryExerciseTotals(1, 7, "Nome antigo", MuscleGroup.CALVES, 4, null))
+        val saved = SavedStateHandle()
+        fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator()))
+        val vm = model()
+        assertNull(vm.uiState.awaitFirst { !it.isLoading }.filtered)
+        val filter = com.loggym.domain.logic.HistoryFilter(com.loggym.domain.logic.HistoryPeriod.CUSTOM, LocalDate.of(2026, 12, 16),
+            LocalDate.of(2026, 12, 17), MuscleGroup.CALVES, 7, null, includePartials = true)
+        vm.setFilter(filter)
+        val restored = model().uiState.awaitFirst { it.filtered != null }
+        assertEquals(filter, restored.filter)
+        assertEquals(7, restored.filtered!!.setCount)
+        assertEquals(listOf(7L to "Nome novo"), restored.exerciseOptions)
+        vm.clearFilter()
+        assertEquals(2, vm.uiState.awaitFirst { it.filtered == null }.visible.size)
+    }
+
     @Test fun selectingTrainedDayFiltersAndSelectingAgainClears() = runTest {
         repository.history.value = listOf(summary(2, "2026-12-10T20:00:00Z"), summary(1, "2026-12-08T12:00:00Z", partial = true))
         val vm = list()
@@ -227,6 +248,8 @@ class HistoryViewModelTest {
         var fail = false
         val history = MutableStateFlow<List<SessionSummary>>(emptyList())
         val session = MutableStateFlow<Session?>(null)
+        val exercises = MutableStateFlow<List<com.loggym.domain.logic.HistoryExerciseTotals>>(emptyList())
+        override fun observeHistoryExercises() = exercises
         override fun observeHistory() = flow { if (fail) throw IOException(); emitAll(history) }
         override fun observeSession(sessionId: Long) = flow { if (fail) throw IOException(); emitAll(session) }
         override fun observeDraft(): Flow<Session?> = session

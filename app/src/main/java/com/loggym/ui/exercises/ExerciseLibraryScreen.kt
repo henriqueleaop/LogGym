@@ -64,6 +64,7 @@ internal fun ExerciseLibraryContent(
     val operationFailed by viewModel.operationFailed.collectAsStateWithLifecycle()
     val allExercises by viewModel.allExercises.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    var historyId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(modifier) {
         OutlinedTextField(
@@ -100,6 +101,9 @@ internal fun ExerciseLibraryContent(
         }
     }
 
+    historyId?.let { id ->
+        allExercises.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it, onClose = { historyId = null }) }
+    }
     when (val current = dialog) {
         is ExerciseDialog.Details -> allExercises.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
             ExerciseDetailsDialog(
@@ -109,6 +113,7 @@ internal fun ExerciseLibraryContent(
                 onEdit = { viewModel.dismissDialog(); onEditExercise(exercise.id) },
                 onDelete = { viewModel.requestDelete(exercise) },
                 onDismiss = viewModel::dismissDialog,
+                onHistory = { viewModel.dismissDialog(); historyId = exercise.id },
             )
         }
         is ExerciseDialog.ConfirmDelete -> ConfirmDeleteDialog(
@@ -148,6 +153,7 @@ internal fun ExerciseDetailsDialog(
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
+    onHistory: (() -> Unit)? = null,
 ) {
     val resources = LocalResources.current
     var note by remember(exercise.id, exercise.userNote) { mutableStateOf(exercise.userNote.orEmpty()) }
@@ -181,6 +187,9 @@ internal fun ExerciseDetailsDialog(
                 )
                 if (noteChanged) {
                     TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
+                }
+                if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.testTag("exercise-details-history")) {
+                    Text(resources.getString(R.string.exercise_history_details))
                 }
                 Text(resources.getString(R.string.exercise_prefill_title), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {

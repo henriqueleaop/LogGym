@@ -15,6 +15,13 @@ interface SessionRepository {
     /** RF-116/RF-117: apenas sessões finalizadas. */
     fun observeHistory(): Flow<List<SessionSummary>>
 
+    /** UX-FB-09: séries e volume por exercício de cada treino concluído, para filtrar o histórico. */
+    fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /** UX-FB-08: evolução do exercício por identidade/tipo, do treino mais antigo ao mais recente, sem os parciais. */
+    suspend fun getExerciseProgress(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType):
+        List<com.loggym.domain.logic.ExerciseProgressPoint> = emptyList()
+
     fun observeSession(sessionId: Long): Flow<Session?>
 
     suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,

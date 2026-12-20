@@ -87,6 +87,12 @@ fun com.loggym.data.local.dao.SessionHistoryRow.toSummary() = SessionSummary(
     workoutColor = com.loggym.domain.model.WorkoutColors.resolve(workoutColor, workoutPosition, workoutName),
 )
 
+internal fun com.loggym.data.local.dao.HistoryExerciseRow.toDomain(): com.loggym.domain.logic.HistoryExerciseTotals {
+    val groups = currentGroups ?: muscleGroups
+    return com.loggym.domain.logic.HistoryExerciseTotals(sessionId, exerciseId, exerciseName,
+        primaryGroup?.takeIf { it in groups } ?: groups.minByOrNull { it.ordinal }, completedSets, volumeKg)
+}
+
 fun SessionWithExercises.toDomain() = Session(
     id = session.id,
     status = session.status,

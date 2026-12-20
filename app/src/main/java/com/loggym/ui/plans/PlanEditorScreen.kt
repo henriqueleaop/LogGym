@@ -129,6 +129,10 @@ fun PlanEditorScreen(
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
     val library by viewModel.library.collectAsStateWithLifecycle()
+    var historyId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
+    historyId?.let { id ->
+        library.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it, onClose = { historyId = null }) }
+    }
     val effectiveFocusWorkoutId = focusWorkoutId ?: viewModel.focusWorkoutId
 
     LaunchedEffect(state) {
@@ -235,7 +239,8 @@ fun PlanEditorScreen(
         is PlanEditorDialog.ExerciseDetails -> library.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
             com.loggym.ui.exercises.ExerciseDetailsDialog(exercise, onSaveNote = { viewModel.saveNote(exercise.id, it) },
                 onPrefillChange = { viewModel.setPrefillOverride(exercise.id, it) },
-                onEdit = null, onDelete = null, onDismiss = viewModel::dismissDialog)
+                onEdit = null, onDelete = null, onDismiss = viewModel::dismissDialog,
+                onHistory = { viewModel.dismissDialog(); historyId = exercise.id })
         }
         is PlanEditorDialog.ApplyToDraft -> ApplyToDraftDialog(
             dialog = current,

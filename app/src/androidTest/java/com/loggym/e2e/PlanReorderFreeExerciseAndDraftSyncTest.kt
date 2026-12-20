@@ -254,7 +254,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
                 exerciseRepository = exercisesRepo,
             ),
         )
-        val historyVm = models.retain(ExerciseHistoryViewModel(sessions))
+        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
 
         compose.setContent {
             LogGymTheme {
@@ -427,7 +427,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
                 exerciseRepository = exercisesRepo,
             ),
         )
-        val historyVm = models.retain(ExerciseHistoryViewModel(sessions))
+        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
         var exited = false
 
         compose.setContent {

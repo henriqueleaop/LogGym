@@ -54,6 +54,16 @@ class SessionRepositoryImpl @Inject constructor(
     override fun observeHistory(): Flow<List<SessionSummary>> =
         sessionDao.observeHistoryRows().map { rows -> rows.map { it.toSummary() } }
 
+    override fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> =
+        sessionDao.observeHistoryExerciseRows().map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun getExerciseProgress(exerciseId: Long, trackingType: TrackingType): List<com.loggym.domain.logic.ExerciseProgressPoint> {
+        require(exerciseId > 0)
+        return sessionDao.getExerciseProgress(exerciseId, trackingType).map {
+            com.loggym.domain.logic.ExerciseProgressPoint(it.sessionId, it.startedAt, it.maxWeightKg, it.volumeKg, it.maxDurationSeconds)
+        }
+    }
+
     override fun observeSession(sessionId: Long): Flow<Session?> =
         sessionDao.observeSession(sessionId).map { it?.toDomain() }
 
