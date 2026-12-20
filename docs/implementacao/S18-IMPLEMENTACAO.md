@@ -1,6 +1,6 @@
 # Sprint 18 — execução por lado, catálogo e reordenação
 
-Implementada em 20/12/2026 na branch `claude/refinamentos-treino-catalogo`, a partir de `37295d7` (S17). [Contrato](../decisoes/S18-refinamentos-treino-catalogo.md). Homologação humana **pendente**: [roteiro](../homologacao/HOMOLOGACAO-S18.md).
+Implementada em 20/12/2026 na branch `claude/refinamentos-treino-catalogo`, a partir de `e3d912a` (S17). [Contrato](../decisoes/S18-refinamentos-treino-catalogo.md). Homologação humana **pendente**: [roteiro](../homologacao/HOMOLOGACAO-S18.md).
 
 ## Verificação
 

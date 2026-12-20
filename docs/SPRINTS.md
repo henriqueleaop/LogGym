@@ -297,7 +297,7 @@ Plano aprovado pelo Rhuan em 19/12/2026 e implementado na branch `feat/melhorias
 - **Versão:** continua 0.6.1; mudança de versão e release dependem de autorização.
 - **Verificação (19/12/2026, Windows 11 + emulador API 37):**
   - JVM: 404 testes, nenhuma falha, 1 ignorado (o gerador de demonstração). `assembleDebug` e `lintDebug` aprovados.
-  - Instrumentados: 148 testes sem falha no commit 8b275b0. O percurso novo, `HistoryInsightsFlowTest` (2 testes), passou em tema claro, escuro e com fonte 1,5×.
+  - Instrumentados: 148 testes sem falha no commit 86ab940. O percurso novo, `HistoryInsightsFlowTest` (2 testes), passou em tema claro, escuro e com fonte 1,5×.
   - **Pendente:** repetir os instrumentados. Depois daquela rodada mudaram a ordem dos grupos no texto do exercício, os títulos de mês no resultado filtrado e a rolagem dos filtros. Essas mudanças passaram só nos testes JVM.
   - Mutações: 18 regras quebradas, uma por vez. Duas não tinham teste válido (recusar a troca no plano entre tipos diferentes e bloquear o descanso entre lados em exercício bilateral); ganharam testes, que passaram a detectá-las. Uma sobrevive por ser equivalente: a exclusão das séries de tempo em `SET_VOLUME_SQL`, pois elas não têm repetições.
   - `lintDebug` falhou algumas vezes por erro interno (`FileNotFoundException`) quando executado junto com a compilação dos testes, e passou isolado. A CI usa uma única invocação; se a falha aparecer lá, separar os passos.
