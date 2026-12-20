@@ -9,8 +9,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.CountDownLatch
@@ -68,6 +71,27 @@ internal fun ComposeTestRule.clickNode(text: String, timeoutMillis: Long = 15_00
     val node = onAllNodes(target).onFirst()
     runCatching { node.performScrollTo() }
     node.assertIsDisplayed().performClick()
+    waitForIdle()
+}
+
+/** Aguarda a tag; se ela não aparecer, a falha mostra o que estava na tela. */
+internal fun ComposeTestRule.awaitTag(tag: String, timeoutMillis: Long = 15_000) {
+    try {
+        waitUntil(timeoutMillis) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    } catch (error: ComposeTimeoutException) {
+        val roots = onAllNodes(isRoot())
+        val tree = roots.fetchSemanticsNodes().indices.joinToString("\n") { roots[it].printToString() }
+        throw AssertionError("Tag não encontrada: $tag\n$tree", error)
+    }
+}
+
+/** Fecha o teclado e espera ele sair: em tela pequena ele esconde a lista ou muda a posição dos itens. */
+internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.hideKeyboard() {
+    waitForIdle()
+    Espresso.closeSoftKeyboard()
+    waitUntil(10_000) {
+        ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) != true
+    }
     waitForIdle()
 }
 

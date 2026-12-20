@@ -36,15 +36,17 @@ Pedidos na [seção G da decisão](../decisoes/S18-refinamentos-treino-catalogo.
 - **Divisões:** `pencilEditsWorkoutNameAndColorTogether` confere a cor sem clique, a paleta 5 × 4 e a gravação conjunta.
 - **Paleta:** contraste mínimo de 3:1 e cores sem repetição nos dois temas.
 
-### Primeira CI do PR #2
+### Falhas da CI no PR #2
 
-Três testes instrumentados falharam no emulador da CI, que tem tela de 320 × 640 dp. Nenhum apontava defeito do app:
+O emulador da CI usa Android 15, tela de 320 × 640 dp e navegação de três botões. Três testes falharam nele, em duas execuções:
 
 - `SessionSetTilesTest`: o botão de adicionar caía fora da janela do teste, que não rolava como a lista do treino.
-- `UnilateralAndCatalogFlowTest`: o teste rolava uma distância fixa e tirava o item da tela.
-- `HistoryInsightsFlowTest`: o teste não esperava a janela de detalhes abrir. Não se repetiu localmente.
+- `UnilateralAndCatalogFlowTest`: o teste rolava uma distância fixa e depois esperava, sem rolar, um resultado abaixo da área visível.
+- `HistoryInsightsFlowTest`: o toque no exercício buscado não abria os detalhes. A falha não se repetiu no Android 17. A causa provável é o teclado, que no Android 15 muda a posição dos itens. O teste passou a fechá-lo antes do toque.
 
-Os dois primeiros foram reproduzidos e corrigidos com `adb shell wm size 320x640` e `wm density 160`.
+Os dois primeiros foram reproduzidos localmente com a mesma tela e a mesma navegação. Neles o app se comportava corretamente, e a correção ficou nos testes.
+
+No Android 17 com essa tela, outros três testes falham por tocar em itens sem rolar ou logo após um aviso: dois de `PlanReorderFreeExerciseAndDraftSyncTest` e um de `RestFeedbackAndNavbarTest`. Eles passam na CI e não foram alterados.
 
 ## Matriz V01–V20
 

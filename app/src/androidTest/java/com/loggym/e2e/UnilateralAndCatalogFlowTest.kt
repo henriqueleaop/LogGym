@@ -159,14 +159,15 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("exercise-library-list").assertExists()
 
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("barra supino")
-        waitTag("exercise-row-$bench"); capture("09-busca")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.waitForIdle(); list.performScrollToNode(hasTestTag("exercise-row-$bench")); clearOfNewButton(list, "exercise-row-$bench")
+        compose.hideKeyboard()
+        // Em tela pequena o resultado pode ficar abaixo do visível.
+        compose.waitUntil(15_000) { runCatching { list.performScrollToNode(hasTestTag("exercise-row-$bench")) }.isSuccess }
+        capture("09-busca"); clearOfNewButton(list, "exercise-row-$bench")
         compose.onNodeWithTag("exercise-row-$bench").performClick()
         compose.waitForNode("Variação de Supino")
         compose.clickNode("Fechar")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.hideKeyboard()
         waitTag("exercise-delete-$row")
         compose.onNodeWithTag("exercise-delete-$row").performClick()
         compose.clickNode("Cancelar")
@@ -326,7 +327,7 @@ class UnilateralAndCatalogFlowTest {
     private fun waitName(name: String) = compose.waitUntil(10_000) {
         compose.onAllNodes(hasText("Nome") and hasText(name, substring = true)).fetchSemanticsNodes().isNotEmpty()
     }
-    private fun waitTag(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitTag(tag: String) = compose.awaitTag(tag)
     private fun tab(name: String) { waitTag("tab-$name"); compose.onNodeWithTag("tab-$name").performClick(); compose.waitForIdle() }
 
     /** Capturas opcionais para conferência visual; nunca são asserções. */

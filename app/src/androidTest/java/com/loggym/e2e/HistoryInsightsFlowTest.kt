@@ -85,8 +85,10 @@ class HistoryInsightsFlowTest {
         compose.onNodeWithTag("history-filter-clear").performClick()
 
         val latest = runBlocking { sessions.observeHistory().first().first().id }
-        waitTag("history-row-$latest")
-        compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("history-row-$latest"))
+        // Em tela pequena a linha fica abaixo da área visível e só existe depois de rolar.
+        compose.waitUntil(15_000) {
+            runCatching { compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("history-row-$latest")) }.isSuccess
+        }
         compose.onNodeWithTag("history-row-$latest").performClick()
         compose.waitForNode("Detalhes do treino")
         compose.onNodeWithTag("history-detail-menu").performClick(); compose.onNodeWithTag("history-detail-edit").performClick()
@@ -112,7 +114,7 @@ class HistoryInsightsFlowTest {
 
         tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); compose.waitForNode("Novo exercício")
         capture("08-biblioteca")
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.clickNode("Panturrilha S17")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard(); compose.clickNode("Panturrilha S17")
         waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()
         waitTag("exercise-history-tab-1"); compose.onNodeWithTag("exercise-history-tab-1").performClick()
@@ -130,7 +132,7 @@ class HistoryInsightsFlowTest {
         compose.onNode(hasText(option) and hasAnyAncestor(hasTestTag("history-filter-dialog"))).performClick()
         compose.waitForIdle()
     }
-    private fun waitTag(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitTag(tag: String) = compose.awaitTag(tag)
     private fun tab(name: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("tab-$name").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-$name").performClick(); compose.waitForIdle()
