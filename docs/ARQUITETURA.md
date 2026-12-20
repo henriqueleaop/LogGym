@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 0.6.1 com a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), ainda sem mudança de versão. A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 0.7.0, que inclui a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 
@@ -88,8 +88,8 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | S15 | v4 | v3 | Registro parcial |
 | S16 / 0.6.0 | v5 | v4 | Tempo, unilateral e cor por divisão |
 | 0.6.1 | v6 | v5 | Anotação da ocorrência do exercício |
-| S17 | v7 | v6 | Equipamento, alternada, grupo principal, pré-preenchimento por exercício e descanso entre lados |
-| S18 | v8 | v7 | Lado confirmado da série pendente e origem do descanso |
+| S17 / 0.7.0 | v7 | v6 | Equipamento, alternada, grupo principal, pré-preenchimento por exercício e descanso entre lados |
+| S18 / 0.7.0 | v8 | v7 | Lado confirmado da série pendente e origem do descanso |
 
 - [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→8, sem fallback destrutivo.
 - [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v7 e importa v2–v7; [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.

@@ -296,7 +296,7 @@ Plano aprovado pelo Rhuan em 19/12/2026 e implementado na branch `feat/melhorias
 - **Histórico:** filtros, evolução por exercício, edição de exercícios em treino concluído, desfazer exclusão e acesso pelo mapa.
 - **Frequência:** média desde o primeiro treino, mapa alinhado e sem tons por carga.
 - **Dados:** Room **v7**, backup público **v6** e catálogo nativo **v3**. Arquivos v2–v5 continuam importáveis.
-- **Versão:** continua 0.6.1; mudança de versão e release dependem de autorização.
+- **Versão:** 0.7.0 (versionCode 9), junto com a S18.
 - **Verificação (19/12/2026, Windows 11 + emulador API 37):**
   - JVM: 404 testes, nenhuma falha, 1 ignorado (o gerador de demonstração). `assembleDebug` e `lintDebug` aprovados.
   - Instrumentados: 148 testes sem falha no commit 86ab940. O percurso novo, `HistoryInsightsFlowTest` (2 testes), passou em tema claro, escuro e com fonte 1,5×.
@@ -315,5 +315,6 @@ Pedido do Rhuan em 20/12/2026, na branch `claude/refinamentos-treino-catalogo`, 
 - **Exercícios:** 652 variações em 71 exercícios pai, a partir do catálogo do Henrique Leão.
 - **Ajustes após o primeiro uso:** tempo congelado ao concluir o treino, nome e cor da divisão no mesmo modal e paleta de 20 cores.
 - **Dados:** Room **v8** e backup público **v7**. Arquivos v2–v6 continuam importáveis.
+- **Versão:** 0.7.0 (versionCode 9).
 - **Verificação:** resultados e matriz V01–V20 no [registro de implementação](implementacao/S18-IMPLEMENTACAO.md).
 - **Homologação humana:** [aprovação geral](homologacao/HOMOLOGACAO-S18.md) em 20/12/2026.

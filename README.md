@@ -12,7 +12,7 @@ Aplicativo Android para registrar treinos de musculação, com armazenamento loc
 - Histórico por calendário, consulta individual, edição de horários e séries, exclusão e estatísticas de frequência.
 - Temas claro/escuro, backup e restauração de dados via arquivo local.
 
-A versão configurada no código é **0.6.1** (versionCode 8). Consulte o [estado da documentação e da entrega](docs/README.md) e o [backlog de produto](docs/BACKLOG-UX.md).
+A versão configurada no código é **0.7.0** (versionCode 9). Consulte o [estado da documentação e da entrega](docs/README.md) e o [backlog de produto](docs/BACKLOG-UX.md).
 
 ## Stack
 
@@ -47,7 +47,7 @@ Para os testes instrumentados, conecte um emulador ou dispositivo:
 
 No Windows, use `gradlew.bat`. A [CI](.github/workflows/android.yml) executa build, testes e lint no Ubuntu, além da instrumentação em emulador API 35. Mudanças só de documentação não disparam a CI. As regras para escrever testes estão em [Pipeline e testes](docs/PIPELINE-TESTES.md).
 
-O desenvolvimento até a 0.6.1 ocorreu no [repositório de origem](https://github.com/antonio-carlosjr/LogGym), onde permanecem os PRs #1 a #35 e as releases publicadas.
+O desenvolvimento até a 0.6.1 ocorreu no [repositório de origem](https://github.com/antonio-carlosjr/LogGym), onde permanecem os PRs #1 a #35 e as releases até a 0.6.1. A partir da 0.7.0, as releases saem neste repositório.
 
 ## Documentação
 
