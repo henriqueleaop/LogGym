@@ -1,5 +1,8 @@
 package com.loggym.ui.components
 
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -73,9 +75,9 @@ internal fun PickExerciseDialog(
     // A chave (e não o enum) sobrevive à recriação; "Cadastrar exercício" limpa o filtro para o novo aparecer na volta.
     var groupKey by rememberSaveable { mutableStateOf<String?>(null) }
     val group = groupKey?.let(MuscleGroup::fromKey)
-    val visible = remember(exercises, group) { if (group == null) exercises else exercises.filter { group in it.muscleGroups } }
-    val groups = rememberSortedMuscleGroups()
-    val sections = if (group != null || query.isNotBlank()) null else remember(visible, groups) { exerciseSections(visible, groups) }
+    val visible = remember(exercises, group) { if (group == null) exercises else exercises.filter { it.browseGroup == group } }
+    val tree = remember(visible) { exerciseTree(visible) }
+    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var previousFilter by remember { mutableStateOf(query to groupKey) }
     LaunchedEffect(query, groupKey) {
         if (previousFilter != query to groupKey) {
@@ -110,9 +112,11 @@ internal fun PickExerciseDialog(
                         onCreate()
                     }) { Text(resources.getString(R.string.create_exercise)) }
                 }
-                val headerColor = AlertDialogDefaults.containerColor
-                LazyColumn(Modifier.heightIn(max = 360.dp), state = listState) {
-                    exerciseItems(visible, sections, headerColor) { exercise ->
+                val searching = query.isNotBlank()
+                BackHandler(enabled = !searching && expanded != null) { expanded = null }
+                KeepFamilyInView(listState, tree, expanded)
+                LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exercise-picker-list"), state = listState) {
+                    exerciseTreeItems(tree, expanded, searching, { expanded = it.takeIf { key -> key != expanded } }) { exercise ->
                         ListItem(
                             headlineContent = { Text(exercise.name) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -145,6 +149,9 @@ internal fun ExerciseTargetDialog(
     val resources = LocalResources.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A janela respeita as barras do sistema e o teclado: Salvar continua à vista enquanto se digita.
+        modifier = Modifier.safeDrawingPadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         title = { Text(exerciseName) },
         text = {
             Column(
@@ -218,16 +225,18 @@ internal fun ExerciseTargetDialog(
                 if (form.unilateral) OutlinedTextField(
                     value = form.sideRestSeconds,
                     onValueChange = { value -> onChange { it.copy(sideRestSeconds = value) } },
-                    label = { Text(resources.getString(R.string.side_rest_field)) },
+                    label = { Text(resources.getString(R.string.side_rest_field), maxLines = 1) },
+                    placeholder = { Text("0") },
                     supportingText = {
-                        Text(resources.getString(if (form.trackingType == TrackingType.TIME) R.string.side_rest_hint_time else R.string.side_rest_hint_weight))
+                        Text(resources.getString(if (form.sideRestValue == null) R.string.invalid_side_rest else R.string.side_rest_hint))
                     },
                     singleLine = true,
-                    isError = error == TargetFormError.INVALID_SIDE_REST,
+                    isError = form.sideRestValue == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().testTag("target-side-rest"),
                 )
-                error?.let {
+                // O erro do intervalo entre lados já aparece no próprio campo.
+                error?.takeIf { it != TargetFormError.INVALID_SIDE_REST }?.let {
                     Text(it.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 // RF-143: o padrão só entra por escolha do usuário.
@@ -246,7 +255,7 @@ internal fun ExerciseTargetDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = confirmEnabled) { Text(resources.getString(R.string.ui_salvar)) }
+            TextButton(onClick = onSave, enabled = confirmEnabled && (!form.unilateral || form.sideRestValue != null)) { Text(resources.getString(R.string.ui_salvar)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
     )

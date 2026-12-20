@@ -36,7 +36,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -129,10 +128,6 @@ fun PlanEditorScreen(
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
     val library by viewModel.library.collectAsStateWithLifecycle()
-    var historyId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
-    historyId?.let { id ->
-        library.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it, onClose = { historyId = null }) }
-    }
     val effectiveFocusWorkoutId = focusWorkoutId ?: viewModel.focusWorkoutId
 
     LaunchedEffect(state) {
@@ -236,12 +231,6 @@ fun PlanEditorScreen(
             onSave = viewModel::saveTarget,
             onDismiss = viewModel::dismissDialog,
         )
-        is PlanEditorDialog.ExerciseDetails -> library.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
-            com.loggym.ui.exercises.ExerciseDetailsDialog(exercise, onSaveNote = { viewModel.saveNote(exercise.id, it) },
-                onPrefillChange = { viewModel.setPrefillOverride(exercise.id, it) },
-                onEdit = null, onDelete = null, onDismiss = viewModel::dismissDialog,
-                onHistory = { viewModel.dismissDialog(); historyId = exercise.id })
-        }
         is PlanEditorDialog.ApplyToDraft -> ApplyToDraftDialog(
             dialog = current,
             enabled = !busy,
@@ -485,9 +474,7 @@ private fun WorkoutCard(
                             onMoveDown = { viewModel.moveExercise(workout, item, +1) },
                             onRemove = { viewModel.removeExercise(item) },
                             onReplace = { viewModel.openReplaceExercise(workout, item) },
-                            onOpenExercise = {
-                                if (item.exercise.isCustom) onEditExercise(item.exercise.id) else viewModel.openDetails(item.exercise)
-                            },
+                            onEditExercise = { onEditExercise(item.exercise.id) },
                             enabled = !busy,
                         )
                     }
@@ -527,7 +514,7 @@ private fun WorkoutExerciseRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
     onReplace: () -> Unit,
-    onOpenExercise: () -> Unit,
+    onEditExercise: () -> Unit,
     enabled: Boolean,
 ) {
     val resources = LocalResources.current
@@ -650,7 +637,7 @@ private fun WorkoutExerciseRow(
                 Column(
                     Modifier
                         .weight(1f)
-                        .clickable(enabled = !isAnyDragging, onClick = onEdit)
+                        .clickable(enabled = !isAnyDragging, onClickLabel = resources.getString(R.string.plan_exercise_open_target, name), onClick = onEdit)
                         .padding(vertical = 4.dp),
                 ) {
                     Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -667,16 +654,23 @@ private fun WorkoutExerciseRow(
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         @Composable
-                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) = DropdownMenuItem(
-                            text = { Text(resources.getString(label)) },
+                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean = true,
+                            note: Int? = null, action: () -> Unit) = DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(resources.getString(label))
+                                    note?.let { Text(resources.getString(it), style = MaterialTheme.typography.bodySmall) }
+                                }
+                            },
                             leadingIcon = { Icon(icon, contentDescription = null) },
+                            enabled = enabled,
                             onClick = { menu = false; action() },
                         )
-                        option(R.string.plan_exercise_edit_target, Icons.Filled.Edit, onEdit)
-                        option(if (item.exercise.isCustom) R.string.ui_editar_exercicio else R.string.plan_exercise_details,
-                            Icons.Filled.Info, onOpenExercise)
-                        option(R.string.replace_exercise_menu, Icons.Filled.Refresh, onReplace)
-                        option(R.string.remove_exercise_menu, Icons.Filled.Delete, onRemove)
+                        // Cadastro global; a meta desta ocorrência abre pelo toque na linha. Nativos são somente leitura (RF-18).
+                        option(R.string.ui_editar_exercicio, Icons.Filled.Edit, enabled = item.exercise.isCustom,
+                            note = R.string.plan_exercise_native_locked.takeUnless { item.exercise.isCustom }, action = onEditExercise)
+                        option(R.string.replace_exercise_menu, Icons.Filled.Refresh, action = onReplace)
+                        option(R.string.remove_exercise_menu, Icons.Filled.Delete, action = onRemove)
                     }
                 }
             }

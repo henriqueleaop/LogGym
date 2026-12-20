@@ -100,8 +100,6 @@ sealed interface PlanEditorDialog {
     /** RF-46: escolha de exercício da biblioteca; [replacingId] é o item da divisão a trocar (UX-FB-17). */
     data class PickExercise(val workoutId: Long, val query: String = "", val replacingId: Long? = null) : PlanEditorDialog
 
-    /** UX-FB-16: detalhes e observação de um exercício nativo, que não é editável (RF-18). */
-    data class ExerciseDetails(val exerciseId: Long) : PlanEditorDialog
 
     /** RF-49 a RF-57: [workoutExerciseId] nulo adiciona o exercício à divisão. */
     data class Target(
@@ -341,17 +339,6 @@ class PlanEditorViewModel @Inject constructor(
             change = DraftSyncChange.ReplaceExercise(matching.map { it.id }, item.exercise.name, exerciseId, exerciseName,
                 target, matching.sumOf { it.completedSetCount }),
         )
-    }
-
-    /** UX-FB-16: só para nativos; personalizados abrem a tela de edição. */
-    fun openDetails(exercise: Exercise) { _dialog.value = PlanEditorDialog.ExerciseDetails(exercise.id) }
-
-    fun saveNote(exerciseId: Long, note: String) {
-        operations.launch { exerciseRepository.updateUserNote(exerciseId, note.take(InputRules.USER_NOTE_MAX_LENGTH)) }
-    }
-
-    fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
-        operations.launch { exerciseRepository.updatePrefillOverride(exerciseId, override) }
     }
 
     fun openEditTarget(workout: Workout, item: WorkoutExercise) {

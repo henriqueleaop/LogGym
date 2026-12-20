@@ -1,5 +1,6 @@
 package com.loggym.ui.plans
 
+import com.loggym.domain.logic.SetTimer
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.InputRules
@@ -28,9 +29,9 @@ data class TargetForm(
     val durationSeconds: String = "",
     val repetitionMode: RepetitionMode = RepetitionMode.RANGE,
     val fixedReps: String = "",
-    /** UX-FB-15: só para unilaterais; vazio mantém o padrão. */
     val unilateral: Boolean = false,
-    val sideRestSeconds: String = "",
+    /** Só para unilaterais. Vazio ou zero: sem descanso entre lados. Séries de tempo já sugerem a troca de 5 s. */
+    val sideRestSeconds: String = defaultSideRest(trackingType, unilateral),
 ) {
     fun withDefault(): TargetForm = from(
         if (trackingType == TrackingType.TIME) ExerciseTarget.Timed(3, 30, Duration.ofSeconds(90)) else InputRules.DEFAULT_TARGET,
@@ -38,6 +39,10 @@ data class TargetForm(
     ).copy(sideRestSeconds = sideRestSeconds)
 
     val restValue: Long? get() = if (restSeconds.isBlank()) 0 else restSeconds.toLongOrNull()
+        ?.takeIf { it in 0..InputRules.REST_MAX_SECONDS }
+
+    /** Nulo quando inválido (texto, negativo, fração ou acima do limite). */
+    val sideRestValue: Int? get() = if (sideRestSeconds.isBlank()) 0 else sideRestSeconds.toIntOrNull()
         ?.takeIf { it in 0..InputRules.REST_MAX_SECONDS }
 
     /** Os botões somam 15, sem arredondar a entrada manual. */
@@ -52,9 +57,8 @@ data class TargetForm(
         val setsValue = sets.toIntOrNull()?.takeIf { it > 0 }
             ?: return TargetFormResult.Invalid(TargetFormError.INVALID_SETS)
         val rest = restValue ?: return TargetFormResult.Invalid(TargetFormError.INVALID_REST)
-        val sideRest = if (!unilateral || sideRestSeconds.isBlank()) null
-            else sideRestSeconds.toIntOrNull()?.takeIf { it in 0..InputRules.REST_MAX_SECONDS }
-                ?: return TargetFormResult.Invalid(TargetFormError.INVALID_SIDE_REST)
+        val sideRest = if (!unilateral) null
+            else sideRestValue ?: return TargetFormResult.Invalid(TargetFormError.INVALID_SIDE_REST)
         if (trackingType == TrackingType.TIME) {
             val duration = durationSeconds.toIntOrNull()?.takeIf { it > 0 }
                 ?: return TargetFormResult.Invalid(TargetFormError.INVALID_DURATION)
@@ -78,6 +82,10 @@ data class TargetForm(
         /** Limite de dígitos só para o layout (pendência P8). */
         const val MAX_DIGITS = 4
 
+        /** A troca fixa das séries de tempo anteriores à configuração aparece como valor explícito. */
+        private fun defaultSideRest(type: TrackingType, unilateral: Boolean) =
+            if (unilateral && type == TrackingType.TIME) SetTimer.SWITCH_SECONDS.toString() else ""
+
         fun from(target: ExerciseTarget, unilateral: Boolean = false) = TargetForm(
             sets = target.targetSets.toString(),
             repMin = target.repMin?.toString().orEmpty(),
@@ -89,7 +97,7 @@ data class TargetForm(
                 RepetitionMode.FIXED else RepetitionMode.RANGE,
             fixedReps = target.repMax?.toString().orEmpty(),
             unilateral = unilateral,
-            sideRestSeconds = target.sideRestSeconds?.toString().orEmpty(),
+            sideRestSeconds = target.sideRestSeconds?.toString() ?: defaultSideRest(target.trackingType, unilateral),
         )
     }
 }
