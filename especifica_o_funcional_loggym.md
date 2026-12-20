@@ -507,3 +507,20 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. |
 
 [Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).
+
+## Backup automático — S19
+
+| RF | Requisito |
+| --- | --- |
+| RF-202 | O usuário pode ligar o backup automático, desligado por padrão, que grava um arquivo `.loggym` em uma pasta ou arquivo escolhido pelo seletor do sistema, sem login. Ligar sem destino abre a escolha; cancelar não muda nada. |
+| RF-203 | O backup automático grava após finalizar um treino, a cada alteração salva ou em intervalos de 1, 6, 12 ou 24 horas, com conteúdo completo ou sem histórico. |
+| RF-204 | O usuário define o nome do arquivo e, em pasta, quantas cópias anteriores manter (nenhuma, 3 ou 7). O app só apaga arquivos que ele mesmo criou ou que o usuário mandou substituir. |
+| RF-205 | A gravação pode exigir rede sem cobrança por dados (destino remoto) e aparelho carregando. Sem conexão, o destino remoto aguarda. |
+| RF-206 | "Fazer backup agora" grava na hora, também com o automático desligado. |
+| RF-207 | O destino sempre contém um backup íntegro: falhas e interrupções não substituem a última cópia conferida, e só é informado "Arquivo gravado no destino" depois da conferência. |
+| RF-208 | Alterações feitas durante uma gravação não se perdem: continuam pendentes e geram outra gravação. A gravação automática não atrasa o registro do treino. |
+| RF-209 | Após restaurar um backup, a gravação automática fica pausada até o usuário confirmar. |
+| RF-210 | A tela mostra a situação do backup automático e explica o que falta: destino, acesso, conexão, carregador ou confirmação. |
+| RF-211 | O arquivo de backup inclui a preferência do som do descanso (formato v8). Arquivos v2–v7 continuam importáveis. |
+
+[Contrato S19](docs/decisoes/S19-backup-automatico.md). O RF-211 complementa o backup da S5. A seção 18 continua valendo para sincronização: o backup automático é de mão única.

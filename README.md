@@ -10,7 +10,7 @@ Aplicativo Android para registrar treinos de musculação, com armazenamento loc
 - Treino em andamento com pré-preenchimento, exercícios livres, reordenação, séries bilaterais/unilaterais, cronômetro de tempo e descanso com som e notificações.
 - Recuperação de rascunho, conclusão parcial ou completa, anotações por exercício e resumo ao finalizar.
 - Histórico por calendário, consulta individual, edição de horários e séries, exclusão e estatísticas de frequência.
-- Temas claro/escuro, backup e restauração de dados via arquivo local.
+- Temas claro/escuro, backup e restauração de dados via arquivo local e, desde a S19 (em homologação), backup automático para uma pasta ou arquivo escolhido.
 
 A versão configurada no código é **0.7.0** (versionCode 9). Consulte o [estado da documentação e da entrega](docs/README.md) e o [backlog de produto](docs/BACKLOG-UX.md).
 
@@ -20,8 +20,8 @@ A versão configurada no código é **0.7.0** (versionCode 9). Consulte o [estad
 | --- | --- |
 | Linguagem e build | Kotlin 2.4, AGP 9, Gradle 9.8 (wrapper) |
 | UI e navegação | Jetpack Compose, Material 3, Navigation Compose, identidade A5 / Índigo Técnico |
-| Persistência | Room 2.8 / SQLite (esquema v8), DataStore Preferences |
-| Backup | Arquivo `.loggym` v7, importação v2–v7 via SAF |
+| Persistência | Room 2.8 / SQLite (esquema v9), DataStore Preferences |
+| Backup | Arquivo `.loggym` v8, importação v2–v8 via SAF; backup automático com WorkManager |
 | Injeção e assincronismo | Hilt, KSP, Coroutines e Flow |
 | Testes | JUnit 4, Robolectric e Compose UI Test |
 

@@ -270,3 +270,7 @@ Planejamento aprovado em 04/12/2026: **16 pontos**, nível A. Implementação co
 | S10-06 | RFs novos, rastreabilidade e roteiro de homologação | 1 |
 
 Ordem: consultas → contrato → telas → regressão/documentação. Sem mudanças em Room/DataStore/backup/domínio de escrita. Distribuição por área técnica a definir pelo responsável. [Contrato](decisoes/S10-estatisticas.md). Responsável homologa e faz merge manualmente; sem auto-merge/release.
+
+## Sprint 19 — backup automático
+
+Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na branch `feature/S19-backup-automatico`: contadores no Room v9, formato v8 e recuperação única, captura e gravação segura, agendamento e restauração, telas e documentação. [Contrato](decisoes/S19-backup-automatico.md), [implementação](implementacao/S19-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S19.md). Push, PR, merge e release seguem a [política de integração](#aprovação-e-integração-de-pull-requests).

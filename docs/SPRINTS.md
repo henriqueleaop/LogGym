@@ -28,6 +28,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | 0.6.1 | #34 / 9076dfe | Cor e unilateral retroativos, anotação |
 | S17 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Variações, catálogo, troca de exercício, filtros e evolução |
 | S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
+| S19 | Não integrada (branch local `feature/S19-backup-automatico`) | Backup automático |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -318,3 +319,15 @@ Pedido do Rhuan em 20/12/2026, na branch `claude/refinamentos-treino-catalogo`, 
 - **Versão:** 0.7.0 (versionCode 9).
 - **Verificação:** resultados e matriz V01–V20 no [registro de implementação](implementacao/S18-IMPLEMENTACAO.md).
 - **Homologação humana:** [aprovação geral](homologacao/HOMOLOGACAO-S18.md) em 20/12/2026.
+
+## Sprint 19 — Backup automático
+
+Pedido do Rhuan em 20/12/2026, com plano aprovado e cinco refinamentos. Branch `feature/S19-backup-automatico`, criada de `origin/main` em `7bbf9c7`. [Contrato](decisoes/S19-backup-automatico.md).
+
+- **Backup automático:** grava um `.loggym` em uma pasta ou em um arquivo único (como no Google Drive), escolhido pelo seletor do Android, sem login e sem permissão de internet. Desligado por padrão.
+- **Quando:** após finalizar um treino, a cada alteração ou em intervalos de 1 a 24 h, com reconciliação a cada 6 h e retomada após reiniciar.
+- **Segurança:** revisão exata do arquivo publicado, conferência por SHA-256, última cópia íntegra preservada em falhas e trabalhos antigos invalidados ao trocar destino, desligar ou restaurar. Após restaurar, a gravação espera confirmação.
+- **Dados:** Room **v9** e backup público **v8** (som do descanso). Arquivos v2–v7 continuam importáveis; o app 0.7.0 não abre o v8.
+- **Versão:** continua 0.7.0 (versionCode 9) no código; mudança de versão depende de autorização.
+- **Verificação:** resultados e matriz B01–B17 no [registro de implementação](implementacao/S19-IMPLEMENTACAO.md).
+- **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S19.md) pendente, com o teste do Drive e da consulta pelo GPT.

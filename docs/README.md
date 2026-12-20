@@ -4,14 +4,14 @@ Este índice reúne as fontes de consulta para desenvolvimento, planejamento e v
 
 ## Estado do projeto
 
-Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, cuja release ainda não foi publicada.
+Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, cuja release ainda não foi publicada. A S19 (backup automático) está na branch local `feature/S19-backup-automatico`, sem integração, e os números de banco e backup abaixo valem para ela.
 
 | Item | Estado |
 | --- | --- |
 | Aplicativo | 0.7.0 / versionCode 9 no código |
-| Entregas | S1 a S18 e patch 0.6.1; [cronologia](SPRINTS.md) |
-| Banco | Room v8, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 |
-| Backup | Exportação v7 e importação v2–v7; catálogo nativo v3 |
+| Entregas | S1 a S18 e patch 0.6.1 integrados; S19 em homologação; [cronologia](SPRINTS.md) |
+| Banco | Room v9, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 |
+| Backup | Exportação v8 e importação v2–v8; catálogo nativo v3; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 será a primeira neste repositório |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
@@ -57,6 +57,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | S16 | [Tempo, unilateral, cor e patch](decisoes/S16-treino-tempo-unilateral.md) | [Sprints](SPRINTS.md) | Pendências em Sprints |
 | S17 | [Melhorias do backlog](decisoes/S17-melhorias-backlog.md) | [Sprints](SPRINTS.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S17.md) |
 | S18 | [Execução por lado e catálogo](decisoes/S18-refinamentos-treino-catalogo.md) | [S18](implementacao/S18-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S18.md) |
+| S19 | [Backup automático](decisoes/S19-backup-automatico.md) | [S19](implementacao/S19-IMPLEMENTACAO.md) | [Roteiro pendente](homologacao/HOMOLOGACAO-S19.md) |
 
 ## Manutenção
 
