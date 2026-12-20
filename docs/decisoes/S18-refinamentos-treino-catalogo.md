@@ -93,6 +93,6 @@ Pedidos do Rhuan em 20/12/2026, depois de usar esta versão.
 ## Limitações
 
 - A classificação e os textos dos nativos tiveram revisão editorial e testes de estrutura, **não revisão de profissional de educação física**.
-- Homologação humana **pendente**: [roteiro S18](../homologacao/HOMOLOGACAO-S18.md).
+- Homologação humana com aprovação geral, sem resultado por grupo: [roteiro S18](../homologacao/HOMOLOGACAO-S18.md).
 
 Resultados e matriz V01–V20 no [registro de implementação](../implementacao/S18-IMPLEMENTACAO.md).

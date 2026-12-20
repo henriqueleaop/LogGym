@@ -224,7 +224,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-180 | Cor por divisão no mapa de frequência e no calendário | [WorkoutColors](../app/src/main/java/com/loggym/domain/model/WorkoutColors.kt), [TrainingDays](../app/src/main/java/com/loggym/domain/logic/TrainingDays.kt), [ActivityCard](../app/src/main/java/com/loggym/ui/statistics/ActivityCard.kt) | [TrainingDayDetailsTest](../app/src/test/java/com/loggym/domain/logic/TrainingDayDetailsTest.kt) |
 | — | Room v5, backup v4 e catálogo nativo versionado | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [NativeCatalogSync](../app/src/main/java/com/loggym/data/local/NativeCatalogSync.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt) |
 
-## Acréscimos S17 (implementados, sem integração)
+## Acréscimos S17 ([PR #2](https://github.com/henriqueleaop/LogGym/pull/2))
 
 | RF | Entrega | Código | Evidência |
 | --- | --- | --- | --- |
@@ -243,9 +243,9 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | UX-FB-18 | Exercício reordenado à vista e destacado | [SessionScreen](../app/src/main/java/com/loggym/ui/session/SessionScreen.kt) | [SessionReorderAndSummaryTest](../app/src/androidTest/java/com/loggym/e2e/SessionReorderAndSummaryTest.kt) |
 | — | Room v7, backup v6 e catálogo v3 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt) |
 
-[Contrato S17](decisoes/S17-melhorias-backlog.md); [homologação](homologacao/HOMOLOGACAO-S17.md) pendente.
+[Contrato S17](decisoes/S17-melhorias-backlog.md); [homologação](homologacao/HOMOLOGACAO-S17.md).
 
-## Acréscimos S18 (implementados, sem integração)
+## Acréscimos S18 ([PR #2](https://github.com/henriqueleaop/LogGym/pull/2))
 
 | RF | Entrega | Código | Evidência |
 | --- | --- | --- | --- |
@@ -261,7 +261,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-201 | Paleta de 20 cores, com as anteriores preservadas | [WorkoutColors](../app/src/main/java/com/loggym/domain/model/WorkoutColors.kt), [WorkoutPalette](../app/src/main/java/com/loggym/ui/theme/WorkoutPalette.kt) | [TrainingDayDetailsTest](../app/src/test/java/com/loggym/domain/logic/TrainingDayDetailsTest.kt), [LogGymIdentityTest](../app/src/test/java/com/loggym/ui/theme/LogGymIdentityTest.kt) |
 | — | Room v8 e backup v7 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
 
-[Contrato S18](decisoes/S18-refinamentos-treino-catalogo.md); [homologação](homologacao/HOMOLOGACAO-S18.md) pendente.
+[Contrato S18](decisoes/S18-refinamentos-treino-catalogo.md); [homologação](homologacao/HOMOLOGACAO-S18.md).
 
 ## Revisões integradas sem novo número de RF
 

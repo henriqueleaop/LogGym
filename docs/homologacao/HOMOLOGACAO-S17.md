@@ -1,6 +1,6 @@
 # Homologação S17 — melhorias do backlog
 
-**Situação: pendente.** Roteiro para o responsável; não presume aceite em nenhum grupo. [Contrato](../decisoes/S17-melhorias-backlog.md).
+**Situação: coberta pela aprovação geral da [S18](HOMOLOGACAO-S18.md), em 20/12/2026, cuja versão inclui a S17.** Não há resultado registrado por grupo. [Contrato](../decisoes/S17-melhorias-backlog.md).
 
 Antes de começar, exporte um backup completo na 0.6.1: um arquivo gerado por esta versão não abre nela.
 
@@ -21,4 +21,4 @@ Antes de começar, exporte um backup completo na 0.6.1: um arquivo gerado por es
 
 | Data | Versão | Aparelho | Responsável | Resultado |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | Não executada |
+| 20/12/2026 | 0.6.1 + S17/S18 | Não informado | Rhuan | Aprovação geral, sem detalhamento por grupo |

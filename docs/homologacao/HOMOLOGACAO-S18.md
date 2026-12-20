@@ -1,6 +1,6 @@
 # Homologação S18 — execução por lado, catálogo e reordenação
 
-**Situação: pendente.** Roteiro para o responsável; não presume aceite em nenhum grupo. [Contrato](../decisoes/S18-refinamentos-treino-catalogo.md).
+**Situação: aprovação geral do responsável em 20/12/2026.** Ele conferiu a versão e autorizou push, PR e merge. Não informou aparelho nem resultado por grupo; TalkBack e descanso com a tela bloqueada continuam sem evidência própria. [Contrato](../decisoes/S18-refinamentos-treino-catalogo.md).
 
 Use um plano de teste. Antes de começar, exporte um backup completo: um arquivo gerado por esta versão não abre nas anteriores.
 
@@ -25,4 +25,4 @@ Use um plano de teste. Antes de começar, exporte um backup completo: um arquivo
 
 | Data | Versão | Aparelho | Responsável | Resultado |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | Não executada |
+| 20/12/2026 | 0.6.1 + S17/S18 | Não informado | Rhuan | Aprovação geral, sem detalhamento por grupo |

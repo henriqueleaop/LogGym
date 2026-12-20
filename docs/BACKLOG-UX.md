@@ -1,6 +1,6 @@
 # Backlog de UX e produto
 
-Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), ainda sem integração. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
+Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e ainda sem release. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
 
 ## Propostas em aberto
 
@@ -21,7 +21,7 @@ Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronizaç�
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados na S17, aguardando homologação e integração
+## Implementados na S17
 
 O texto original e os pontos refinados estão no [registro histórico](historico/BACKLOG-UX-REGISTROS.md#mensagens-de-19122026-hlp); as regras adotadas, na [decisão S17](decisoes/S17-melhorias-backlog.md).
 
@@ -45,7 +45,7 @@ O texto original e os pontos refinados estão no [registro histórico](historico
 | Backlog S4–S7 | Pré-preenchimento por exercício |
 | Backlog S4–S7 | Compactação dos cards: reavaliada, sem necessidade de mudança |
 
-## Implementados na S18, aguardando homologação e integração
+## Implementados na S18
 
 Pedido do Rhuan em 20/12/2026, sobre a S17. Regras na [decisão S18](decisoes/S18-refinamentos-treino-catalogo.md).
 

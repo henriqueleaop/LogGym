@@ -83,6 +83,6 @@ Reavaliada nas capturas desta entrega, em tema claro e escuro. Com os redesenhos
 ## Limitações
 
 - Nomes, descrições, grupos e equipamentos dos 158 nativos novos **precisam de revisão humana** por alguém com conhecimento técnico.
-- Homologação humana **pendente**: [roteiro S17](../homologacao/HOMOLOGACAO-S17.md).
+- Homologação humana com aprovação geral, sem resultado por grupo: [roteiro S17](../homologacao/HOMOLOGACAO-S17.md).
 
 Resultados de verificação em [SPRINTS](../SPRINTS.md#sprint-17--melhorias-do-backlog-implementada-sem-integração).

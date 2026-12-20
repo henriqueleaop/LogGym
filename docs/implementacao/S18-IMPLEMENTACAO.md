@@ -1,6 +1,6 @@
 # Sprint 18 — execução por lado, catálogo e reordenação
 
-Implementada em 20/12/2026 na branch `claude/refinamentos-treino-catalogo`, a partir de `e3d912a` (S17). [Contrato](../decisoes/S18-refinamentos-treino-catalogo.md). Homologação humana **pendente**: [roteiro](../homologacao/HOMOLOGACAO-S18.md).
+Implementada em 20/12/2026 na branch `claude/refinamentos-treino-catalogo`, a partir de `e3d912a` (S17). [Contrato](../decisoes/S18-refinamentos-treino-catalogo.md). Aprovação geral do responsável em 20/12/2026: [roteiro](../homologacao/HOMOLOGACAO-S18.md).
 
 ## Verificação
 
@@ -74,6 +74,6 @@ Com descanso entre lados de 60 s e normal de 90 s, o processo foi encerrado logo
 
 ## Pendências
 
-- Homologação do responsável e conferência com TalkBack.
+- Conferência com TalkBack e com a tela bloqueada em aparelho físico.
 - Revisão técnica do catálogo por profissional.
-- Push, PR, merge, versão e release dependem de autorização.
+- Versão e release dependem de autorização.
