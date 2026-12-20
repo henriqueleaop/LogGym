@@ -2,9 +2,13 @@ package com.loggym.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.loggym.R
 import com.loggym.domain.model.MuscleGroup
+import java.text.Collator
+import java.util.Locale
 
 @StringRes
 fun MuscleGroup.labelRes(): Int = when (this) {
@@ -26,6 +30,18 @@ fun MuscleGroup.labelRes(): Int = when (this) {
 
 @Composable
 fun MuscleGroup.label(): String = stringResource(labelRes())
+
+/** Grupos em ordem alfabética do rótulo em português (acentos não mudam a posição), para filtros e seletores. */
+fun sortedMuscleGroups(label: (MuscleGroup) -> String): List<MuscleGroup> {
+    val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
+    return MuscleGroup.entries.sortedWith { a, b -> collator.compare(label(a), label(b)) }
+}
+
+@Composable
+fun rememberSortedMuscleGroups(): List<MuscleGroup> {
+    val resources = LocalResources.current
+    return remember(resources) { sortedMuscleGroups { resources.getString(it.labelRes()) } }
+}
 
 /** Rótulos em ordem fixa, separados por vírgula. */
 @Composable

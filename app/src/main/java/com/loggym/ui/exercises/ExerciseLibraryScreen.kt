@@ -121,6 +121,7 @@ internal fun ExerciseLibraryContent(
 @Composable
 private fun MuscleGroupFilterRow(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit) {
     val resources = LocalResources.current
+    val groups = com.loggym.ui.components.rememberSortedMuscleGroups()
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
@@ -128,7 +129,7 @@ private fun MuscleGroupFilterRow(selected: MuscleGroup?, onSelect: (MuscleGroup?
         item {
             FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(resources.getString(R.string.ui_todos)) })
         }
-        items(MuscleGroup.entries) { group ->
+        items(groups, key = { it.key }) { group ->
             FilterChip(
                 selected = selected == group,
                 onClick = { onSelect(if (selected == group) null else group) },

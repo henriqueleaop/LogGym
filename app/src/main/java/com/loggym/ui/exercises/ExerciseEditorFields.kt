@@ -81,7 +81,7 @@ internal fun ExerciseEditorFields(editor: ExerciseDialog.Editor,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            MuscleGroup.entries.forEach { group ->
+            com.loggym.ui.components.rememberSortedMuscleGroups().forEach { group ->
                 val selected = group in editor.muscleGroups
                 FilterChip(
                     selected = selected,
