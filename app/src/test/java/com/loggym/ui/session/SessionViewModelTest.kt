@@ -800,6 +800,8 @@ class SessionViewModelTest {
 
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: TrackingType, cursor: ExerciseHistoryCursor?) = ExerciseHistoryPage(emptyList(), null)
+        override suspend fun getExerciseNotesPage(exerciseId: Long, cursor: com.loggym.domain.model.ExerciseNotesCursor?) =
+            com.loggym.domain.model.ExerciseNotesPage(emptyList(), null)
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: TrackingType) = ExerciseHistoryStats(0, null)
         val draft = MutableStateFlow<Session?>(Session(1, SessionStatus.DRAFT, "Plano", "A", Instant.EPOCH,
             null, null, listOf(

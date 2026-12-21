@@ -1,6 +1,10 @@
 package com.loggym.ui.plans
 
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -79,6 +83,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -280,10 +287,37 @@ private fun PlanContent(
         }
     }
 
-    LaunchedEffect(highlightedWorkoutId) {
+    // UX-FB-26: depois de gravar a nova ordem, a divisão movida fica destacada e a lista a acompanha.
+    val moved by viewModel.movedWorkout.collectAsStateWithLifecycle()
+    var highlightSerial by remember { mutableIntStateOf(0) }
+    var movedPosition by remember { mutableStateOf<Pair<Long, Int>?>(null) }
+    LaunchedEffect(moved, plan.workouts.map { it.id }) {
+        val event = moved ?: return@LaunchedEffect
+        val index = plan.workouts.indexOfFirst { it.id == event.id }
+        if (index != event.position - 1) return@LaunchedEffect
+        highlightedWorkoutId = event.id
+        movedPosition = event.id to event.position
+        highlightSerial++
+        // Espera o layout com a nova ordem; marcar o evento antes cancelaria este efeito no meio da rolagem.
+        androidx.compose.runtime.withFrameNanos { }
+        // Item 0 é o status do plano; as divisões começam no índice 1.
+        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == event.id }
+        val info = listState.layoutInfo
+        when {
+            item == null -> listState.animateScrollToItem(index + 1)
+            item.offset < info.viewportStartOffset -> listState.animateScrollBy((item.offset - info.viewportStartOffset).toFloat())
+            item.offset + item.size > info.viewportEndOffset ->
+                // Divisão maior que a tela: o topo, com as setas, fica à vista.
+                listState.animateScrollBy(minOf(item.offset - info.viewportStartOffset, item.offset + item.size - info.viewportEndOffset).toFloat())
+        }
+        viewModel.movedWorkoutShown(event.serial)
+    }
+
+    LaunchedEffect(highlightedWorkoutId, highlightSerial) {
         if (highlightedWorkoutId != null) {
             delay(2_800.milliseconds)
             highlightedWorkoutId = null
+            movedPosition = null
         }
     }
 
@@ -313,6 +347,8 @@ private fun PlanContent(
         }
         items(plan.workouts, key = { it.id }) { workout ->
             WorkoutCard(
+                modifier = Modifier.animateItem(),
+                movedPosition = movedPosition?.takeIf { it.first == workout.id }?.second,
                 workout = workout,
                 isFirst = workout.id == plan.workouts.first().id,
                 isLast = workout.id == plan.workouts.last().id,
@@ -344,6 +380,8 @@ private fun PlanContent(
 
 @Composable
 private fun WorkoutCard(
+    modifier: Modifier,
+    movedPosition: Int?,
     workout: Workout,
     isFirst: Boolean,
     isLast: Boolean,
@@ -405,10 +443,13 @@ private fun WorkoutCard(
         }
     }
 
+    val movedDescription = movedPosition?.let { resources.getString(R.string.workout_moved_to, it) }
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .testTag("plan-editor-workout-${workout.id}"),
+            .testTag("plan-editor-workout-${workout.id}")
+            // UX-FB-26: o leitor de tela anuncia a nova posição da divisão movida.
+            .semantics { if (movedDescription != null) { liveRegion = LiveRegionMode.Polite; stateDescription = movedDescription } },
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -423,11 +464,26 @@ private fun WorkoutCard(
                 workout.name, 220.dp,
                 Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 minTitleWidth = 72.dp,
-                // Só identifica a divisão no mapa e no calendário; a edição é pelo lápis.
+                // Identifica a divisão no mapa e no calendário e abre a mesma edição do lápis. O alvo tem 48 dp, mas
+                // reserva só os 28 dp do círculo e do espaço até o nome, avançando sobre a margem do card.
                 leading = {
-                    val color = com.loggym.domain.model.WorkoutColors.resolve(workout.color, workout.position, workout.name)
-                    Box(Modifier.padding(end = 12.dp).size(16.dp).testTag("plan-workout-color-${workout.id}")
-                        .background(com.loggym.ui.theme.WorkoutPalette.color(color), CircleShape))
+                    Box(
+                        Modifier.layout { measurable, _ ->
+                            val target = 48.dp.roundToPx()
+                            val placeable = measurable.measure(Constraints.fixed(target, target))
+                            layout(28.dp.roundToPx(), target) { placeable.placeRelative(-16.dp.roundToPx(), 0) }
+                        }
+                            .clip(CircleShape)
+                            .clickable(onClickLabel = resources.getString(R.string.workout_edit_title), role = Role.Button) {
+                                viewModel.openRenameWorkout(workout)
+                            }
+                            .semantics { contentDescription = resources.getString(R.string.workout_color_of, workout.name) }
+                            .testTag("plan-workout-color-edit-${workout.id}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(16.dp).testTag("plan-workout-color-${workout.id}")
+                            .background(com.loggym.ui.theme.WorkoutPalette.color(workout.color), CircleShape))
+                    }
                 },
             ) {
                 IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), onClick = { viewModel.moveWorkout(workout, -1) }, enabled = !isFirst) {
@@ -779,11 +835,12 @@ private fun ApplyToDraftDialog(
 private fun WorkoutEditDialog(
     dialog: PlanEditorDialog.WorkoutName,
     onNameChange: (String) -> Unit,
-    onColorChange: (Int?) -> Unit,
+    onColorChange: (Int) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val nameLabel = stringResource(R.string.workout_name_placeholder)
+    var customColor by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.safeDrawingPadding().testTag("workout-edit-dialog"),
@@ -801,40 +858,13 @@ private fun WorkoutEditDialog(
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
                 )
                 Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-                WorkoutColorPicker(dialog.color, dialog.automaticColor, onColorChange)
+                WorkoutColorGrid(dialog.color, dialog.planColors, onColorChange, onCustom = { customColor = true })
             }
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ui_salvar)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
     )
+    // Depois de "Editar divisão", para ficar por cima também quando as janelas são recriadas (rotação).
+    if (customColor) CustomColorDialog(dialog.color, onSave = { onColorChange(it); customColor = false }, onDismiss = { customColor = false })
 }
 
-/** Paleta fixa em 5 colunas × 4 linhas, por matiz, ou "Automática" (pela posição da divisão). */
-@Composable
-private fun WorkoutColorPicker(current: Int?, automatic: Int, onPick: (Int?) -> Unit) {
-    com.loggym.domain.model.WorkoutColors.displayOrder.chunked(5).forEachIndexed { row, colors ->
-        Row(Modifier.fillMaxWidth()) {
-            colors.forEachIndexed { column, index ->
-                val selected = current == index
-                val label = stringResource(R.string.workout_color_option, row * 5 + column + 1)
-                Box(Modifier.weight(1f).height(48.dp).clip(CircleShape)
-                    .clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClickLabel = label) { onPick(index) }
-                    .testTag("workout-color-$index")
-                    .semantics { contentDescription = label; this.selected = selected },
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(40.dp).background(com.loggym.ui.theme.WorkoutPalette.color(index), CircleShape)
-                        .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
-                        contentAlignment = Alignment.Center) {
-                        if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.surface)
-                    }
-                }
-            }
-        }
-    }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onPick(null) }.testTag("workout-color-auto"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RadioButton(selected = current == null, onClick = { onPick(null) })
-        Box(Modifier.size(16.dp).background(com.loggym.ui.theme.WorkoutPalette.color(automatic), CircleShape))
-        Text(stringResource(R.string.workout_color_auto))
-    }
-}

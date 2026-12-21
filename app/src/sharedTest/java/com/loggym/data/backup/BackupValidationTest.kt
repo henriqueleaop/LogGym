@@ -10,6 +10,7 @@ import com.loggym.domain.backup.BackupMode
 import com.loggym.FAILED_REQUIREMENT
 import com.loggym.assertRejects
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.LegacyWorkoutColors
 import com.loggym.domain.model.WorkoutColors
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
@@ -75,7 +76,8 @@ class BackupValidationTest {
             val rows = completedSession()
             isolated { rows.forEach { BackupData.insert(db, it) } }
             listOf("plans" to ("is_active" to 2), "plans" to ("name" to " "),
-                "workouts" to ("color" to WorkoutColors.COUNT), "workouts" to ("position" to -1),
+                "workouts" to ("color" to LegacyWorkoutColors.COUNT), "workouts" to ("color" to -1),
+                "sessions" to ("workout_color" to 0x3F51B5), "workouts" to ("position" to -1),
                 "sessions" to ("id" to 0), "session_exercises" to ("rest_seconds" to 601),
                 "session_exercises" to ("target_sets" to 0), "session_exercises" to ("muscle_groups" to "inexistente"),
                 "session_exercises" to ("tracking_type" to "DISTANCE"), "session_exercises" to ("note" to " "),
@@ -88,6 +90,24 @@ class BackupValidationTest {
                     try { assertRejects<IllegalArgumentException> { BackupData.insert(db, changed) } }
                     catch (error: AssertionError) { throw AssertionError("$table: $change", error) }
                 }
+            }
+        }
+    }
+    /** UX-FB-25: da v9 em diante a cor é RGB obrigatório; até a v8 era índice da paleta ou nulo (automática). */
+    @Test fun colorIsRgbFromV9AndPaletteIndexBefore(): Unit = runBlocking {
+        database.withTransaction {
+            val plan = completedSession().first()
+            fun workout(version: Int, color: Any?) = BackupRow("workouts", JsonObject(mapOf("id" to json(1), "plan_id" to json(1),
+                "name" to json("Push"), "position" to json(0), "color" to json(color))), version = version)
+            for (color in listOf(0, 0x3F51B5, WorkoutColors.MAX_RGB)) isolated { BackupData.insert(db, plan); BackupData.insert(db, workout(9, color)) }
+            for (color in listOf(null, -1, WorkoutColors.MAX_RGB + 1)) isolated {
+                BackupData.insert(db, plan)
+                assertRejects<IllegalArgumentException>("Cor inválida") { BackupData.insert(db, workout(9, color)) }
+            }
+            for (color in listOf(null, 0, LegacyWorkoutColors.COUNT - 1)) isolated { BackupData.insert(db, plan); BackupData.insert(db, workout(8, color)) }
+            isolated {
+                BackupData.insert(db, plan)
+                assertRejects<IllegalArgumentException>("Cor inválida") { BackupData.insert(db, workout(8, 0x3F51B5)) }
             }
         }
     }

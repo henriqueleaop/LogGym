@@ -104,3 +104,11 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `backup_revision` (`id` INTEGER NOT NULL, `catalog` INTEGER NOT NULL DEFAULT 0, `history` INTEGER NOT NULL DEFAULT 0, `finished` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))")
     }
 }
+
+/**
+ * UX-FB-25: a cor da divisão passa de índice da paleta (ou nulo = automática) para RGB, nas mesmas colunas.
+ * Cada divisão e treino recebe exatamente a cor que exibia; nenhuma coluna muda.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) = LegacyWorkoutColorConversion.convert(db)
+}

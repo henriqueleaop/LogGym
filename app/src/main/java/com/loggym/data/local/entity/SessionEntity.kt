@@ -36,6 +36,7 @@ data class SessionEntity(
     @ColumnInfo(name = "set_timer_started_at") val setTimerStartedAt: Instant? = null,
     @ColumnInfo(name = "set_timer_target_seconds") val setTimerTargetSeconds: Int? = null,
     /** S16: snapshot da cor da divisão (índice da paleta); nulo = cor automática. */
+    /** UX-FB-25: cópia RGB da cor da divisão ao iniciar o treino. */
     @ColumnInfo(name = "workout_color") val workoutColor: Int? = null,
     /** UX-FB-15: troca de lado do cronômetro em andamento; nulo = 5 s. */
     @ColumnInfo(name = "set_timer_switch_seconds") val setTimerSwitchSeconds: Int? = null,

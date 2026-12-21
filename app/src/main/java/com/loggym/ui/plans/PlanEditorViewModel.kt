@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
+/** UX-FB-26: divisão movida, já gravada na nova [position] (1 = primeira); [serial] distingue movimentos seguidos. */
+data class MovedWorkout(val id: Long, val position: Int, val serial: Long)
+
 sealed interface PlanEditorUiState {
     data object Failed : PlanEditorUiState
 
@@ -92,10 +95,11 @@ sealed interface PlanEditorDialog {
         val workoutId: Long?,
         val name: String = "",
         val showBlankError: Boolean = false,
-        /** Nula = automática, exibida como [automaticColor]. */
-        val color: Int? = null,
-        val savedColor: Int? = null,
-        val automaticColor: Int = 0,
+        /** UX-FB-25: cor RGB escolhida e a gravada; a criação usa a primeira cor livre da paleta. */
+        val color: Int = com.loggym.domain.model.WorkoutColors.palette.first(),
+        val savedColor: Int = color,
+        /** Cores das divisões do plano fora da paleta, oferecidas na grade. */
+        val planColors: List<Int> = emptyList(),
     ) : PlanEditorDialog
 
     /** RF-43. */
@@ -207,10 +211,11 @@ class PlanEditorViewModel @Inject constructor(
     fun openRenameWorkout(workout: Workout) {
         _dialog.value = PlanEditorDialog.WorkoutName(workoutId = workout.id, name = workout.name,
             color = workout.color, savedColor = workout.color,
-            automaticColor = com.loggym.domain.model.WorkoutColors.resolve(null, workout.position, workout.name))
+            planColors = plan?.workouts.orEmpty().map { it.color }.distinct())
     }
 
-    fun onWorkoutColorChange(color: Int?) {
+    fun onWorkoutColorChange(color: Int) {
+        if (!com.loggym.domain.model.WorkoutColors.isValid(color)) return
         _dialog.update { if (it is PlanEditorDialog.WorkoutName) it.copy(color = color) else it }
     }
 
@@ -255,12 +260,22 @@ class PlanEditorViewModel @Inject constructor(
         launchAndClose { planRepository.deleteWorkout(confirm.workout.id) }
     }
 
-    /** RF-44. */
+    private val moved = MutableStateFlow<MovedWorkout?>(null)
+    val movedWorkout: StateFlow<MovedWorkout?> = moved.asStateFlow()
+    private var moveSerial = 0L
+
+    /** RF-44. UX-FB-26: só depois de gravar a nova ordem a tela destaca e acompanha a divisão. */
     fun moveWorkout(workout: Workout, offset: Int) {
         val workouts = plan?.workouts ?: return
         val reordered = workouts.moved(workouts.indexOfFirst { it.id == workout.id }, offset) ?: return
-        operations.launch { planRepository.reorderWorkouts(reordered.map { it.id }) }
+        val position = reordered.indexOfFirst { it.id == workout.id } + 1
+        operations.launch {
+            planRepository.reorderWorkouts(reordered.map { it.id })
+            moved.value = MovedWorkout(workout.id, position, ++moveSerial)
+        }
     }
+
+    fun movedWorkoutShown(serial: Long) { moved.update { if (it?.serial == serial) null else it } }
 
     // Exercícios da divisão
 

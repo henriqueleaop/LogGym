@@ -148,7 +148,9 @@ class SessionRepositoryTest {
             ExerciseDraft("V um halter", equipment = Equipment.DUMBBELL) to 200.0,
             ExerciseDraft("V alternada", equipment = Equipment.DUMBBELLS, isAlternating = true) to 400.0,
             ExerciseDraft("V unilateral", equipment = Equipment.DUMBBELLS, isUnilateral = true) to 400.0,
-            ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0)
+            ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0,
+            ExerciseDraft("V duas polias", equipment = Equipment.CABLES) to 400.0,
+            ExerciseDraft("V duas polias unilateral", equipment = Equipment.CABLES, isUnilateral = true) to 400.0)
         for ((draft, expected) in drafts) {
             val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
             val session = start()
@@ -577,16 +579,32 @@ class SessionRepositoryTest {
     }
 
     /** 0.6.1: trocar a cor da divisão atualiza os treinos já feitos (histórico e estatísticas). */
-    @Test fun changingWorkoutColorUpdatesItsSessions() = runBlocking {
+    @Test fun changingWorkoutColorUpdatesItsSessions(): Unit = runBlocking {
         val first = start()
         sessions.saveSetAndSetCompleted(first.exercises[0].sets[0].id, SetValues(10.0, 8), true)
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(first.id, partial = true))
-        plans.setWorkoutColor(workoutId, 11)
-        assertEquals(11, sessions.observeHistory().first().single().workoutColor)
+        plans.setWorkoutColor(workoutId, 0x123456)
+        assertEquals(0x123456, sessions.observeHistory().first().single().workoutColor)
         val draft = start()
-        assertEquals(11, db.sessionDao().getSessionEntity(draft.id)!!.workoutColor)
-        plans.setWorkoutColor(workoutId, null)
-        assertEquals(0, sessions.observeHistory().first().single().workoutColor) // automática: 1ª divisão do plano
+        assertEquals(0x123456, db.sessionDao().getSessionEntity(draft.id)!!.workoutColor)
+        plans.setWorkoutColor(workoutId, 0xC0479A)
+        assertEquals(0xC0479A, sessions.observeHistory().first().single().workoutColor)
+        assertEquals(0xC0479A, db.sessionDao().getSessionEntity(draft.id)!!.workoutColor)
+        assertRejects<IllegalArgumentException>("Cor inválida") { plans.setWorkoutColor(workoutId, 0x1000000) }
+    }
+
+    /** UX-FB-25: divisão nova e divisões de modelo recebem a primeira cor da paleta ainda livre no plano. */
+    @Test fun newWorkoutsGetTheFirstFreePaletteColor(): Unit = runBlocking {
+        val palette = com.loggym.domain.model.WorkoutColors.palette
+        val template = plans.templates().first { it.workouts.size >= 3 }
+        val fromTemplate = plans.observePlan(plans.createFromTemplate(template.key, activate = false)).first()!!.workouts
+        assertEquals(palette.take(fromTemplate.size), fromTemplate.map { it.color })
+        val plan = plans.createPlan("Cores")
+        val a = plans.addWorkout(plan, "A")
+        val b = plans.addWorkout(plan, "B")
+        plans.setWorkoutColor(a, palette[1])
+        val c = plans.addWorkout(plan, "C")
+        assertEquals(listOf(palette[1], palette[1], palette[0]), listOf(a, b, c).map { id -> plans.observePlan(plan).first()!!.workouts.single { it.id == id }.color })
     }
 
     @Test fun changingExerciseToUnilateralUpdatesVolumeOfPastSessions() = runBlocking {

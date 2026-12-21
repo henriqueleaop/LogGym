@@ -32,7 +32,8 @@ interface PlanRepository {
     suspend fun renameWorkout(workoutId: Long, name: String)
 
     /** S16: cor da divisão (índice da paleta) ou nulo para automática; vale para treinos iniciados depois. */
-    suspend fun setWorkoutColor(workoutId: Long, color: Int?) = Unit
+    /** UX-FB-25: cor RGB da divisão; vale também para os treinos já feitos dela. */
+    suspend fun setWorkoutColor(workoutId: Long, color: Int) = Unit
 
     suspend fun deleteWorkout(workoutId: Long)
 

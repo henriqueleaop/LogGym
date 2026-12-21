@@ -32,6 +32,8 @@ Registro: 19/12/2026. Plano aprovado pelo responsável (Rhuan) e implementado na
 | Registro dividido Esq/Dir | esquerda + direita |
 | Tempo | não entra |
 
+> Na 0.8.1, "Duas polias" também conta × 2 ([regra](duas-polias.md)).
+
 - **Retroatividade:** as marcações acompanham o exercício nos treinos já feitos, como a unilateral desde a 0.6.1. O volume histórico de exercícios com dois halteres e alternados aumenta. Cargas e repetições gravadas não mudam.
 - **Personalizados** existentes ficam sem equipamento e mantêm o volume atual até serem editados.
 - **Catálogo v3:** 220 nativos, com grupo principal, equipamento e descrição. Chaves e hashes v1/v2 não mudaram. Um nome já usado por exercício personalizado continua prevalecendo.

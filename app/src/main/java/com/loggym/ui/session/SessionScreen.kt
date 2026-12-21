@@ -543,11 +543,22 @@ fun SessionScreen(
                 side = side)
         }
     }
-    noteId?.let { id ->
-        val exercise = state.session?.exercises?.firstOrNull { it.id == id }
-        if (exercise == null) noteId = null
-        else com.loggym.ui.components.ExerciseNoteDialog(exercise.name, exercise.note, state.busy,
-            onSave = { text -> viewModel.saveNote(id, text); noteId = null }, onDismiss = { noteId = null })
+    // UX-FB-24: caderninho com a anotação deste treino e as dos treinos concluídos.
+    val noteExercise = state.session?.exercises?.firstOrNull { it.id == noteId }
+    LaunchedEffect(noteId, noteExercise?.exerciseId, state.isLoading) {
+        val id = noteId
+        when {
+            id == null -> viewModel.notebook.close()
+            noteExercise != null -> viewModel.notebook.open(id, noteExercise.exerciseId, before = null)
+            !state.isLoading -> noteId = null
+        }
+    }
+    if (noteExercise != null) {
+        val previous by viewModel.notebook.uiState.collectAsStateWithLifecycle()
+        com.loggym.ui.components.ExerciseNotebookSheet(noteExercise.name, noteExercise.note, editable = true, busy = state.busy,
+            previous = previous, showPrevious = noteExercise.exerciseId != null,
+            onSave = { text -> viewModel.saveNote(noteExercise.id, text); noteId = null },
+            onMore = viewModel.notebook::more, onRetry = viewModel.notebook::retry, onDismiss = { noteId = null })
     }
     if (historyId != null && selectedHistory != null) {
         key(selectedHistory.id) { ExerciseHistorySheet(selectedHistory.name, history, closeHistory, historyViewModel::more, historyViewModel::retry) }

@@ -29,6 +29,10 @@ interface SessionRepository {
     suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,
         cursor: com.loggym.domain.model.ExerciseHistoryCursor?): com.loggym.domain.model.ExerciseHistoryPage
 
+    /** UX-FB-24: anotações de treinos concluídos do exercício, da mais recente para a mais antiga. */
+    suspend fun getExerciseNotesPage(exerciseId: Long, cursor: com.loggym.domain.model.ExerciseNotesCursor?):
+        com.loggym.domain.model.ExerciseNotesPage
+
     /** RF-170: resumo somente leitura do exercício por identidade/tipo. */
     suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType):
         com.loggym.domain.model.ExerciseHistoryStats

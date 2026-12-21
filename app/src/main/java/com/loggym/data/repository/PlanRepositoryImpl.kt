@@ -52,9 +52,11 @@ class PlanRepositoryImpl @Inject constructor(
             val planId = planDao.insertPlan(
                 PlanEntity(name = uniquePlanName(template.name), templateKey = template.key, createdAt = clock.instant()),
             )
+            val colors = mutableListOf<Int>()
             for ((workoutPosition, workout) in template.workouts.withIndex()) {
+                val color = com.loggym.domain.model.WorkoutColors.firstFree(colors).also(colors::add)
                 val workoutId = planDao.insertWorkout(
-                    WorkoutEntity(planId = planId, name = workout.name, position = workoutPosition),
+                    WorkoutEntity(planId = planId, name = workout.name, position = workoutPosition, color = color),
                 )
                 for ((exercisePosition, exercise) in workout.exercises.withIndex()) {
                     val exerciseId = exerciseIdsByKey[exercise.nativeKey] ?: continue
@@ -76,8 +78,10 @@ class PlanRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addWorkout(planId: Long, name: String): Long = coordinator.write { database.withTransaction {
+        // UX-FB-25: a divisão nova já nasce com a primeira cor da paleta livre no plano.
+        val color = com.loggym.domain.model.WorkoutColors.firstFree(planDao.getWorkoutColors(planId))
         planDao.insertWorkout(
-            WorkoutEntity(planId = planId, name = requireName(name), position = planDao.nextWorkoutPosition(planId)),
+            WorkoutEntity(planId = planId, name = requireName(name), position = planDao.nextWorkoutPosition(planId), color = color),
         )
     }
     }
@@ -86,8 +90,8 @@ class PlanRepositoryImpl @Inject constructor(
         planDao.renameWorkout(workoutId, requireName(name))
     }
 
-    override suspend fun setWorkoutColor(workoutId: Long, color: Int?) = coordinator.write {
-        require(color == null || color in 0 until com.loggym.domain.model.WorkoutColors.COUNT)
+    override suspend fun setWorkoutColor(workoutId: Long, color: Int) = coordinator.write {
+        require(com.loggym.domain.model.WorkoutColors.isValid(color)) { "Cor inválida" }
         database.withTransaction {
             planDao.setWorkoutColor(workoutId, color)
             planDao.setSessionsWorkoutColor(workoutId, color)

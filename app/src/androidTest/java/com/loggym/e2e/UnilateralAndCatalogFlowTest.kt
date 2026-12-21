@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.loggym.MainActivity
@@ -175,6 +176,33 @@ class UnilateralAndCatalogFlowTest {
         waitName("Serrote S18")
     }
 
+    /** RF-220: o crossover aparece como "Duas polias", e um personalizado pode ser marcado assim, com a dica da carga. */
+    @Test fun pairedCablesAreShownAndCanBeChosenForCustomExercises() {
+        val custom = runBlocking { create(ExerciseDraft("Puxador S20", setOf(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
+        val native = runBlocking { exercises.observeAll().first().single { it.name == "Crossover na polia" }.id }
+        library()
+        val list = compose.onNodeWithTag("exercise-library-list")
+        fun search(text: String, id: Long) {
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(text)
+            compose.hideKeyboard()
+            compose.waitUntil(15_000) { runCatching { list.performScrollToNode(hasTestTag("exercise-row-$id")) }.isSuccess }
+        }
+        search("crossover", native); capture("12-crossover")
+        compose.onNode(hasTestTag("exercise-row-$native") and hasText("Duas polias", substring = true)).assertExists()
+
+        search("Puxador S20", custom)
+        waitTag("exercise-edit-$custom"); compose.onNodeWithTag("exercise-edit-$custom").performClick()
+        waitName("Puxador S20")
+        compose.onNodeWithTag("exercise-equipment-cable").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("exercise-equipment-cables").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("exercise-equipment-cable").assertIsNotSelected()
+        compose.onNodeWithText("Anote a carga de uma polia: o volume conta as duas.").performScrollTo().assertIsDisplayed()
+        capture("13-duas-polias")
+        compose.onNodeWithText("Salvar").performClick()
+        compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first().single { it.id == custom }.equipment } == Equipment.CABLES }
+        waitTag("exercise-library-list")
+    }
+
     /** O tempo mostrado ao concluir a última série fica parado e é o que vai para o histórico. */
     @Test fun completionDialogFreezesTheTimeThatIsSaved() {
         val last = runBlocking {
@@ -206,27 +234,61 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(frozen, Duration.between(saved.startedAt, saved.finishedAt!!).seconds)
     }
 
-    /** A cor da divisão só identifica; nome e cor são editados juntos pelo lápis. */
+    /** Nome e cor são editados juntos, pelo lápis ou pelo círculo da cor. */
     @Test fun pencilEditsWorkoutNameAndColorTogether() {
         val workout = runBlocking { plans.observePlan(planId).first()!!.workouts.single() }
         tab("plans"); compose.clickNode("Plano S18")
-        waitTag("plan-workout-color-${workout.id}")
+        waitTag("plan-workout-color-edit-${workout.id}")
         val dot = compose.onNodeWithTag("plan-workout-color-${workout.id}", useUnmergedTree = true).fetchSemanticsNode()
-        assertFalse(SemanticsActions.OnClick in dot.config)
         assertTrue(dot.boundsInRoot.right <= compose.onNodeWithText("Costas").fetchSemanticsNode().boundsInRoot.left)
         capture("16-divisao")
+        // O círculo abre a mesma edição do lápis, com alvo de 48 dp.
+        compose.onNodeWithTag("plan-workout-color-edit-${workout.id}").assertContentDescriptionEquals("Cor de Costas")
+            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("workout-edit-dialog").assertExists()
+        compose.onNode(hasSetTextAction()).assertTextContains("Costas")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("workout-edit-dialog").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("Editar Costas").performClick()
         compose.onNodeWithTag("workout-edit-dialog").assertExists()
-        val cells = WorkoutColors.displayOrder.map { compose.onNodeWithTag("workout-color-$it").fetchSemanticsNode().boundsInRoot }
-        assertEquals(List(4) { 5 }, cells.groupBy { it.top }.values.map { it.size })
+        // UX-FB-25: 24 cores e o "+" em 5 colunas, sem "Automática"; a atual vem marcada na própria amostra.
+        val tags = WorkoutColors.palette.map { "workout-color-" + WorkoutColors.toHex(it).drop(1) } + "workout-color-custom"
+        val cells = tags.map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+        assertEquals(List(5) { 5 }, cells.groupBy { it.top }.values.map { it.size })
+        assertTrue(compose.onAllNodesWithText("Automática").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("workout-color-" + WorkoutColors.toHex(workout.color).drop(1)).assertIsSelected()
         capture("17-editar-divisao")
         compose.onNode(hasSetTextAction()).performTextReplacement("")
         compose.onNodeWithText("Nome da divisão").assertExists()
         compose.onNode(hasSetTextAction()).performTextReplacement("Dorsal")
-        compose.onNodeWithTag("workout-color-17").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("workout-color-0781B3").performScrollTo().performClick().assertIsSelected()
+
+        // "+": cancelar não muda nada; salvar seleciona a cor personalizada na grade.
+        compose.onNodeWithTag("workout-color-custom").performScrollTo().performClick()
+        compose.onNodeWithTag("custom-color-dialog").assertExists()
+        compose.onNodeWithTag("custom-color-hex").assertTextContains("Hexadecimal").performTextReplacement("#12345")
+        compose.onNodeWithTag("custom-color-save").assertIsNotEnabled()
+        compose.onNodeWithText("Use 6 dígitos de 0–9 e A–F, como #3F51B5.").assertExists()
+        compose.onNodeWithTag("custom-color-cancel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("workout-color-0781B3").assertIsSelected()
+        compose.onNodeWithTag("workout-color-custom").performScrollTo().performClick()
+        compose.onNodeWithTag("custom-color-hex").performTextReplacement("#123456")
+        capture("17b-cor-personalizada")
+        // Recriar a atividade (rotação) mantém o seletor por cima de "Editar divisão" e o código digitado.
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("custom-color-hex").assertTextContains("#123456")
+        compose.onNodeWithTag("custom-color-save").assertIsEnabled().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("workout-color-123456").performScrollTo().assertIsSelected()
+        compose.onNodeWithContentDescription("Cor personalizada #123456").assertExists()
         compose.onNodeWithText("Salvar").performClick()
         compose.waitForNode("Dorsal")
-        assertEquals("Dorsal" to 17, runBlocking { plans.observePlan(planId).first()!!.workouts.single() }.let { it.name to it.color })
+        assertEquals("Dorsal" to 0x123456, runBlocking { plans.observePlan(planId).first()!!.workouts.single() }.let { it.name to it.color })
+        // Ao reabrir, a cor personalizada continua na grade e selecionada.
+        compose.onNodeWithContentDescription("Editar Dorsal").performClick()
+        compose.onNodeWithTag("workout-color-123456").performScrollTo().assertIsSelected()
     }
 
     @Test fun planMenuEditsTheCustomExerciseAndTheRowEditsTheTarget() {

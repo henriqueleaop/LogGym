@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 0.8.0, que inclui a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md) e a [S19](decisoes/S19-backup-automatico.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 0.8.1, que inclui a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 
@@ -68,7 +68,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 
 - Valores ausentes (null) e zero têm significados diferentes. Exercícios de carga/repetições e de tempo têm validações próprias.
 - O pré-preenchimento usa o treino concluído mais recente com o mesmo `exercise_id` e tipo de registro, por posição de série. Séries excedentes são ignoradas e posições faltantes começam vazias.
-- `SetVolume` é a fonte Kotlin da regra de volume; a consulta agregada do histórico replica o cálculo. Regra geral: carga × repetições. Dois halteres, alternada ou unilateral: × 2, sem acumular, ou soma de esquerda e direita quando os lados são registrados separadamente. Cada série unilateral conta como uma série. Exercícios por tempo podem ter carga de referência e ficam fora do volume.
+- `SetVolume` é a fonte Kotlin da regra de volume; a consulta agregada do histórico replica o cálculo. Regra geral: carga × repetições. Dois halteres, duas polias, alternada ou unilateral: × 2, sem acumular, ou soma de esquerda e direita quando os lados são registrados separadamente. Cada série unilateral conta como uma série. Exercícios por tempo podem ter carga de referência e ficam fora do volume.
 - Registro parcial conta presença e é excluído da duração média e das comparações de treino completo. As séries realmente registradas continuam utilizáveis no pré-preenchimento.
 
 ### Tempo e recuperação
@@ -92,9 +92,10 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | S17 / 0.7.0 | v7 | v6 | Equipamento, alternada, grupo principal, pré-preenchimento por exercício e descanso entre lados |
 | S18 / 0.7.0 | v8 | v7 | Lado confirmado da série pendente e origem do descanso |
 | S19 / 0.8.0 | v9 | v8 | Contadores de alteração para o backup automático; som do descanso no backup |
+| S20 / 0.8.1 | v10 | v9 | Cor da divisão e do treino em RGB, convertida da paleta antiga e da automática; equipamento "duas polias" (catálogo v4) |
 
-- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→9, sem fallback destrutivo.
-- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v8 e importa v2–v8; [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
+- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→10, sem fallback destrutivo.
+- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v9 e importa v2–v9 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion`, a mesma regra da migração 9→10); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
 - Backup completo inclui histórico e rascunho. Backup sem histórico omite todas as sessões. Restaurar substitui integralmente os dados após validação, resumo e confirmação.
 - O arquivo JSONL é legível, sem criptografia. SHA-256 detecta corrupção; limites de 64 MiB por arquivo, 1 MiB por registro e 500 mil registros.
 - O [protocolo S5](decisoes/S5-backup.md) continua sendo a base de coordenação: participantes e flush aguardável, geração, staging, journal e undo durável. Room e DataStore são armazenamentos distintos; respeitar o protocolo nas operações que coordenam os dois.

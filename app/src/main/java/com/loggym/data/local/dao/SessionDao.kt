@@ -18,7 +18,7 @@ import java.time.Instant
 private const val SET_VOLUME_SQL = """CASE
     WHEN se.tracking_type <> 'WEIGHT_REPS' THEN NULL
     WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
-    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment = 'dumbbells' THEN ss.weight_kg * ss.reps * 2
+    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment IN ('dumbbells', 'cables') THEN ss.weight_kg * ss.reps * 2
     ELSE ss.weight_kg * ss.reps END"""
 
 /**
@@ -35,6 +35,20 @@ interface SessionDao {
     """)
     suspend fun getExerciseHistorySessions(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,
         beforeStartedAt: Instant?, beforeId: Long?): List<SessionEntity>
+
+    /** UX-FB-24: anotações não vazias da identidade em treinos concluídos, depois do cursor. */
+    @Query("""
+        SELECT se.id AS sessionExerciseId, s.id AS sessionId, s.started_at AS startedAt, s.workout_name AS workoutName,
+            se.note AS note FROM session_exercises se
+        INNER JOIN sessions s ON s.id=se.session_id
+        WHERE s.status='COMPLETED' AND se.exercise_id=:exerciseId AND se.note IS NOT NULL AND TRIM(se.note)<>''
+        AND (:beforeStartedAt IS NULL OR s.started_at<:beforeStartedAt
+            OR (s.started_at=:beforeStartedAt AND (s.id<:beforeSessionId
+                OR (s.id=:beforeSessionId AND se.id<:beforeSessionExerciseId))))
+        ORDER BY s.started_at DESC, s.id DESC, se.id DESC LIMIT :limit
+    """)
+    suspend fun getExerciseNotes(exerciseId: Long, beforeStartedAt: Instant?, beforeSessionId: Long?,
+        beforeSessionExerciseId: Long?, limit: Int): List<com.loggym.domain.model.ExerciseNote>
 
     /** RF-170: sessões finalizadas com ao menos uma série concluída da identidade/tipo. */
     @Query("""

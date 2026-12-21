@@ -6,12 +6,28 @@ import kotlinx.serialization.json.*
 internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObject): ByteArray {
     val lines = bytes.toString(Charsets.UTF_8).trimEnd('\n').split('\n').toMutableList()
     val first = BackupFormat.json.parseToJsonElement(lines.first()).jsonObject
-    lines[0] = JsonObject(first + ("data" to dropNewerPreferences(edit(first.getValue("data").jsonObject)))).toString()
+    val header = dropNewerPreferences(edit(first.getValue("data").jsonObject))
+    lines[0] = JsonObject(first + ("data" to header)).toString()
+    header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
+        for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
+    }
     val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
     val data = end.getValue("data").jsonObject
     val footer = JsonObject(end + ("data" to JsonObject(data + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
     return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
+}
+
+/** Antes da v9 a cor era índice da paleta antiga ou nula (automática): RGB de outra paleta vira automática. */
+private fun legacyColors(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val data = row.getValue("data").jsonObject
+    val changed = data.mapValues { (key, value) ->
+        if (key !in setOf("color", "workout_color") || value == kotlinx.serialization.json.JsonNull) value
+        else com.loggym.domain.model.LegacyWorkoutColors.light.indexOf(value.jsonPrimitive.int)
+            .let { if (it >= 0) JsonPrimitive(it) else kotlinx.serialization.json.JsonNull }
+    }
+    return if (changed == data) line else JsonObject(row + ("data" to JsonObject(changed))).toString()
 }
 
 /** O som do descanso só existe a partir da v8; um cabeçalho reescrito para versão anterior não pode trazê-lo. */

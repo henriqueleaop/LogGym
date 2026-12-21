@@ -24,7 +24,7 @@ data class Session(
     val isPartial: Boolean = false,
     /** S16: cronômetro da série de tempo em andamento (no máximo um por treino). */
     val setTimer: com.loggym.domain.logic.SetTimer? = null,
-    /** S16: snapshot da cor da divisão (índice da paleta); nulo = automática. */
+    /** UX-FB-25: snapshot RGB da cor da divisão. */
     val workoutColor: Int? = null,
     /** UX-FB-15: [restTimer] é o descanso entre os lados de uma série. */
     val restBetweenSides: Boolean = false,
@@ -90,6 +90,6 @@ data class SessionSummary(
     val completedSetCount: Int = 0,
     /** Volume Load das séries concluídas de carga/repetições; nulo quando nada contribuiu (distinto de 0). */
     val volumeKg: Double? = null,
-    /** S16: índice resolvido da cor da divisão (snapshot; automática pelo nome quando nula). */
-    val workoutColor: Int = WorkoutColors.resolve(null, workoutName),
+    /** UX-FB-25: cor RGB do treino (snapshot da divisão). */
+    val workoutColor: Int = LegacyWorkoutColors.toRgb(null, null, workoutName),
 )

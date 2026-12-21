@@ -63,6 +63,30 @@ class NativeCatalogSyncTest {
         assertEquals(20.0 to 10, set.weightKg to set.reps)
     }
 
+    /** RF-220: ao atualizar, o crossover antigo passa a contar as duas polias; carga, repetições e identidades não mudam. */
+    @Test fun `treinos feitos em duas polias dobram e em uma polia continuam iguais`() = runTest {
+        val crossover = idOf("crossover"); val pulldown = idOf("puxada_frontal")
+        completedSession(1, crossover, unilateral = false)
+        completedSession(2, pulldown, unilateral = false)
+        // Estado gravado pela 0.8.0.
+        db.execSQL("UPDATE exercises SET equipment = 'cable' WHERE id IN ($crossover, $pulldown)")
+        db.execSQL("UPDATE session_exercises SET equipment = 'cable'")
+        db.execSQL("UPDATE session_sets SET weight_kg = 25")
+        val before = listOf(1L, 2L).map { sessions.observeSession(it).first()!! }
+        assertEquals(listOf(250.0, 250.0), listOf(volume(1), volume(2)))
+
+        NativeCatalogSync.sync(db)
+
+        assertEquals(listOf(500.0, 250.0), listOf(volume(1), volume(2)))
+        val after = listOf(1L, 2L).map { sessions.observeSession(it).first()!! }
+        assertEquals(500.0, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(after[0])!!, 0.0)
+        fun paired(session: com.loggym.domain.model.Session) =
+            session.copy(exercises = session.exercises.map { it.copy(equipment = com.loggym.domain.model.Equipment.CABLES) })
+        assertEquals(listOf(paired(before[0]), before[1]), after)
+        NativeCatalogSync.sync(db)
+        assertEquals(after, listOf(1L, 2L).map { sessions.observeSession(it).first()!! })
+    }
+
     @Test fun `snapshot sem exercicio de origem nao muda`() = runTest {
         completedSession(1, exerciseId = null, unilateral = true)
         completedSession(2, exerciseId = 99_999, unilateral = true)

@@ -77,7 +77,7 @@ class TimedExerciseFlowTest {
         compose.waitForIdle()
         compose.clickNode("Novo exercício")
         compose.onNodeWithText("Nome").performTextInput("Prancha S2")
-        compose.clickNode("Tempo (segundos)")
+        compose.clickNode("Tempo (seg.)")
         compose.clickNode("Salvar")
         compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first().isNotEmpty() } }
         assertEquals(TrackingType.TIME, runBlocking { exercises.observeAll().first().single().trackingType })

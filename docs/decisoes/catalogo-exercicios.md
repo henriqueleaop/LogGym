@@ -1,6 +1,6 @@
-# Catálogo de exercícios v3
+# Catálogo de exercícios v4
 
-Documento trazido do commit `128ce96`, de Henrique Leão, e atualizado na [S18](S18-refinamentos-treino-catalogo.md).
+Documento trazido do commit `128ce96`, de Henrique Leão, e atualizado na [S18](S18-refinamentos-treino-catalogo.md). O catálogo v4, da 0.8.1, não tem exercícios novos: só troca o equipamento de dez variações para "duas polias" ([regra e lista](duas-polias.md)).
 
 Ampliação da biblioteca nativa solicitada em 19/12/2026, com 652 exercícios executáveis em 71 famílias. A fonte de dados é [exercises.tsv](../../app/src/main/resources/com/loggym/data/seed/exercises.tsv), em UTF-8, com uma linha por variação.
 

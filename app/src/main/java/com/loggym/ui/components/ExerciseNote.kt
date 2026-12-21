@@ -1,13 +1,30 @@
 package com.loggym.ui.components
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.loggym.ui.theme.LogGymSpacing
+import com.loggym.ui.util.formatDay
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,32 +59,103 @@ internal fun ExerciseNoteText(note: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** 0.6.1: edita a anotação; texto em branco apaga. */
+/** UX-FB-24: botão do caderninho no cabeçalho do exercício; preenchido quando há anotação. */
 @Composable
-internal fun ExerciseNoteDialog(exerciseName: String, initial: String?, busy: Boolean, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable(exerciseName, initial) { mutableStateOf(initial.orEmpty()) }
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.exercise_note_title, exerciseName)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(InputRules.SESSION_NOTE_MAX_LENGTH) },
-                label = { Text(stringResource(R.string.exercise_note_label)) },
-                placeholder = { Text(stringResource(R.string.exercise_note_placeholder)) },
-                supportingText = { Text("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(text) }, enabled = !busy && text.trim() != initial.orEmpty(),
-                modifier = Modifier.testTag("exercise-note-save")) { Text(stringResource(R.string.exercise_note_save)) }
-        },
-        dismissButton = {
-            if (!initial.isNullOrBlank()) TextButton(onClick = { onSave("") }, enabled = !busy) {
-                Text(stringResource(R.string.exercise_note_remove))
-            } else TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) }
-        },
-    )
+internal fun ExerciseNotebookButton(exerciseName: String, note: String?, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val hasNote = !note.isNullOrBlank()
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Icon(painterResource(if (hasNote) R.drawable.ic_notebook_filled else R.drawable.ic_notebook),
+            stringResource(if (hasNote) R.string.exercise_notebook_open_with_note else R.string.exercise_notebook_open, exerciseName),
+            tint = if (hasNote) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+    }
+}
+
+/**
+ * UX-FB-24: caderninho do exercício. A anotação deste treino fica no topo (editável quando [editable]);
+ * abaixo, as anotações de treinos anteriores, só leitura. Texto em branco apaga.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExerciseNotebookSheet(
+    exerciseName: String,
+    note: String?,
+    editable: Boolean,
+    busy: Boolean,
+    previous: ExerciseNotesUiState,
+    showPrevious: Boolean,
+    onSave: (String) -> Unit,
+    onMore: () -> Unit,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by rememberSaveable(exerciseName, note) { mutableStateOf(note.orEmpty()) }
+    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.testTag("exercise-notebook")) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.exercise_note_title, exerciseName), Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = onDismiss, enabled = !busy) { Icon(Icons.Filled.Close, stringResource(R.string.exercise_notebook_close)) }
+        }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(LogGymSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            item(key = "current") {
+                Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    Text(stringResource(R.string.exercise_notebook_current), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium)
+                    if (editable) {
+                        // O contador fica fora do campo (supportingText tem recuo) para alinhar com a borda dele.
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            OutlinedTextField(
+                                value = text,
+                                onValueChange = { text = it.take(InputRules.SESSION_NOTE_MAX_LENGTH) },
+                                label = { Text(stringResource(R.string.exercise_note_label)) },
+                                placeholder = { Text(stringResource(R.string.exercise_note_placeholder)) },
+                                minLines = 3,
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
+                            )
+                            Text("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}", Modifier.testTag("exercise-note-counter"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        // FlowRow: com fonte grande, Salvar desce para a linha de baixo em vez de ser espremido.
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (!note.isNullOrBlank()) TextButton(onClick = { onSave("") }, enabled = !busy,
+                                modifier = Modifier.testTag("exercise-note-remove")) { Text(stringResource(R.string.exercise_note_remove)) }
+                            Button(onClick = { onSave(text) }, enabled = !busy && text.trim() != note.orEmpty(),
+                                modifier = Modifier.testTag("exercise-note-save")) { Text(stringResource(R.string.exercise_note_save)) }
+                        }
+                    } else Text(note?.takeIf { it.isNotBlank() } ?: stringResource(R.string.exercise_notebook_current_empty),
+                        Modifier.testTag("exercise-note-current"), style = MaterialTheme.typography.bodyMedium,
+                        color = if (note.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            if (showPrevious) {
+                item(key = "previous-title") {
+                    Column {
+                        HorizontalDivider(Modifier.padding(vertical = LogGymSpacing.small), color = MaterialTheme.colorScheme.outlineVariant)
+                        Text(stringResource(R.string.exercise_notebook_previous), Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                if (previous.loaded && previous.notes.isEmpty() && !previous.loading && !previous.failed) item(key = "previous-empty") {
+                    Text(stringResource(R.string.exercise_notebook_previous_empty), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(previous.notes, key = { "note-${it.sessionExerciseId}" }) { entry ->
+                    val context = listOf(entry.startedAt.formatDay(), entry.workoutName.trim()).filter { it.isNotEmpty() }.joinToString(" · ")
+                    Column(Modifier.fillMaxWidth().padding(vertical = LogGymSpacing.extraSmall).semantics(mergeDescendants = true) {}
+                        .testTag("exercise-note-previous-${entry.sessionExerciseId}")) {
+                        Text(context, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(entry.note, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                if (previous.loading) item(key = "previous-loading") { LoadingState() }
+                if (previous.failed) item(key = "previous-error") { LoadError(onRetry, stringResource(R.string.exercise_notebook_previous_error)) }
+                else if (!previous.loading && previous.nextCursor != null) item(key = "previous-more") {
+                    TextButton(onClick = onMore, modifier = Modifier.testTag("exercise-note-more")) { Text(stringResource(R.string.exercise_history_more)) }
+                }
+            }
+        }
+    }
 }

@@ -137,8 +137,16 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
         when (val dialog = editDialog) {
             HistoryEditDialog.Times -> EditTimesDialog(session, busy, viewModel::saveTimes, viewModel::dismissEditDialog)
             is HistoryEditDialog.Note -> session.exercises.firstOrNull { it.id == dialog.sessionExerciseId }?.let { exercise ->
-                com.loggym.ui.components.ExerciseNoteDialog(exercise.name, exercise.note, busy,
-                    onSave = { viewModel.saveNote(exercise.id, it) }, onDismiss = viewModel::dismissEditDialog)
+                // UX-FB-24: só as anotações de treinos anteriores a este; editar exige o modo de edição.
+                LaunchedEffect(exercise.id, exercise.exerciseId) {
+                    viewModel.notebook.open(exercise.id, exercise.exerciseId,
+                        before = com.loggym.domain.model.ExerciseNotesCursor(session.startedAt, session.id, 0))
+                }
+                val previous by viewModel.notebook.uiState.collectAsStateWithLifecycle()
+                com.loggym.ui.components.ExerciseNotebookSheet(exercise.name, exercise.note, editable = editing, busy = busy,
+                    previous = previous, showPrevious = exercise.exerciseId != null,
+                    onSave = { viewModel.saveNote(exercise.id, it) }, onMore = viewModel.notebook::more,
+                    onRetry = viewModel.notebook::retry, onDismiss = viewModel::dismissEditDialog)
             }
             is HistoryEditDialog.EditSet -> {
                 val exercise = session.exercises.firstOrNull { e -> e.sets.any { it.id == dialog.setId } }
@@ -207,6 +215,8 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
         Column(Modifier.padding(LogGymSpacing.medium), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(exercise.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onEditNote,
+                    modifier = Modifier.testTag("history-notebook-${exercise.id}"))
                 if (editing) Box {
                     IconButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.testTag("history-exercise-menu-${exercise.id}")) {
                         Icon(Icons.Filled.MoreVert, stringResource(R.string.history_exercise_actions, exercise.name))
@@ -220,7 +230,6 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
             }
             Text(stringResource(R.string.session_prescription, exercise.target.summary(exercise.isPerSide), com.loggym.ui.util.formatRest(exercise.target.rest.seconds)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            com.loggym.ui.components.ExerciseNoteText(exercise.note)
             Spacer(Modifier.height(LogGymSpacing.extraSmall))
             exercise.sets.forEachIndexed { index, set ->
                 HistorySetContent(index + 1, set, exercise.trackingType, unilateral = exercise.isUnilateral,
@@ -231,11 +240,6 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
                     Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(LogGymSpacing.extraSmall))
                     Text(stringResource(R.string.ui_adicionar_serie))
-                }
-                TextButton(onClick = onEditNote, enabled = !busy, modifier = Modifier.testTag("history-note-${exercise.id}")) {
-                    Icon(Icons.Filled.Edit, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(LogGymSpacing.extraSmall))
-                    Text(stringResource(R.string.exercise_note_menu))
                 }
             }
         }

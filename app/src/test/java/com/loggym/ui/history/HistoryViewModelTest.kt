@@ -246,7 +246,10 @@ class HistoryViewModelTest {
         repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, emptyList())
         val vm = detail()
         vm.uiState.awaitFirst { it.session != null }
-        vm.openNote(3); assertNull(vm.editDialog.value)
+        // UX-FB-24: o caderninho abre fora da edição, só para ler; salvar ali não grava.
+        vm.openNote(3); assertEquals(HistoryEditDialog.Note(3), vm.editDialog.value)
+        vm.saveNote(3, "Não grava"); assertTrue(repository.notes.isEmpty())
+        vm.dismissEditDialog(); assertNull(vm.editDialog.value)
         vm.addSet(3); assertTrue(repository.addedSets.isEmpty())
 
         vm.startEditing()
@@ -285,6 +288,8 @@ class HistoryViewModelTest {
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,
             cursor: com.loggym.domain.model.ExerciseHistoryCursor?) = com.loggym.domain.model.ExerciseHistoryPage(emptyList(), null)
+        override suspend fun getExerciseNotesPage(exerciseId: Long, cursor: com.loggym.domain.model.ExerciseNotesCursor?) =
+            com.loggym.domain.model.ExerciseNotesPage(emptyList(), null)
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType) =
             ExerciseHistoryStats(0, null)
         var fail = false

@@ -65,26 +65,40 @@ class PlanEditorViewModelTest {
     fun `lapis edita nome e cor da divisao juntos`() = runTest {
         plans.addWorkout(planId, "A")
         val workout = awaitPlan { it.workouts.isNotEmpty() }.workouts.single()
+        val first = com.loggym.domain.model.WorkoutColors.palette[0]
+        assertEquals(first, workout.color) // UX-FB-25: já nasce com a primeira cor livre
 
         viewModel.openRenameWorkout(workout)
-        viewModel.onWorkoutColorChange(17)
+        viewModel.onWorkoutColorChange(0x0781B3)
         viewModel.onWorkoutNameChange("Outro")
         viewModel.dismissDialog()
-        assertEquals("A" to null, awaitPlan { true }.workouts.single().let { it.name to it.color })
+        assertEquals("A" to first, awaitPlan { true }.workouts.single().let { it.name to it.color })
 
         viewModel.openRenameWorkout(workout)
-        viewModel.onWorkoutColorChange(17)
+        viewModel.onWorkoutColorChange(0x0781B3)
         viewModel.onWorkoutNameChange("Treino A")
         viewModel.saveWorkoutName()
         val saved = awaitPlan { it.workouts.single().name == "Treino A" }.workouts.single()
-        assertEquals(17, saved.color)
+        assertEquals(0x0781B3, saved.color)
         viewModel.dialog.awaitFirst { it == null }
 
+        // Cor personalizada; valor fora do RGB é ignorado.
         viewModel.openRenameWorkout(saved)
-        assertEquals(17, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
-        viewModel.onWorkoutColorChange(null)
+        assertEquals(0x0781B3, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
+        viewModel.onWorkoutColorChange(0x1000000)
+        viewModel.onWorkoutColorChange(-1)
+        assertEquals(0x0781B3, (viewModel.dialog.value as PlanEditorDialog.WorkoutName).color)
+        viewModel.onWorkoutColorChange(0x123456)
         viewModel.saveWorkoutName()
-        assertEquals(null, awaitPlan { it.workouts.single().color == null }.workouts.single().color)
+        assertEquals(0x123456, awaitPlan { it.workouts.single().color == 0x123456 }.workouts.single().color)
+        viewModel.dialog.awaitFirst { it == null }
+
+        // A segunda divisão recebe a próxima cor livre, e a grade oferece as cores do plano.
+        plans.addWorkout(planId, "B")
+        val both = awaitPlan { it.workouts.size == 2 }.workouts
+        assertEquals(first, both[1].color)
+        viewModel.openRenameWorkout(both[1])
+        assertEquals(listOf(0x123456, first), (viewModel.dialog.value as PlanEditorDialog.WorkoutName).planColors)
     }
 
     @Test
@@ -167,6 +181,38 @@ class PlanEditorViewModelTest {
 
         val final = awaitPlan { it.workouts[1].exercises.map { e -> e.exercise.id } == listOf(second.id, first.id) }
         assertEquals(listOf("B", "A"), final.workouts.map { it.name })
+    }
+
+    /** UX-FB-26: o destaque da divisão movida só existe depois de gravar a nova ordem. */
+    @Test
+    fun `mover divisao avisa a nova posicao so depois de gravar - UX-FB-26`() = runTest {
+        listOf("A", "B", "C").forEach { plans.addWorkout(planId, it) }
+        val loaded = awaitPlan { it.workouts.size == 3 }
+        assertNull(viewModel.movedWorkout.value)
+
+        viewModel.moveWorkout(loaded.workouts[0], +1)
+        val moved = viewModel.movedWorkout.awaitFirst { it != null }!!
+        assertEquals(loaded.workouts[0].id to 2, moved.id to moved.position)
+        assertEquals(listOf("B", "A", "C"), awaitPlan { it.workouts[1].name == "A" }.workouts.map { it.name })
+        viewModel.movedWorkoutShown(moved.serial - 1)
+        assertEquals(moved, viewModel.movedWorkout.value)
+        viewModel.movedWorkoutShown(moved.serial)
+        assertNull(viewModel.movedWorkout.value)
+
+        // Primeira divisão para cima não muda nada nem avisa.
+        viewModel.moveWorkout(awaitPlan { true }.workouts[0], -1)
+        viewModel.busy.awaitFirst { !it }
+        assertNull(viewModel.movedWorkout.value)
+
+        val failing = object : com.loggym.domain.repository.PlanRepository by plans {
+            override suspend fun reorderWorkouts(orderedWorkoutIds: List<Long>) = error("falha simulada")
+        }
+        val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), failing,
+            ExerciseRepositoryImpl(database, database.exerciseDao()))
+        val plan = (vm.uiState.awaitFirst { it is PlanEditorUiState.Loaded } as PlanEditorUiState.Loaded).plan
+        vm.moveWorkout(plan.workouts[0], +1)
+        vm.operationFailed.awaitFirst { it }
+        assertNull(vm.movedWorkout.value)
     }
 
     @Test
