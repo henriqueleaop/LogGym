@@ -258,3 +258,30 @@ Critérios de aceite:
 - O TalkBack lê o início e o fim com seus rótulos.
 - O filtro não muda: um único dia tocado continua valendo como início e fim.
 - Teste instrumentado que falhe com o cabeçalho atual.
+
+### Repetições do outro lado no unilateral (Rhuan, 21/12/2026)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-29 | No treino, ao marcar um lado do exercício unilateral, ter a opção de preencher o outro lado com o número de repetições. Funciona como "Usar esta carga nas próximas séries", mas as repetições vão somente para o outro lado |
+
+Situação no código em 21/12/2026:
+- A folha do lado tem a opção "Usar esta carga nas próximas séries", que leva a carga ao mesmo lado das séries pendentes.
+- Ao confirmar um lado, a carga já é sugerida ao outro lado da mesma série, se ele estiver sem carga.
+- As repetições nunca passam de um lado ao outro, por regra da [S18](../decisoes/S18-refinamentos-treino-catalogo.md). Este pedido muda essa regra.
+
+Critérios de aceite:
+- As repetições vão só para o outro lado da **mesma série**; as próximas séries não mudam.
+- O outro lado é apenas preenchido: continua por confirmar e pode ser editado antes.
+- Um lado já confirmado nunca é alterado, e a opção não aparece ao marcar o segundo lado.
+- Preenchimento, confirmação e descanso são gravados em uma só operação. Repetir o toque não tem efeito.
+- Nulo e zero continuam diferentes: repetições vazias não preenchem nada.
+- A opção existe só em exercício unilateral de carga e repetições; os por tempo ficam como estão.
+
+Pontos a refinar antes de implementar:
+- Se a opção vem ligada. Sugestão: ligada quando o outro lado está sem repetições, como já ocorre com a carga.
+- Se substitui repetições que já estavam no outro lado, por exemplo vindas do último treino. Sugestão: só quando a pessoa liga a opção.
+- Se vale no toque rápido no bloco, que confirma sem abrir a folha e hoje não propaga a carga para as próximas séries.
+- O texto da opção, por exemplo "Usar estas repetições no outro lado".
