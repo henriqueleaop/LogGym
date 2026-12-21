@@ -56,7 +56,7 @@ Registro: 20/12/2026. Pedidos UX-FB-24, 25 e 26 do responsável (Rhuan), com pla
 
 - **Room v10.** A migração 9→10 converte, em Kotlin e de forma explícita, cada divisão e cada treino para o RGB que a tela mostrava. Nos treinos, a posição é a da divisão de origem e, sem ela, o nome. O esquema das tabelas não muda. Sem fallback destrutivo.
 - **Backup v9.** `color` e `workout_color` são RGB obrigatórios de 0 a 0xFFFFFF. Arquivos v2–v8 continuam importáveis: a cor (índice de 0 a 19 ou nula) é convertida depois da leitura, pela mesma regra da migração. O app 0.8.0 não abre arquivos v9.
-- Nada muda em DataStore, catálogo, rascunho, histórico ou volume.
+- Nada muda em DataStore, catálogo, rascunho, histórico ou volume. A mudança de catálogo e volume da 0.8.1 tem [decisão própria](duas-polias.md).
 
 ## Verificação e homologação
 

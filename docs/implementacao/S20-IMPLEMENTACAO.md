@@ -1,6 +1,6 @@
 # S20: implementação e verificação
 
-Registro de 20/12/2026. Branch `feature/S20-anotacoes-cores-divisoes`, criada de `origin/main` em `413e473` (0.8.0, CI verde). Contrato: [S20](../decisoes/S20-anotacoes-cores-divisoes.md). Nada foi enviado ao GitHub.
+Registro de 20/12/2026. Branch `feature/S20-release-0.8.1` (antes `feature/S20-anotacoes-cores-divisoes`), criada de `origin/main` em `413e473` (0.8.0, CI verde). Contrato: [S20](../decisoes/S20-anotacoes-cores-divisoes.md). Push, PR e merge foram autorizados depois da verificação local.
 
 ## Commits
 
@@ -15,6 +15,10 @@ Registro de 20/12/2026. Branch `feature/S20-anotacoes-cores-divisoes`, criada de
 9. Documentação.
 10. Ajustes da homologação: contador alinhado, rótulo "Hexadecimal" e círculo da cor abrindo a edição.
 11. Registro da homologação.
+12. Duas polias com volume × 2 e catálogo v4 (RF-220).
+13. Versão 0.8.1.
+14. Rótulo "Tempo (seg.)", para caber em uma linha em tela estreita.
+15. Documentação das duas polias e da versão.
 
 ## Ambiente
 
@@ -28,6 +32,8 @@ Windows 11, JDK do Android Studio, Gradle pelo wrapper. Emulador próprio API 37
 | `connectedDebugAndroidTest` (versão final) | 220 testes, nenhuma falha, nenhum ignorado |
 
 Depois dos ajustes da homologação, tudo foi repetido: JVM com 490 testes, nenhuma falha e 1 ignorado; lint sem erros, com 24 avisos; e os 220 testes instrumentados sem falha. Essa última rodada usou `am instrument` em um AVD temporário (API 37, 320×640 dp). `UnilateralAndCatalogFlowTest` confere o toque no círculo e o rótulo, e `ExerciseNotebookFlowTest` confere o alinhamento do contador.
+
+Na versão final da 0.8.1, com as duas polias e o rótulo "Tempo (seg.)", tudo foi repetido: JVM com 493 testes, nenhuma falha e 1 ignorado; lint sem erros, com 24 avisos; e 222 testes instrumentados sem falha, divididos em dois AVDs temporários iguais ao anterior (118 e 104).
 
 As três falhas por tempo esgotado registradas na S19 neste emulador (`PlanReorderFreeExerciseAndDraftSyncTest` e `RestFeedbackAndNavbarTest`) não ocorreram nas execuções completas da S20.
 
@@ -48,6 +54,11 @@ As três falhas por tempo esgotado registradas na S19 neste emulador (`PlanReord
 | Regra antiga congelada, código hexadecimal, contraste ≥ 3:1 nos dois temas, variante escura só das cores antigas | `TrainingDayDetailsTest`, `LogGymIdentityTest` | JVM |
 | Sem "Automática", 24 cores e "+" em 5 colunas, cor atual marcada, código inválido, Cancelar, Salvar, recriação da tela, reabrir | `UnilateralAndCatalogFlowTest.pencilEditsWorkoutNameAndColorTogether` | Emulador |
 | Interface com teclado, temas, fontes e paisagem | Capturas abaixo | Emulador |
+| Duas polias × 2 sem acumular; uma polia inalterada | `SetVolumeTest`, `SessionRepositoryTest.variationVolumeMatchesBetweenSqlAndKotlinAndFollowsTheExercise` (Kotlin e SQL) | JVM e aparelho |
+| Lista exata das dez variações, todas bilaterais | `SeedDataTest` | JVM |
+| Treinos já feitos corrigidos ao abrir o app, com cargas, séries e identidades iguais; repetir não muda nada | `NativeCatalogSyncTest` "treinos feitos em duas polias dobram e em uma polia continuam iguais" | JVM |
+| Backup v8 com catálogo v3 aceito e corrigido; personalizado com "polia" intocado; ida e volta no v9 | `BackupEngineTest.v8BackupCorrectsPairedCablesVolumeAndKeepsRecordedValues`, `BackupFormatTest` (assinaturas v1 a v3 fixadas) | JVM e aparelho |
+| "Duas polias" na biblioteca e na edição, com a dica da carga | `UnilateralAndCatalogFlowTest.pairedCablesAreShownAndCanBeChosenForCustomExercises` | Emulador |
 | TalkBack real | Sem evidência própria; a [homologação humana](../homologacao/HOMOLOGACAO-S20.md) foi aprovada sem detalhar itens | Aparelho |
 
 ## Mutações
@@ -63,6 +74,10 @@ Cada regra nova foi quebrada no código, uma por vez, os testes da área foram e
 | Importação de v2–v8 sem converter as cores | Detectada |
 | Ícone da alça centralizado | **Não detectada** na primeira rodada (a asserção media a área de toque); o ícone ganhou marcação própria e a falha passou a ser detectada |
 | Seletor de cor composto antes de "Editar divisão" | Detectada |
+| SQL sem duas polias | Detectada (paridade, histórico e backup) |
+| Assinatura do catálogo v3 calculada com "duas polias" | Detectada |
+| `SetVolume` sem duas polias | Detectada |
+| Puxada frontal marcada como duas polias | Detectada |
 
 ## Capturas
 
@@ -80,5 +95,6 @@ Limitações:
 ## Pendências
 
 - Conferência, pelo responsável, dos três ajustes pedidos na [homologação](../homologacao/HOMOLOGACAO-S20.md).
-- CI desta branch, push, PR, merge, versão e release não foram autorizados.
+- Homologação das [duas polias](../homologacao/HOMOLOGACAO-S20.md#duas-polias-081).
+- A versão 0.8.1 foi autorizada. Push, PR e merge também, pelo Rhuan em 20/12/2026, com merge depois da CI verde. A release é publicada manualmente por ele.
 - O tempo da migração 9→10 em base grande não foi medido. A conversão faz uma leitura por tabela e uma atualização por registro, dentro da transação da migração.

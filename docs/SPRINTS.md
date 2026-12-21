@@ -336,12 +336,13 @@ Pedido do Rhuan em 20/12/2026, com plano aprovado e cinco refinamentos. Branch `
 
 ## Sprint 20 — Anotações, cores e reordenação das divisões
 
-Pedidos UX-FB-24, 25 e 26 do Rhuan em 20/12/2026, com plano aprovado. Branch `feature/S20-anotacoes-cores-divisoes`, criada de `origin/main` em `413e473` (0.8.0). [Contrato](decisoes/S20-anotacoes-cores-divisoes.md).
+Pedidos UX-FB-24, 25 e 26 do Rhuan em 20/12/2026, com plano aprovado. Branch `feature/S20-release-0.8.1`, criada de `origin/main` em `413e473` (0.8.0). [Contrato](decisoes/S20-anotacoes-cores-divisoes.md).
 
 - **Caderninho (UX-FB-24):** botão ao lado do histórico, no treino e no detalhe do histórico, com a anotação deste treino e as anteriores do exercício. A anotação saiu de baixo do nome e do menu de três pontos; a alça de arrastar foi alinhada com a série 1.
 - **Cores (UX-FB-25):** grade de 24 cores sem "Automática", cor marcada na amostra e "+" para cor personalizada. Cores antigas e automáticas mantidas exatamente.
 - **Reordenação (UX-FB-26):** a divisão movida desliza, fica destacada e a lista rola até ela, depois de gravar.
 - **Dados:** Room **v10** e backup público **v9** (cor em RGB). Arquivos v2–v8 continuam importáveis; o app 0.8.0 não abre o v9.
-- **Versão:** sem mudança (0.8.0); release exige autorização própria.
+- **Duas polias (RF-220):** crossover e outros nove exercícios com um cabo em cada mão contam × 2, também nos treinos já feitos. Pedido do Rhuan em 20/12/2026, na mesma entrega ([regra](decisoes/duas-polias.md)).
+- **Versão:** 0.8.1 (versionCode 11), autorizada pelo Rhuan em 20/12/2026. Push, PR e merge também autorizados por ele na mesma data; a release é publicada manualmente.
 - **Verificação:** resultados no [registro de implementação](implementacao/S20-IMPLEMENTACAO.md).
-- **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S20.md) pelo Rhuan em 20/12/2026, com três ajustes já implementados.
+- **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S20.md) pelo Rhuan em 20/12/2026, com três ajustes já implementados. Os ajustes e as duas polias aguardam conferência dele.

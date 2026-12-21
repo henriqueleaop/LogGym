@@ -2,7 +2,7 @@
 
 Abaixo encontra-se a especificação funcional consolidada do aplicativo **LogGym**, estruturada para organizar as premissas, requisitos funcionais, regras arquiteturais e lacunas de produto. 
 
-Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.8.0, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17) reviu o equipamento, o volume por variação e o tamanho do catálogo.
+Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.8.1, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17) reviu o equipamento, o volume por variação e o tamanho do catálogo.
 
 Para facilitar a leitura e o rastreio das decisões, foram utilizadas as seguintes marcações de origem:
 * **[D]** = Definido explicitamente no contexto original.
@@ -537,5 +537,6 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-217 | O botão "+" da grade abre a escolha de uma cor personalizada por saturação, brilho e matiz ou por código `#RRGGBB`. A cor personalizada aparece igual nos temas claro e escuro e fica disponível na grade das divisões do plano. |
 | RF-218 | Atualizar o app ou importar um backup v2–v8 mantém a cor que cada divisão e treino mostrava, inclusive a automática. O backup v9 grava a cor em RGB. |
 | RF-219 | Ao mover uma divisão no editor de plano, ela desliza para a nova posição, fica destacada por alguns segundos e a lista rola até ela, só depois que a nova ordem é gravada. |
+| RF-220 | O equipamento "Duas polias" identifica o exercício feito com um cabo independente em cada mão. A carga anotada é a de uma polia, e o volume conta as duas (carga × repetições × 2, sem acumular com unilateral ou alternada), também nos treinos já feitos. Uma polia só continua contando carga × repetições. |
 
-[Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo, com o círculo da cor também abrindo a edição.
+[Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). A RF-220 complementa a RF-181 ([duas polias](docs/decisoes/duas-polias.md)). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo, com o círculo da cor também abrindo a edição.

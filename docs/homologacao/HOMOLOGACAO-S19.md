@@ -47,7 +47,7 @@ Se o Drive falhar em H02, H05, H07 ou H08, pare e registre o que ocorreu: pelo p
 > O arquivo `.loggym` do LogGym tem uma linha JSON por registro (`recordType` e `data`). A primeira linha é o cabeçalho, a última (`end`) traz contagens e o SHA-256.
 >
 > - `sessions`: um treino. Use só `status = "COMPLETED"`; `"DRAFT"` é o treino em andamento. `is_partial = 1` marca treino parcial. Horários em milissegundos desde 1970 (UTC).
-> - `session_exercises`: exercício dentro do treino (`session_id`), com `exercise_name`, `tracking_type` (`"WEIGHT_REPS"` ou `"TIME"`), `is_unilateral`, `is_alternating` e `equipment` (`"barbell"`, `"dumbbells"`, `"dumbbell"`, `"machine"` ou `"cable"`).
+> - `session_exercises`: exercício dentro do treino (`session_id`), com `exercise_name`, `tracking_type` (`"WEIGHT_REPS"` ou `"TIME"`), `is_unilateral`, `is_alternating` e `equipment` (`"barbell"`, `"dumbbells"`, `"dumbbell"`, `"machine"`, `"cable"` ou, a partir da 0.8.1, `"cables"`, que são duas polias).
 > - `session_sets`: série (`session_exercise_id`), com `weight_kg`, `reps`, `duration_seconds`, `is_completed` e, quando os lados foram registrados separadamente (`sides_split = 1`), `weight_kg_right` e `reps_right` para o lado direito.
 > - Campo vazio (`null`) não é zero: significa que o valor não foi registrado.
 >
@@ -56,7 +56,7 @@ Se o Drive falhar em H02, H05, H07 ou H08, pare e registre o que ocorreu: pelo p
 > 2. Exercício com `tracking_type = "TIME"` fica fora, mesmo que tenha carga.
 > 3. Se `weight_kg` ou `reps` estiver vazio, a série não contribui. Zero é um valor válido.
 > 4. Com `sides_split = 1`: `weight_kg × reps` + `weight_kg_right × reps_right`, sem nenhum multiplicador. Se faltar valor de um dos lados, a série não contribui.
-> 5. Nos demais casos: `weight_kg × reps`, multiplicado por 2 se o exercício for unilateral, alternado **ou** usar dois halteres (`equipment = "dumbbells"`). O × 2 vale uma única vez, mesmo que mais de uma condição seja verdadeira.
+> 5. Nos demais casos: `weight_kg × reps`, multiplicado por 2 se o exercício for unilateral, alternado **ou** usar dois halteres (`equipment = "dumbbells"`) ou duas polias (`equipment = "cables"`). O × 2 vale uma única vez, mesmo que mais de uma condição seja verdadeira.
 > 6. Uma série unilateral conta como uma série, não duas.
 >
 > Volume do treino = soma do volume das séries dos exercícios daquele treino.

@@ -45,3 +45,14 @@ Ajustes pedidos na mesma mensagem, implementados em seguida:
 | A01 | Alinhar o contador "0/300" com o campo da anotação | No caderninho, o contador começa na borda esquerda do campo |
 | A02 | Trocar "Código (#RRGGBB)" por "Hexadecimal" | Em "Cor personalizada", o rótulo do campo é "Hexadecimal" |
 | A03 | Tocar no círculo da cor abre a mesma tela do lápis | No plano, tocar no círculo à esquerda do nome abre "Editar divisão" |
+
+## Duas polias (0.8.1)
+
+Situação: **pendente**. Regra e lista de exercícios em [duas polias](../decisoes/duas-polias.md).
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| P01 | Na 0.8.0, anote o volume de um treino com crossover e de um com puxada frontal. Atualize para a 0.8.1 e abra os dois | A parte do crossover dobra; a da puxada não muda. Cargas, repetições e séries são as mesmas |
+| P02 | Registre um crossover com 25 kg × 10 | A série soma 500 kg de volume |
+| P03 | Importe um backup exportado pela 0.8.0 | Importa normalmente, com o crossover já corrigido |
+| P04 | Edite um exercício personalizado e escolha "Duas polias" | Aparece a dica da carga de uma polia. Ao salvar, os treinos já feitos dele também dobram |
