@@ -1,5 +1,14 @@
 package com.loggym.ui.plans
 
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -139,7 +148,9 @@ internal fun CustomColorDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: (
     val preview = parsed ?: rgb()
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("custom-color-dialog"),
+        // A janela respeita as barras do sistema e o teclado: título e Salvar continuam à vista ao digitar o código.
+        modifier = Modifier.safeDrawingPadding().testTag("custom-color-dialog"),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         title = { Text(stringResource(R.string.workout_color_custom_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -181,7 +192,13 @@ internal fun CustomColorDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: (
                             inactiveTrackColor = Color.Transparent),
                         modifier = Modifier.fillMaxWidth().testTag("custom-color-hue").semantics { contentDescription = hueLabel })
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // O campo do código volta à vista quando recebe foco e quando o teclado muda a altura do diálogo.
+                val hexInView = remember { BringIntoViewRequester() }
+                var hexFocused by remember { mutableStateOf(false) }
+                val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+                LaunchedEffect(hexFocused, imeBottom) { if (hexFocused) hexInView.bringIntoView() }
+                Row(Modifier.bringIntoViewRequester(hexInView), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(48.dp).background(WorkoutPalette.color(preview), CircleShape)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).testTag("custom-color-preview"))
                     OutlinedTextField(
@@ -199,7 +216,7 @@ internal fun CustomColorDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: (
                         supportingText = if (parsed == null) ({ Text(stringResource(R.string.workout_color_hex_invalid)) }) else null,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
                             keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-                        modifier = Modifier.weight(1f).testTag("custom-color-hex"),
+                        modifier = Modifier.weight(1f).onFocusChanged { hexFocused = it.isFocused }.testTag("custom-color-hex"),
                     )
                 }
             }

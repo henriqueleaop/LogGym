@@ -822,7 +822,6 @@ private fun WorkoutEditDialog(
 ) {
     val nameLabel = stringResource(R.string.workout_name_placeholder)
     var customColor by rememberSaveable { mutableStateOf(false) }
-    if (customColor) CustomColorDialog(dialog.color, onSave = { onColorChange(it); customColor = false }, onDismiss = { customColor = false })
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.safeDrawingPadding().testTag("workout-edit-dialog"),
@@ -846,5 +845,7 @@ private fun WorkoutEditDialog(
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ui_salvar)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
     )
+    // Depois de "Editar divisão", para ficar por cima também quando as janelas são recriadas (rotação).
+    if (customColor) CustomColorDialog(dialog.color, onSave = { onColorChange(it); customColor = false }, onDismiss = { customColor = false })
 }
 

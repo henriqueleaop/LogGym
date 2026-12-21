@@ -241,6 +241,10 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("workout-color-custom").performScrollTo().performClick()
         compose.onNodeWithTag("custom-color-hex").performTextReplacement("#123456")
         capture("17b-cor-personalizada")
+        // Recriar a atividade (rotação) mantém o seletor por cima de "Editar divisão" e o código digitado.
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("custom-color-hex").assertTextContains("#123456")
         compose.onNodeWithTag("custom-color-save").assertIsEnabled().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("custom-color-dialog").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("workout-color-123456").performScrollTo().assertIsSelected()
