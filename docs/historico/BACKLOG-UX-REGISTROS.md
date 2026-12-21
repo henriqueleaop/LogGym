@@ -213,3 +213,26 @@ Pontos a refinar antes de implementar:
   - Hoje a divisão é movida pelas setas para cima e para baixo do editor de plano (`moveWorkout`), e a lista já rola até uma divisão em outros fluxos.
   - A S18 implementou destaque e acompanhamento para os exercícios (`ExerciseReorderState`). Convém reaproveitar esse padrão, inclusive a regra de destacar só depois que a nova ordem é gravada.
   - Definir a duração do destaque e o anúncio para o TalkBack.
+
+### Tipo do arquivo de backup (Rhuan, 21/12/2026)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-27 | Permitir definir o tipo de arquivo na exportação do backup, entre `.loggym` e `.txt`. Os dois precisam poder ser importados |
+
+Contexto: o Gemini não leu o backup direto do Google Drive, nem depois de o arquivo ser renomeado para `.txt`. Segundo ele, o motivo é o tipo registrado no Drive, `application/octet-stream`. O app cria todos os backups com esse tipo, e renomear não o altera.
+
+Critérios de aceite:
+- `.loggym` é criado como `application/octet-stream`, como hoje; `.txt`, como `text/plain` já na criação, e não só com outro nome.
+- O conteúdo é idêntico nos dois casos (JSON Lines em UTF-8, com a mesma versão e verificação SHA-256).
+- Arquivos `.loggym` e `.txt` são importados com o mesmo resultado, com teste automatizado de ida e volta para cada um. Backups antigos, inclusive renomeados, continuam aceitos.
+
+Situação no código em 21/12/2026: a importação já oferece qualquer arquivo no seletor e valida só o conteúdo, sem olhar extensão nem tipo. Falta o teste que garanta isso para o `.txt`.
+
+Pontos a refinar antes de implementar:
+- Se a escolha vale também para o backup automático, que é o que grava no Drive, e qual é o padrão.
+- No destino de arquivo único, o app regrava o mesmo documento, que deve manter o tipo original. Trocar o tipo pediria escolher o destino de novo.
+- No destino de pasta, o tipo participa dos nomes temporários e das cópias anteriores, e o Android pode acrescentar `.txt` a um nome com outra extensão.
+- Conferir em aparelho o tipo que o Drive registra e a leitura pelo Gemini. Um arquivo convertido para Google Docs não é mais um backup importável.
