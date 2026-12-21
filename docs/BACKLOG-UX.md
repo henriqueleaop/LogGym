@@ -10,8 +10,9 @@ Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-22 (Rhuan) | Criar grupos musculares personalizados | Uso em filtros, catálogo e histórico; renomear e excluir; migração e backup |
 | UX-FB-23 (Rhuan) | Participação de cada grupo muscular no exercício, por exemplo puxada alta com fator 1 para costas e 0,5 para bíceps | O que o fator altera (séries, volume ou ambos), valores permitidos, efeito em treinos antigos e padrão dos nativos |
 | UX-FB-27 (Rhuan) | Escolher o tipo do arquivo ao exportar o backup: `.loggym` ou `.txt`, ambos importáveis | Se vale também para o backup automático, padrão, troca do tipo com destino já escolhido e nome final no aparelho e no Drive |
+| UX-FB-28 (Rhuan) | **Defeito:** no filtro por período do histórico, o cabeçalho do seletor de datas quebra letra a letra | Correção sugerida: cabeçalho próprio no seletor nativo, que já é o usado |
 
-Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)). Os UX-FB-24 a 26, do mesmo dia, foram implementados na S20. O UX-FB-27, de 21/12/2026, também está só registrado ([detalhes](historico/BACKLOG-UX-REGISTROS.md#tipo-do-arquivo-de-backup-rhuan-21122026)).
+Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)). Os UX-FB-24 a 26, do mesmo dia, foram implementados na S20. Os UX-FB-27 e 28, de 21/12/2026, também estão só registrados ([tipo do backup](historico/BACKLOG-UX-REGISTROS.md#tipo-do-arquivo-de-backup-rhuan-21122026) e [seletor de período](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-seletor-de-período-rhuan-21122026)).
 
 RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial) e RF-139 (alternância kg/lb) foram deixados fora da S17 e retirados do backlog em 20/12/2026, por decisão do responsável. Os requisitos continuam na especificação como registro histórico.
 

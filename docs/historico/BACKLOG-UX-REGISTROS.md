@@ -236,3 +236,25 @@ Pontos a refinar antes de implementar:
 - No destino de arquivo único, o app regrava o mesmo documento, que deve manter o tipo original. Trocar o tipo pediria escolher o destino de novo.
 - No destino de pasta, o tipo participa dos nomes temporários e das cópias anteriores, e o Android pode acrescentar `.txt` a um nome com outra extensão.
 - Conferir em aparelho o tipo que o Drive registra e a leitura pelo Gemini. Um arquivo convertido para Google Docs não é mais um backup importável.
+
+### Cabeçalho do seletor de período (Rhuan, 21/12/2026)
+
+**Defeito registrado, sem implementação autorizada.** Relatado com captura de tela do aparelho do responsável, no tema escuro.
+
+| ID | Defeito |
+| --- | --- |
+| UX-FB-28 | Em Histórico, no filtro por período personalizado, ao tocar na data inicial o cabeçalho mostra "25 de dez. de 2026 -" e o texto "Data de término" espremido em uma coluna, quebrado letra a letra. O cabeçalho cresce e empurra o calendário |
+
+Causa provável, pela leitura do código (ainda não reproduzida): a tela já usa o `DateRangePicker` nativo do Material 3, em `RangeDialog` ([HistoryFilters.kt](../../app/src/main/java/com/loggym/ui/history/HistoryFilters.kt)). O cabeçalho padrão dele põe as duas datas e o lápis em uma só linha, com letra grande. Em português, a data inicial por extenso ocupa quase toda a largura e sobra pouco para o término. Com as duas datas escolhidas, o problema deve se repetir.
+
+Correção sugerida, a confirmar na implementação:
+- Manter o componente nativo e passar um `headline` próprio, com "Início" e "Fim" em duas áreas de largura igual, data curta (`25/12/2026`) e letra menor. Sem data, mostrar um traço.
+- Manter o lápis, que alterna para a digitação das datas, e os textos em recursos.
+- Alternativas menos indicadas: só reduzir a letra do cabeçalho padrão, que voltaria a quebrar com fonte grande; ou abrir em tela cheia, que ganha pouca largura no celular.
+
+Critérios de aceite:
+- Nenhuma palavra ou data quebrada no meio nos três estados (sem data, só o início, as duas datas), em 320 dp, com fonte 1×, 1,3× e 2×, nos temas claro e escuro, em calendário e em digitação.
+- O cabeçalho não muda de altura ao escolher as datas, e o calendário continua visível.
+- O TalkBack lê o início e o fim com seus rótulos.
+- O filtro não muda: um único dia tocado continua valendo como início e fim.
+- Teste instrumentado que falhe com o cabeçalho atual.
