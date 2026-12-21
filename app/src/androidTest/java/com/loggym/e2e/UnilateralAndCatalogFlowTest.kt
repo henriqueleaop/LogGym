@@ -176,6 +176,33 @@ class UnilateralAndCatalogFlowTest {
         waitName("Serrote S18")
     }
 
+    /** RF-220: o crossover aparece como "Duas polias", e um personalizado pode ser marcado assim, com a dica da carga. */
+    @Test fun pairedCablesAreShownAndCanBeChosenForCustomExercises() {
+        val custom = runBlocking { create(ExerciseDraft("Puxador S20", setOf(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
+        val native = runBlocking { exercises.observeAll().first().single { it.name == "Crossover na polia" }.id }
+        library()
+        val list = compose.onNodeWithTag("exercise-library-list")
+        fun search(text: String, id: Long) {
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(text)
+            compose.hideKeyboard()
+            compose.waitUntil(15_000) { runCatching { list.performScrollToNode(hasTestTag("exercise-row-$id")) }.isSuccess }
+        }
+        search("crossover", native); capture("12-crossover")
+        compose.onNode(hasTestTag("exercise-row-$native") and hasText("Duas polias", substring = true)).assertExists()
+
+        search("Puxador S20", custom)
+        waitTag("exercise-edit-$custom"); compose.onNodeWithTag("exercise-edit-$custom").performClick()
+        waitName("Puxador S20")
+        compose.onNodeWithTag("exercise-equipment-cable").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("exercise-equipment-cables").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("exercise-equipment-cable").assertIsNotSelected()
+        compose.onNodeWithText("Anote a carga de uma polia: o volume conta as duas.").performScrollTo().assertIsDisplayed()
+        capture("13-duas-polias")
+        compose.onNodeWithText("Salvar").performClick()
+        compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first().single { it.id == custom }.equipment } == Equipment.CABLES }
+        waitTag("exercise-library-list")
+    }
+
     /** O tempo mostrado ao concluir a última série fica parado e é o que vai para o histórico. */
     @Test fun completionDialogFreezesTheTimeThatIsSaved() {
         val last = runBlocking {

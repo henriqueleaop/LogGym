@@ -8,7 +8,13 @@ enum class Equipment(val key: String) {
     /** Um único halter (pullover, goblet): a carga anotada é a total. */
     DUMBBELL("dumbbell"),
     MACHINE("machine"),
-    CABLE("cable");
+    /** Uma polia (barra, corda, triângulo ou uma alça): a carga anotada é a total. */
+    CABLE("cable"),
+    /** Duas polias independentes, um cabo em cada mão (crossover): a carga anotada é a de uma delas. */
+    CABLES("cables");
+
+    /** A carga anotada é a de um dos dois lados, trabalhados ao mesmo tempo. */
+    val isPaired: Boolean get() = this == DUMBBELLS || this == CABLES
 
     companion object {
         fun fromKey(key: String?): Equipment? = entries.firstOrNull { it.key == key }

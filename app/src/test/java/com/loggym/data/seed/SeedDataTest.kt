@@ -50,9 +50,22 @@ class SeedDataTest {
     /** Quem já usava o app não pode perder histórico nem plano: as chaves publicadas continuam no catálogo. */
     @Test
     fun `chaves publicadas continuam validas - S18`() {
-        val published = NativeExercises.all.filter { it.catalogVersion < NativeExercises.CATALOG_VERSION }
+        val published = NativeExercises.all.filter { it.catalogVersion < 3 }
         assertEquals(62, published.size)
         assertEquals(published.map { it.key }.toSet(), published.mapNotNull { NativeExercises.byKey[it.key]?.key }.toSet())
+    }
+
+    /** Um cabo independente em cada mão; os demais usam uma polia só, com barra, corda, triângulo ou uma alça. */
+    private val pairedCables = setOf("crossover", "crossover_na_polia_media", "crossover_na_polia_baixa", "crucifixo_reto_na_polia",
+        "crucifixo_inverso_na_polia", "elevacao_lateral_na_polia_dupla", "supino_em_pe_na_polia", "supino_reto_na_polia",
+        "desenvolvimento_na_polia", "rosca_biceps_na_polia_alta")
+
+    @Test
+    fun `duas polias so nos exercicios com um cabo em cada mao, que continuam bilaterais - RF-220`() {
+        val paired = NativeExercises.all.filter { it.equipment == Equipment.CABLES }
+        assertEquals(pairedCables, paired.map { it.key }.toSet())
+        assertTrue(paired.none { it.isUnilateral || it.isAlternating })
+        assertEquals(75, NativeExercises.all.count { it.equipment == Equipment.CABLE })
     }
 
     @Test
@@ -65,7 +78,7 @@ class SeedDataTest {
         }
         check(named("com halteres")) { it.equipment == Equipment.DUMBBELLS }
         check(all.filter { it.name.endsWith("com halter") }) { it.equipment == Equipment.DUMBBELL }
-        check(named("na polia", "para a polia")) { it.equipment == Equipment.CABLE }
+        check(named("na polia", "para a polia")) { it.equipment == Equipment.CABLE || it.key in pairedCables }
         check(named("na máquina", "no Smith", "leg press")) { it.equipment == Equipment.MACHINE }
         check(named("unilateral")) { it.isUnilateral }
         // Em prancha e corda naval "alternado" é o movimento, não uma carga em cada mão.

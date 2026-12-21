@@ -87,7 +87,11 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
                     )
                 }
             }
-            if (editor.equipment == Equipment.DUMBBELLS && editor.trackingType == TrackingType.WEIGHT_REPS) Hint(R.string.equipment_dumbbells_hint)
+            if (editor.trackingType == TrackingType.WEIGHT_REPS) when (editor.equipment) {
+                Equipment.DUMBBELLS -> Hint(R.string.equipment_dumbbells_hint)
+                Equipment.CABLES -> Hint(R.string.equipment_cables_hint)
+                else -> Unit
+            }
         }
         Text(resources.getString(R.string.ui_grupos_musculares_opcional), style = MaterialTheme.typography.labelLarge)
         FlowRow(

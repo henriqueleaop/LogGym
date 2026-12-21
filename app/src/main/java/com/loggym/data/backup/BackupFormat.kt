@@ -5,6 +5,7 @@ import android.util.JsonToken
 import com.loggym.data.seed.NativeExercises
 import com.loggym.data.local.Converters
 import com.loggym.domain.backup.BackupMode
+import com.loggym.domain.model.Equipment
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
@@ -41,6 +42,7 @@ object BackupFormat {
      * S18: v7 acrescenta a confirmação por lado e a origem do descanso e do cronômetro em andamento.
      * S19: v8 acrescenta o som do descanso às preferências, antes perdido ao restaurar ou reverter.
      * S20: v9 grava a cor da divisão e do treino em RGB, sempre preenchida; até a v8 era índice da paleta ou nulo.
+     * 0.8.1: a v9 também aceita o equipamento "cables" (duas polias), que nenhuma versão publicada antes gravava.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
     const val VERSION = 9
@@ -55,13 +57,17 @@ object BackupFormat {
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
      * originais) e precisa reproduzir exatamente o hash publicado; a v2 acrescenta tipo e unilateral; a v3, as variações e o grupo principal.
+     * A v3 foi publicada antes de "duas polias" existir: nela, esses exercícios continuam como "polia".
      */
     fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.joinToString("\n") {
         val base = "${it.key}|${it.name}|${Converters.encodeMuscleGroups(it.muscleGroups)}|${it.description}"
         when (version) {
             1 -> base
             2 -> "$base|${it.trackingType.key}|${it.isUnilateral}"
-            else -> "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${it.equipment?.key}|${it.primaryGroup.key}"
+            else -> {
+                val equipment = if (version == 3 && it.equipment == Equipment.CABLES) Equipment.CABLE else it.equipment
+                "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}"
+            }
         }
     }.toByteArray(Charsets.UTF_8))
     val catalog: String get() = catalogHash(NativeExercises.CATALOG_VERSION)

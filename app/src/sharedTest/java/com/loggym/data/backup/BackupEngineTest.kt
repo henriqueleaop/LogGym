@@ -225,6 +225,41 @@ class BackupEngineTest {
         assertEquals(Equipment.DUMBBELLS, db.exerciseDao().getAll().single { it.nativeKey == "supino_reto_halteres" }.equipment)
     }
 
+    /** RF-220: backup da 0.8.0 (v8, catálogo v3) traz o crossover como "polia"; ao importar, o histórico conta as duas polias. */
+    @Test fun v8BackupCorrectsPairedCablesVolumeAndKeepsRecordedValues() = runBlocking {
+        // A v8 só representa cores da paleta antiga.
+        plans.observePlan(fixture()).first()!!.workouts.forEach { plans.setWorkoutColor(it.id, com.loggym.domain.model.LegacyWorkoutColors.light[2]) }
+        val sql = db.openHelper.writableDatabase
+        val crossover = db.exerciseDao().getAll().single { it.nativeKey == "crossover" }.id
+        val custom = (exercises.createCustom(ExerciseDraft("Minha polia", equipment = Equipment.CABLE)) as SaveExerciseResult.Saved).exerciseId
+        val done = sessions.observeHistory().first().single()
+        val item = sessions.observeSession(done.id).first()!!.exercises.first()
+        sql.execSQL("DELETE FROM session_sets WHERE session_exercise_id IN (SELECT id FROM session_exercises WHERE session_id = ${done.id})")
+        sql.execSQL("DELETE FROM session_exercises WHERE session_id = ${done.id} AND id <> ${item.id}")
+        sql.execSQL("""UPDATE session_exercises SET exercise_id = $crossover, exercise_name = 'Crossover na polia', tracking_type = 'WEIGHT_REPS',
+            is_unilateral = 0, is_alternating = 0, equipment = 'cable', rep_min = 8, rep_max = 12, target_duration_seconds = NULL WHERE id = ${item.id}""")
+        sql.execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed,sides_split) VALUES (9001,${item.id},0,25,10,1,0)")
+        sql.execSQL("UPDATE exercises SET equipment = 'cable' WHERE equipment = 'cables'")
+        val before = sessions.observeSession(done.id).first()!!
+        assertEquals(250.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)
+        val t = exported(BackupMode.FULL)
+        engine.file(t, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) {
+            JsonObject(it + ("version" to JsonPrimitive(8)) + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(3)))) }) }
+        assertTrue(engine.restore(t))
+
+        assertEquals(500.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)
+        val after = sessions.observeSession(done.id).first()!!
+        assertEquals(before.exercises.map { it.copy(equipment = Equipment.CABLES) }, after.exercises)
+        assertEquals(before.copy(exercises = emptyList()), after.copy(exercises = emptyList()))
+        // Personalizado: a escolha é da pessoa.
+        assertEquals(Equipment.CABLE, db.exerciseDao().getById(custom)!!.equipment)
+        // E o backup novo leva "duas polias" de ida e volta.
+        val again = exported(BackupMode.FULL)
+        assertTrue(engine.file(again, "import").readText().contains("\"equipment\":\"cables\""))
+        assertTrue(engine.restore(again))
+        assertEquals(after, sessions.observeSession(done.id).first()!!)
+    }
+
     /** S18: treino parado entre os lados volta igual; arquivo v6, sem as colunas novas, vira série pendente sem perder valores. */
     @Test fun halfConfirmedDraftSurvivesBackupAndV6FilesStillRestore() = runBlocking {
         fixture()

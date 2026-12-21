@@ -148,7 +148,9 @@ class SessionRepositoryTest {
             ExerciseDraft("V um halter", equipment = Equipment.DUMBBELL) to 200.0,
             ExerciseDraft("V alternada", equipment = Equipment.DUMBBELLS, isAlternating = true) to 400.0,
             ExerciseDraft("V unilateral", equipment = Equipment.DUMBBELLS, isUnilateral = true) to 400.0,
-            ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0)
+            ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0,
+            ExerciseDraft("V duas polias", equipment = Equipment.CABLES) to 400.0,
+            ExerciseDraft("V duas polias unilateral", equipment = Equipment.CABLES, isUnilateral = true) to 400.0)
         for ((draft, expected) in drafts) {
             val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
             val session = start()

@@ -9,14 +9,14 @@ import java.math.BigDecimal
 /**
  * S16: volume (carga × repetições) de uma série concluída, fonte única para estatísticas e telas.
  * - carga × reps;
- * - UX-FB-14: dois halteres, alternada ou unilateral contam × 2, sem acumular (a carga anotada é a de um lado);
+ * - UX-FB-14: dois halteres, duas polias, alternada ou unilateral contam × 2, sem acumular (a carga anotada é a de um lado);
  * - unilateral com divisão: esquerda + direita; lado incompleto não contribui com a série;
  * - séries de tempo não entram (a carga ali é só referência).
  * `null` = a série não contribui; zero é contribuição válida. `SET_VOLUME_SQL`, em `SessionDao`, replica a regra.
  */
 object SetVolume {
     fun doubles(unilateral: Boolean, alternating: Boolean, equipment: Equipment?): Boolean =
-        unilateral || alternating || equipment == Equipment.DUMBBELLS
+        unilateral || alternating || equipment?.isPaired == true
 
     fun of(set: SessionSet, exercise: SessionExercise): BigDecimal? =
         of(set, exercise.trackingType, doubles(exercise.isUnilateral, exercise.isAlternating, exercise.equipment))

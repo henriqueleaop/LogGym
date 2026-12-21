@@ -30,9 +30,13 @@ class SetVolumeTest {
             assertEquals("$single", 400.0, volume(true, false, single)!!, 0.0)
             assertEquals("$single", 400.0, volume(false, true, single)!!, 0.0)
         }
-        assertEquals(400.0, volume(false, false, Equipment.DUMBBELLS)!!, 0.0)
-        assertEquals(400.0, volume(true, false, Equipment.DUMBBELLS)!!, 0.0)
-        assertEquals(400.0, volume(false, true, Equipment.DUMBBELLS)!!, 0.0)
+        for (paired in listOf(Equipment.DUMBBELLS, Equipment.CABLES)) {
+            assertEquals("$paired", 400.0, volume(false, false, paired)!!, 0.0)
+            assertEquals("$paired", 400.0, volume(true, false, paired)!!, 0.0)
+            assertEquals("$paired", 400.0, volume(false, true, paired)!!, 0.0)
+        }
+        // Crossover com 25 kg em cada polia × 10 repetições.
+        assertEquals(500.0, v(SetVolume.of(set(25.0, 10), exercise(false, false, Equipment.CABLES)))!!, 0.0)
         // Dividida por lado já traz os dois lados.
         assertEquals(360.0, v(SetVolume.of(set(20.0, 10, true, 20.0, 8), exercise(true, false, Equipment.DUMBBELLS)))!!, 0.0)
     }

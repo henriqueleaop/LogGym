@@ -587,7 +587,9 @@
     <string name="equipment_dumbbell">Um halter</string>
     <string name="equipment_machine">Máquina</string>
     <string name="equipment_cable">Polia</string>
+    <string name="equipment_cables">Duas polias</string>
     <string name="equipment_dumbbells_hint">Anote a carga de um halter: o volume conta os dois.</string>
+    <string name="equipment_cables_hint">Anote a carga de uma polia: o volume conta as duas.</string>
     <string name="exercise_prefill_title">Preencher com o último treino</string>
     <string name="exercise_prefill_default">Conforme ajustes</string>
     <string name="exercise_prefill_always">Sempre</string>

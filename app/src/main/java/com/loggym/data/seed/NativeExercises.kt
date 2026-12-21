@@ -30,8 +30,11 @@ data class NativeExercise(
  */
 object NativeExercises {
 
-    /** S16: versão vigente do catálogo; um backup de catálogo mais novo pede atualização do app. */
-    const val CATALOG_VERSION = 3
+    /**
+     * S16: versão vigente do catálogo; um backup de catálogo mais novo pede atualização do app.
+     * 0.8.1: a v4 não tem exercícios novos, só separa "duas polias" de "polia" no equipamento.
+     */
+    const val CATALOG_VERSION = 4
 
     private data class Family(val name: String, val mainGroup: MuscleGroup)
 
