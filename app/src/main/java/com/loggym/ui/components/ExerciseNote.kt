@@ -1,5 +1,6 @@
 package com.loggym.ui.components
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -112,7 +113,9 @@ internal fun ExerciseNotebookSheet(
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
                         )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        // FlowRow: com fonte grande, Salvar desce para a linha de baixo em vez de ser espremido.
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (!note.isNullOrBlank()) TextButton(onClick = { onSave("") }, enabled = !busy,
                                 modifier = Modifier.testTag("exercise-note-remove")) { Text(stringResource(R.string.exercise_note_remove)) }
                             Button(onClick = { onSave(text) }, enabled = !busy && text.trim() != note.orEmpty(),

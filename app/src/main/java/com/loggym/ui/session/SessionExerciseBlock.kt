@@ -176,14 +176,14 @@ internal fun SessionExerciseBlock(
                         .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // UX-FB-24: o ícone alinha com a borda da série 1; o alvo de toque continua com 48 dp
-                    // e avança 12 dp por baixo do nome, que começa mais cedo e ganha espaço.
+                    // UX-FB-24: os pontos da alça (que começam a 7/24 do desenho) alinham com a borda da série 1;
+                    // o alvo de toque continua com 48 dp e avança 20 dp por baixo do nome, que ganha espaço.
                     Box(
                         Modifier
                             .layout { measurable, _ ->
                                 val target = 48.dp.roundToPx()
                                 val placeable = measurable.measure(Constraints.fixed(target, target))
-                                layout(target - 12.dp.roundToPx(), target) { placeable.place(0, 0) }
+                                layout(target - 20.dp.roundToPx(), target) { placeable.place(0, 0) }
                             }
                             .testTag("exercise-drag-${exercise.id}")
                             .semantics {
@@ -201,7 +201,7 @@ internal fun SessionExerciseBlock(
                             },
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        Icon(painterResource(R.drawable.ic_drag_handle), null,
+                        Icon(painterResource(R.drawable.ic_drag_handle), null, Modifier.offset(x = -DragDotsInset).testTag("exercise-drag-icon-${exercise.id}"),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canReorder) 1f else 0.38f))
                     }
                     Column(Modifier.weight(1f)) {
@@ -261,3 +261,6 @@ internal fun SessionExerciseBlock(
 }
 
 private fun <T> snap() = androidx.compose.animation.core.snap<T>()
+
+/** Margem do desenho `ic_drag_handle` até a primeira coluna de pontos. */
+internal val DragDotsInset = 7.dp

@@ -40,6 +40,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Clock
@@ -100,6 +102,17 @@ class ExerciseNotebookFlowTest {
         val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, clock, ZoneOffset.UTC))
         compose.setContent { LogGymTheme { SessionScreen(onBack = {}, viewModel = vm, historyViewModel = historyVm) } }
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Anotações de Supino").fetchSemanticsNodes().isNotEmpty() }
+        // RF-215: a alça começa na mesma borda esquerda do quadro da série 1 e mantém o alvo de 48 dp.
+        val exercise = vm.uiState.value.session!!.exercises.single()
+        val handle = compose.onNodeWithTag("exercise-drag-${exercise.id}").fetchSemanticsNode().boundsInRoot
+        // positionInRoot não é recortada pelo pai, ao contrário de boundsInRoot.
+        val icon = compose.onNodeWithTag("exercise-drag-icon-${exercise.id}", useUnmergedTree = true).fetchSemanticsNode().positionInRoot
+        val firstSet = compose.onNodeWithTag("set-row-${exercise.sets.first().id}").fetchSemanticsNode().boundsInRoot
+        with(compose.density) {
+            val dots = icon.x + com.loggym.ui.session.DragDotsInset.toPx()
+            assertTrue("pontos da alça $dots x série 1 ${firstSet.left}", kotlin.math.abs(dots - firstSet.left) <= 1.dp.toPx())
+            assertTrue(handle.height >= 48.dp.toPx() - 1f)
+        }
         compose.onNodeWithContentDescription("Anotações de Supino").assertIsDisplayed().performClick()
 
         compose.awaitTag("exercise-notebook")
