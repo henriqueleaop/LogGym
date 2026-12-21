@@ -9,17 +9,24 @@ Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-21 (Rhuan) | Editar exercícios nativos | Quais campos, convivência com as atualizações do catálogo e opção de voltar ao original. Revê a RF-18 |
 | UX-FB-22 (Rhuan) | Criar grupos musculares personalizados | Uso em filtros, catálogo e histórico; renomear e excluir; migração e backup |
 | UX-FB-23 (Rhuan) | Participação de cada grupo muscular no exercício, por exemplo puxada alta com fator 1 para costas e 0,5 para bíceps | O que o fator altera (séries, volume ou ambos), valores permitidos, efeito em treinos antigos e padrão dos nativos |
-| UX-FB-24 (Rhuan) | Caderninho de anotações do exercício: botão fora do menu de três pontos, que abre um modal com a anotação e o histórico das anteriores. A anotação deixa de aparecer abaixo do nome | Telas em que vale, indicação de que há anotação, conteúdo do histórico e edição das antigas |
-| UX-FB-25 (Rhuan) | Seletor de cor da divisão: sem a opção "Automática", nova paleta em grade compacta com a cor escolhida marcada na própria amostra, e botão "+" para cor personalizada (área de saturação, matiz e código hexadecimal) | Nova paleta e como as cores atuais são convertidas; cor fixa para divisões e treinos hoje automáticos; gravação da cor personalizada (migração e backup); contraste em claro e escuro |
-| UX-FB-26 (Rhuan) | Reordenação das divisões no plano com animação, destaque temporário da divisão movida e rolagem automática até ela | Reaproveitar o padrão de reordenação dos exercícios (S18), duração do destaque, acessibilidade |
 
-Os UX-FB-21 a 26 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)).
+Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)). Os UX-FB-24 a 26, do mesmo dia, foram implementados na S20, ainda sem homologação.
 
 RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial) e RF-139 (alternância kg/lb) foram deixados fora da S17 e retirados do backlog em 20/12/2026, por decisão do responsável. Os requisitos continuam na especificação como registro histórico.
 
 O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md), ainda em homologação. Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
+
+## Implementados na S20
+
+Plano aprovado pelo Rhuan em 20/12/2026. Regras na [decisão S20](decisoes/S20-anotacoes-cores-divisoes.md). Homologação pendente.
+
+| ID / origem | Resultado |
+| --- | --- |
+| UX-FB-24 (Rhuan) | Caderninho ao lado do histórico, no treino e no detalhe do histórico, com a anotação deste treino e as anteriores do exercício; alça de arrastar alinhada com a série 1 |
+| UX-FB-25 (Rhuan) | Grade de 24 cores sem "Automática", cor marcada na amostra, "+" para cor personalizada; cores antigas mantidas (Room v10, backup v9) |
+| UX-FB-26 (Rhuan) | Divisão movida desliza, fica destacada e a lista rola até ela, depois de gravar |
 
 ## Implementados na S17
 

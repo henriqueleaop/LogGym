@@ -504,7 +504,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-198 | Após reordenar, o exercício movido permanece à vista e é destacado por instantes, somente se a nova ordem foi gravada. |
 | RF-199 | Ao concluir a última série, o tempo do treino para enquanto a pergunta de finalizar está aberta, e é esse tempo que define a duração salva. Continuar treinando o retoma. |
 | RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, somente pelo lápis. |
-| RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. |
+| RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. Substituída na S20 pelas RF-216 a RF-218. |
 
 [Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).
 
@@ -525,3 +525,17 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-212 | A conclusão de uma série é sempre explícita, por "Concluir série" ou pelo toque de conclusão. Salvar ou fechar a edição guarda os valores sem concluir. A opção de conclusão automática (RF-162) foi removida. |
 
 [Contrato S19](docs/decisoes/S19-backup-automatico.md). O RF-211 complementa o backup da S5. A seção 18 continua valendo para sincronização: o backup automático é de mão única.
+
+## Anotações, cores e reordenação das divisões — S20
+
+| RF | Requisito |
+| --- | --- |
+| RF-213 | No treino em andamento e no detalhe do treino concluído, cada exercício tem um botão de caderninho ao lado do histórico, cheio quando há anotação neste treino. A anotação não aparece mais abaixo do nome nem no menu de três pontos. |
+| RF-214 | O caderninho abre uma folha com a anotação deste treino (até 300 caracteres, editável no treino em andamento e na edição do histórico) e as anotações anteriores do mesmo exercício em treinos concluídos, da mais recente para a mais antiga, 20 por vez, com data e treino. |
+| RF-215 | A alça de arrastar o exercício fica alinhada com o quadro da série 1, mantendo o alvo de toque de 48 dp. |
+| RF-216 | A cor da divisão é escolhida em uma grade de 24 cores, sem a opção automática, com a cor selecionada marcada na própria amostra. Uma divisão nova recebe a primeira cor ainda não usada no plano. |
+| RF-217 | O botão "+" da grade abre a escolha de uma cor personalizada por saturação, brilho e matiz ou por código `#RRGGBB`. A cor personalizada aparece igual nos temas claro e escuro e fica disponível na grade das divisões do plano. |
+| RF-218 | Atualizar o app ou importar um backup v2–v8 mantém a cor que cada divisão e treino mostrava, inclusive a automática. O backup v9 grava a cor em RGB. |
+| RF-219 | Ao mover uma divisão no editor de plano, ela desliza para a nova posição, fica destacada por alguns segundos e a lista rola até ela, só depois que a nova ordem é gravada. |
+
+[Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo.

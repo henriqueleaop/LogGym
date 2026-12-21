@@ -10,8 +10,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | --- | --- |
 | Aplicativo | 0.8.0 / versionCode 10 no código |
 | Entregas | S1 a S19 e patch 0.6.1; homologação humana da S19 pendente; [cronologia](SPRINTS.md) |
-| Banco | Room v9, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 |
-| Backup | Exportação v8 e importação v2–v8; catálogo nativo v3; backup automático (S19) |
+| Banco | Room v10, migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 |
+| Backup | Exportação v9 e importação v2–v9; catálogo nativo v3; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 

@@ -274,3 +274,7 @@ Ordem: consultas → contrato → telas → regressão/documentação. Sem mudan
 ## Sprint 19 — backup automático
 
 Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na branch `feature/S19-backup-automatico`: contadores no Room v9, formato v8 e recuperação única, captura e gravação segura, agendamento e restauração, telas e documentação. [Contrato](decisoes/S19-backup-automatico.md), [implementação](implementacao/S19-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S19.md). Push, abertura do [PR #6](https://github.com/henriqueleaop/LogGym/pull/6), versão 0.8.0 (versionCode 10) e merge após a CI verde foram autorizados pelo Rhuan em 20/12/2026. A homologação humana da S19 continua pendente, e a release é publicada manualmente pelo responsável.
+
+## Sprint 20 — anotações, cores e reordenação das divisões
+
+Plano aprovado pelo Rhuan em 20/12/2026 (UX-FB-24, 25 e 26), implementado em commits por etapa na branch `feature/S20-anotacoes-cores-divisoes`: reordenação com destaque, caderninho de anotações, cor em RGB com Room v10, backup v9 e seletor novo, e documentação. [Contrato](decisoes/S20-anotacoes-cores-divisoes.md), [implementação](implementacao/S20-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S20.md). Push, PR, merge, versão e release não foram autorizados até este registro.

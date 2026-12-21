@@ -282,6 +282,21 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 
 [Contrato S19](decisoes/S19-backup-automatico.md); [homologação pendente](homologacao/HOMOLOGACAO-S19.md).
 
+## Anotações, cores e reordenação das divisões — S20
+
+| RF | Requisito | Código | Testes |
+| --- | --- | --- | --- |
+| RF-213 | Botão do caderninho no treino e no histórico | [SessionExerciseBlock](../app/src/main/java/com/loggym/ui/session/SessionExerciseBlock.kt), [HistoryDetailScreen](../app/src/main/java/com/loggym/ui/history/HistoryDetailScreen.kt) | [ExerciseNotebookFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseNotebookFlowTest.kt), [HistoryViewModelTest](../app/src/test/java/com/loggym/ui/history/HistoryViewModelTest.kt) |
+| RF-214 | Folha com a anotação atual e as anteriores | [ExerciseNote](../app/src/main/java/com/loggym/ui/components/ExerciseNote.kt), [ExerciseNotesLoader](../app/src/main/java/com/loggym/ui/components/ExerciseNotesLoader.kt), [SessionDao](../app/src/main/java/com/loggym/data/local/dao/SessionDao.kt) | [ExerciseNotesLoaderTest](../app/src/test/java/com/loggym/ui/components/ExerciseNotesLoaderTest.kt), [ExerciseHistoryRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/ExerciseHistoryRepositoryTest.kt), [ExerciseNotebookFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseNotebookFlowTest.kt) |
+| RF-215 | Alça alinhada com a série 1 | [SessionExerciseBlock](../app/src/main/java/com/loggym/ui/session/SessionExerciseBlock.kt) | [ExerciseNotebookFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseNotebookFlowTest.kt) |
+| RF-216 | Grade de 24 cores sem automática; primeira cor livre | [WorkoutColors](../app/src/main/java/com/loggym/domain/model/WorkoutColors.kt), [WorkoutColorPicker](../app/src/main/java/com/loggym/ui/plans/WorkoutColorPicker.kt), [PlanRepositoryImpl](../app/src/main/java/com/loggym/data/repository/PlanRepositoryImpl.kt) | [TrainingDayDetailsTest](../app/src/test/java/com/loggym/domain/logic/TrainingDayDetailsTest.kt), [LogGymIdentityTest](../app/src/test/java/com/loggym/ui/theme/LogGymIdentityTest.kt), [PlanEditorViewModelTest](../app/src/test/java/com/loggym/ui/plans/PlanEditorViewModelTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-217 | Cor personalizada | [WorkoutColorPicker](../app/src/main/java/com/loggym/ui/plans/WorkoutColorPicker.kt), [WorkoutPalette](../app/src/main/java/com/loggym/ui/theme/WorkoutPalette.kt) | [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt), [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt) |
+| RF-218 | Cores antigas preservadas; backup v9 | [LegacyWorkoutColorConversion](../app/src/main/java/com/loggym/data/local/LegacyWorkoutColorConversion.kt), [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [BackupData](../app/src/main/java/com/loggym/data/backup/BackupData.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
+| RF-219 | Reordenação das divisões com animação, destaque e rolagem | [PlanEditorScreen](../app/src/main/java/com/loggym/ui/plans/PlanEditorScreen.kt), [PlanEditorViewModel](../app/src/main/java/com/loggym/ui/plans/PlanEditorViewModel.kt) | [PlanEditorViewModelTest](../app/src/test/java/com/loggym/ui/plans/PlanEditorViewModelTest.kt), [PlanWorkoutMoveFeedbackTest](../app/src/androidTest/java/com/loggym/e2e/PlanWorkoutMoveFeedbackTest.kt) |
+| — | Room v10 e backup v9 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
+
+[Contrato S20](decisoes/S20-anotacoes-cores-divisoes.md); [homologação pendente](homologacao/HOMOLOGACAO-S20.md).
+
 ## Revisões integradas sem novo número de RF
 
 | Referência | Entrega | Código e teste |
