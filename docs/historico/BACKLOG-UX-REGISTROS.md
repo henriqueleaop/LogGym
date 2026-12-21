@@ -285,3 +285,61 @@ Pontos a refinar antes de implementar:
 - Se substitui repetições que já estavam no outro lado, por exemplo vindas do último treino. Sugestão: só quando a pessoa liga a opção.
 - Se vale no toque rápido no bloco, que confirma sem abrir a folha e hoje não propaga a carga para as próximas séries.
 - O texto da opção, por exemplo "Usar estas repetições no outro lado".
+
+### Reorganização do catálogo e seleção de variações na prescrição (Rhuan, 21/12/2026)
+
+**Backlog registrado e refinado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-30 | Simplificar a biblioteca, com exercícios-base de granularidade suficiente para distinguir movimentos relevantes, como Supino reto, Supino inclinado e Supino declinado. Ao adicionar um exercício ao plano, ou como exercício livre no treino, escolher tudo na mesma configuração: variação e equipamento (barra, halteres, Smith, máquina, polia), tipo de execução quando aplicável, séries, repetições fixas ou em faixa, e descanso entre séries e entre lados quando aplicável |
+
+Requisitos informados:
+- Oferecer somente combinações válidas para cada exercício.
+- Preservar a identidade das variações nos históricos, planos e backups, inclusive para a análise da evolução de carga.
+
+Situação no código em 21/12/2026:
+- O catálogo tem 652 variações em 71 famílias ([S18](../decisoes/S18-refinamentos-treino-catalogo.md)). A família só agrupa; quem vai para o plano e para o histórico é a variação, com chave própria. Supino, por exemplo, reúne 29 variações de todos os ângulos.
+- A escolha é em duas etapas: primeiro a variação, na árvore; depois a meta. Repetições fixas ou em faixa e descanso entre lados já existem na meta.
+- Família + equipamento + execução não identifica uma variação: são 281 combinações para 652 variações, e 516 delas dividem a combinação com outra. Pegada, pausa, posição e aparelho só aparecem no nome e nas etiquetas.
+- Smith não é um equipamento: as 20 variações são "máquina" com a etiqueta `smith`. Outras 273 variações não têm equipamento informado, como as de peso corporal, elástico e kettlebell.
+- Quinze famílias misturam exercícios de carga e de tempo.
+
+#### Critérios de agrupamento a refinar
+
+- **Quando separar em bases diferentes.** Sugestão: separar quando muda o ângulo ou o padrão do movimento de forma relevante (reto, inclinado, declinado; romeno e convencional). Equipamento, execução e pegada ficam como escolha dentro da base.
+- **Tipo de registro.** Sugestão: uma base nunca mistura carga e tempo, porque os campos da meta são outros.
+- **Combinações repetidas.** Quando equipamento e execução não bastam (supino reto com barra: normal, pegada fechada, com pausa), definir se há um terceiro seletor "Variação" ou se elas viram bases próprias. Nenhuma variação pode ficar inalcançável.
+- **Rótulos de equipamento.** Definir como mostrar Smith, elástico, kettlebell e peso corporal. Sugestão: rótulo só de apresentação, sem mudar o equipamento gravado, que define o cálculo do volume.
+- **Níveis.** Se a família continua acima da base ou some da navegação, e como ficam filtros, busca e apelidos.
+- **Exercícios personalizados.** Se continuam em seção própria, como hoje, ou podem ser ligados a uma base.
+- **Revisão.** A lista de bases e o destino das 652 variações precisam de revisão humana antes de entrar no app.
+
+#### Compatibilidade a refinar
+
+- **Identidade.** Sugestão: a variação continua sendo a unidade gravada, com a mesma chave; a base é só agrupamento e nunca aparece como exercício executado. Assim, histórico, volume e evolução de carga não se misturam entre barra, halteres e máquina.
+- **Evolução de carga.** Continua por variação. Definir se vale oferecer uma visão da base com as variações separadas, sem somar cargas de equipamentos diferentes.
+- **Trocar a variação de um exercício já no plano ou no treino.** Definir se segue as regras de "Trocar exercício" da [S17](../decisoes/S17-melhorias-backlog.md): mantém a meta no mesmo tipo de registro e deixa as séries concluídas na variação original.
+- **Nomes.** Renomear uma variação muda a assinatura do catálogo usada nos backups. Sugestão: manter os nomes publicados e montar o texto curto só na tela.
+- **Backups e planos por modelo.** Arquivos antigos e modelos continuam apontando para as mesmas chaves e precisam abrir sem perda.
+
+#### Migração a refinar
+
+- **Se a base for só um agrupamento do catálogo local** (caminho sugerido), a previsão é não precisar de migração do Room nem de nova versão do backup: a base ficaria no arquivo do catálogo, resolvida pela chave, como a família é hoje. A assinatura do catálogo não inclui a família. Confirmar no planejamento.
+- **Se a base virar um dado gravado** ou se variações forem unidas, renomeadas ou retiradas, serão necessárias migração, nova versão do catálogo e do backup e uma tabela de equivalência das chaves. Nenhuma chave publicada pode desaparecer.
+- **Conferência.** Comparar antes e depois, em base com histórico real: mesma quantidade de treinos, séries, planos e pontos de evolução por variação.
+
+#### Critérios de aceite iniciais
+
+- Plano e exercício livre usam a mesma configuração, com variação e meta em uma só tela.
+- Escolher um equipamento limita as execuções às que existem para ele, e vice-versa. Não é possível salvar uma combinação inexistente.
+- Base com uma única variação não mostra seletores sem função.
+- Toda variação do catálogo é alcançável, com teste automatizado.
+- Séries, repetições e descansos mantêm as validações atuais, e o descanso entre lados só aparece em unilateral.
+- Históricos, planos, rascunho e backups v2 em diante mantêm a variação, as cargas e a evolução.
+- A tela funciona em 320 dp, com fonte grande, teclado aberto e TalkBack.
+
+#### Relação com outros itens
+
+- UX-FB-21 (editar nativos), UX-FB-22 (grupos personalizados) e UX-FB-23 (participação dos grupos) mexem no mesmo catálogo. Convém definir as bases antes deles.
+- Pelo tamanho, sugere-se dividir em duas entregas: primeiro a lista de bases revisada e a biblioteca; depois a configuração única.
