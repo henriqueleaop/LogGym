@@ -2,6 +2,7 @@ package com.loggym.e2e
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasAnyAncestor
@@ -118,7 +119,12 @@ class ExerciseNotebookFlowTest {
         compose.awaitTag("exercise-notebook")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Ombro incomodou").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Anotações anteriores").assertIsDisplayed()
+        // O contador alinha com a borda esquerda do campo.
+        val field = compose.onNodeWithTag("exercise-note-field").fetchSemanticsNode().boundsInRoot
+        val counter = compose.onNodeWithTag("exercise-note-counter").assertTextEquals("0/300").fetchSemanticsNode().boundsInRoot
+        assertEquals(field.left, counter.left, 1f)
         compose.onNodeWithTag("exercise-note-field").performTextInput("Subir carga")
+        compose.onNodeWithTag("exercise-note-counter").assertTextEquals("11/300")
         compose.onNodeWithTag("exercise-note-save").performClick()
 
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-notebook").fetchSemanticsNodes().isEmpty() }

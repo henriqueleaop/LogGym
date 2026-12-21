@@ -103,16 +103,20 @@ internal fun ExerciseNotebookSheet(
                     Text(stringResource(R.string.exercise_notebook_current), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium)
                     if (editable) {
-                        OutlinedTextField(
-                            value = text,
-                            onValueChange = { text = it.take(InputRules.SESSION_NOTE_MAX_LENGTH) },
-                            label = { Text(stringResource(R.string.exercise_note_label)) },
-                            placeholder = { Text(stringResource(R.string.exercise_note_placeholder)) },
-                            supportingText = { Text("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}") },
-                            minLines = 3,
-                            enabled = !busy,
-                            modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
-                        )
+                        // O contador fica fora do campo (supportingText tem recuo) para alinhar com a borda dele.
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            OutlinedTextField(
+                                value = text,
+                                onValueChange = { text = it.take(InputRules.SESSION_NOTE_MAX_LENGTH) },
+                                label = { Text(stringResource(R.string.exercise_note_label)) },
+                                placeholder = { Text(stringResource(R.string.exercise_note_placeholder)) },
+                                minLines = 3,
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
+                            )
+                            Text("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}", Modifier.testTag("exercise-note-counter"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         // FlowRow: com fonte grande, Salvar desce para a linha de baixo em vez de ser espremido.
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalArrangement = Arrangement.spacedBy(4.dp)) {

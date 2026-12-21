@@ -615,13 +615,14 @@
     <string name="workout_edit_title">Editar divisão</string>
     <string name="workout_name_placeholder">Nome da divisão</string>
     <string name="workout_color">Cor</string>
+    <string name="workout_color_of">Cor de %1$s</string>
     <string name="workout_color_custom_option">Cor personalizada %1$s</string>
     <string name="workout_color_custom_add">Escolher cor personalizada</string>
     <string name="workout_color_custom_title">Cor personalizada</string>
     <string name="workout_color_sv">Saturação e brilho</string>
     <string name="workout_color_sv_state">Saturação %1$d%%, brilho %2$d%%</string>
     <string name="workout_color_hue">Matiz</string>
-    <string name="workout_color_hex">Código (#RRGGBB)</string>
+    <string name="workout_color_hex">Hexadecimal</string>
     <string name="workout_color_hex_invalid">Use 6 dígitos de 0–9 e A–F, como #3F51B5.</string>
     <string-array name="workout_palette_names">
         <item>Vermelho</item>

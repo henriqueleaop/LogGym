@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.loggym.MainActivity
@@ -206,15 +207,21 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(frozen, Duration.between(saved.startedAt, saved.finishedAt!!).seconds)
     }
 
-    /** A cor da divisão só identifica; nome e cor são editados juntos pelo lápis. */
+    /** Nome e cor são editados juntos, pelo lápis ou pelo círculo da cor. */
     @Test fun pencilEditsWorkoutNameAndColorTogether() {
         val workout = runBlocking { plans.observePlan(planId).first()!!.workouts.single() }
         tab("plans"); compose.clickNode("Plano S18")
-        waitTag("plan-workout-color-${workout.id}")
+        waitTag("plan-workout-color-edit-${workout.id}")
         val dot = compose.onNodeWithTag("plan-workout-color-${workout.id}", useUnmergedTree = true).fetchSemanticsNode()
-        assertFalse(SemanticsActions.OnClick in dot.config)
         assertTrue(dot.boundsInRoot.right <= compose.onNodeWithText("Costas").fetchSemanticsNode().boundsInRoot.left)
         capture("16-divisao")
+        // O círculo abre a mesma edição do lápis, com alvo de 48 dp.
+        compose.onNodeWithTag("plan-workout-color-edit-${workout.id}").assertContentDescriptionEquals("Cor de Costas")
+            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("workout-edit-dialog").assertExists()
+        compose.onNode(hasSetTextAction()).assertTextContains("Costas")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("workout-edit-dialog").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("Editar Costas").performClick()
         compose.onNodeWithTag("workout-edit-dialog").assertExists()
         // UX-FB-25: 24 cores e o "+" em 5 colunas, sem "Automática"; a atual vem marcada na própria amostra.
@@ -232,7 +239,7 @@ class UnilateralAndCatalogFlowTest {
         // "+": cancelar não muda nada; salvar seleciona a cor personalizada na grade.
         compose.onNodeWithTag("workout-color-custom").performScrollTo().performClick()
         compose.onNodeWithTag("custom-color-dialog").assertExists()
-        compose.onNodeWithTag("custom-color-hex").performTextReplacement("#12345")
+        compose.onNodeWithTag("custom-color-hex").assertTextContains("Hexadecimal").performTextReplacement("#12345")
         compose.onNodeWithTag("custom-color-save").assertIsNotEnabled()
         compose.onNodeWithText("Use 6 dígitos de 0–9 e A–F, como #3F51B5.").assertExists()
         compose.onNodeWithTag("custom-color-cancel").performClick()

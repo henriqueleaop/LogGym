@@ -83,6 +83,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -461,10 +464,26 @@ private fun WorkoutCard(
                 workout.name, 220.dp,
                 Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 minTitleWidth = 72.dp,
-                // Só identifica a divisão no mapa e no calendário; a edição é pelo lápis.
+                // Identifica a divisão no mapa e no calendário e abre a mesma edição do lápis. O alvo tem 48 dp, mas
+                // reserva só os 28 dp do círculo e do espaço até o nome, avançando sobre a margem do card.
                 leading = {
-                    Box(Modifier.padding(end = 12.dp).size(16.dp).testTag("plan-workout-color-${workout.id}")
-                        .background(com.loggym.ui.theme.WorkoutPalette.color(workout.color), CircleShape))
+                    Box(
+                        Modifier.layout { measurable, _ ->
+                            val target = 48.dp.roundToPx()
+                            val placeable = measurable.measure(Constraints.fixed(target, target))
+                            layout(28.dp.roundToPx(), target) { placeable.placeRelative(-16.dp.roundToPx(), 0) }
+                        }
+                            .clip(CircleShape)
+                            .clickable(onClickLabel = resources.getString(R.string.workout_edit_title), role = Role.Button) {
+                                viewModel.openRenameWorkout(workout)
+                            }
+                            .semantics { contentDescription = resources.getString(R.string.workout_color_of, workout.name) }
+                            .testTag("plan-workout-color-edit-${workout.id}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(16.dp).testTag("plan-workout-color-${workout.id}")
+                            .background(com.loggym.ui.theme.WorkoutPalette.color(workout.color), CircleShape))
+                    }
                 },
             ) {
                 IconButton(modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), onClick = { viewModel.moveWorkout(workout, -1) }, enabled = !isFirst) {
