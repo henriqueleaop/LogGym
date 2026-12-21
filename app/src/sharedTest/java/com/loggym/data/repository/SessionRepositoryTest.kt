@@ -591,6 +591,20 @@ class SessionRepositoryTest {
         assertRejects<IllegalArgumentException>("Cor inválida") { plans.setWorkoutColor(workoutId, 0x1000000) }
     }
 
+    /** UX-FB-25: divisão nova e divisões de modelo recebem a primeira cor da paleta ainda livre no plano. */
+    @Test fun newWorkoutsGetTheFirstFreePaletteColor(): Unit = runBlocking {
+        val palette = com.loggym.domain.model.WorkoutColors.palette
+        val template = plans.templates().first { it.workouts.size >= 3 }
+        val fromTemplate = plans.observePlan(plans.createFromTemplate(template.key, activate = false)).first()!!.workouts
+        assertEquals(palette.take(fromTemplate.size), fromTemplate.map { it.color })
+        val plan = plans.createPlan("Cores")
+        val a = plans.addWorkout(plan, "A")
+        val b = plans.addWorkout(plan, "B")
+        plans.setWorkoutColor(a, palette[1])
+        val c = plans.addWorkout(plan, "C")
+        assertEquals(listOf(palette[1], palette[1], palette[0]), listOf(a, b, c).map { id -> plans.observePlan(plan).first()!!.workouts.single { it.id == id }.color })
+    }
+
     @Test fun changingExerciseToUnilateralUpdatesVolumeOfPastSessions() = runBlocking {
         val first = start()
         val exercise = first.exercises[0]
