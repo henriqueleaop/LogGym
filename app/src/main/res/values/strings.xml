@@ -196,7 +196,7 @@
     <string name="ui_nativo">Nativo</string>
     <string name="ui_exercicio_personalizado">Exercício personalizado</string>
     <string name="ui_exercicio_nativo">Exercício nativo</string>
-    <string name="ui_tempo_segundos">Tempo (segundos)</string>
+    <string name="ui_tempo_segundos">Tempo (seg.)</string>
     <string name="ui_carga_e_repeticoes">Carga e repetições</string>
     <string name="ui_minha_observacao">Minha observação</string>
     <string name="ui_salvar_observacao">Salvar observação</string>
