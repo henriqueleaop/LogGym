@@ -344,4 +344,4 @@ Pedidos UX-FB-24, 25 e 26 do Rhuan em 20/12/2026, com plano aprovado. Branch `fe
 - **Dados:** Room **v10** e backup público **v9** (cor em RGB). Arquivos v2–v8 continuam importáveis; o app 0.8.0 não abre o v9.
 - **Versão:** sem mudança (0.8.0); release exige autorização própria.
 - **Verificação:** resultados no [registro de implementação](implementacao/S20-IMPLEMENTACAO.md).
-- **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S20.md) pendente.
+- **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S20.md) pelo Rhuan em 20/12/2026, com três ajustes já implementados.

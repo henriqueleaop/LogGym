@@ -1,8 +1,8 @@
 # Homologação S20: anotações, cores e reordenação das divisões
 
-Situação: **pendente**. Roteiro preparado em 20/12/2026 para o responsável (Rhuan). Contrato: [S20](../decisoes/S20-anotacoes-cores-divisoes.md).
+Situação: **aprovada pelo responsável (Rhuan) em 20/12/2026, com três ajustes pedidos**, já implementados e ainda não conferidos por ele. Contrato: [S20](../decisoes/S20-anotacoes-cores-divisoes.md).
 
-Nenhum item abaixo foi executado por uma pessoa ainda. Os resultados automatizados e os testes no emulador estão no [registro de implementação](../implementacao/S20-IMPLEMENTACAO.md).
+Os resultados automatizados e os testes no emulador estão no [registro de implementação](../implementacao/S20-IMPLEMENTACAO.md).
 
 ## Preparação
 
@@ -36,4 +36,12 @@ Marque cada item com OK, Falhou ou Não testado, e anote o que viu.
 
 ## Resultado
 
-Preencher após a execução: data, aparelho, versão do Android e itens com falha.
+Em 20/12/2026, o Rhuan informou que os demais testes funcionaram. Não informou aparelho, versão do Android nem resultado por item, então TalkBack e paisagem não têm evidência própria.
+
+Ajustes pedidos na mesma mensagem, implementados em seguida:
+
+| # | Pedido | Como conferir |
+| --- | --- | --- |
+| A01 | Alinhar o contador "0/300" com o campo da anotação | No caderninho, o contador começa na borda esquerda do campo |
+| A02 | Trocar "Código (#RRGGBB)" por "Hexadecimal" | Em "Cor personalizada", o rótulo do campo é "Hexadecimal" |
+| A03 | Tocar no círculo da cor abre a mesma tela do lápis | No plano, tocar no círculo à esquerda do nome abre "Editar divisão" |

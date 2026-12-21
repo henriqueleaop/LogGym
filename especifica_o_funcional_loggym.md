@@ -503,7 +503,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-197 | Exercícios personalizados têm ações diretas de editar e excluir na biblioteca. No plano, a linha edita a meta e o menu edita o cadastro. |
 | RF-198 | Após reordenar, o exercício movido permanece à vista e é destacado por instantes, somente se a nova ordem foi gravada. |
 | RF-199 | Ao concluir a última série, o tempo do treino para enquanto a pergunta de finalizar está aberta, e é esse tempo que define a duração salva. Continuar treinando o retoma. |
-| RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, somente pelo lápis. |
+| RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, pelo lápis ou, desde a S20, pelo toque no círculo da cor. |
 | RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. Substituída na S20 pelas RF-216 a RF-218. |
 
 [Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).
@@ -538,4 +538,4 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-218 | Atualizar o app ou importar um backup v2–v8 mantém a cor que cada divisão e treino mostrava, inclusive a automática. O backup v9 grava a cor em RGB. |
 | RF-219 | Ao mover uma divisão no editor de plano, ela desliza para a nova posição, fica destacada por alguns segundos e a lista rola até ela, só depois que a nova ordem é gravada. |
 
-[Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo.
+[Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo, com o círculo da cor também abrindo a edição.

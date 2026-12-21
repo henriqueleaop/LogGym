@@ -13,6 +13,8 @@ Registro de 20/12/2026. Branch `feature/S20-anotacoes-cores-divisoes`, criada de
 7. Seletor de cor acima do teclado e por cima ao recriar a tela, achados nas capturas.
 8. Teste da primeira cor livre em divisões novas e de modelo.
 9. Documentação.
+10. Ajustes da homologação: contador alinhado, rótulo "Hexadecimal" e círculo da cor abrindo a edição.
+11. Registro da homologação.
 
 ## Ambiente
 
@@ -25,7 +27,9 @@ Windows 11, JDK do Android Studio, Gradle pelo wrapper. Emulador próprio API 37
 | `gradlew.bat assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` (versão final) | Aprovado. JVM: 490 testes, nenhuma falha, 1 ignorado (`DemoBackupGenerator`). Lint: nenhum erro; 24 avisos, a mesma contagem da S19 |
 | `connectedDebugAndroidTest` (versão final) | 220 testes, nenhuma falha, nenhum ignorado |
 
-As três falhas por tempo esgotado registradas na S19 neste emulador (`PlanReorderFreeExerciseAndDraftSyncTest` e `RestFeedbackAndNavbarTest`) não ocorreram nas duas execuções completas da S20.
+Depois dos ajustes da homologação, tudo foi repetido: JVM com 490 testes, nenhuma falha e 1 ignorado; lint sem erros, com 24 avisos; e os 220 testes instrumentados sem falha. Essa última rodada usou `am instrument` em um AVD temporário (API 37, 320×640 dp). `UnilateralAndCatalogFlowTest` confere o toque no círculo e o rótulo, e `ExerciseNotebookFlowTest` confere o alinhamento do contador.
+
+As três falhas por tempo esgotado registradas na S19 neste emulador (`PlanReorderFreeExerciseAndDraftSyncTest` e `RestFeedbackAndNavbarTest`) não ocorreram nas execuções completas da S20.
 
 ## Matriz de verificação
 
@@ -44,7 +48,7 @@ As três falhas por tempo esgotado registradas na S19 neste emulador (`PlanReord
 | Regra antiga congelada, código hexadecimal, contraste ≥ 3:1 nos dois temas, variante escura só das cores antigas | `TrainingDayDetailsTest`, `LogGymIdentityTest` | JVM |
 | Sem "Automática", 24 cores e "+" em 5 colunas, cor atual marcada, código inválido, Cancelar, Salvar, recriação da tela, reabrir | `UnilateralAndCatalogFlowTest.pencilEditsWorkoutNameAndColorTogether` | Emulador |
 | Interface com teclado, temas, fontes e paisagem | Capturas abaixo | Emulador |
-| TalkBack real, toque e arraste no seletor em aparelho | [Homologação humana](../homologacao/HOMOLOGACAO-S20.md), pendente | Aparelho |
+| TalkBack real | Sem evidência própria; a [homologação humana](../homologacao/HOMOLOGACAO-S20.md) foi aprovada sem detalhar itens | Aparelho |
 
 ## Mutações
 
@@ -75,6 +79,6 @@ Limitações:
 
 ## Pendências
 
-- Homologação humana ([roteiro](../homologacao/HOMOLOGACAO-S20.md)).
+- Conferência, pelo responsável, dos três ajustes pedidos na [homologação](../homologacao/HOMOLOGACAO-S20.md).
 - CI desta branch, push, PR, merge, versão e release não foram autorizados.
 - O tempo da migração 9→10 em base grande não foi medido. A conversão faz uma leitura por tabela e uma atualização por registro, dentro da transação da migração.

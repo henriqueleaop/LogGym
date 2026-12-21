@@ -21,7 +21,7 @@ Registro: 20/12/2026. Pedidos UX-FB-24, 25 e 26 do responsável (Rhuan), com pla
 - **Botão.** Um ícone de caderno fica entre o histórico e os três pontos, cheio quando o exercício tem anotação neste treino. O TalkBack lê "Anotações de X" ou "Anotações de X, com anotação".
 - **Saiu:** o texto da anotação abaixo do nome e o item "Anotação" do menu de três pontos. A folha de histórico do exercício continua mostrando a anotação de cada treino.
 - **Folha do caderninho** (com fonte grande, Salvar desce para a linha de baixo):
-  1. **Neste treino:** campo editável com até 300 caracteres, com Salvar e Remover, como o diálogo anterior.
+  1. **Neste treino:** campo editável com até 300 caracteres, com Salvar e Remover, como o diálogo anterior. O contador fica alinhado com a borda esquerda do campo.
   2. **Anotações anteriores:** só leitura, da mais recente para a mais antiga, com data e treino. Carrega 20 por vez com "Ver mais", e mostra carregando, vazio e erro com nova tentativa. Respostas atrasadas de um exercício anterior são descartadas.
 - **Quais anotações entram:** treinos **concluídos**, mesmo exercício (`exercise_id`), anotação não vazia. No treino em andamento, o rascunho não entra porque não está concluído. No detalhe do histórico, entram só os treinos anteriores ao aberto, pela ordem (início, sessão, ocorrência). Exercício excluído (sem `exercise_id`) mostra só a anotação deste treino.
 - **Histórico:** o caderninho abre mesmo fora da edição, só para leitura. Editar a anotação continua exigindo "Editar treino".
@@ -48,8 +48,9 @@ Registro: 20/12/2026. Pedidos UX-FB-24, 25 e 26 do responsável (Rhuan), com pla
 
 ### Telas
 
+- **Acesso:** o lápis ou o círculo da cor, à esquerda do nome da divisão, abrem a mesma edição. O círculo tem alvo de 48 dp e o TalkBack lê "Cor de X". Isso revê a S18, em que o círculo só identificava a divisão.
 - **"Editar divisão":** nome e grade, sem "Automática". A grade mostra a paleta, depois as cores de fora da paleta já usadas no plano e a cor atual (sem repetir), e por fim o "+". A cor selecionada tem contorno e um símbolo de confirmação claro ou escuro conforme o fundo. Cada amostra tem nome para o TalkBack e é lida como opção selecionável.
-- **"Cor personalizada"** (pelo "+"), feito em Compose, sem biblioteca: área de saturação e brilho (toque e arraste), controle de matiz, prévia, campo `#RRGGBB` com validação imediata, Cancelar e Salvar. O estado sobrevive à rotação, e o seletor continua por cima de "Editar divisão" quando a tela é recriada. Com o teclado aberto, o diálogo encolhe acima dele e o campo do código volta à vista. Salvar volta para "Editar divisão" com a cor selecionada. A gravação acontece no Salvar de "Editar divisão", junto com o nome. Cancelar em qualquer um dos dois não muda nada.
+- **"Cor personalizada"** (pelo "+"), feito em Compose, sem biblioteca: área de saturação e brilho (toque e arraste), controle de matiz, prévia, campo "Hexadecimal" (`#RRGGBB`) com validação imediata, Cancelar e Salvar. O estado sobrevive à rotação, e o seletor continua por cima de "Editar divisão" quando a tela é recriada. Com o teclado aberto, o diálogo encolhe acima dele e o campo do código volta à vista. Salvar volta para "Editar divisão" com a cor selecionada. A gravação acontece no Salvar de "Editar divisão", junto com o nome. Cancelar em qualquer um dos dois não muda nada.
 
 ### Dados e compatibilidade
 
@@ -59,4 +60,4 @@ Registro: 20/12/2026. Pedidos UX-FB-24, 25 e 26 do responsável (Rhuan), com pla
 
 ## Verificação e homologação
 
-Resultados e matriz no [registro de implementação](../implementacao/S20-IMPLEMENTACAO.md). Roteiro para o responsável na [homologação](../homologacao/HOMOLOGACAO-S20.md), pendente.
+Resultados e matriz no [registro de implementação](../implementacao/S20-IMPLEMENTACAO.md). Roteiro para o responsável na [homologação](../homologacao/HOMOLOGACAO-S20.md), aprovada em 20/12/2026 com três ajustes já incluídos acima.

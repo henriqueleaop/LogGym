@@ -10,7 +10,7 @@ Situação em 20/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-22 (Rhuan) | Criar grupos musculares personalizados | Uso em filtros, catálogo e histórico; renomear e excluir; migração e backup |
 | UX-FB-23 (Rhuan) | Participação de cada grupo muscular no exercício, por exemplo puxada alta com fator 1 para costas e 0,5 para bíceps | O que o fator altera (séries, volume ou ambos), valores permitidos, efeito em treinos antigos e padrão dos nativos |
 
-Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)). Os UX-FB-24 a 26, do mesmo dia, foram implementados na S20, ainda sem homologação.
+Os UX-FB-21 a 23 foram pedidos em 20/12/2026 e estão só registrados ([texto e pontos a refinar](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan)). Os UX-FB-24 a 26, do mesmo dia, foram implementados na S20.
 
 RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial) e RF-139 (alternância kg/lb) foram deixados fora da S17 e retirados do backlog em 20/12/2026, por decisão do responsável. Os requisitos continuam na especificação como registro histórico.
 
@@ -20,7 +20,7 @@ A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a ant
 
 ## Implementados na S20
 
-Plano aprovado pelo Rhuan em 20/12/2026. Regras na [decisão S20](decisoes/S20-anotacoes-cores-divisoes.md). Homologação pendente.
+Plano aprovado pelo Rhuan em 20/12/2026. Regras na [decisão S20](decisoes/S20-anotacoes-cores-divisoes.md). [Homologação](homologacao/HOMOLOGACAO-S20.md) aprovada na mesma data, com três ajustes já incluídos.
 
 | ID / origem | Resultado |
 | --- | --- |

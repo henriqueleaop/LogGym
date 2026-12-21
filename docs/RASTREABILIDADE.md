@@ -295,7 +295,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-219 | Reordenação das divisões com animação, destaque e rolagem | [PlanEditorScreen](../app/src/main/java/com/loggym/ui/plans/PlanEditorScreen.kt), [PlanEditorViewModel](../app/src/main/java/com/loggym/ui/plans/PlanEditorViewModel.kt) | [PlanEditorViewModelTest](../app/src/test/java/com/loggym/ui/plans/PlanEditorViewModelTest.kt), [PlanWorkoutMoveFeedbackTest](../app/src/androidTest/java/com/loggym/e2e/PlanWorkoutMoveFeedbackTest.kt) |
 | — | Room v10 e backup v9 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
 
-[Contrato S20](decisoes/S20-anotacoes-cores-divisoes.md); [homologação pendente](homologacao/HOMOLOGACAO-S20.md).
+[Contrato S20](decisoes/S20-anotacoes-cores-divisoes.md); [homologação](homologacao/HOMOLOGACAO-S20.md).
 
 ## Revisões integradas sem novo número de RF
 

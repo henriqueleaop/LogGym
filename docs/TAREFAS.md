@@ -277,4 +277,4 @@ Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na br
 
 ## Sprint 20 — anotações, cores e reordenação das divisões
 
-Plano aprovado pelo Rhuan em 20/12/2026 (UX-FB-24, 25 e 26), implementado em commits por etapa na branch `feature/S20-anotacoes-cores-divisoes`: reordenação com destaque, caderninho de anotações, cor em RGB com Room v10, backup v9 e seletor novo, e documentação. [Contrato](decisoes/S20-anotacoes-cores-divisoes.md), [implementação](implementacao/S20-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S20.md). Push, PR, merge, versão e release não foram autorizados até este registro.
+Plano aprovado pelo Rhuan em 20/12/2026 (UX-FB-24, 25 e 26), implementado em commits por etapa na branch `feature/S20-anotacoes-cores-divisoes`: reordenação com destaque, caderninho de anotações, cor em RGB com Room v10, backup v9 e seletor novo, e documentação. [Contrato](decisoes/S20-anotacoes-cores-divisoes.md), [implementação](implementacao/S20-IMPLEMENTACAO.md) e [homologação](homologacao/HOMOLOGACAO-S20.md). Push, PR, merge, versão e release não foram autorizados até este registro.
