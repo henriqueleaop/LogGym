@@ -19,12 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,12 +80,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -110,6 +109,8 @@ import com.loggym.domain.model.WorkoutExercise
 import com.loggym.domain.model.summary
 import com.loggym.ui.components.ExerciseDragPlaceholder
 import com.loggym.ui.components.ExerciseReorderDefaults
+import com.loggym.ui.components.exerciseDragHandle
+import com.loggym.ui.components.rememberNeighborSlide
 import com.loggym.ui.components.ExerciseTargetDialog
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
@@ -462,7 +463,10 @@ private fun WorkoutCard(
             // O nome divide a linha com as ações; só empilha em telas muito estreitas ou fonte ampliada.
             com.loggym.ui.components.AdaptiveActionHeader(
                 workout.name, 220.dp,
-                Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                subtitle = workout.exercises.sumOf { it.target.targetSets }.let {
+                    if (it == 0) resources.getString(R.string.plan_workout_no_sets) else resources.getQuantityString(R.plurals.home_sets_count, it, it)
+                },
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 minTitleWidth = 72.dp,
                 // Identifica a divisão no mapa e no calendário e abre a mesma edição do lápis. O alvo tem 48 dp, mas
                 // reserva só os 28 dp do círculo e do espaço até o nome, avançando sobre a margem do card.
@@ -508,7 +512,7 @@ private fun WorkoutCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("plan-editor-workout-exercises-${workout.id}")
-                    .onGloballyPositioned { containerTop = it.boundsInRoot().top },
+                    .onGloballyPositioned { containerTop = it.positionInRoot().y },
             ) {
                 var cumulativeSlotTop = 0
                 displayed.forEachIndexed { index, item ->
@@ -523,11 +527,13 @@ private fun WorkoutCard(
                             isDragging = reorder.draggedId == item.id,
                             isSettling = reorder.settlingId == item.id,
                             isAnyDragging = reorder.draggedId != null,
+                            isReordering = reorder.isActive,
+                            index = index,
                             slotTopY = slotTopY,
-                            dragOffsetY = { if (reorder.draggedId == item.id) reorder.dragOffsetY else 0f },
+                            dragOffsetY = { if (reorder.draggedId == item.id) reorder.dragOffsetIn(displayedIds) else 0f },
                             settlingOffsetY = { if (reorder.settlingId == item.id) reorder.settlingOffsetY else 0f },
                             onMeasured = { reorder.onMeasured(item.id, it) },
-                            onDragStart = { reorder.start(item.id, displayedIds) },
+                            onDragStart = { reorder.start(item.id, displayedIds, HapticFeedbackType.LongPress) },
                             onDrag = reorder::dragBy,
                             onDragEnd = { reorder.end(persistedIds) },
                             onDragCancel = reorder::cancel,
@@ -563,6 +569,8 @@ private fun WorkoutExerciseRow(
     isDragging: Boolean,
     isSettling: Boolean,
     isAnyDragging: Boolean,
+    isReordering: Boolean,
+    index: Int,
     slotTopY: Int,
     dragOffsetY: () -> Float,
     settlingOffsetY: () -> Float,
@@ -581,39 +589,12 @@ private fun WorkoutExerciseRow(
 ) {
     val resources = LocalResources.current
     var menu by remember { mutableStateOf(false) }
-    val slideScope = rememberCoroutineScope()
     val target = item.target
     val name = item.exercise.name
-    // pointerInput sobrevive a recomposições: lê sempre os callbacks mais recentes (ordem persistida atual).
-    val currentDragStart by rememberUpdatedState(onDragStart)
-    val currentDrag by rememberUpdatedState(onDrag)
-    val currentDragEnd by rememberUpdatedState(onDragEnd)
-    val currentDragCancel by rememberUpdatedState(onDragCancel)
 
-    // Animação suave de deslocamento dos vizinhos quando trocam de posição durante o arraste.
-    var lastSlotTopY by remember { mutableIntStateOf(slotTopY) }
-    val neighborSlideOffset = remember { Animatable(0f) }
-    SideEffect {
-        if (lastSlotTopY != slotTopY) {
-            val delta = (lastSlotTopY - slotTopY).toFloat()
-            lastSlotTopY = slotTopY
-            if (!isDragging && !isSettling && isAnyDragging && abs(delta) > 0.5f) {
-                slideScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    neighborSlideOffset.snapTo(neighborSlideOffset.value + delta)
-                    neighborSlideOffset.animateTo(0f, ExerciseReorderDefaults.SettleSpring)
-                }
-            } else if (neighborSlideOffset.value != 0f) {
-                slideScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    neighborSlideOffset.snapTo(0f)
-                }
-            }
-        }
-    }
+    val neighborSlideOffset = rememberNeighborSlide(index, slotTopY, isDragging || isSettling, isReordering)
 
-    val elevation by animateDpAsState(
-        if (isDragging) ExerciseReorderDefaults.DragElevation else 0.dp,
-        label = "plan-exercise-drag-elevation",
-    )
+    val elevation = ExerciseReorderDefaults.elevation(isDragging)
     val dim by animateFloatAsState(
         if (isAnyDragging && !isDragging) ExerciseReorderDefaults.INACTIVE_ITEM_ALPHA else 1f,
         label = "plan-exercise-drag-dim",
@@ -663,7 +644,7 @@ private fun WorkoutExerciseRow(
                 }
                 .testTag("plan-exercise-${item.id}"),
             shape = ExerciseReorderDefaults.DragShape,
-            color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+            color = ExerciseReorderDefaults.containerColor(isDragging || isSettling),
             shadowElevation = elevation,
             border = if (isDragging) ExerciseReorderDefaults.draggedBorder() else null,
         ) {
@@ -676,24 +657,16 @@ private fun WorkoutExerciseRow(
                         .size(48.dp)
                         .testTag("plan-exercise-drag-${item.id}")
                         .semantics {
-                            contentDescription = resources.getString(R.string.exercise_drag_handle, name)
+                            contentDescription = resources.getString(R.string.plan_exercise_drag_handle, name)
                             if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
                         }
-                        .pointerInput(item.id, canReorder) {
-                            if (!canReorder) return@pointerInput
-                            detectVerticalDragGestures(
-                                onDragStart = { currentDragStart() },
-                                onVerticalDrag = { change, amount -> change.consume(); currentDrag(amount) },
-                                onDragEnd = { currentDragEnd() },
-                                onDragCancel = { currentDragCancel() },
-                            )
-                        },
+                        .exerciseDragHandle(item.id, canReorder, longPress = true, onDragStart, onDrag, onDragEnd, onDragCancel),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_drag_handle),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canReorder) 1f else 0.38f),
+                        tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging),
                     )
                 }
                 Column(

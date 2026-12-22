@@ -372,6 +372,8 @@
     <string name="set_duration_field">Duração da série %1$d, em segundos</string>
     <string name="exercise_options">Mais opções de %1$s</string>
     <string name="exercise_drag_handle">Reordenar %1$s. Arraste para mover</string>
+    <string name="plan_exercise_drag_handle">Reordenar %1$s. Toque, segure e arraste para mover</string>
+    <string name="plan_workout_no_sets">Nenhuma série</string>
     <string name="session_options">Mais opções do treino</string>
     <plurals name="session_progress_cd">
         <item quantity="one">%1$d de %2$d série concluída</item>

@@ -1,14 +1,6 @@
 package com.loggym.ui.session
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -20,12 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalResources
@@ -53,15 +42,14 @@ import com.loggym.domain.model.summary
 import com.loggym.ui.components.ExerciseDragPlaceholder
 import com.loggym.ui.components.ExerciseReorderDefaults
 import com.loggym.ui.components.ExerciseReorderState
+import com.loggym.ui.components.exerciseDragHandle
+import com.loggym.ui.components.rememberNeighborSlide
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatRest
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * S16: exercício do treino em andamento dentro do contêiner único de reordenação.
- * Enquanto qualquer exercício é arrastado, as séries recolhem e só o cabeçalho permanece.
+ * Enquanto qualquer exercício é arrastado, as séries recolhem ([SessionReorderMotion]) e só o cabeçalho permanece.
  */
 @Composable
 internal fun SessionExerciseBlock(
@@ -69,7 +57,9 @@ internal fun SessionExerciseBlock(
     exerciseIndex: Int,
     lastIndex: Int,
     slotTopY: Int,
+    displayedIds: List<Long>,
     reorder: ExerciseReorderState,
+    motion: SessionReorderMotion,
     canReorder: Boolean,
     busy: Boolean,
     onHeaderPositioned: (Float) -> Unit,
@@ -89,29 +79,8 @@ internal fun SessionExerciseBlock(
     val isDragging = reorder.draggedId == exercise.id
     val isSettling = reorder.settlingId == exercise.id
     val isAnyDragging = reorder.draggedId != null
-    val currentDragStart by rememberUpdatedState(onDragStart)
-    val currentDragEnd by rememberUpdatedState(onDragEnd)
-    val currentDragCancel by rememberUpdatedState(onDragCancel)
-
-    // Vizinhos deslizam suavemente quando trocam de posição durante o arraste (igual ao editor de plano).
-    val slideScope = rememberCoroutineScope()
-    var lastSlotTopY by remember { mutableIntStateOf(slotTopY) }
-    val neighborSlide = remember { Animatable(0f) }
-    SideEffect {
-        if (lastSlotTopY != slotTopY) {
-            val delta = (lastSlotTopY - slotTopY).toFloat()
-            lastSlotTopY = slotTopY
-            if (!isDragging && !isSettling && isAnyDragging && abs(delta) > 0.5f) {
-                slideScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    neighborSlide.snapTo(neighborSlide.value + delta)
-                    neighborSlide.animateTo(0f, ExerciseReorderDefaults.SettleSpring)
-                }
-            } else if (neighborSlide.value != 0f) {
-                slideScope.launch(start = CoroutineStart.UNDISPATCHED) { neighborSlide.snapTo(0f) }
-            }
-        }
-    }
-    val elevation by animateDpAsState(if (isDragging) ExerciseReorderDefaults.DragElevation else 0.dp, label = "drag-elevation")
+    val neighborSlide = rememberNeighborSlide(exerciseIndex, slotTopY, isDragging || isSettling, reorder.isActive)
+    val elevation = ExerciseReorderDefaults.elevation(isDragging)
     val alpha by animateFloatAsState(
         if (isAnyDragging && !isDragging) ExerciseReorderDefaults.INACTIVE_ITEM_ALPHA else 1f, label = "drag-dim")
     val scale by animateFloatAsState(if (isDragging) ExerciseReorderDefaults.DRAG_SCALE else 1f, label = "drag-scale")
@@ -131,7 +100,6 @@ internal fun SessionExerciseBlock(
         Modifier
             .fillMaxWidth()
             .zIndex(when { isDragging -> 2f; isSettling -> 1f; else -> 0f })
-            .onSizeChanged { reorder.onMeasured(exercise.id, it.height) }
             .drawBehind {
                 // Destaque do exercício movido: moldura tonal com folga em volta do bloco, sem mudar a altura dele.
                 if (glow > 0f) {
@@ -148,29 +116,32 @@ internal fun SessionExerciseBlock(
                     drawLine(dividerColor, Offset(0f, stroke / 2f), Offset(size.width, stroke / 2f), stroke)
                 }
             }
-            .padding(vertical = if (isAnyDragging) LogGymSpacing.extraSmall else LogGymSpacing.medium)
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height + motion.padding * 2) { placeable.place(0, motion.padding) }
+            }
             .testTag("exercise-block-${exercise.id}"),
     ) {
         if (highlighted) Box(Modifier.matchParentSize().testTag("exercise-focus-${exercise.id}").semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = movedLabel
         })
-        if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().testTag("exercise-drag-placeholder-${exercise.id}"))
+        if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().bleed().testTag("exercise-drag-placeholder-${exercise.id}"))
         Surface(
-            Modifier.fillMaxWidth().graphicsLayer {
+            Modifier.fillMaxWidth().bleed().graphicsLayer {
                 translationY = when {
-                    isDragging -> reorder.dragOffsetY
+                    isDragging -> reorder.dragOffsetIn(displayedIds)
                     isSettling -> reorder.settlingOffsetY
                     else -> neighborSlide.value
                 }
                 scaleX = scale; scaleY = scale; this.alpha = alpha
             },
             shape = ExerciseReorderDefaults.DragShape,
-            color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+            color = ExerciseReorderDefaults.containerColor(isDragging || isSettling),
             shadowElevation = elevation,
             border = if (isDragging) ExerciseReorderDefaults.draggedBorder() else null,
         ) {
-            Column(Modifier.fillMaxWidth()) {
+            CollapsibleExercise(motion, exercise.id, isAnyDragging, Modifier.padding(horizontal = DragBleed), header = {
                 Row(
                     Modifier.fillMaxWidth().testTag("exercise-header-${exercise.id}")
                         .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
@@ -190,19 +161,11 @@ internal fun SessionExerciseBlock(
                                 contentDescription = resources.getString(R.string.exercise_drag_handle, exercise.name)
                                 if (actions.isNotEmpty()) customActions = actions
                             }
-                            .pointerInput(exercise.id, canReorder) {
-                                if (!canReorder) return@pointerInput
-                                detectVerticalDragGestures(
-                                    onDragStart = { currentDragStart() },
-                                    onVerticalDrag = { change, amount -> change.consume(); reorder.dragBy(amount) },
-                                    onDragEnd = { currentDragEnd() },
-                                    onDragCancel = { currentDragCancel() },
-                                )
-                            },
+                            .exerciseDragHandle(exercise.id, canReorder, longPress = false, onDragStart, reorder::dragBy, onDragEnd, onDragCancel),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Icon(painterResource(R.drawable.ic_drag_handle), null, Modifier.offset(x = -DragDotsInset).testTag("exercise-drag-icon-${exercise.id}"),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canReorder) 1f else 0.38f))
+                            tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging))
                     }
                     Column(Modifier.weight(1f)) {
                         Text(exercise.name, Modifier.semantics { heading() },
@@ -248,19 +211,25 @@ internal fun SessionExerciseBlock(
                         }
                     }
                 }
-                // Recolhe sem animação ao iniciar (o cabeçalho é ancorado pela tela); expande suave ao soltar.
-                AnimatedVisibility(!isAnyDragging, enter = expandVertically() + fadeIn(), exit = shrinkVertically(snap()) + fadeOut(snap())) {
-                    Column {
-                        Spacer(Modifier.height(LogGymSpacing.small))
-                        Column(Modifier.testTag("exercise-footer-${exercise.id}")) { sets() }
-                    }
+            }, body = {
+                Column {
+                    Spacer(Modifier.height(LogGymSpacing.small))
+                    Column(Modifier.testTag("exercise-footer-${exercise.id}")) { sets() }
                 }
-            }
+            })
         }
     }
 }
 
-private fun <T> snap() = androidx.compose.animation.core.snap<T>()
+/** Folga lateral do destaque durante o arraste: a alça e o nome não encostam na borda. O conteúdo não sai do lugar. */
+private val DragBleed = 8.dp
+
+private fun Modifier.bleed() = layout { measurable, constraints ->
+    val extra = DragBleed.roundToPx()
+    val placeable = measurable.measure(constraints.copy(
+        minWidth = constraints.minWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2))
+    layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
+}
 
 /** Margem do desenho `ic_drag_handle` até a primeira coluna de pontos. */
 internal val DragDotsInset = 7.dp

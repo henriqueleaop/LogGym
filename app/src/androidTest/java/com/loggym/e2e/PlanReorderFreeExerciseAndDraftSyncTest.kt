@@ -22,6 +22,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertNull
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -104,6 +107,9 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         db.close()
     }
 
+    /** No plano, a alça só entra em reordenação depois do toque longo. */
+    private fun TouchInjectionScope.holdHandle() { down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 50L) }
+
     private suspend fun addExercise(name: String): Long =
         (exercisesRepo.createCustom(ExerciseDraft(name)) as SaveExerciseResult.Saved).exerciseId
 
@@ -166,9 +172,35 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         val rowHeight = compose.onNodeWithTag("plan-exercise-${itemIdsA[0]}")
             .fetchSemanticsNode().boundsInRoot.height
 
+        // Quantidade de séries abaixo do nome da divisão: 4 e 2 exercícios com 3 séries.
+        compose.onNodeWithText("12 séries").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("6 séries"))
+        compose.onNodeWithText("6 séries").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToIndex(0)
+
+        // Tocar e mover sem segurar não reordena; segurar parado já destaca o exercício, antes de qualquer movimento.
+        val firstHandle = compose.onNodeWithTag("plan-exercise-drag-${itemIdsA[0]}")
+        // Para cima, onde há o que rolar: puxar a lista além do topo com o dedo na tela nunca fica ocioso.
+        firstHandle.performTouchInput { down(center); repeat(4) { advanceEventTime(16L); moveBy(Offset(0f, -rowHeight * 0.2f)) } }
+        compose.onNodeWithTag("plan-exercise-drag-placeholder-${itemIdsA[0]}").assertDoesNotExist()
+        firstHandle.performTouchInput { up() }
+        compose.waitForIdle()
+        compose.onNode(hasScrollAction()).performScrollToIndex(0)
+        assertEquals(itemIdsA, runBlocking { plans.observePlan(planId).first()!!.workouts.first { it.id == workoutAId }.exercises.map { it.id } })
+        var hold = 0L
+        firstHandle.performTouchInput { hold = viewConfiguration.longPressTimeoutMillis; down(center) }
+        compose.mainClock.advanceTimeBy(hold / 2)
+        compose.onNodeWithTag("plan-exercise-drag-placeholder-${itemIdsA[0]}").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(hold)
+        compose.waitForIdle()
+        compose.onNodeWithTag("plan-exercise-drag-placeholder-${itemIdsA[0]}").assertExists()
+        firstHandle.performTouchInput { up() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("plan-exercise-drag-placeholder-${itemIdsA[0]}").assertDoesNotExist()
+
         // 1) Arrasta primeiro item para cima além do topo da divisão: deve permanecer contido no limite superior.
         compose.onNodeWithTag("plan-exercise-drag-${itemIdsA[0]}").performTouchInput {
-            down(center)
+            holdHandle()
             moveBy(Offset(0f, -rowHeight * 2f))
         }
         compose.waitForIdle()
@@ -184,7 +216,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // 2) Arrasta o primeiro item (Supino) continuamente até o final da divisão, passando por 3 itens
         // sem perder o gesto e verificando placeholder + contenção estrita dentro da divisão A.
         compose.onNodeWithTag("plan-exercise-drag-${itemIdsA[0]}").performTouchInput {
-            down(center)
+            holdHandle()
             repeat(18) {
                 moveBy(Offset(0f, rowHeight * 0.35f))
             }
@@ -384,7 +416,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // 4) Reordenar por arraste em Push pergunta -> "Aplicar ao treino" reordena o rascunho.
         val rowHeight = compose.onNodeWithTag("plan-exercise-${itemIdsA[0]}").fetchSemanticsNode().boundsInRoot.height
         compose.onNodeWithTag("plan-exercise-drag-${itemIdsA[0]}").performTouchInput {
-            down(center)
+            holdHandle()
             repeat(8) { moveBy(Offset(0f, rowHeight * 0.25f)) }
             up()
         }

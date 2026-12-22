@@ -23,21 +23,24 @@ object LogGymCardDefaults {
 /** Read-only titles/actions can reflow; workout input fields never use this component. */
 @Composable
 fun AdaptiveActionHeader(title: String, actionsWidth: Dp, modifier: Modifier = Modifier,
-    minTitleWidth: Dp = 128.dp, leading: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit) {
+    minTitleWidth: Dp = 128.dp, subtitle: String? = null, leading: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit) {
     val fontScale = LocalDensity.current.fontScale
+    @Composable fun titleBlock(modifier: Modifier) = Column(modifier) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (maxWidth < actionsWidth + minTitleWidth * fontScale + LogGymSpacing.small) {
             Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     leading?.invoke()
-                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    titleBlock(Modifier)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, content = actions)
             }
         } else Row(verticalAlignment = Alignment.CenterVertically) {
             leading?.invoke()
-            Text(title, style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f).semantics { heading() })
+            titleBlock(Modifier.weight(1f))
             actions()
         }
     }

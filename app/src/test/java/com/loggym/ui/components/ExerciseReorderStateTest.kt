@@ -87,6 +87,43 @@ class ExerciseReorderStateTest {
         state.cancel()
     }
 
+    @Test fun `passar do limite e voltar mantem o item no mesmo ponto do dedo`() {
+        state.start(1, source)
+        state.dragBy(-120f)
+        // O dedo ainda está 20 px acima do ponto inicial: o item segue encostado no topo.
+        state.dragBy(100f)
+        assertEquals(0f, state.dragOffsetY, 0.01f)
+        state.dragBy(30f)
+        assertEquals(10f, state.dragOffsetY, 0.01f)
+    }
+
+    @Test fun `sem contencao o item segue o dedo alem do primeiro e do ultimo lugar`() {
+        val free = ExerciseReorderState(onCommit = { committed += it }, containToBounds = false)
+            .apply { onMeasured(1, 100); onMeasured(2, 60); onMeasured(3, 140) }
+        free.start(3, source)
+        free.dragBy(-260f)
+        assertEquals(listOf(3L, 1L, 2L), free.displayed(source) { it })
+        assertEquals(-100f, free.dragOffsetY, 0.01f)
+        free.dragBy(560f)
+        assertEquals(source, free.displayed(source) { it })
+        assertEquals(300f, free.dragOffsetY, 0.01f)
+    }
+
+    @Test fun `card que recolhe durante o arraste nao tira o item do dedo`() {
+        val drawn = mutableMapOf(1L to 300, 2L to 300, 3L to 300)
+        val folding = ExerciseReorderState(onCommit = {}, containToBounds = false, swapHeightOf = { 60 }, layoutHeightOf = drawn::getValue)
+        folding.start(3, source)
+        folding.dragBy(-90f)
+        val order = folding.displayed(source) { it }
+        assertEquals(listOf(1L, 3L, 2L), order)
+        // Posição na tela a partir do lugar de origem: sempre o que o dedo andou.
+        fun travelled() = order.takeWhile { it != 3L }.sumOf(drawn::getValue) + folding.dragOffsetY -
+            source.takeWhile { it != 3L }.sumOf(drawn::getValue)
+        assertEquals(-90f, travelled(), 0.01f)
+        drawn[1] = 140; drawn[2] = 60
+        assertEquals(-90f, travelled(), 0.01f)
+    }
+
     @Test fun `soltar na mesma posicao nao grava e lista unica nao arrasta`() {
         state.start(2, source)
         state.dragBy(10f)
