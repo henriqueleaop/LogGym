@@ -278,3 +278,7 @@ Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na br
 ## Sprint 20 — anotações, cores e reordenação das divisões
 
 Plano aprovado pelo Rhuan em 20/12/2026 (UX-FB-24, 25 e 26), implementado em commits por etapa na branch `feature/S20-release-0.8.1`: reordenação com destaque, caderninho de anotações, cor em RGB com Room v10, backup v9 e seletor novo, e documentação. [Contrato](decisoes/S20-anotacoes-cores-divisoes.md), [implementação](implementacao/S20-IMPLEMENTACAO.md) e [homologação](homologacao/HOMOLOGACAO-S20.md). A correção das [duas polias](decisoes/duas-polias.md) e a versão 0.8.1 (versionCode 11) foram pedidas pelo Rhuan na mesma data e entraram na branch, renomeada com autorização. Push, PR e merge após a CI verde foram autorizados pelo Rhuan em 20/12/2026, e a release é publicada manualmente por ele.
+
+## Sprint 21 — nativos, grupos, participação, tipo do backup e seletor de período
+
+Plano aprovado pelo Rhuan em 21/12/2026 (UX-FB-21, 22, 23, 27 e 28), implementado em commits por etapa na branch local `feature/S21-exercicios-grupos-backup`. [Contrato](decisoes/S21-exercicios-grupos-backup.md), [implementação](implementacao/S21-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S21.md). Push, PR, merge, mudança de versão e release não foram autorizados.
