@@ -20,7 +20,7 @@ class SettingsViewModel @Inject constructor(private val preferences: UserPrefere
     private val backup: com.loggym.domain.backup.BackupRepository? = null,
 ) : ViewModel() {
     val backupState = backup?.state ?: MutableStateFlow(com.loggym.domain.backup.BackupState())
-    fun export(mode: com.loggym.domain.backup.BackupMode) { backup?.prepareExport(mode) }
+    fun export(mode: com.loggym.domain.backup.BackupMode, format: com.loggym.domain.backup.BackupFileFormat) { backup?.prepareExport(mode, format) }
     fun writeExport(token: String, uri: String?) { backup?.writeExport(token, uri) }
     fun importBackup(uri: String) { backup?.validateImport(uri) }
     fun confirmImport(token: String) { backup?.confirmImport(token) }

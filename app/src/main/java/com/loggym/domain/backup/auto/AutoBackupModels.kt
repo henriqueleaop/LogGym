@@ -1,5 +1,6 @@
 package com.loggym.domain.backup.auto
 
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
 import kotlinx.serialization.Serializable
 
@@ -32,17 +33,21 @@ data class AutoBackupConfig(
     val unmeteredOnly: Boolean = false,
     val chargingOnly: Boolean = false,
     val destination: AutoBackupDestination? = null,
+    /** Configurações anteriores à S21 não têm este campo; quem lê o estado salvo as mantém em `.loggym`. */
+    val format: BackupFileFormat = BackupFileFormat.TXT,
 ) {
+    /** Nome do arquivo atual na pasta, com extensão. */
+    val fullName get() = fileName + format.extension
+
     companion object {
         const val DEFAULT_NAME = "LogGym-backup"
-        const val EXTENSION = ".loggym"
         val INTERVALS = listOf(1, 6, 12, 24)
         val PREVIOUS_COPIES = listOf(0, 3, 7)
         const val NAME_MAX_LENGTH = 60
         private val FORBIDDEN = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
 
         /** Nome sem extensão, ou nulo se não servir em todos os sistemas de arquivos. */
-        fun cleanName(input: String): String? = input.trim().removeSuffix(EXTENSION).trim()
+        fun cleanName(input: String): String? = BackupFileFormat.baseName(input)
             .takeIf { it.isNotEmpty() && it.length <= NAME_MAX_LENGTH && !it.startsWith('.') && !it.endsWith('.') && !FORBIDDEN.containsMatchIn(it) }
     }
 }
@@ -75,6 +80,8 @@ data class PendingPublication(
     /** Só em pasta: nomes reservados por esta gravação. */
     val temporaryName: String? = null,
     val previousName: String? = null,
+    /** Ausente em marcas anteriores à S21, cujo temporário era sempre o nome final com `.tmp`. */
+    val finalName: String? = null,
 )
 
 /** Estado local do aparelho: nunca entra em exportação, undo ou restauração. */
@@ -99,6 +106,8 @@ data class AutoBackupState(
     val restoring: Boolean = false,
     /** Restauração concluída: falta a pessoa autorizar a troca do conteúdo do destino. */
     val confirmRestored: Boolean = false,
+    /** O tipo do arquivo mudou: falta gravar com a nova extensão, mesmo sem dados novos e em qualquer frequência. */
+    val republish: Boolean = false,
 ) {
     val onHold get() = restoring || confirmRestored
 }

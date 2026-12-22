@@ -12,6 +12,9 @@
     <string name="backup_understood">Entendi</string>
     <string name="backup_plaintext">Este arquivo não está criptografado. Quem tiver acesso a ele poderá ler seus dados.</string>
     <string name="backup_export">Exportar backup</string>
+    <string name="backup_format">Tipo do arquivo</string>
+    <string name="backup_format_loggym_help">Arquivo do LogGym.</string>
+    <string name="backup_format_txt_help">Texto, para abrir em outros apps. O conteúdo é o mesmo.</string>
     <string name="backup_import">Importar backup</string>
     <string name="backup_full">Completo</string>
     <string name="backup_without_history">Sem histórico</string>
@@ -31,7 +34,7 @@
     <string name="auto_backup_title">Backup automático</string>
     <string name="workout_moved_to">Movida para a posição %1$d</string>
     <string name="auto_backup_switch">Gravar automaticamente</string>
-    <string name="auto_backup_help">Grava um arquivo .loggym no lugar que você escolher.</string>
+    <string name="auto_backup_help">Grava um arquivo de backup no lugar que você escolher.</string>
     <string name="auto_backup_configure">Configurar backup automático</string>
     <string name="auto_backup_now">Fazer backup agora</string>
     <string name="auto_backup_status_disabled">Desligado</string>
@@ -61,6 +64,9 @@
     <string name="auto_backup_destination_change">Trocar destino</string>
     <string name="auto_backup_destination_testing">Testando o destino…</string>
     <string name="auto_backup_destination_refused">Este destino não permite gravar e atualizar o backup. Nada foi alterado. Escolha outro.</string>
+    <string name="auto_backup_wrong_extension">O nome do arquivo precisa terminar com o tipo escolhido. Nada foi alterado. Tente novamente sem mudar o final do nome.</string>
+    <string name="auto_backup_format_folder_help">Ao trocar, o próximo backup cria um novo arquivo. O atual segue a regra das cópias anteriores.</string>
+    <string name="auto_backup_format_file_help">Ao trocar, você escolhe onde criar o novo arquivo. O atual não é apagado.</string>
     <string name="auto_backup_picker_missing">Não há um seletor de arquivos disponível neste aparelho.</string>
     <string name="auto_backup_choose_title">Onde gravar?</string>
     <string name="auto_backup_choose_folder">Em uma pasta</string>

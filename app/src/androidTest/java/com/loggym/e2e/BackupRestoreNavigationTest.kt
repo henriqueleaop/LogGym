@@ -129,7 +129,7 @@ class BackupRestoreNavigationTest {
     @Test fun automaticBackupWaitsForConfirmationAfterRestoring() {
         val name = "LogGym-backup.loggym"
         runBlocking {
-            assertTrue(automatic.chooseDestination(DestinationKind.FOLDER, FakeDocumentStore.FOLDER, enable = true))
+            assertEquals(DestinationChoice.ADOPTED, automatic.chooseDestination(DestinationKind.FOLDER, FakeDocumentStore.FOLDER, enable = true, BackupFileFormat.LOGGYM))
             assertEquals(ManualBackupResult.WRITTEN, automatic.backupNow())
         }
         val original = documents.named(name)!!

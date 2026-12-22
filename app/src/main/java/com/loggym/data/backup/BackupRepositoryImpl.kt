@@ -38,12 +38,13 @@ class BackupRepositoryImpl @Inject constructor(
             }
         }
     }
-    override fun prepareExport(mode: BackupMode) {
+    override fun prepareExport(mode: BackupMode, format: BackupFileFormat) {
         if (!available()) return
         val token = UUID.randomUUID().toString()
         launch(BackupStep.PREPARING, token) {
             engine.export(token, mode)
-            mutableState.value = BackupState(BackupStep.DESTINATION, token, "LogGym-${if (mode == BackupMode.FULL) "completo" else "sem-historico"}-$token.loggym")
+            mutableState.value = BackupState(BackupStep.DESTINATION, token, "LogGym-${if (mode == BackupMode.FULL) "completo" else "sem-historico"}-$token${format.extension}",
+                format = format)
         }
     }
     override fun writeExport(token: String, uri: String?) {

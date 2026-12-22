@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.backup.auto.*
 import com.loggym.ui.settings.AutoBackupScreen
@@ -36,7 +37,7 @@ class AutoBackupScreenTest {
     private class FakeController : AutoBackupController {
         val state = MutableStateFlow(AutoBackupState())
         var forced: AutoBackupStatus? = null
-        var usable = true
+        var choice = DestinationChoice.ADOPTED
         var result = ManualBackupResult.WRITTEN
         val calls = mutableListOf<String>()
         private val revision = BackupRevision(1, 1, 0, "")
@@ -45,11 +46,11 @@ class AutoBackupScreenTest {
         override suspend fun configure(change: (AutoBackupConfig) -> AutoBackupConfig) {
             state.update { AutoBackupRules.reconfigure(it, change(it.config), revision) }
         }
-        override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean): Boolean {
+        override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean, format: BackupFileFormat): DestinationChoice {
             calls += "$kind $uri $enable"
-            if (usable) configure { it.copy(enabled = it.enabled || enable, destination = AutoBackupDestination(kind, uri, "Meus backups",
+            if (choice == DestinationChoice.ADOPTED) configure { it.copy(format = format, enabled = it.enabled || enable, destination = AutoBackupDestination(kind, uri, "Meus backups",
                 if (kind == DestinationKind.FILE) "Google Drive" else "", remote = kind == DestinationKind.FILE)) }
-            return usable
+            return choice
         }
         override suspend fun backupNow(): ManualBackupResult {
             calls += "now"
@@ -104,13 +105,13 @@ class AutoBackupScreenTest {
         switch().assertIsOn(); compose.waitForNode("Meus backups")
     }
 
-    @Test fun singleFileUsesTheLogGymExtensionAndHidesFolderOptions() {
+    @Test fun singleFileUsesTheTextFormatByDefaultAndHidesFolderOptions() {
         open()
         compose.clickNode("Escolher destino"); compose.onNodeWithText("Em um arquivo único").performClick()
         compose.runOnIdle {
             assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent!!.action)
-            assertEquals("application/octet-stream", intent!!.type)
-            assertEquals("LogGym-backup.loggym", intent!!.getStringExtra(Intent.EXTRA_TITLE))
+            assertEquals("text/plain", intent!!.type)
+            assertEquals("LogGym-backup.txt", intent!!.getStringExtra(Intent.EXTRA_TITLE))
         }
         pick("content://drive/1"); compose.waitForNode("Arquivo único · Google Drive")
         assertFalse("escolher o destino não liga sozinho", config.enabled)
@@ -119,8 +120,34 @@ class AutoBackupScreenTest {
         compose.waitUntil(5_000) { config.unmeteredOnly }
     }
 
+    @Test fun folderFormatIsAppliedAtOnceAndPreviewsTheFinalName() {
+        withDestination(); open()
+        compose.onNodeWithTag("auto-backup-full-name", useUnmergedTree = true).assertTextEquals("LogGym-backup.txt")
+        compose.onNodeWithText(".loggym").performScrollTo().performClick()
+        compose.waitUntil(5_000) { config.format == BackupFileFormat.LOGGYM }
+        compose.onNodeWithTag("auto-backup-full-name", useUnmergedTree = true).assertTextEquals("LogGym-backup.loggym")
+        assertTrue(controller.state.value.republish); assertNull(intent)
+        compose.clickNode("Alterar nome"); compose.onNode(hasText(".loggym") and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertExists()
+    }
+
+    /** Em arquivo único, tipo e destino mudam juntos: fechar o seletor ou errar a extensão mantém tudo. */
+    @Test fun singleFileFormatNeedsANewFile() {
+        controller.state.value = AutoBackupState(AutoBackupConfig(enabled = true, format = BackupFileFormat.LOGGYM,
+            destination = AutoBackupDestination(DestinationKind.FILE, "content://a", "Meus treinos.loggym", "Google Drive", remote = true)))
+        val before = controller.state.value; open()
+        fun ask() { compose.onNodeWithText(".txt").performScrollTo().performClick(); compose.waitForIdle() }
+        ask()
+        compose.runOnIdle { assertEquals("Meus treinos.txt", intent!!.getStringExtra(Intent.EXTRA_TITLE)); assertEquals("text/plain", intent!!.type) }
+        pick(null); assertEquals(before, controller.state.value)
+        controller.choice = DestinationChoice.WRONG_EXTENSION; ask(); pick("content://b")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("O nome do arquivo precisa terminar", substring = true).fetchSemanticsNodes().isNotEmpty() }; assertEquals(before, controller.state.value)
+        controller.choice = DestinationChoice.ADOPTED; ask(); pick("content://b")
+        compose.waitUntil(5_000) { config.format == BackupFileFormat.TXT }
+        assertEquals("content://b", config.destination!!.uri); assertTrue(config.enabled); assertTrue(controller.state.value.republish)
+    }
+
     @Test fun refusedDestinationExplainsAndKeepsEverything() {
-        controller.usable = false; open()
+        controller.choice = DestinationChoice.REFUSED; open()
         switch().performClick(); compose.onNodeWithText("Em uma pasta").performClick(); pick("content://pasta")
         compose.waitForNode("Este destino não permite gravar e atualizar o backup. Nada foi alterado. Escolha outro.")
         switch().assertIsOff(); assertEquals(AutoBackupState(), controller.state.value)
@@ -152,7 +179,7 @@ class AutoBackupScreenTest {
         compose.onNodeWithText("Salvar").assertIsNotEnabled()
         field.performTextReplacement("Treinos.loggym"); compose.onNodeWithText("Salvar").performClick()
         compose.waitUntil(5_000) { config.fileName == "Treinos" }
-        compose.waitForNode("Treinos.loggym")
+        compose.waitForNode("Treinos.txt")
     }
 
     @Test fun manualBackupWorksWhileDisabledAndReportsTheOutcome() {

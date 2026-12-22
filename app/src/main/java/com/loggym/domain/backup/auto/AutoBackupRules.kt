@@ -7,7 +7,7 @@ object AutoBackupRules {
     /** Há algo que o modo escolhido ainda precisa gravar. Uma gravação interrompida sempre precisa ser concluída. */
     fun isPending(state: AutoBackupState, current: BackupRevision): Boolean = when {
         !canRunAlone(state) -> false
-        state.publishing != null -> true
+        state.publishing != null || state.republish -> true
         state.config.frequency == AutoBackupFrequency.AFTER_WORKOUT -> current.finished != state.finishedSeen
         else -> differs(state, current)
     }
@@ -26,22 +26,26 @@ object AutoBackupRules {
 
     /**
      * Aplica uma mudança de configuração. Trocar o destino descarta tudo o que se sabia do anterior (os arquivos de lá
-     * ficam intactos) e, como ligar/desligar, invalida os trabalhos em andamento.
+     * ficam intactos) e, como ligar/desligar, invalida os trabalhos em andamento. Trocar o tipo do arquivo também
+     * invalida e pede uma nova gravação; em arquivo único, só vale junto com um novo destino.
      */
-    fun reconfigure(state: AutoBackupState, config: AutoBackupConfig, current: BackupRevision): AutoBackupState {
+    fun reconfigure(state: AutoBackupState, requested: AutoBackupConfig, current: BackupRevision): AutoBackupState {
         val old = state.config
-        val moved = old.destination?.uri != config.destination?.uri || old.destination?.kind != config.destination?.kind
+        val moved = old.destination?.uri != requested.destination?.uri || old.destination?.kind != requested.destination?.kind
+        val config = if (!moved && old.destination?.kind == DestinationKind.FILE) requested.copy(format = old.format) else requested
+        val reformatted = old.format != config.format && old.destination != null && config.destination != null
         val toggled = old.enabled != config.enabled
         var next = state.copy(config = config)
         if (moved) next = next.copy(published = null, publishedMode = null, publishing = null, currentDocument = null,
             previousDocuments = emptyList(), failure = null, lastAttemptAt = null, lastSuccessAt = null,
-            confirmRestored = false)
-        if (moved || toggled) next = next.copy(epoch = state.epoch + 1)
+            confirmRestored = false, republish = false)
+        if (moved || toggled || reformatted) next = next.copy(epoch = state.epoch + 1)
         // Treinos finalizados enquanto o modo não estava valendo não disparam envio ao ligá-lo.
         val starts = config.enabled && config.frequency == AutoBackupFrequency.AFTER_WORKOUT &&
             (toggled || old.frequency != AutoBackupFrequency.AFTER_WORKOUT)
         if (starts) next = next.copy(finishedSeen = current.finished)
-        if (old.fileName != config.fileName && config.destination?.kind == DestinationKind.FOLDER)
+        if (reformatted) next = next.copy(republish = true)
+        if ((old.fileName != config.fileName || reformatted) && config.destination?.kind == DestinationKind.FOLDER)
             next = next.copy(published = null, failure = next.failure.takeIf { it != AutoBackupFailure.NAME_TAKEN })
         return next
     }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.loggym.data.backup.BackupFormat
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.auto.AutoBackupDestination
 import com.loggym.domain.backup.auto.DestinationKind
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,10 +19,16 @@ import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 
+sealed interface ResolvedDestination {
+    data class Usable(val destination: AutoBackupDestination) : ResolvedDestination
+    /** Não permite gravar, ler de volta e regravar. */
+    data object Refused : ResolvedDestination
+    data object WrongExtension : ResolvedDestination
+}
+
 /** Transforma o que veio do seletor do sistema em um destino comprovadamente utilizável, ou nada. */
 interface DestinationResolver {
-    /** Nulo quando o destino não permite gravar, ler de volta e regravar. */
-    suspend fun resolve(kind: DestinationKind, uri: String): AutoBackupDestination?
+    suspend fun resolve(kind: DestinationKind, uri: String, format: BackupFileFormat): ResolvedDestination
     /** Devolve ao sistema a permissão de um destino que não será mais usado. */
     fun release(uri: String)
 }
@@ -30,21 +37,26 @@ class SafDestinationResolver @Inject constructor(
     @ApplicationContext private val context: Context,
     private val documents: SafDocumentStore,
 ) : DestinationResolver {
-    override suspend fun resolve(kind: DestinationKind, uri: String): AutoBackupDestination? = withContext(Dispatchers.IO) {
+    override suspend fun resolve(kind: DestinationKind, uri: String, format: BackupFileFormat): ResolvedDestination = withContext(Dispatchers.IO) {
         val target = uri.toUri()
         val alreadyHeld = context.contentResolver.persistedUriPermissions.any { it.uri == target }
         try {
             context.contentResolver.takePersistableUriPermission(target, FLAGS)
             documents.requireAccess(kind, uri)
-            if (kind == DestinationKind.FOLDER) probeFolder(uri) else if (!alreadyHeld) probeFile(uri)
+            // Antes do teste, que esvazia o arquivo: um nome recusado pode ser de um documento que já existia.
+            if (kind == DestinationKind.FILE && documents.name(target).let { !it.isNullOrBlank() && !format.matches(it) }) {
+                if (!alreadyHeld) release(uri)
+                return@withContext ResolvedDestination.WrongExtension
+            }
+            if (kind == DestinationKind.FOLDER) probeFolder(uri, format) else if (!alreadyHeld) probeFile(uri)
             val shown = if (kind == DestinationKind.FOLDER)
                 DocumentsContract.buildDocumentUriUsingTree(target, DocumentsContract.getTreeDocumentId(target)) else target
-            AutoBackupDestination(kind, uri, documents.name(shown)?.takeIf { it.isNotBlank() } ?: "LogGym",
-                provider(target.authority), target.authority !in LOCAL)
+            ResolvedDestination.Usable(AutoBackupDestination(kind, uri, documents.name(shown)?.takeIf { it.isNotBlank() } ?: "LogGym",
+                provider(target.authority), target.authority !in LOCAL))
         } catch (error: Exception) {
             if (!alreadyHeld) release(uri)
             if (error is CancellationException) throw error
-            null
+            ResolvedDestination.Refused
         }
     }
 
@@ -53,14 +65,14 @@ class SafDestinationResolver @Inject constructor(
     }
 
     /** Cria, lê, regrava menor, renomeia e apaga um arquivo próprio: tudo o que a gravação segura em pasta precisa. */
-    private suspend fun probeFolder(folder: String) {
+    private suspend fun probeFolder(folder: String, format: BackupFileFormat) {
         val name = "LogGym-teste-${UUID.randomUUID()}"
-        var document = documents.create(folder, "$name.tmp").uri
+        var document = documents.create(folder, temporaryName(name, format), format.mimeType).uri
         try {
             rewrite(document)
-            val renamed = documents.rename(document, "$name-2.tmp")
+            val renamed = documents.rename(document, name + format.extension)
             document = renamed.uri
-            if (renamed.name != "$name-2.tmp") throw IOException("A pasta não renomeia arquivos")
+            if (renamed.name != name + format.extension) throw IOException("A pasta não renomeia arquivos")
         } finally { withContext(NonCancellable) { documents.delete(document) } }
     }
 

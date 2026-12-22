@@ -44,8 +44,8 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
         }
     }
 
-    override suspend fun create(folder: String, name: String): StoredDocument = io {
-        val uri = DocumentsContract.createDocument(resolver, root(folder.toUri()), MIME_TYPE, name)
+    override suspend fun create(folder: String, name: String, mimeType: String): StoredDocument = io {
+        val uri = DocumentsContract.createDocument(resolver, root(folder.toUri()), mimeType, name)
             ?: throw IOException("O destino não criou o arquivo")
         StoredDocument(uri.toString(), name(uri) ?: name)
     }
@@ -103,6 +103,4 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
         try { block() } catch (error: CancellationException) { throw error }
         catch (error: SecurityException) { throw DestinationException(AutoBackupFailure.ACCESS_LOST, error) }
     }
-
-    companion object { const val MIME_TYPE = "application/octet-stream" }
 }

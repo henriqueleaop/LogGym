@@ -26,13 +26,14 @@ import com.loggym.ui.util.formatSessionDate
 import java.time.Instant
 
 @Composable
-fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode) -> Unit,
+fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, BackupFileFormat) -> Unit,
     write: (String, String?) -> Unit, import: (String) -> Unit, confirm: (String) -> Unit, cancel: () -> Unit, onNavigationLock: (Boolean) -> Unit = {}) {
     var chooseMode by rememberSaveable { mutableStateOf(false) }
+    var format by rememberSaveable { mutableStateOf(BackupFileFormat.LOGGYM) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var destinationToken by rememberSaveable { mutableStateOf<String?>(null) }
     var importPicker by rememberSaveable { mutableStateOf(false) }
-    val output = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+    val output = rememberLauncherForActivityResult(CreateBackupFile()) { uri ->
         destinationToken?.let { write(it, uri?.toString()) }; destinationToken = null
     }
     val input = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -41,7 +42,7 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode) -> 
     LaunchedEffect(state.step, state.token) {
         if (state.step == BackupStep.DESTINATION && state.token != null && destinationToken != state.token) {
             destinationToken = state.token
-            output.launch(requireNotNull(state.filename))
+            output.launch(NewBackupFile(requireNotNull(state.filename), state.format))
         }
     }
     val locked = state.busy || state.step in setOf(BackupStep.DESTINATION, BackupStep.PREVIEW) || importPicker
@@ -54,7 +55,7 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode) -> 
             Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.backup_info))
         }
     }
-    Button(onClick = { chooseMode = true }, enabled = enabled && !locked) { Text(stringResource(R.string.backup_export)) }
+    Button(onClick = { format = BackupFileFormat.LOGGYM; chooseMode = true }, enabled = enabled && !locked) { Text(stringResource(R.string.backup_export)) }
     OutlinedButton(onClick = { importPicker = true; input.launch(arrayOf("*/*")) }, enabled = enabled && !locked) { Text(stringResource(R.string.backup_import)) }
     val feedback = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(stringResource(R.string.backup_working), feedback) }
@@ -73,9 +74,12 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode) -> 
         confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.backup_understood)) } })
     if (chooseMode) AlertDialog(onDismissRequest = { chooseMode = false },
         title = { Text(stringResource(R.string.backup_export)) },
-        text = { BackupExplanation() },
-        confirmButton = { TextButton(onClick = { chooseMode = false; export(BackupMode.FULL) }) { Text(stringResource(R.string.backup_full)) } },
-        dismissButton = { TextButton(onClick = { chooseMode = false; export(BackupMode.WITHOUT_HISTORY) }) { Text(stringResource(R.string.backup_without_history)) } })
+        text = { BackupExplanation {
+            Text(stringResource(R.string.backup_format), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            BackupFormatChoice(format, enabled = true) { format = it }
+        } },
+        confirmButton = { TextButton(onClick = { chooseMode = false; export(BackupMode.FULL, format) }) { Text(stringResource(R.string.backup_full)) } },
+        dismissButton = { TextButton(onClick = { chooseMode = false; export(BackupMode.WITHOUT_HISTORY, format) }) { Text(stringResource(R.string.backup_without_history)) } })
     state.summary?.takeIf { state.step == BackupStep.PREVIEW }?.let { summary ->
         AlertDialog(onDismissRequest = cancel,
             title = { Text(stringResource(R.string.backup_restore_confirm)) },
@@ -93,9 +97,10 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode) -> 
 }
 
 @Composable
-private fun BackupExplanation() {
+private fun BackupExplanation(extra: @Composable ColumnScope.() -> Unit = {}) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.backup_help))
         Text(stringResource(R.string.backup_plaintext))
+        extra()
     }
 }

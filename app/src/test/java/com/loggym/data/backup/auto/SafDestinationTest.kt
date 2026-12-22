@@ -16,6 +16,7 @@ import android.provider.DocumentsProvider
 import com.loggym.assertRejects
 import com.loggym.data.backup.BackupFormat
 import com.loggym.data.local.testContext
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.auto.AutoBackupFailure
 import com.loggym.domain.backup.auto.DestinationKind
 import kotlinx.coroutines.runBlocking
@@ -47,8 +48,10 @@ class FaultyDocumentsProvider : DocumentsProvider() {
     override fun isChildDocument(parentDocumentId: String, documentId: String) = documentId.startsWith(parentDocumentId)
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
         if (readOnly) throw UnsupportedOperationException()
-        assertEquals("application/octet-stream", mimeType)
-        return "$parentDocumentId/$displayName".also { assertTrue(file(it).createNewFile()) }
+        mimeTypes += mimeType
+        // Como o armazenamento do Android: um tipo conhecido sem a extensão correspondente ganha a extensão no fim.
+        val name = if (mimeType == "text/plain" && !displayName.endsWith(".txt")) "$displayName.txt" else displayName
+        return "$parentDocumentId/$name".also { assertTrue(file(it).createNewFile()) }
     }
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         modes += mode
@@ -67,7 +70,8 @@ class FaultyDocumentsProvider : DocumentsProvider() {
         lateinit var root: File
         var readOnly = false; var refuseWt = false; var ignoreTruncate = false; var noRename = false
         val modes = mutableListOf<String>()
-        fun reset(directory: File) { root = directory; readOnly = false; refuseWt = false; ignoreTruncate = false; noRename = false; modes.clear() }
+        val mimeTypes = mutableListOf<String>()
+        fun reset(directory: File) { root = directory; readOnly = false; refuseWt = false; ignoreTruncate = false; noRename = false; modes.clear(); mimeTypes.clear() }
     }
 }
 
@@ -94,6 +98,9 @@ class SafDestinationTest {
     private val resolver = SafDestinationResolver(testContext, store)
     private val tree = DocumentsContract.buildTreeDocumentUri(authority, "pasta").toString()
     private val single = DocumentsContract.buildDocumentUri(authority, "pasta/meu.loggym").toString()
+    private val LOGGYM = BackupFileFormat.LOGGYM
+    private suspend fun resolve(kind: DestinationKind, uri: String, format: BackupFileFormat = LOGGYM) =
+        (resolver.resolve(kind, uri, format) as? ResolvedDestination.Usable)?.destination
     private val held get() = testContext.contentResolver.persistedUriPermissions
 
     @Before fun setup() {
@@ -108,7 +115,7 @@ class SafDestinationTest {
 
     @Test fun usableFolderIsAdoptedWithAPersistedPermissionAndNoLeftovers() = runBlocking {
         File(directory, "pasta/de outra pessoa.txt").writeText("x")
-        val destination = resolver.resolve(DestinationKind.FOLDER, tree)!!
+        val destination = resolve(DestinationKind.FOLDER, tree)!!
         assertEquals("pasta", destination.name); assertTrue("pode depender de internet", destination.remote)
         assertEquals(listOf("de outra pessoa.txt"), files)
         assertTrue(held.single().let { it.isReadPermission && it.isWritePermission })
@@ -120,37 +127,51 @@ class SafDestinationTest {
         val limits = listOf({ FaultyDocumentsProvider.readOnly = true }, { FaultyDocumentsProvider.noRename = true }, { FaultyDocumentsProvider.ignoreTruncate = true })
         limits.forEachIndexed { index, limit ->
             FaultyDocumentsProvider.reset(directory); limit()
-            assertNull("limite $index", resolver.resolve(DestinationKind.FOLDER, tree))
+            assertEquals("limite $index", ResolvedDestination.Refused, resolver.resolve(DestinationKind.FOLDER, tree, LOGGYM))
             assertTrue("limite $index: $files", files.isEmpty()); assertTrue(held.isEmpty())
         }
     }
 
     @Test fun singleFileIsTestedLeftEmptyAndNotWipedWhenChosenAgain() = runBlocking {
         File(directory, "pasta/meu.loggym").createNewFile()
-        val destination = resolver.resolve(DestinationKind.FILE, single)!!
+        val destination = resolve(DestinationKind.FILE, single)!!
         assertEquals("meu.loggym", destination.name)
         assertEquals(0L, File(directory, "pasta/meu.loggym").length())
         store.write(single, sample("backup"))
-        assertNotNull(resolver.resolve(DestinationKind.FILE, single))
+        assertNotNull(resolve(DestinationKind.FILE, single))
         assertEquals("backup", File(directory, "pasta/meu.loggym").readText())
         // Quem já tinha permissão continua com ela, mesmo se uma nova tentativa falhar.
         File(directory, "pasta/meu.loggym").delete()
-        assertNull(resolver.resolve(DestinationKind.FILE, single)); assertEquals(1, held.size)
+        assertNull(resolve(DestinationKind.FILE, single)); assertEquals(1, held.size)
         assertEquals(AutoBackupFailure.DESTINATION_MISSING, assertRejects<DestinationException> { store.requireAccess(DestinationKind.FILE, single) }.failure)
         assertNull(store.sha256(single))
     }
 
     @Test fun rewriteTruncatesEvenWhenTheProviderOnlyAcceptsTheOlderMode() = runBlocking {
         File(directory, "pasta/meu.loggym").createNewFile(); FaultyDocumentsProvider.refuseWt = true
-        assertNotNull(resolver.resolve(DestinationKind.FILE, single))
+        assertNotNull(resolve(DestinationKind.FILE, single))
         store.write(single, sample("conteúdo bem maior")); store.write(single, sample("menor"))
         assertEquals("menor", File(directory, "pasta/meu.loggym").readText())
         assertEquals(BackupFormat.sha("menor".toByteArray()), store.sha256(single))
         assertTrue("rwt" in FaultyDocumentsProvider.modes)
     }
 
+    /** UX-FB-27: tipo declarado e nomes de texto, com um provedor que completa a extensão. */
+    @Test fun textFormatUsesItsOwnTypeAndNames() = runBlocking {
+        assertNotNull(resolve(DestinationKind.FOLDER, tree, BackupFileFormat.TXT))
+        assertEquals(listOf("text/plain"), FaultyDocumentsProvider.mimeTypes); assertTrue("$files", files.isEmpty())
+        val name = temporaryName("LogGym-backup", BackupFileFormat.TXT)
+        assertEquals("o nome reservado precisa ser o devolvido", name, store.create(tree, name, "text/plain").name)
+    }
+
+    @Test fun fileWithAnotherExtensionIsRefusedBeforeBeingTouched() = runBlocking {
+        val existing = File(directory, "pasta/meu.loggym").apply { writeText("de outra pessoa") }
+        assertEquals(ResolvedDestination.WrongExtension, resolver.resolve(DestinationKind.FILE, single, BackupFileFormat.TXT))
+        assertEquals("de outra pessoa", existing.readText()); assertTrue(held.isEmpty()); assertTrue(FaultyDocumentsProvider.modes.isEmpty())
+    }
+
     @Test fun folderOperationsUseAddressesUnderTheGrantedTree() = runBlocking {
-        val created = store.create(tree, "a.loggym"); store.write(created.uri, sample("1"))
+        val created = store.create(tree, "a.loggym", "application/octet-stream"); store.write(created.uri, sample("1"))
         assertEquals(listOf(created), store.children(tree))
         val renamed = store.rename(created.uri, "b.loggym")
         assertNotEquals(created.uri, renamed.uri); assertTrue(renamed.uri.startsWith(tree))

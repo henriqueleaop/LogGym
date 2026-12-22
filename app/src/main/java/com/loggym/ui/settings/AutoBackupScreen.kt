@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.backup.auto.*
 import com.loggym.ui.components.LoadError
@@ -69,11 +69,17 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
     // Ligar sem destino abre a escolha e só liga se ela terminar bem.
     var enableAfterChoice by rememberSaveable { mutableStateOf(false) }
     var pickerMissing by rememberSaveable { mutableStateOf(false) }
+    // O tipo pedido ao seletor: em arquivo único, só passa a valer junto com o novo arquivo.
+    var requestedFormat by rememberSaveable { mutableStateOf(config.format) }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
-        viewModel.chooseDestination(DestinationKind.FOLDER, it?.toString(), enableAfterChoice)
+        viewModel.chooseDestination(DestinationKind.FOLDER, it?.toString(), enableAfterChoice, config.format)
     }
-    val file = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
-        viewModel.chooseDestination(DestinationKind.FILE, it?.toString(), enableAfterChoice)
+    val file = rememberLauncherForActivityResult(CreateBackupFile()) {
+        viewModel.chooseDestination(DestinationKind.FILE, it?.toString(), enableAfterChoice, requestedFormat)
+    }
+    val openFile = { name: String, format: BackupFileFormat ->
+        requestedFormat = format
+        try { file.launch(NewBackupFile(name + format.extension, format)) } catch (_: ActivityNotFoundException) { pickerMissing = true }
     }
     val choose = { enable: Boolean -> enableAfterChoice = enable; pickerMissing = false; dialog = OpenDialog.DESTINATION }
 
@@ -140,19 +146,33 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
         }
     }
 
-    // No arquivo único, o nome é dado no seletor e não há onde guardar cópias anteriores.
-    if (destination?.kind != DestinationKind.FILE) Section(R.string.auto_backup_file) {
+    val single = destination?.kind == DestinationKind.FILE
+    Section(R.string.auto_backup_file) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(stringResource(R.string.auto_backup_file_name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(config.fileName + AutoBackupConfig.EXTENSION, style = MaterialTheme.typography.bodyLarge)
+            Text(if (single) destination.name else config.fullName, Modifier.testTag("auto-backup-full-name"), style = MaterialTheme.typography.bodyLarge)
         }
-        if (overview.status != AutoBackupStatus.NAME_TAKEN)
+        // No arquivo único, o nome é dado no seletor e não há onde guardar cópias anteriores.
+        if (!single && overview.status != AutoBackupStatus.NAME_TAKEN)
             OutlinedButton({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
         Column {
+            Text(stringResource(R.string.backup_format), style = MaterialTheme.typography.bodyLarge)
+            if (destination != null) Text(stringResource(if (single) R.string.auto_backup_format_file_help else R.string.auto_backup_format_folder_help),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        BackupFormatChoice(config.format, enabled) { format ->
+            if (format != config.format) {
+                if (single) {
+                    enableAfterChoice = false; pickerMissing = false
+                    openFile(AutoBackupConfig.cleanName(destination.name) ?: config.fileName, format)
+                } else viewModel.configure { it.copy(format = format) }
+            }
+        }
+        if (!single) Column {
             Text(stringResource(R.string.auto_backup_previous), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.auto_backup_previous_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Choices(AutoBackupConfig.PREVIOUS_COPIES, config.previousCopies, enabled,
+        if (!single) Choices(AutoBackupConfig.PREVIOUS_COPIES, config.previousCopies, enabled,
             label = { if (it == 0) stringResource(R.string.auto_backup_previous_none) else it.toString() }, description = { null },
             onSelect = { copies -> viewModel.configure { it.copy(previousCopies = copies) } })
     }
@@ -170,15 +190,14 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
         OpenDialog.NONE -> Unit
         OpenDialog.DESTINATION -> DestinationDialog(close) { kind ->
             close()
-            try {
-                if (kind == DestinationKind.FOLDER) folder.launch(null) else file.launch(config.fileName + AutoBackupConfig.EXTENSION)
-            } catch (_: ActivityNotFoundException) { pickerMissing = true }
+            if (kind == DestinationKind.FILE) openFile(config.fileName, config.format)
+            else try { folder.launch(null) } catch (_: ActivityNotFoundException) { pickerMissing = true }
         }
-        OpenDialog.NAME -> NameDialog(config.fileName, close) { name -> close(); viewModel.configure { it.copy(fileName = name) } }
+        OpenDialog.NAME -> NameDialog(config.fileName, config.format, close) { name -> close(); viewModel.configure { it.copy(fileName = name) } }
         OpenDialog.REPLACE -> AlertDialog(onDismissRequest = close,
             title = { Text(stringResource(R.string.auto_backup_replace_title)) },
             text = { Text(stringResource(if (config.previousCopies == 0) R.string.auto_backup_replace_text_delete else R.string.auto_backup_replace_text,
-                config.fileName + AutoBackupConfig.EXTENSION), Modifier.verticalScroll(rememberScrollState())) },
+                config.fullName), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton({ close(); viewModel.replaceExisting() }) { Text(stringResource(R.string.auto_backup_replace)) } },
             dismissButton = { TextButton(close) { Text(stringResource(R.string.ui_cancelar)) } })
     }
@@ -196,18 +215,6 @@ private fun SwitchRow(title: String, help: String, checked: Boolean, enabled: Bo
         verticalAlignment = Alignment.CenterVertically) {
         SwitchLabel(title, help, Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
-}
-
-@Composable
-private fun RadioRow(title: String, help: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Column(Modifier.padding(start = LogGymSpacing.medium)) {
-            Text(title)
-            help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
     }
 }
 
@@ -246,14 +253,14 @@ private fun DestinationOption(title: Int, help: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NameDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+private fun NameDialog(current: String, format: BackupFileFormat, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(current) }
     val name = AutoBackupConfig.cleanName(text)
     val save = { if (name != null) onSave(name) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.auto_backup_file_name)) },
         text = {
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("auto-backup-name"), singleLine = true, isError = name == null,
-                suffix = { Text(AutoBackupConfig.EXTENSION) },
+                suffix = { Text(format.extension) },
                 supportingText = if (name == null) { { Text(stringResource(R.string.auto_backup_file_name_error)) } } else null,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
         },

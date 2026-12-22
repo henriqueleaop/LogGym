@@ -2,6 +2,7 @@ package com.loggym.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.auto.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -12,7 +13,7 @@ import javax.inject.Inject
 
 data class AutoBackupUiState(val overview: AutoBackupOverview? = null, val failed: Boolean = false)
 
-enum class AutoBackupMessage { WRITTEN, INVALID_INPUT, BUSY, NOT_WRITTEN, DESTINATION_REFUSED, SAVE_FAILED }
+enum class AutoBackupMessage { WRITTEN, INVALID_INPUT, BUSY, NOT_WRITTEN, DESTINATION_REFUSED, WRONG_EXTENSION, SAVE_FAILED }
 
 enum class AutoBackupTask { SAVING, TESTING_DESTINATION, WRITING }
 
@@ -46,9 +47,13 @@ class AutoBackupViewModel @Inject constructor(private val controller: AutoBackup
     fun configure(change: (AutoBackupConfig) -> AutoBackupConfig) = start(AutoBackupTask.SAVING) { controller.configure(change); null }
 
     /** Nulo quando a pessoa fecha o seletor: nada muda. */
-    fun chooseDestination(kind: DestinationKind, uri: String?, enable: Boolean) {
+    fun chooseDestination(kind: DestinationKind, uri: String?, enable: Boolean, format: BackupFileFormat) {
         if (uri != null) start(AutoBackupTask.TESTING_DESTINATION) {
-            AutoBackupMessage.DESTINATION_REFUSED.takeUnless { controller.chooseDestination(kind, uri, enable) }
+            when (controller.chooseDestination(kind, uri, enable, format)) {
+                DestinationChoice.ADOPTED -> null
+                DestinationChoice.REFUSED -> AutoBackupMessage.DESTINATION_REFUSED
+                DestinationChoice.WRONG_EXTENSION -> AutoBackupMessage.WRONG_EXTENSION
+            }
         }
     }
 

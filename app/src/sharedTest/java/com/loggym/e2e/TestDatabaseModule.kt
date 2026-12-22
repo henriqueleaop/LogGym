@@ -66,8 +66,8 @@ object TestDatabaseModule {
 
     @Provides @Singleton
     fun provideDestinationResolver(): DestinationResolver = object : DestinationResolver {
-        override suspend fun resolve(kind: DestinationKind, uri: String) =
-            AutoBackupDestination(kind, uri, "Backups", "", remote = false).takeIf { uri == FakeDocumentStore.FOLDER }
+        override suspend fun resolve(kind: DestinationKind, uri: String, format: com.loggym.domain.backup.BackupFileFormat) =
+            if (uri == FakeDocumentStore.FOLDER) ResolvedDestination.Usable(AutoBackupDestination(kind, uri, "Backups", "", remote = false)) else ResolvedDestination.Refused
         override fun release(uri: String) = Unit
     }
 

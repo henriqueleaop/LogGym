@@ -81,9 +81,24 @@ class AutoBackupRulesTest {
         assertFalse(AutoBackupRules.restoreFinished(AutoBackupRules.restoreStarted(AutoBackupState()), true).onHold)
     }
 
+    @Test fun changingTheFormatAsksForANewPublicationEvenWithoutNewData() {
+        AutoBackupFrequency.entries.forEach { frequency ->
+            val state = on(frequency).copy(epoch = 5, currentDocument = "doc", failure = AutoBackupFailure.NAME_TAKEN)
+            val changed = AutoBackupRules.reconfigure(state, state.config.copy(format = BackupFileFormat.LOGGYM), data)
+            assertEquals(6L, changed.epoch); assertTrue(changed.republish); assertNull(changed.failure); assertEquals("doc", changed.currentDocument)
+            assertTrue("$frequency", AutoBackupRules.isPending(changed, data))
+        }
+        val initial = AutoBackupState()
+        val chosen = AutoBackupRules.reconfigure(initial, initial.config.copy(format = BackupFileFormat.LOGGYM), data)
+        assertFalse("sem destino não há o que refazer", chosen.republish); assertEquals(0L, chosen.epoch)
+        assertEquals(BackupFileFormat.TXT, initial.config.format); assertEquals("LogGym-backup.txt", initial.config.fullName)
+    }
+
     @Test fun fileNamesAreCleanedOrRefused() {
         assertEquals("Meu backup", AutoBackupConfig.cleanName("  Meu backup.loggym "))
-        listOf("", "  ", ".loggym", "a/b", "a\\b", "a:b", "a?b", "a\nb", ".oculto", "fim.", "x".repeat(61)).forEach { assertNull("'$it'", AutoBackupConfig.cleanName(it)) }
+        listOf("Treinos.txt", "Treinos.txt.txt", "Treinos.loggym.txt", "Treinos.TXT .loggym").forEach { assertEquals(it, "Treinos", AutoBackupConfig.cleanName(it)) }
+        assertEquals("a extensão só conta no fim", "Meu.txt antigo", AutoBackupConfig.cleanName("Meu.txt antigo"))
+        listOf("", "  ", ".loggym", ".txt", "a/b", "a\\b", "a:b", "a?b", "a\nb", ".oculto", "fim.", "x".repeat(61)).forEach { assertNull("'$it'", AutoBackupConfig.cleanName(it)) }
         assertEquals(60, AutoBackupConfig.cleanName("x".repeat(60))!!.length)
     }
 
