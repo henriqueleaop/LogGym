@@ -130,6 +130,9 @@
     <string name="history_filter_30_days">Últimos 30 dias</string>
     <string name="history_filter_custom">Personalizado</string>
     <string name="history_filter_range">%1$s a %2$s</string>
+    <string name="history_range_start">Início</string>
+    <string name="history_range_end">Fim</string>
+    <string name="history_range_none">Não escolhido</string>
     <string name="history_filter_apply">Aplicar</string>
     <string name="history_filter_search">Buscar</string>
     <string name="history_filter_empty">Nenhum treino com estes filtros.</string>

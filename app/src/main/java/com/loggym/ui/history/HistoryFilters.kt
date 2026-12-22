@@ -13,12 +13,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.loggym.R
 import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryFilterResult
@@ -34,6 +37,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 private val RangeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
+
+private val HeadlineFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.forLanguageTag("pt-BR"))
 
 private fun HistoryPeriod.labelRes(): Int = when (this) {
     HistoryPeriod.WEEK -> R.string.history_filter_week
@@ -134,21 +139,64 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
+internal fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
     fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
     val state = rememberDateRangePickerState(filter.from?.millis(), filter.to?.millis())
     val start = state.selectedStartDateMillis
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            // Um único dia tocado vale como início e fim.
-            TextButton(onClick = { if (start != null) onApply(start.date(), (state.selectedEndDateMillis ?: start).date()) }, enabled = start != null) {
-                Text(stringResource(R.string.history_filter_apply))
+    // A janela pronta do Material tem 360 dp fixos e perde as bordas em telas mais estreitas.
+    BasicAlertDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.widthIn(max = RANGE_WIDTH).heightIn(max = 568.dp).testTag("history-range"), shape = DatePickerDefaults.shape,
+            color = DatePickerDefaults.colors().containerColor, tonalElevation = DatePickerDefaults.TonalElevation) {
+            val density = LocalDensity.current
+            Column {
+                FitRangeWidth(Modifier.weight(1f, fill = false)) {
+                    DateRangePicker(state, title = null, headline = {
+                        CompositionLocalProvider(LocalDensity provides density) { RangeHeadline(start?.date(), state.selectedEndDateMillis?.date()) }
+                    })
+                }
+                Row(Modifier.align(Alignment.End).padding(horizontal = LogGymSpacing.small, vertical = LogGymSpacing.extraSmall)) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) }
+                    // Um único dia tocado vale como início e fim.
+                    TextButton(onClick = { if (start != null) onApply(start.date(), (state.selectedEndDateMillis ?: start).date()) }, enabled = start != null) {
+                        Text(stringResource(R.string.history_filter_apply))
+                    }
+                }
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
-    ) { DateRangePicker(state, Modifier.weight(1f), title = null) }
+        }
+    }
+}
+
+private val RANGE_WIDTH = 360.dp
+
+/** Acima disso, dois algarismos já não cabem no círculo de um dia. */
+private const val RANGE_MAX_FONT_SCALE = 1.5f
+
+/** Sete colunas de 48 dp não cabem abaixo de 360 dp: ali a grade encolhe na proporção exata e o texto mantém o tamanho. */
+@Composable
+private fun FitRangeWidth(modifier: Modifier, content: @Composable () -> Unit) = BoxWithConstraints(modifier) {
+    val density = LocalDensity.current
+    val fit = maxWidth / RANGE_WIDTH
+    if (fit >= 1f) content() else CompositionLocalProvider(
+        LocalDensity provides Density(density.density * fit, density.fontScale.coerceAtMost(RANGE_MAX_FONT_SCALE) / fit), content = content)
+}
+
+/**
+ * UX-FB-28: o cabeçalho padrão divide a largura em colunas fixas ao lado do botão de modo e quebra as datas letra a letra.
+ * Aqui o fim passa para a linha de baixo quando os dois não cabem lado a lado.
+ */
+@Composable
+internal fun RangeHeadline(start: LocalDate?, end: LocalDate?) {
+    FlowRow(Modifier.padding(start = LogGymSpacing.screen, top = LogGymSpacing.medium, end = LogGymSpacing.small, bottom = LogGymSpacing.small)
+        .testTag("history-range-headline").semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+        listOf(R.string.history_range_start to start, R.string.history_range_end to end).forEach { (label, date) ->
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(date?.let(HeadlineFormat::format) ?: stringResource(R.string.history_range_none), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
 }
 
 /** Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume. */
