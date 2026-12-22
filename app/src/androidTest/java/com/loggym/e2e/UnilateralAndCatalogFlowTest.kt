@@ -123,7 +123,7 @@ class UnilateralAndCatalogFlowTest {
         val sets = draft().exercises[0].sets.map { it.id }
         fun reps(index: Int) = draft().exercises[0].sets[index].let { it.reps to if (it.sidesSplit) it.repsRight else it.reps }
         tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
-        compose.onNodeWithTag("set-${sets[0]}-left-edit").performClick(); waitTag("set-editor-${sets[0]}-left")
+        compose.onNodeWithTag("set-${sets[0]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-left")
         compose.onNodeWithTag("set-${sets[0]}-reps").performTextReplacement("9")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
@@ -133,20 +133,20 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(9 to 9, reps(0)); assertEquals(10 to 10, reps(1))
         compose.waitForIdle(); capture("21-outro-lado-preenchido")
         // O segundo lado não tem a quem copiar.
-        compose.onNodeWithTag("set-${sets[0]}-right-edit").performClick(); waitTag("set-editor-${sets[0]}-right")
+        compose.onNodeWithTag("set-${sets[0]}-right-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-right")
         compose.onNodeWithTag("set-${sets[0]}-reps").assertTextContains("9")
         compose.onNodeWithTag("set-copy-reps").assertDoesNotExist()
         compose.onNodeWithText("Confirmar lado").performClick()
         compose.waitUntil(10_000) { draft().exercises[0].sets[0].isCompleted }
 
         // Com repetições no outro lado, a opção vem desligada; salvar não copia, confirmar com ela ligada substitui.
-        compose.onNodeWithTag("set-${sets[1]}-left-edit").performClick(); waitTag("set-editor-${sets[1]}-left")
+        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
         compose.onNodeWithTag("set-${sets[1]}-reps").performTextReplacement("7")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText("Salvar").performClick()
         compose.waitUntil(10_000) { reps(1) == (7 to 10) }
-        compose.onNodeWithTag("set-${sets[1]}-left-edit").performClick(); waitTag("set-editor-${sets[1]}-left")
+        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
         compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick()
         compose.onNodeWithText("Confirmar lado").performClick()
         compose.waitUntil(10_000) { reps(1) == (7 to 7) }

@@ -141,12 +141,12 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
                     }
                 } else {
                     OutlinedButton(onClick = { onSave(draft) }, enabled = editable && error == null,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text(stringResource(R.string.set_sheet_save)) }
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) { Text(stringResource(R.string.set_sheet_save)) }
                     // Um lado de tempo sem duração não tem o que confirmar.
                     Button(onClick = { onComplete(draft) },
                         enabled = editable && error == null && (side == null || !timed || duration.isNotBlank()),
-                        modifier = Modifier.weight(1.4f).heightIn(min = 56.dp)) {
-                        Text(stringResource(if (side == null) R.string.set_sheet_complete else R.string.set_side_complete))
+                        modifier = Modifier.weight(1.4f).heightIn(min = 56.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                        Text(stringResource(if (side == null) R.string.set_sheet_complete else R.string.set_side_complete), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
