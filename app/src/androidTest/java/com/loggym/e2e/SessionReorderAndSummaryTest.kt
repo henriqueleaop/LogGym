@@ -280,7 +280,7 @@ class SessionReorderAndSummaryTest {
     @Test
     fun exerciseStaysUnderFingerFromTheEndToTheStartOfTheList() {
         val ids = createWorkoutAndStart("Plano Longo", "Treino Longo",
-            (1..12).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 4) })
+            (1..20).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 4) })
         mountSession()
         waitForExercise(ids[0])
         val last = ids.last()
@@ -305,18 +305,21 @@ class SessionReorderAndSummaryTest {
         compose.waitForIdle()
         assertEquals("ao recolher", offset, handle().y - finger.y, 3f)
         val edge = viewport.top + with(compose.density) { 20.dp.toPx() }
+        // Quadro a quadro daqui em diante: a rolagem automática começa perto da borda, e um salto dura um quadro só.
+        compose.mainClock.autoAdvance = false
         while (finger.y > edge) {
             moveTo(maxOf(edge, finger.y - with(compose.density) { 14.dp.toPx() }))
+            compose.mainClock.advanceTimeByFrame()
             assertEquals("com o dedo em ${finger.y}", offset, handle().y - finger.y, 4f)
         }
         // Dedo parado na borda: a lista rola sob ele até o primeiro lugar, sem o item saltar em nenhum quadro.
         fun top(id: Long) = compose.onNodeWithTag("exercise-header-$id").fetchSemanticsNode().positionInRoot.y
-        compose.mainClock.autoAdvance = false
         var frames = 0
         while (top(last) > top(ids[0]) && frames++ < 600) {
             compose.mainClock.advanceTimeByFrame()
             assertEquals("quadro $frames da rolagem", offset, handle().y - finger.y, 4f)
         }
+        assertTrue("A lista precisa rolar com o dedo parado", frames > 5)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals("depois da rolagem", offset, handle().y - finger.y, 4f)
