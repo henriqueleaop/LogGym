@@ -19,20 +19,27 @@ Pedido do Rhuan em 22/12/2026, implementado sobre a 0.9.0 e ainda sem versão de
 | Destaque (RF-232) | O exercício escolhido ganha fundo, borda e alça na cor principal, com sombra e vibração, antes mesmo de se mover. Os demais ficam atenuados |
 | Início no treino | Continua imediato pela alça, como na S14. O pedido de toque longo é só do plano |
 | Posição (RF-233) | No treino, o exercício mantém em relação ao dedo a mesma distância do início do arraste, inclusive com a lista rolando sozinha |
-| Soltar (RF-233) | O exercício desliza até o lugar final enquanto os cards abrem. A ordem é gravada uma vez, como antes |
+| Lista durante o arraste (RF-233) | Nada recolhe. Só o cabeçalho do exercício sai na mão; as séries dele ficam esmaecidas onde ele vai entrar. A lista mantém o tamanho, sem vazio no topo ou no rodapé |
+| Troca | Acontece quando o dedo anda metade da altura do vizinho |
+| Soltar (RF-233) | O cabeçalho desliza até as séries. Se o lugar estiver fora da tela, a lista rola até ele. A ordem é gravada uma vez, como antes |
 | Descartar treino (RF-234) | O item do menu tem ícone de lixeira |
 
 ## Como funciona
 
 - `exerciseDragHandle` mede o dedo em coordenadas da tela, igual nas duas telas. No plano espera o toque longo.
 - `ExerciseReorderState` soma tudo o que o dedo andou e tudo o que a lista rolou. A posição sai dessa soma e da ordem que está desenhada. No plano o item fica dentro do card da divisão; no treino segue o dedo livremente.
-- `SessionReorderMotion` recolhe e abre os cards na fase de layout. Durante o arraste, a área dos exercícios mantém a altura que tinha, e o grupo recolhido se reúne em torno do exercício escolhido. Por isso ele não sai debaixo do dedo, mesmo no começo ou no fim da lista.
-- "Adicionar exercício" e o resumo somem durante o arraste e voltam ao soltar.
+- No treino, `SessionExerciseBlock` desloca só o cabeçalho. As séries continuam no fluxo normal da lista e surgem no lugar novo a cada troca, enquanto o vizinho desliza.
+- A rolagem automática do treino chega a 1.700 dp/s, contra 1.050 dp/s no plano, porque os cards são mais altos.
 
-Um overlay separado foi avaliado e descartado: exigiria desenhar o exercício duas vezes e sincronizar as duas cópias, sem ganho sobre mover o próprio item.
+## Alternativas avaliadas
+
+- **Recolher todos os cards** foi a primeira versão. O exercício ficava sob o dedo, mas a lista encolhida deixava um vazio entre o topo e o rodapé, apontado pelo Rhuan em 22/12/2026.
+- **Recolher só os outros** manteria o vazio.
+- **Arrastar o card inteiro** cobriria boa parte da tela e esconderia o destino.
+- **Overlay separado** exigiria desenhar o exercício duas vezes, sem ganho sobre mover o próprio cabeçalho.
 
 ## O que substitui
 
 - [S14, etapa C](S14-etapa-c-execucao.md): o início imediato pela alça deixa de valer no **plano**. No treino continua.
-- [S16](S16-treino-tempo-unilateral.md): os cards continuam recolhendo para o cabeçalho, agora reunidos em torno do dedo.
+- [S16](S16-treino-tempo-unilateral.md): os cards deixam de recolher durante o arraste.
 - [S18](S18-refinamentos-treino-catalogo.md): continua valendo que, ao soltar, o exercício termina no máximo a 40% da altura visível.

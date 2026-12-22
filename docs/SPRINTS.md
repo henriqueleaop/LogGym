@@ -365,7 +365,7 @@ Pedidos UX-FB-21, 22, 23, 27 e 28 do Rhuan, com plano aprovado em 21/12/2026. Br
 Pedido do Rhuan em 22/12/2026. Branch `feature/reordenacao-exercicios`, sobre `origin/main` em `f29f4a5` (0.9.0). [Decisão](decisoes/reordenacao-exercicios.md).
 
 - **Plano:** total de séries abaixo do nome de cada divisão; arraste só depois de segurar a alça, com destaque.
-- **Treino:** o exercício acompanha o dedo do início ao fim, inclusive com a lista rolando; lixeira em "Descartar treino".
+- **Treino:** o exercício acompanha o dedo do início ao fim, inclusive com a lista rolando, e nada recolhe; lixeira em "Descartar treino".
 - **Dados:** nada muda em Room, DataStore, backup ou catálogo.
 - **Versão:** não definida. Push, PR e merge não autorizados até aqui.
 - **Verificação:** [registro de implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-REORDENACAO.md).

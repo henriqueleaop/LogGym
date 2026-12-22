@@ -564,7 +564,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | --- | --- |
 | RF-231 | A tela do plano mostra, abaixo do nome de cada divisão, a quantidade de séries planejadas. |
 | RF-232 | No plano, reordenar um exercício exige segurar a alça por um toque longo. Ao completar o tempo, o exercício escolhido fica destacado antes de se mover. |
-| RF-233 | No treino em andamento, o exercício arrastado acompanha o dedo do início ao fim, inclusive durante a rolagem automática, e desliza até o lugar final ao ser solto. |
+| RF-233 | No treino em andamento, o exercício arrastado acompanha o dedo do início ao fim, inclusive durante a rolagem automática, e desliza até o lugar final ao ser solto. Os demais exercícios continuam abertos, e as séries do arrastado mostram onde ele vai entrar. |
 | RF-234 | "Descartar treino", no menu do treino em andamento, tem ícone de lixeira. |
 
 [Decisão](docs/decisoes/reordenacao-exercicios.md).
