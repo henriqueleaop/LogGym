@@ -178,8 +178,8 @@ class SessionReorderAndSummaryTest {
         compose.waitForIdle()
 
         // Arraste IMEDIATO pela alça SEM esperar longPressTimeoutMillis!
-        // Os cards recolhem para o cabeçalho (56 a 80 dp): 78 dp atravessam exatamente um vizinho.
-        val distanceY = with(compose.density) { 78.dp.toPx() }
+        // A altura do vizinho atravessa exatamente um lugar: a troca acontece na metade dele.
+        val distanceY = compose.onNodeWithTag("exercise-block-${ids[1]}").fetchSemanticsNode().size.height.toFloat()
 
         compose.onNodeWithTag("exercise-drag-${ids[0]}").performTouchInput {
             down(center)
@@ -276,7 +276,7 @@ class SessionReorderAndSummaryTest {
         assertEquals("Nenhum exercício pode ser perdido ou duplicado", ids.toSet(), finalOrder.toSet())
     }
 
-    /** O exercício acompanha o dedo do último ao primeiro lugar, inclusive enquanto os cards recolhem e a lista rola. */
+    /** O exercício acompanha o dedo do último ao primeiro lugar, inclusive enquanto a lista rola, e nada recolhe. */
     @Test
     fun exerciseStaysUnderFingerFromTheEndToTheStartOfTheList() {
         val ids = createWorkoutAndStart("Plano Longo", "Treino Longo",
@@ -292,6 +292,9 @@ class SessionReorderAndSummaryTest {
         assertTrue("A alça precisa estar à vista: $grab em $viewport", grab.y in viewport.top..viewport.bottom)
         // O dedo é medido na tela; o arraste só começa depois da folga de toque, que fica constante até o fim.
         val slack = with(compose.density) { 24.dp.toPx() }
+        val neighbor = ids[ids.lastIndex - 1]
+        fun block(id: Long) = compose.onNodeWithTag("exercise-block-$id").fetchSemanticsNode().let { it.positionInRoot.y to it.size.height }
+        val neighborBefore = block(neighbor); val ownBefore = block(last)
         var finger = grab
         compose.onRoot().performTouchInput { down(finger) }
         fun moveTo(y: Float) {
@@ -301,9 +304,11 @@ class SessionReorderAndSummaryTest {
         moveTo(grab.y - slack)
         val offset = handle().y - finger.y
         assertTrue("No início a diferença é só a folga de toque: $offset", abs(offset) <= slack)
-        // Parado: recolher os cards não tira o exercício do dedo.
+        // Parado: a lista não muda de tamanho nem de lugar, então não sobra vazio, e o exercício segue no dedo.
         compose.waitForIdle()
-        assertEquals("ao recolher", offset, handle().y - finger.y, 3f)
+        assertEquals("parado", offset, handle().y - finger.y, 3f)
+        assertEquals("vizinho inteiro no lugar", neighborBefore, block(neighbor))
+        assertEquals("lugar do exercício preservado", ownBefore, block(last))
         val edge = viewport.top + with(compose.density) { 20.dp.toPx() }
         // Quadro a quadro daqui em diante: a rolagem automática começa perto da borda, e um salto dura um quadro só.
         compose.mainClock.autoAdvance = false
@@ -352,10 +357,9 @@ class SessionReorderAndSummaryTest {
             down(center)
             repeat(3) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 8.dp.toPx() })) }
         }
-        // Os cards recolhem ao iniciar o arraste; as trocas passam a usar as alturas recolhidas.
         compose.waitForIdle()
         compose.onNodeWithTag("exercise-drag-${ids[5]}").performTouchInput {
-            repeat(6) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 16.dp.toPx() })) }
+            repeat(6) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 32.dp.toPx() })) }
             advanceEventTime(16L)
             up()
         }

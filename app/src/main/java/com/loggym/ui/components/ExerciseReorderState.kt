@@ -44,10 +44,7 @@ internal class ExerciseReorderState(
     private val viewportBoundsProvider: () -> Pair<Float, Float>? = { null },
     private val containerTopProvider: () -> Float? = { null },
     private val containToBounds: Boolean = true,
-    /** Altura usada nas trocas; sem ela, vale a informada em [onMeasured]. */
-    private val swapHeightOf: ((Long) -> Int)? = null,
-    /** Altura desenhada agora, quando difere da altura usada nas trocas (cards recolhendo). */
-    private val layoutHeightOf: ((Long) -> Int)? = null,
+    private val maxAutoscrollDpPerSec: Float = ExerciseReorderDefaults.MAX_AUTOSCROLL_DP_PER_SEC,
 ) {
     var draggedId by mutableStateOf<Long?>(null)
         private set
@@ -63,7 +60,7 @@ internal class ExerciseReorderState(
     fun dragOffsetIn(order: List<Long>): Float {
         val id = draggedId ?: return 0f
         if (id !in order) return 0f
-        val offset = topOf(id, startOrder, ::drawnHeight) + travel - topOf(id, order, ::drawnHeight)
+        val offset = topOf(id, startOrder) + travel - topOf(id, order)
         return if (containToBounds) clampToContainer(id, order, offset) else offset
     }
     var settlingId by mutableStateOf<Long?>(null)
@@ -90,12 +87,10 @@ internal class ExerciseReorderState(
         if (height > 0) heights[id] = height
     }
 
-    fun heightOf(id: Long): Int = swapHeightOf?.invoke(id) ?: heights[id] ?: 0
+    fun heightOf(id: Long): Int = heights[id] ?: 0
 
-    private fun drawnHeight(id: Long): Int = layoutHeightOf?.invoke(id) ?: heightOf(id)
-
-    private fun topOf(id: Long, order: List<Long>, height: (Long) -> Int): Int =
-        order.takeWhile { it != id }.sumOf(height)
+    /** Topo do lugar de [id] em [order], a partir do topo do contêiner. */
+    fun topOf(id: Long, order: List<Long>): Int = order.takeWhile { it != id }.sumOf(::heightOf)
 
     fun <T> displayed(source: List<T>, idOf: (T) -> Long): List<T> {
         val sourceIds = source.map(idOf)
@@ -178,7 +173,7 @@ internal class ExerciseReorderState(
         val activeId = draggedId
         // A lista volta à ordem inicial: a acomodação parte de onde o item está em relação ao lugar de origem.
         val residualOffset = if (activeId == null) 0f else
-            topOf(activeId, localOrder.orEmpty(), ::drawnHeight) + dragOffsetY - topOf(activeId, startOrder, ::drawnHeight)
+            topOf(activeId, localOrder.orEmpty()) + dragOffsetY - topOf(activeId, startOrder)
         resetDragState()
         if (activeId != null && abs(residualOffset) > 0.5f) {
             animateSettle(activeId, residualOffset)
@@ -216,7 +211,7 @@ internal class ExerciseReorderState(
         var current = localOrder ?: return
         val baseHysteresis = with(density) { ExerciseReorderDefaults.SWAP_HYSTERESIS_DP.dp.toPx() }
         fun threshold(height: Float) = height / 2f + ExerciseReorderDefaults.swapHysteresisPx(height, baseHysteresis)
-        var offset = topOf(id, startOrder, ::heightOf) + travel - topOf(id, current, ::heightOf)
+        var offset = topOf(id, startOrder) + travel - topOf(id, current)
         while (true) {
             val index = current.indexOf(id)
             if (index < 0) break
@@ -244,8 +239,8 @@ internal class ExerciseReorderState(
         if (index < 0) return 0f
         val above = order.subList(0, index)
         val below = order.subList(index + 1, order.size)
-        val min = if (above.all { heightOf(it) > 0 }) -above.sumOf(::drawnHeight).toFloat() else Float.NEGATIVE_INFINITY
-        val max = if (below.all { heightOf(it) > 0 }) below.sumOf(::drawnHeight).toFloat() else Float.POSITIVE_INFINITY
+        val min = if (above.all { heightOf(it) > 0 }) -above.sumOf(::heightOf).toFloat() else Float.NEGATIVE_INFINITY
+        val max = if (below.all { heightOf(it) > 0 }) below.sumOf(::heightOf).toFloat() else Float.POSITIVE_INFINITY
         return offset.coerceIn(min, max)
     }
 
@@ -299,15 +294,15 @@ internal class ExerciseReorderState(
         val containerTop = containerTopProvider() ?: return 0f
         val index = order.indexOf(activeId)
         if (index < 0) return 0f
-        val draggedHeight = drawnHeight(activeId).toFloat()
+        val draggedHeight = heightOf(activeId).toFloat()
         val viewportHeight = (viewportEnd - viewportStart).coerceAtLeast(1f)
         val edgeZone = minOf(
             with(density) { ExerciseReorderDefaults.EDGE_ZONE_DP.dp.toPx() },
             viewportHeight * ExerciseReorderDefaults.EDGE_ZONE_VIEWPORT_FRACTION,
         )
 
-        val slotTopOffset = topOf(activeId, order, ::drawnHeight).toFloat()
-        val totalDivisionHeight = order.sumOf(::drawnHeight).toFloat()
+        val slotTopOffset = topOf(activeId, order).toFloat()
+        val totalDivisionHeight = order.sumOf(::heightOf).toFloat()
         val divisionBottom = containerTop + totalDivisionHeight
         val draggedTop = containerTop + slotTopOffset + dragOffsetY
         val draggedBottom = draggedTop + draggedHeight
@@ -318,7 +313,7 @@ internal class ExerciseReorderState(
         )
 
         val minSpeed = with(density) { ExerciseReorderDefaults.MIN_AUTOSCROLL_DP_PER_SEC.dp.toPx() }
-        val maxSpeed = with(density) { ExerciseReorderDefaults.MAX_AUTOSCROLL_DP_PER_SEC.dp.toPx() }
+        val maxSpeed = with(density) { maxAutoscrollDpPerSec.dp.toPx() }
 
         val allowDown = lastDragDirection > 0
         val allowUp = lastDragDirection < 0

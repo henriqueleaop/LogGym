@@ -40,6 +40,8 @@ internal object ExerciseReorderDefaults {
     const val BOTTOM_PROBE_EXTRA_DP = 24f
     const val MIN_AUTOSCROLL_DP_PER_SEC = 220f
     const val MAX_AUTOSCROLL_DP_PER_SEC = 1050f
+    /** No treino os cards são altos: a lista precisa correr mais para atravessá-los no mesmo tempo. */
+    const val SESSION_MAX_AUTOSCROLL_DP_PER_SEC = 1700f
     const val SWAP_HYSTERESIS_DP = 8f
     const val SWAP_HYSTERESIS_FRACTION = 0.15f
     const val MAX_FRAME_DT_SECONDS = 0.05f

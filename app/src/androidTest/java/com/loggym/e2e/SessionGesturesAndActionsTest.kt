@@ -172,9 +172,9 @@ class SessionGesturesAndActionsTest {
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
 
-        // Arrasta o 1º exercício (Supino reto) para baixo além do 2º (Remada curvada). Os cards recolhem para o
-        // cabeçalho (56 a 80 dp): 78 dp atravessam exatamente um vizinho.
-        val distanceY = with(compose.density) { 78.dp.toPx() }
+        // Arrasta o 1º exercício (Supino reto) para baixo além do 2º (Remada curvada). A altura do vizinho
+        // atravessa exatamente um lugar: a troca acontece na metade dele.
+        val distanceY = compose.onNodeWithTag("exercise-block-$ex2Id").fetchSemanticsNode().size.height.toFloat()
 
         compose.onNodeWithTag("exercise-drag-$ex1Id").performTouchInput {
             down(center)

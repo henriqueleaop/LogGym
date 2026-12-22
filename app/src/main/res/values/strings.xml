@@ -559,7 +559,6 @@
         <item quantity="one">Mapa de frequência: %1$d dia treinado nas últimas %2$d semanas</item>
         <item quantity="other">Mapa de frequência: %1$d dias treinados nas últimas %2$d semanas</item>
     </plurals>
-    <string name="session_exercise_progress">%1$d/%2$d séries</string>
     <string name="all_done_title">Treino completo!</string>
     <string name="all_done_question">Deseja finalizar o treino agora?</string>
     <string name="all_done_finish">Finalizar treino</string>
