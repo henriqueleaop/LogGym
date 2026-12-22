@@ -62,7 +62,7 @@ class OnboardingPlanCreationFlowTest {
         waitFor("O LogGym não substitui a orientação de um profissional de educação física ou de saúde.")
         click("Pular por enquanto")
 
-        // Nativos: sem edição nem exclusão (RF-18, RF-19), com observação do usuário (RF-133).
+        // Nativos: com edição e sem exclusão (RF-223, RF-19), com observação do usuário (RF-133).
         waitFor("Nenhum plano ativo")
         composeRule.onNodeWithTag("tab-plans").assertIsDisplayed().performClick().assertIsSelected()
         composeRule.waitUntil(15_000) {
@@ -73,7 +73,7 @@ class OnboardingPlanCreationFlowTest {
         click("Stiff")
         waitFor("Exercício nativo")
         waitFor("Minha observação")
-        assertAbsent("Editar")
+        waitFor("Editar")
         assertAbsent("Excluir")
         click("Fechar")
         composeRule.pressBackWhenWindowFocused()
