@@ -1,5 +1,6 @@
 package com.loggym.data.backup.auto
 
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.auto.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -119,19 +120,23 @@ class AutoBackupManager(
         store.update { AutoBackupRules.reconfigure(it, change(it.config), current) }
     }
 
-    override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean): Boolean {
-        val destination = resolver.resolve(kind, uri) ?: return false
+    override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean, format: BackupFileFormat): DestinationChoice {
+        val destination = when (val resolved = resolver.resolve(kind, uri, format)) {
+            is ResolvedDestination.Usable -> resolved.destination
+            ResolvedDestination.Refused -> return DestinationChoice.REFUSED
+            ResolvedDestination.WrongExtension -> return DestinationChoice.WRONG_EXTENSION
+        }
         val current = revisions.current()
         var previous: AutoBackupDestination? = null
         store.update { state ->
             previous = state.config.destination
             val next = AutoBackupRules.reconfigure(state,
-                state.config.copy(destination = destination, enabled = state.config.enabled || enable), current)
+                state.config.copy(destination = destination, format = format, enabled = state.config.enabled || enable), current)
             // Escolher de novo o mesmo lugar é a forma de devolver o acesso perdido.
             if (next.failure == AutoBackupFailure.ACCESS_LOST || next.failure == AutoBackupFailure.DESTINATION_MISSING) next.copy(failure = null) else next
         }
         previous?.let { if (it.uri != uri) resolver.release(it.uri) }
-        return true
+        return DestinationChoice.ADOPTED
     }
 
     /** Continua mesmo se a tela for fechada. */
@@ -153,12 +158,17 @@ class AutoBackupManager(
     override suspend fun replaceExisting(): ManualBackupResult {
         val state = store.state.first()
         val destination = state.config.destination ?: return ManualBackupResult.FAILED
-        val name = state.config.fileName + AutoBackupConfig.EXTENSION
-        val existing = try { documents.children(destination.uri).firstOrNull { it.name == name } }
+        val children = try { documents.children(destination.uri) }
             catch (error: CancellationException) { throw error } catch (_: Exception) { return ManualBackupResult.FAILED }
+        val existing = children.firstOrNull { it.name == state.config.fullName }?.uri
         store.update {
             if (it.epoch != state.epoch || it.failure != AutoBackupFailure.NAME_TAKEN) it
-            else it.copy(currentDocument = existing?.uri ?: it.currentDocument, failure = null)
+            else if (existing == null) it.copy(failure = null)
+            else {
+                // O arquivo que era o atual continua sendo do app: sem isto, ficaria esquecido na pasta.
+                val replaced = it.currentDocument?.takeIf { uri -> uri != existing && children.any { child -> child.uri == uri } }
+                it.copy(currentDocument = existing, previousDocuments = (it.previousDocuments - existing) + listOfNotNull(replaced), failure = null)
+            }
         }
         return backupNow()
     }

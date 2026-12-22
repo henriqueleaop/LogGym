@@ -27,37 +27,39 @@ class BackupValidationTest {
             .addCallback(NativeExerciseSeedCallback()).build()
     }
     @After fun close() { database.close() }
+    /** Os rótulos reais, para a colisão de nomes com os nativos. */
+    private val names = com.loggym.nativeGroupNames
     private fun header() = BackupHeader(mode = BackupMode.FULL, createdAt = 1000, catalog = BackupFormat.catalog,
         floors = BackupData.floors(db), preferences = BackupPreferences("system", true, restSoundEnabled = true))
     @Test fun nativeCatalogAndEmptyPlansAreValid() = runBlocking {
-        database.withTransaction { assertEquals(0L, BackupData.validate(db, header(), "test").plans) }
+        database.withTransaction { assertEquals(0L, BackupData.validate(db, header(), "test", names).plans) }
     }
     @Test fun rejectsUnknownOrAlteredNativeCatalog(): Unit = runBlocking {
         database.withTransaction {
             db.execSQL("UPDATE exercises SET name='Adulterado' WHERE id=1")
-            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { BackupData.validate(db, header(), "test") }
+            assertRejects<IllegalArgumentException>("Exercício nativo diferente do catálogo") { BackupData.validate(db, header(), "test", names) }
             db.execSQL("DROP TABLE validation_names")
             db.execSQL("UPDATE exercises SET native_key='desconhecido' WHERE id=1")
-            assertRejects<IllegalArgumentException>("Catálogo nativo incompatível") { BackupData.validate(db, header(), "test") }
+            assertRejects<IllegalArgumentException>("Catálogo nativo incompatível") { BackupData.validate(db, header(), "test", names) }
         }
     }
     @Test fun rejectsMultipleActivePlansAndInsufficientAllocator(): Unit = runBlocking {
         database.withTransaction {
             db.execSQL("INSERT INTO plans(id,name,is_active,created_at) VALUES (1,'A',1,1000),(2,'B',1,1000)")
-            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { BackupData.validate(db, header(), "test") }
+            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { BackupData.validate(db, header(), "test", names) }
             db.execSQL("UPDATE plans SET is_active=0 WHERE id=2")
             val bad = header().copy(floors = header().floors + ("plans" to 0L))
-            assertRejects<IllegalArgumentException>("Piso de identidade inválido") { BackupData.validate(db, bad, "test") }
+            assertRejects<IllegalArgumentException>("Piso de identidade inválido") { BackupData.validate(db, bad, "test", names) }
         }
     }
     @Test fun rejectsDuplicatePositionsButPermitsGaps(): Unit = runBlocking {
         database.withTransaction {
             db.execSQL("INSERT INTO plans(id,name,is_active,created_at) VALUES (1,'A',1,1000)")
             db.execSQL("INSERT INTO workouts(id,plan_id,name,position) VALUES (1,1,'A',3),(2,1,'B',9)")
-            assertEquals(2L, BackupData.validate(db, header(), "test").workouts)
+            assertEquals(2L, BackupData.validate(db, header(), "test", names).workouts)
             db.execSQL("DROP TABLE validation_names")
             db.execSQL("UPDATE workouts SET position=3 WHERE id=2")
-            assertRejects<IllegalArgumentException>("Posições duplicadas") { BackupData.validate(db, header(), "test") }
+            assertRejects<IllegalArgumentException>("Posições duplicadas") { BackupData.validate(db, header(), "test", names) }
         }
     }
     @Test fun rejectsMissingColumnsWrongTypesAndUntrustedTableNames(): Unit = runBlocking {
@@ -114,10 +116,10 @@ class BackupValidationTest {
     @Test fun rejectsInconsistentSessions(): Unit = runBlocking {
         database.withTransaction {
             completedSession().forEach { BackupData.insert(db, it) }
-            isolated { assertEquals(1L, BackupData.validate(db, header(), "test").sessions) }
+            isolated { assertEquals(1L, BackupData.validate(db, header(), "test", names).sessions) }
             isolated {
                 assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) {
-                    BackupData.validate(db, header().copy(mode = BackupMode.WITHOUT_HISTORY), "test")
+                    BackupData.validate(db, header().copy(mode = BackupMode.WITHOUT_HISTORY), "test", names)
                 }
             }
             listOf("UPDATE sessions SET status='OUTRO'", "UPDATE sessions SET finished_at=NULL", "UPDATE sessions SET finished_at=started_at-1",
@@ -130,9 +132,75 @@ class BackupValidationTest {
                 "UPDATE sessions SET rest_set_id=1").forEach { mutation ->
                 isolated {
                     db.execSQL(mutation)
-                    try { assertRejects<IllegalArgumentException> { BackupData.validate(db, header(), "test") } }
+                    try { assertRejects<IllegalArgumentException> { BackupData.validate(db, header(), "test", names) } }
                     catch (error: AssertionError) { throw AssertionError(mutation, error) }
                 }
+            }
+        }
+    }
+    /** UX-FB-21/22/23: cada caso parte de linhas v10 válidas e muda um único campo; o motivo da recusa é o da regra. */
+    @Test fun rejectsInvalidGroupsFactorsPrimaryAndOverrides(): Unit = runBlocking {
+        database.withTransaction {
+            val key = "custom:00000000-0000-4000-8000-000000000001"
+            val group = BackupRow("custom_muscle_groups", JsonObject(mapOf("id" to json(1), "key" to json(key), "name" to json("Lombar"), "is_archived" to json(0))))
+            val exercise = row("exercises", "id" to 5000, "name" to "Personalizado", "muscle_groups" to "back=100,$key=50", "description" to null,
+                "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0, "equipment" to null,
+                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "").copy(version = BackupFormat.VERSION)
+            isolated { BackupData.insert(db, group); BackupData.insert(db, exercise); BackupData.validate(db, header(), "test", names) }
+            val factors = "Participação muscular inválida"; val primary = "Grupo principal fora dos grupos do exercício"
+            listOf("muscle_groups" to "back,biceps" to factors, "muscle_groups" to "back=101" to factors, "muscle_groups" to "back=-1" to factors,
+                "muscle_groups" to "back=0.5" to factors, "muscle_groups" to "back=100,back=50" to factors, "muscle_groups" to "inexistente=100" to factors,
+                "muscle_groups" to "custom:lombar=100" to factors, "muscle_groups" to "biceps=50,back=100" to factors,
+                "primary_group" to "biceps" to primary, "primary_group" to null to primary, "muscle_groups" to "" to primary,
+                "overrides" to "nome" to "Campos alterados inválidos", "overrides" to "name,name" to "Campos alterados inválidos",
+                "overrides" to "name" to "Só exercício nativo tem campos alterados").forEach { (change, reason) -> isolated {
+                try { assertRejects<IllegalArgumentException>(reason) { BackupData.insert(db, exercise.with(change)) } }
+                catch (error: AssertionError) { throw AssertionError(change.toString(), error) }
+            } }
+            listOf("key" to "back" to "Identidade de grupo muscular inválida", "key" to "custom:1" to "Identidade de grupo muscular inválida",
+                "name" to " Lombar" to "Nome de grupo muscular inválido", "name" to "x".repeat(61) to "Nome de grupo muscular inválido",
+                "is_archived" to 2 to FAILED_REQUIREMENT).forEach { (change, reason) -> isolated {
+                assertRejects<IllegalArgumentException>(reason) { BackupData.insert(db, group.with(change)) }
+            } }
+            isolated {
+                BackupData.insert(db, group)
+                assertRejects<android.database.sqlite.SQLiteConstraintException> { BackupData.insert(db, group.with("id" to 2).with("name" to "Outro")) }
+            }
+            // Relações entre linhas: só depois de tudo inserido.
+            isolated {
+                BackupData.insert(db, exercise)
+                assertRejects<IllegalArgumentException>("Grupo muscular desconhecido") { BackupData.validate(db, header(), "test", names) }
+            }
+            for (name in listOf("COSTAS", "Triceps")) isolated {
+                BackupData.insert(db, group.with("name" to name))
+                assertRejects<IllegalArgumentException>("Nome de grupo muscular repetido") { BackupData.validate(db, header(), "test", names) }
+            }
+            isolated {
+                BackupData.insert(db, group)
+                BackupData.insert(db, group.with("id" to 2).with("key" to key.dropLast(1) + "2").with("name" to "lombár"))
+                assertRejects<IllegalArgumentException>("Nome de grupo muscular repetido") { BackupData.validate(db, header(), "test", names) }
+            }
+        }
+    }
+    /** UX-FB-21: num nativo, cada campo só pode diferir do catálogo se estiver marcado como alterado. */
+    @Test fun nativeFieldsMayDifferOnlyWhenMarkedAsEdited(): Unit = runBlocking {
+        database.withTransaction {
+            val id = db.query("SELECT id FROM exercises WHERE native_key = 'puxada_frontal'").use { it.moveToFirst(); it.getLong(0) }
+            listOf("name = 'Meu nome'" to "name", "description = NULL" to "description", "muscle_groups = 'back=100', primary_group = 'back'" to "muscles",
+                "muscle_groups = replace(muscle_groups, '=50', '=30')" to "muscles").forEach { (change, field) ->
+                isolated {
+                    db.execSQL("UPDATE exercises SET $change WHERE id = $id")
+                    try { assertRejects<IllegalArgumentException>("Exercício nativo diferente do catálogo") { BackupData.validate(db, header(), "test", names) } }
+                    catch (error: AssertionError) { throw AssertionError(change, error) }
+                }
+                isolated {
+                    db.execSQL("UPDATE exercises SET $change, overrides = '$field' WHERE id = $id")
+                    BackupData.validate(db, header(), "test", names)
+                }
+            }
+            isolated {
+                db.execSQL("UPDATE exercises SET tracking_type = 'TIME', overrides = 'name,description,equipment,execution,muscles,classification' WHERE id = $id")
+                assertRejects<IllegalArgumentException>("Exercício nativo diferente do catálogo") { BackupData.validate(db, header(), "test", names) }
             }
         }
     }

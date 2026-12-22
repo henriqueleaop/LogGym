@@ -8,6 +8,7 @@ import com.loggym.data.local.entity.SessionEntity
 import com.loggym.data.local.entity.SessionExerciseEntity
 import com.loggym.data.local.entity.SessionSetEntity
 import com.loggym.data.local.relation.SessionWithExercises
+import com.loggym.domain.model.MuscleGroupId
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
@@ -98,7 +99,7 @@ interface SessionDao {
     /** UX-FB-09: totais por ocorrência de exercício nos treinos concluídos; o exercício pode já ter sido excluído. */
     @Query("""
         SELECT se.session_id AS sessionId, se.exercise_id AS exerciseId, se.exercise_name AS exerciseName,
-            se.muscle_groups AS muscleGroups, e.muscle_groups AS currentGroups, e.primary_group AS primaryGroup,
+            se.muscle_groups AS muscleGroups, se.primary_group AS primaryGroup, e.muscle_groups AS currentGroups, e.primary_group AS currentPrimary,
             COALESCE(SUM(ss.is_completed), 0) AS completedSets,
             SUM(CASE WHEN ss.is_completed = 1 THEN $SET_VOLUME_SQL END) AS volumeKg
         FROM session_exercises se INNER JOIN sessions s ON s.id = se.session_id
@@ -140,12 +141,12 @@ interface SessionDao {
 
     /** Corrige a identidade do exercício em um treino concluído; meta, anotação e séries ficam. */
     @Query("""
-        UPDATE session_exercises SET exercise_id = :exerciseId, exercise_name = :name, muscle_groups = :muscleGroups,
+        UPDATE session_exercises SET exercise_id = :exerciseId, exercise_name = :name, muscle_groups = :muscleGroups, primary_group = :primaryGroup,
             is_unilateral = :unilateral, is_alternating = :alternating, equipment = :equipment
         WHERE id = :sessionExerciseId AND session_id IN (SELECT id FROM sessions WHERE status = 'COMPLETED')
     """)
     suspend fun updateCompletedExerciseIdentity(sessionExerciseId: Long, exerciseId: Long, name: String,
-        muscleGroups: Set<com.loggym.domain.model.MuscleGroup>, unilateral: Boolean, alternating: Boolean,
+        muscleGroups: Map<MuscleGroupId, Int>, primaryGroup: MuscleGroupId?, unilateral: Boolean, alternating: Boolean,
         equipment: com.loggym.domain.model.Equipment?): Int
 
     /** S15: correção de horários de um treino concluído. */
@@ -429,9 +430,11 @@ data class HistoryExerciseRow(
     val sessionId: Long,
     val exerciseId: Long?,
     val exerciseName: String,
-    val muscleGroups: Set<com.loggym.domain.model.MuscleGroup>,
-    val currentGroups: Set<com.loggym.domain.model.MuscleGroup>?,
-    val primaryGroup: com.loggym.domain.model.MuscleGroup?,
+    val muscleGroups: Map<MuscleGroupId, Int>,
+    val primaryGroup: MuscleGroupId?,
+    /** Nulo quando o exercício não está mais no cadastro. */
+    val currentGroups: Map<MuscleGroupId, Int>?,
+    val currentPrimary: MuscleGroupId?,
     val completedSets: Int,
     val volumeKg: Double?,
 )

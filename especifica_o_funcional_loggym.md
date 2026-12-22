@@ -64,7 +64,7 @@ Plano → Treinos/Divisões → Exercícios configurados → Sessão → Séries
 | **RF-15** | O usuário deve poder editar exercícios personalizados. | `[D]` |
 | **RF-16** | O usuário deve poder excluir exercícios personalizados. | `[D]` |
 | **RF-17** | A exclusão de um exercício personalizado deve exigir confirmação. | `[I]` |
-| **RF-18** | Exercícios nativos não podem ser editados pelo usuário. | `[D]` |
+| **RF-18** | Exercícios nativos não podem ser editados pelo usuário. Substituída na S21 pela RF-223. | `[D]` |
 | **RF-19** | Exercícios nativos não podem ser excluídos pelo usuário. | `[D]` |
 | **RF-20** | Um exercício personalizado excluído não deve desaparecer de sessões históricas em que tenha sido utilizado. | `[I]` |
 | **RF-21** | Caso um exercício personalizado excluído esteja presente em planos existentes, o sistema deve avisar o usuário e removê-lo apenas dessas configurações futuras após confirmação. | `[I]` |
@@ -368,8 +368,8 @@ Origem: [registro da decisão S1-04](docs/decisoes/S1-04.md). Os itens marcados 
 
 | ID | Requisito | Origem |
 | :--- | :--- | :---: |
-| **RF-130** | Grupos musculares devem vir de uma lista fixa, e um exercício pode ter um ou mais grupos. | `[D]` |
-| **RF-131** | O grupo muscular de um exercício personalizado é opcional e escolhido na mesma lista fixa. | `[D]` |
+| **RF-130** | Grupos musculares devem vir de uma lista fixa, e um exercício pode ter um ou mais grupos. Substituída na S21 pela RF-225. | `[D]` |
+| **RF-131** | O grupo muscular de um exercício personalizado é opcional e escolhido na mesma lista fixa. Substituída na S21 pelas RF-225 e RF-226. | `[D]` |
 | **RF-132** | Não pode haver exercício personalizado com nome igual a outro exercício, ignorando maiúsculas e espaços. | `[D]` |
 | **RF-133** | O usuário pode escrever uma observação curta para um exercício. | `[D]` |
 | **RF-134** | Exercícios podem ter uma descrição ou instrução de execução. | `[D]` |
@@ -540,3 +540,20 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-220 | O equipamento "Duas polias" identifica o exercício feito com um cabo independente em cada mão. A carga anotada é a de uma polia, e o volume conta as duas (carga × repetições × 2, sem acumular com unilateral ou alternada), também nos treinos já feitos. Uma polia só continua contando carga × repetições. |
 
 [Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). A RF-220 complementa a RF-181 ([duas polias](docs/decisoes/duas-polias.md)). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo, com o círculo da cor também abrindo a edição.
+
+## Exercícios, grupos musculares e tipo do backup — S21
+
+| RF | Requisito |
+| --- | --- |
+| RF-221 | O usuário escolhe o tipo do arquivo de backup, `.loggym` ou `.txt`, na exportação manual e no backup automático. O conteúdo é o mesmo e a importação aceita os dois. O automático novo usa `.txt`; o que já tinha destino continua em `.loggym`. |
+| RF-222 | Trocar o tipo do backup automático grava um novo arquivo sem apagar o atual antes da conferência. Em arquivo único, a troca exige escolher o novo arquivo, e cancelar mantém tudo. |
+| RF-223 | Exercícios nativos podem ser editados: nome, descrição, equipamento, execução, grupos e participação. O tipo de registro não muda e nativos continuam sem exclusão. Os campos alterados deixam de acompanhar o catálogo; os demais continuam. |
+| RF-224 | O usuário pode restaurar o padrão original de um nativo editado. Observação e pré-preenchimento ficam, e a restauração é recusada se o nome original estiver em uso. |
+| RF-225 | Além dos grupos nativos, o usuário pode criar, renomear, arquivar, reativar e excluir grupos musculares. O nome é único, sem diferenciar maiúsculas e acentos. Um grupo em uso não é excluído, só arquivado. |
+| RF-226 | Cada exercício pode ter nenhum, um ou mais grupos, nativos ou personalizados. Havendo grupos, um deles é o principal. |
+| RF-227 | Cada grupo do exercício tem uma participação de 0 a 1, com até duas casas. O padrão é 1 para o principal e 0,5 para os demais. |
+| RF-228 | O filtro de grupo do histórico inclui os exercícios em que o grupo participa e mostra séries equivalentes e volume atribuído (valores × participação), junto com as séries feitas. Vale para treinos já feitos, sem mudar o que foi registrado. |
+| RF-229 | O seletor de período do histórico mostra início e fim legíveis em telas estreitas e com fonte grande. |
+| RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. |
+
+[Contrato S21](docs/decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.

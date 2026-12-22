@@ -1,9 +1,11 @@
 package com.loggym.data.repository
 
+import com.loggym.domain.model.MuscleParticipations
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.inMemoryDatabase
 import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.NativeField
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.SaveExerciseResult
 import kotlinx.coroutines.flow.first
@@ -34,7 +36,7 @@ class ExerciseRepositoryImplTest {
     @Test
     fun `cria personalizado com nome limpo, grupos e descricao - RF-13 e RF-130`() = runTest {
         val result = repository.createCustom(
-            ExerciseDraft("  Remada   articulada ", setOf(MuscleGroup.BACK, MuscleGroup.BICEPS), "  Peito apoiado  "),
+            ExerciseDraft("  Remada   articulada ", MuscleParticipations.of(MuscleGroup.BACK, MuscleGroup.BICEPS), "  Peito apoiado  "),
         )
 
         val id = (result as SaveExerciseResult.Saved).exerciseId
@@ -65,7 +67,7 @@ class ExerciseRepositoryImplTest {
         assertEquals(SaveExerciseResult.DuplicateName, repository.createCustom(ExerciseDraft("remada articulada")))
         assertEquals(
             SaveExerciseResult.DuplicateName,
-            repository.updateCustom(other.exerciseId, ExerciseDraft("Remada Articulada")),
+            repository.update(other.exerciseId, ExerciseDraft("Remada Articulada")),
         )
     }
 
@@ -73,16 +75,72 @@ class ExerciseRepositoryImplTest {
     fun `editar mantendo o proprio nome e permitido`() = runTest {
         val id = (repository.createCustom(ExerciseDraft("Remada articulada")) as SaveExerciseResult.Saved).exerciseId
 
-        val result = repository.updateCustom(id, ExerciseDraft("remada articulada", setOf(MuscleGroup.BACK)))
+        val result = repository.update(id, ExerciseDraft("remada articulada", MuscleParticipations.of(MuscleGroup.BACK)))
 
         assertEquals(SaveExerciseResult.Saved(id), result)
     }
 
-    @Test
-    fun `nativo nao pode ser editado pelo repositorio - RF-18`() = runTest {
-        val native = database.exerciseDao().getByNativeKeys(listOf("stiff")).single()
+    private suspend fun native(key: String) = database.exerciseDao().getByNativeKeys(listOf(key)).single()
+    private fun draftOf(e: com.loggym.data.local.entity.ExerciseEntity) =
+        ExerciseDraft(e.name, e.muscles, e.description, e.trackingType, e.isUnilateral, e.equipment, e.isAlternating)
 
-        assertEquals(SaveExerciseResult.NotEditable, repository.updateCustom(native.id, ExerciseDraft("Stiff 2")))
+    /** UX-FB-21: marca exatamente o que mudou, acumula entre edições e não troca identidade nem tipo. */
+    @Test
+    fun `editar nativo marca so os campos alterados`() = runTest {
+        val before = native("puxada_frontal"); val draft = draftOf(before)
+        suspend fun overridesAfter(edited: ExerciseDraft): Set<NativeField> {
+            assertEquals(SaveExerciseResult.Saved(before.id), repository.update(before.id, edited))
+            return native("puxada_frontal").also { assertEquals(before.id, it.id); assertEquals(false, it.isCustom) }.overrides.also {
+                database.exerciseDao().update(before)
+            }
+        }
+        val back = MuscleGroup.BACK; val biceps = MuscleGroup.BICEPS
+        val factors = before.muscles.factors
+        assertEquals(emptySet<NativeField>(), overridesAfter(draft))
+        assertEquals(setOf(NativeField.NAME), overridesAfter(draft.copy(name = "Outra puxada")))
+        assertEquals(setOf(NativeField.DESCRIPTION), overridesAfter(draft.copy(description = " ")))
+        assertEquals(setOf(NativeField.EQUIPMENT), overridesAfter(draft.copy(equipment = null)))
+        assertEquals(setOf(NativeField.EXECUTION), overridesAfter(draft.copy(isAlternating = true)))
+        assertEquals(setOf(NativeField.MUSCLES), overridesAfter(draft.copy(muscles = MuscleParticipations(factors + (biceps to 30), back))))
+        assertEquals(setOf(NativeField.MUSCLES, NativeField.CLASSIFICATION), overridesAfter(draft.copy(muscles = MuscleParticipations(factors, biceps))))
+        assertEquals(setOf(NativeField.MUSCLES, NativeField.CLASSIFICATION), overridesAfter(draft.copy(muscles = MuscleParticipations(factors + (MuscleGroup.ABS to 0), back))))
+
+        repository.update(before.id, draft.copy(name = "Outra puxada"))
+        repository.update(before.id, draftOf(native("puxada_frontal")).copy(equipment = null))
+        // Voltar ao valor original à mão não desmarca: só "Restaurar padrão original".
+        repository.update(before.id, draftOf(native("puxada_frontal")).copy(name = before.name))
+        assertEquals(before.copy(equipment = null, overrides = setOf(NativeField.NAME, NativeField.EQUIPMENT)), native("puxada_frontal"))
+        assertEquals(SaveExerciseResult.NotEditable, repository.update(before.id, draft.copy(trackingType = com.loggym.domain.model.TrackingType.TIME)))
+        assertEquals(SaveExerciseResult.DuplicateName, repository.update(before.id, draft.copy(name = "STIFF")))
+        assertEquals(false, repository.deleteCustom(before.id))
+    }
+
+    @Test
+    fun `restaurar nativo volta ao catalogo e preserva observacao e preenchimento`() = runTest {
+        val before = native("puxada_frontal")
+        repository.updateUserNote(before.id, "Banco 3"); repository.updatePrefillOverride(before.id, false)
+        repository.update(before.id, ExerciseDraft("Minha puxada", MuscleParticipations.of(MuscleGroup.ABS), null, isUnilateral = true))
+        val taken = (repository.createCustom(ExerciseDraft(before.name.lowercase())) as SaveExerciseResult.Saved).exerciseId
+        assertEquals(SaveExerciseResult.DuplicateName, repository.restoreNative(before.id))
+        assertEquals("Minha puxada", native("puxada_frontal").name)
+        assertEquals(SaveExerciseResult.NotEditable, repository.restoreNative(taken))
+        repository.deleteCustom(taken)
+        assertEquals(SaveExerciseResult.Saved(before.id), repository.restoreNative(before.id))
+        assertEquals(before.copy(userNote = "Banco 3", prefillOverride = false), native("puxada_frontal"))
+    }
+
+    /** RF da navegação: só mudar grupos ou principal tira a variação do filtro da família. */
+    @Test
+    fun `classificacao de navegacao segue o principal so quando ele ou os grupos mudam`() = runTest {
+        val before = native("puxada_frontal"); val draft = draftOf(before)
+        suspend fun browse() = repository.observeAll().first().single { it.id == before.id }.browseGroup
+        val family = browse()
+        repository.update(before.id, draft.copy(muscles = MuscleParticipations(before.muscles.factors.mapValues { 10 }, before.muscles.primary)))
+        assertEquals(family, browse())
+        repository.update(before.id, draft.copy(muscles = MuscleParticipations.of(MuscleGroup.BICEPS)))
+        assertEquals(MuscleGroup.BICEPS, browse())
+        repository.restoreNative(before.id)
+        assertEquals(family, browse())
     }
 
     @Test

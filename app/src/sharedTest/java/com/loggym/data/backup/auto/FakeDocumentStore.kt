@@ -14,6 +14,7 @@ class FakeDocumentStore : DocumentStore {
     data class Content(val name: String, val bytes: ByteArray)
     val files = linkedMapOf<String, Content>()
     val log = mutableListOf<String>()
+    val mimeTypes = mutableListOf<String>()
     var granted = true
     var folderExists = true
     var before: suspend (String) -> Unit = {}
@@ -36,8 +37,8 @@ class FakeDocumentStore : DocumentStore {
     override suspend fun children(folder: String): List<StoredDocument> {
         step("children", folder); return files.map { StoredDocument(it.key, it.value.name) }
     }
-    override suspend fun create(folder: String, name: String): StoredDocument {
-        step("create", name); check(uri(name) !in files); files[uri(name)] = Content(name, ByteArray(0)); return StoredDocument(uri(name), name)
+    override suspend fun create(folder: String, name: String, mimeType: String): StoredDocument {
+        step("create", name); mimeTypes += mimeType; check(uri(name) !in files); files[uri(name)] = Content(name, ByteArray(0)); return StoredDocument(uri(name), name)
     }
     override suspend fun write(document: String, source: File) {
         step("write", document)

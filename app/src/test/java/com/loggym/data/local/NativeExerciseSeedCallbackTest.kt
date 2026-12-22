@@ -31,7 +31,7 @@ class NativeExerciseSeedCallbackTest {
 
         NativeExercises.all.forEach { native ->
             val stored = byKey.getValue(native.key)
-            assertEquals(native.muscleGroups, stored.muscleGroups)
+            assertEquals(native.muscles, stored.muscles)
             assertEquals(native.description, stored.description)
         }
         database.close()

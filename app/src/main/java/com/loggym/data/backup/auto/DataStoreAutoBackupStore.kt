@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.auto.AutoBackupState
 import com.loggym.domain.backup.auto.AutoBackupStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
 
 private val Context.autoBackupDataStore: DataStore<Preferences> by preferencesDataStore(name = "auto_backup")
@@ -41,6 +44,15 @@ class DataStoreAutoBackupStore(private val store: DataStore<Preferences>) : Auto
 
     /** Conteúdo ilegível volta ao padrão, que é desligado e sem destino: nunca grava em lugar incerto. */
     private fun decode(preferences: Preferences): AutoBackupState = preferences[key]?.let {
-        try { json.decodeFromString(AutoBackupState.serializer(), it) } catch (_: SerializationException) { null }
+        try {
+            val state = json.decodeFromString(AutoBackupState.serializer(), it)
+            if (predatesFormat(it)) state.copy(config = state.config.copy(format = BackupFileFormat.LOGGYM)) else state
+        } catch (_: SerializationException) { null }
     } ?: AutoBackupState()
+
+    /** Destino autorizado antes de existir a escolha do tipo: continua em `.loggym` até a pessoa trocar. */
+    private fun predatesFormat(saved: String): Boolean {
+        val config = (json.parseToJsonElement(saved) as? JsonObject)?.get("config") as? JsonObject ?: return false
+        return "format" !in config && (config["destination"] ?: JsonNull) != JsonNull
+    }
 }

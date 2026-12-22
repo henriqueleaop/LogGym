@@ -1,0 +1,59 @@
+package com.loggym.ui.settings
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.loggym.R
+import com.loggym.domain.backup.BackupFileFormat
+import com.loggym.ui.theme.LogGymSpacing
+
+data class NewBackupFile(val name: String, val format: BackupFileFormat)
+
+/** Seletor do sistema com o tipo decidido a cada pedido, e não ao montar a tela. */
+class CreateBackupFile : ActivityResultContract<NewBackupFile, Uri?>() {
+    override fun createIntent(context: Context, input: NewBackupFile): Intent =
+        ActivityResultContracts.CreateDocument(input.format.mimeType).createIntent(context, input.name)
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent.takeIf { resultCode == android.app.Activity.RESULT_OK }?.data
+}
+
+@Composable
+internal fun BackupFormatChoice(selected: BackupFileFormat, enabled: Boolean, onSelect: (BackupFileFormat) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        BackupFileFormat.entries.forEach { format ->
+            RadioRow(format.extension, stringResource(when (format) {
+                BackupFileFormat.LOGGYM -> R.string.backup_format_loggym_help
+                BackupFileFormat.TXT -> R.string.backup_format_txt_help
+            }), selected == format, enabled) { onSelect(format) }
+        }
+    }
+}
+
+@Composable
+internal fun RadioRow(title: String, help: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Column(Modifier.padding(start = LogGymSpacing.medium)) {
+            Text(title)
+            help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}

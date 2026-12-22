@@ -29,7 +29,8 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S17 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Variações, catálogo, troca de exercício, filtros e evolução |
 | S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
 | S19 | [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) | Backup automático |
-| S20 | não integrada | Caderninho de anotações, cores e reordenação das divisões |
+| S20 / 0.8.1 | [PR #7](https://github.com/henriqueleaop/LogGym/pull/7) | Caderninho de anotações, cores e reordenação das divisões; duas polias |
+| S21 / 0.9.0 | não integrada | Edição de nativos, grupos e participação muscular, tipo do backup, seletor de período e repetições entre lados |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -346,3 +347,15 @@ Pedidos UX-FB-24, 25 e 26 do Rhuan em 20/12/2026, com plano aprovado. Branch `fe
 - **Versão:** 0.8.1 (versionCode 11), autorizada pelo Rhuan em 20/12/2026. Push, PR e merge também autorizados por ele na mesma data; a release é publicada manualmente.
 - **Verificação:** resultados no [registro de implementação](implementacao/S20-IMPLEMENTACAO.md).
 - **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S20.md) pelo Rhuan em 20/12/2026, com três ajustes já implementados. Os ajustes e as duas polias aguardam conferência dele.
+
+## Sprint 21 — Nativos, grupos musculares, tipo do backup e seletor de período
+
+Pedidos UX-FB-21, 22, 23, 27 e 28 do Rhuan, com plano aprovado em 21/12/2026. Branch `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa`. [Contrato](decisoes/S21-exercicios-grupos-backup.md).
+
+- **Exercícios:** nativos editáveis, com restauração do original; grupos musculares personalizados; participação de cada grupo.
+- **Histórico:** filtro de grupo com séries equivalentes e volume atribuído; seletor de período legível.
+- **Backup:** `.loggym` ou `.txt`, manual e automático.
+- **Treino:** repetições levadas ao outro lado ao confirmar um lado do unilateral (UX-FB-29, incluído na mesma data).
+- **Dados:** Room **v11** e backup público **v10**. Arquivos v2–v9 continuam importáveis.
+- **Versão:** 0.9.0 (versionCode 12). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 21/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/S21-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S21.md) em 21/12/2026.

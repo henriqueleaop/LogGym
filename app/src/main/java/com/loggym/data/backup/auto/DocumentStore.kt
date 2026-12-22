@@ -14,7 +14,7 @@ interface DocumentStore {
     /** Falha com [AutoBackupFailure.ACCESS_LOST] ou [AutoBackupFailure.DESTINATION_MISSING]. */
     suspend fun requireAccess(kind: DestinationKind, uri: String)
     suspend fun children(folder: String): List<StoredDocument>
-    suspend fun create(folder: String, name: String): StoredDocument
+    suspend fun create(folder: String, name: String, mimeType: String): StoredDocument
     suspend fun write(document: String, source: File)
     /** Nulo quando o documento não existe mais. */
     suspend fun sha256(document: String): String?

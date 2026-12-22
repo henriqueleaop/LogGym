@@ -11,6 +11,7 @@ import com.loggym.data.local.relation.WorkoutWithExercises
 import com.loggym.domain.logic.RestTimer
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.ExerciseTarget
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
 import com.loggym.domain.model.Session
@@ -24,7 +25,7 @@ import java.time.Duration
 fun ExerciseEntity.toDomain() = Exercise(
     id = id,
     name = name,
-    muscleGroups = muscleGroups,
+    muscles = muscles,
     description = description,
     userNote = userNote,
     isCustom = isCustom,
@@ -32,9 +33,9 @@ fun ExerciseEntity.toDomain() = Exercise(
     isUnilateral = isUnilateral,
     equipment = equipment,
     isAlternating = isAlternating,
-    primaryGroup = primaryGroup,
     prefillOverride = prefillOverride,
     catalog = nativeKey?.let { com.loggym.data.seed.NativeExercises.byKey[it]?.catalog },
+    overrides = overrides,
 )
 
 fun PlanEntity.toSummary() = PlanSummary(id = id, name = name, isActive = isActive)
@@ -89,9 +90,10 @@ fun com.loggym.data.local.dao.SessionHistoryRow.toSummary() = SessionSummary(
 )
 
 internal fun com.loggym.data.local.dao.HistoryExerciseRow.toDomain(): com.loggym.domain.logic.HistoryExerciseTotals {
-    val groups = currentGroups ?: muscleGroups
-    return com.loggym.domain.logic.HistoryExerciseTotals(sessionId, exerciseId, exerciseName,
-        primaryGroup?.takeIf { it in groups } ?: groups.minByOrNull { it.ordinal }, completedSets, volumeKg)
+    // Vale a classificação atual do cadastro; a do treino só quando o exercício não existe mais.
+    val muscles = if (currentGroups != null) MuscleParticipations.resolve(currentGroups, currentPrimary)
+        else MuscleParticipations.resolve(muscleGroups, primaryGroup)
+    return com.loggym.domain.logic.HistoryExerciseTotals(sessionId, exerciseId, exerciseName, muscles, completedSets, volumeKg)
 }
 
 fun SessionWithExercises.toDomain() = Session(
@@ -115,7 +117,7 @@ internal fun SessionExerciseWithSets.toDomain() = SessionExercise(
     id = exercise.id,
     exerciseId = exercise.exerciseId,
     name = exercise.exerciseName,
-    muscleGroups = exercise.muscleGroups,
+    muscles = MuscleParticipations.resolve(exercise.muscleGroups, exercise.primaryGroup),
     position = exercise.position,
     trackingType = exercise.trackingType,
     isUnilateral = exercise.isUnilateral,

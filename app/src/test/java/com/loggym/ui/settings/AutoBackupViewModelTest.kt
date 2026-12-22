@@ -2,6 +2,7 @@ package com.loggym.ui.settings
 
 import com.loggym.MainDispatcherRule
 import com.loggym.awaitFirst
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.auto.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -18,11 +19,13 @@ class AutoBackupViewModelTest {
         val calls = mutableListOf<String>()
         val config = MutableStateFlow(AutoBackupConfig())
         var gate: CompletableDeferred<Unit>? = null
-        var usable = true
+        var choice = DestinationChoice.ADOPTED
         var result = ManualBackupResult.WRITTEN
         override val overview: Flow<AutoBackupOverview> = MutableStateFlow(AutoBackupOverview())
         override suspend fun configure(change: (AutoBackupConfig) -> AutoBackupConfig) { calls += "configure"; gate?.await(); config.value = change(config.value) }
-        override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean): Boolean { calls += "$kind $uri $enable"; gate?.await(); return usable }
+        override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean, format: BackupFileFormat): DestinationChoice {
+            calls += "$kind $uri $enable $format"; gate?.await(); return choice
+        }
         override suspend fun backupNow(): ManualBackupResult { calls += "now"; gate?.await(); return result }
         override suspend fun confirmRestored() = backupNow()
         override suspend fun replaceExisting() = backupNow()
@@ -39,12 +42,14 @@ class AutoBackupViewModelTest {
 
     @Test fun closingThePickerDoesNothingAndRefusalIsReported() = runTest {
         val controller = Controller(); val vm = AutoBackupViewModel(controller)
-        vm.chooseDestination(DestinationKind.FOLDER, null, enable = true)
+        vm.chooseDestination(DestinationKind.FOLDER, null, enable = true, BackupFileFormat.TXT)
         assertTrue(controller.calls.isEmpty()); assertNull(vm.task.value)
-        vm.chooseDestination(DestinationKind.FILE, "content://a", enable = true)
-        assertEquals(listOf("FILE content://a true"), controller.calls); assertNull(vm.message.value)
-        controller.usable = false; vm.chooseDestination(DestinationKind.FILE, "content://a", enable = false)
+        vm.chooseDestination(DestinationKind.FILE, "content://a", enable = true, BackupFileFormat.TXT)
+        assertEquals(listOf("FILE content://a true TXT"), controller.calls); assertNull(vm.message.value)
+        controller.choice = DestinationChoice.REFUSED; vm.chooseDestination(DestinationKind.FILE, "content://a", enable = false, BackupFileFormat.TXT)
         assertEquals(AutoBackupMessage.DESTINATION_REFUSED, vm.message.value)
+        controller.choice = DestinationChoice.WRONG_EXTENSION; vm.chooseDestination(DestinationKind.FILE, "content://a", enable = false, BackupFileFormat.TXT)
+        assertEquals(AutoBackupMessage.WRONG_EXTENSION, vm.message.value)
     }
 
     @Test fun everyManualOutcomeHasItsOwnMessageAndANewRequestClearsTheOldOne() = runTest {

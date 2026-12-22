@@ -28,6 +28,7 @@ class BackupSettingsTest {
     @get:Rule val compose = createComposeRule()
     private val state = mutableStateOf(BackupState())
     private var mode: BackupMode? = null
+    private var format: BackupFileFormat? = null
     private var confirmed: String? = null
     private var cancelled = false
     private var delivered: Pair<String, String?>? = null
@@ -46,7 +47,7 @@ class BackupSettingsTest {
                 override val activityResultRegistry = registry
             }) {
                 LogGymTheme(darkTheme = true) { Column {
-                    BackupSection(state.value, true, { mode = it }, { t, uri -> delivered = t to uri },
+                    BackupSection(state.value, true, { m, f -> mode = m; format = f }, { t, uri -> delivered = t to uri },
                         { imported = it }, { confirmed = it }, { cancelled = true })
                 } }
             }
@@ -57,13 +58,27 @@ class BackupSettingsTest {
         compose.onNodeWithText("Completo: tudo, inclusive histórico e treino em andamento.\n\nSem histórico: planos, exercícios e configurações.").assertExists()
         compose.onNodeWithText("Este arquivo não está criptografado. Quem tiver acesso a ele poderá ler seus dados.").assertExists()
         compose.onNodeWithText("Sem histórico").performClick()
-        assertEquals(BackupMode.WITHOUT_HISTORY, mode)
+        assertEquals(BackupMode.WITHOUT_HISTORY, mode); assertEquals("padrão do manual", BackupFileFormat.LOGGYM, format)
         compose.runOnIdle { state.value = BackupState(BackupStep.DESTINATION, "token", "teste.loggym") }
         compose.waitUntil(5000) { intent != null }
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent!!.action)
-        assertEquals("teste.loggym", intent!!.getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals("teste.loggym", intent!!.getStringExtra(Intent.EXTRA_TITLE)); assertEquals("application/octet-stream", intent!!.type)
         compose.runOnIdle { registry.dispatchResult(request, Activity.RESULT_CANCELED, null) }
         assertEquals("token" to null, delivered)
+    }
+    @Test fun textFormatReachesThePickerAndIsNotRememberedForTheNextExport() {
+        compose.onNodeWithText("Exportar backup").performClick()
+        compose.onNodeWithText(".txt").performScrollTo().performClick()
+        compose.onNodeWithText(".txt").assertIsSelected(); compose.onNodeWithText(".loggym").assertIsNotSelected()
+        compose.onNodeWithText("Completo").performClick()
+        assertEquals(BackupMode.FULL, mode); assertEquals(BackupFileFormat.TXT, format)
+        compose.runOnIdle { state.value = BackupState(BackupStep.DESTINATION, "token", "teste.txt", format = BackupFileFormat.TXT) }
+        compose.waitUntil(5000) { intent != null }
+        assertEquals("teste.txt", intent!!.getStringExtra(Intent.EXTRA_TITLE)); assertEquals("text/plain", intent!!.type)
+        compose.runOnIdle { registry.dispatchResult(request, Activity.RESULT_OK, Intent().setData(Uri.parse("content://a/teste.txt"))); state.value = BackupState() }
+        assertEquals("token" to "content://a/teste.txt", delivered)
+        compose.onNodeWithText("Exportar backup").performClick()
+        compose.onNodeWithText(".loggym").assertIsSelected()
     }
     @Test fun informationIsAvailableOnDemandAndDoesNotStartAnOperation() {
         val explanation = hasText("Completo: tudo", substring = true)

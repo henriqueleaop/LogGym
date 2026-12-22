@@ -3,9 +3,11 @@ package com.loggym.ui.exercises
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.repository.*
 import com.loggym.ui.util.UiOperation
@@ -15,40 +17,63 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class EditorError { BLANK_NAME, DUPLICATE_NAME, NOT_EDITABLE }
+enum class EditorError { BLANK_NAME, DUPLICATE_NAME, INVALID_GROUP, NOT_EDITABLE, ORIGINAL_NAME_TAKEN }
 
-/** Campos do formulário de exercício; [editingId] nulo cadastra um novo. */
+/**
+ * Campos do formulário de exercício; [editingId] nulo cadastra um novo. [factors] guarda, por grupo, o texto digitado
+ * (UX-FB-23), que pode ainda não ser um fator válido.
+ */
 data class ExerciseEditorState(
     val editingId: Long?,
     val name: String = "",
-    val muscleGroups: Set<MuscleGroup> = emptySet(),
+    val factors: Map<MuscleGroupId, String> = emptyMap(),
     val description: String = "",
     val error: EditorError? = null,
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     val isUnilateral: Boolean = false,
     val equipment: Equipment? = null,
     val isAlternating: Boolean = false,
-    val primaryGroup: MuscleGroup? = null,
+    val primaryGroup: MuscleGroupId? = null,
+    /** Grupos cujo fator foi escolhido: trocar o principal não mexe neles. */
+    val chosen: Set<MuscleGroupId> = emptySet(),
 ) {
-    fun toDraft() = ExerciseDraft(name, muscleGroups, description, trackingType, isUnilateral, equipment, isAlternating, primaryGroup)
+    val hasInvalidFactor: Boolean get() = factors.values.any { MuscleFactors.parse(it) == null }
 
-    /** Sem escolha explícita, vale o primeiro grupo marcado. */
-    fun toggleGroup(group: MuscleGroup): ExerciseEditorState {
-        val groups = if (group in muscleGroups) muscleGroups - group else muscleGroups + group
-        return copy(muscleGroups = groups, primaryGroup = primaryGroup?.takeIf { it in groups } ?: groups.firstOrNull())
-    }
+    /** Exige fatores válidos ([hasInvalidFactor]). */
+    fun toDraft() = ExerciseDraft(name, MuscleParticipations(factors.mapValues { checkNotNull(MuscleFactors.parse(it.value)) }, primaryGroup),
+        description, trackingType, isUnilateral, equipment, isAlternating)
+
+    /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
+    fun toggleGroup(group: MuscleGroupId): ExerciseEditorState =
+        if (group !in factors) copy(factors = factors + (group to suggestedFactor(factors.isEmpty())), primaryGroup = primaryGroup ?: group)
+        else copy(factors = factors - group, chosen = chosen - group).let { rest ->
+            if (primaryGroup != group) rest else rest.copy(primaryGroup = null).withPrimary(rest.factors.keys.firstOrNull())
+        }
+
+    /** Sugere 1 ao novo principal e 0,5 ao anterior, sem trocar um fator escolhido. */
+    fun withPrimary(group: MuscleGroupId?): ExerciseEditorState = copy(primaryGroup = group, factors = factors.mapValues { (id, factor) ->
+        if (id in chosen || (id != group && id != primaryGroup)) factor else suggestedFactor(id == group)
+    })
+
+    fun withFactor(group: MuscleGroupId, text: String) = copy(factors = factors + (group to text), chosen = chosen + group)
+
+    private fun suggestedFactor(primary: Boolean) =
+        MuscleFactors.format(if (primary) MuscleParticipations.FULL else MuscleParticipations.SECONDARY)
 
     companion object {
         fun from(exercise: Exercise) = ExerciseEditorState(
             editingId = exercise.id,
             name = exercise.name,
-            muscleGroups = exercise.muscleGroups,
+            factors = exercise.muscles.factors.mapValues { MuscleFactors.format(it.value) },
             description = exercise.description.orEmpty(),
             trackingType = exercise.trackingType,
             isUnilateral = exercise.isUnilateral,
             equipment = exercise.equipment,
             isAlternating = exercise.isAlternating,
             primaryGroup = exercise.mainGroup,
+            // O que já foge do padrão foi uma escolha.
+            chosen = MuscleParticipations.defaults(exercise.muscleGroups, exercise.mainGroup).factors
+                .filter { (group, factor) -> exercise.muscles.factors[group] != factor }.keys.toSet(),
         )
     }
 }
@@ -56,7 +81,7 @@ data class ExerciseEditorState(
 enum class EditorLoad { LOADING, READY, FAILED, NOT_FOUND }
 
 /**
- * Cadastro e edição de exercício personalizado na mesma tela (UX-FB-19). O formulário fica no [SavedStateHandle];
+ * Cadastro e edição de exercício, nativo ou personalizado, na mesma tela (UX-FB-19 e UX-FB-21). O formulário fica no [SavedStateHandle];
  * na edição, os valores gravados são relidos para saber se há alterações não salvas.
  */
 @HiltViewModel
@@ -76,7 +101,12 @@ class ExerciseEditorViewModel @Inject constructor(
     val editor = state.asStateFlow()
     private val _load = MutableStateFlow(if (editingId == null) EditorLoad.READY else EditorLoad.LOADING)
     val load = _load.asStateFlow()
-    val hasChanges: Boolean get() = _load.value == EditorLoad.READY && state.value.copy(error = null) != original.value
+    val hasChanges: Boolean get() = _load.value == EditorLoad.READY && state.value.comparable() != original.value.comparable()
+    private fun ExerciseEditorState.comparable() = copy(error = null, chosen = emptySet())
+    private val _source = MutableStateFlow<Exercise?>(null)
+
+    /** Exercício em edição, como está gravado; nulo no cadastro. */
+    val source = _source.asStateFlow()
     val savedId = savedState.getStateFlow<Long?>("savedId", null)
 
     init { if (editingId != null) loadExercise(editingId) }
@@ -86,8 +116,9 @@ class ExerciseEditorViewModel @Inject constructor(
         _load.value = EditorLoad.LOADING
         viewModelScope.launch {
             try {
-                val exercise = repository.observeAll().first().firstOrNull { it.id == id && it.isCustom }
+                val exercise = repository.observeAll().first().firstOrNull { it.id == id }
                 if (exercise == null) { _load.value = EditorLoad.NOT_FOUND; return@launch }
+                _source.value = exercise
                 original.value = ExerciseEditorState.from(exercise)
                 state.value = restored() ?: original.value
                 _load.value = EditorLoad.READY
@@ -103,9 +134,12 @@ class ExerciseEditorViewModel @Inject constructor(
         trackingType = TrackingType.entries.firstOrNull { it.key == savedState.get<String>("type") } ?: TrackingType.WEIGHT_REPS,
         isUnilateral = savedState["unilateral"] ?: false,
         equipment = Equipment.fromKey(savedState["equipment"]), isAlternating = savedState["alternating"] ?: false,
-        primaryGroup = savedState.get<String>("primaryGroup")?.let(MuscleGroup::fromKey),
-        muscleGroups = savedState.get<ArrayList<String>>("groups").orEmpty().mapNotNull(MuscleGroup::fromKey).toSet(),
+        primaryGroup = savedState.get<String>("primaryGroup")?.let(MuscleGroupId::parse),
+        factors = savedGroups("groups").zip(savedState.get<ArrayList<String>>("factors").orEmpty()).toMap(),
+        chosen = savedGroups("chosen").toSet(),
     )
+
+    private fun savedGroups(key: String) = savedState.get<ArrayList<String>>(key).orEmpty().mapNotNull(MuscleGroupId::parse)
 
     fun update(transform: (ExerciseEditorState) -> ExerciseEditorState) {
         if (busy.value || savedId.value != null || _load.value != EditorLoad.READY) return
@@ -118,18 +152,32 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["equipment"] = next.equipment?.key
         savedState["alternating"] = next.isAlternating
         savedState["primaryGroup"] = next.primaryGroup?.key
-        savedState["groups"] = ArrayList(next.muscleGroups.map { it.key })
+        savedState["groups"] = ArrayList(next.factors.keys.map { it.key })
+        savedState["factors"] = ArrayList(next.factors.values)
+        savedState["chosen"] = ArrayList(next.chosen.map { it.key })
     }
     fun save() {
         if (savedId.value != null || _load.value != EditorLoad.READY) return
         val form = state.value
+        if (form.hasInvalidFactor) return
         operations.launch {
-            val result = if (editingId == null) repository.createCustom(form.toDraft())
-                else repository.updateCustom(editingId, form.toDraft())
-            when (result) {
-                is SaveExerciseResult.Saved -> savedState["savedId"] = result.exerciseId
-                else -> state.value = form.copy(error = result.editorError())
-            }
+            finish(form, if (editingId == null) repository.createCustom(form.toDraft()) else repository.update(editingId, form.toDraft()))
         }
+    }
+
+    /** UX-FB-21: só para nativo alterado. Descarta também o que foi digitado e não salvo. */
+    fun restoreOriginal() {
+        if (editingId == null || savedId.value != null || _source.value?.isEditedNative != true) return
+        val form = state.value
+        operations.launch {
+            val result = repository.restoreNative(editingId)
+            if (result == SaveExerciseResult.DuplicateName) state.value = form.copy(error = EditorError.ORIGINAL_NAME_TAKEN)
+            else finish(form, result)
+        }
+    }
+
+    private fun finish(form: ExerciseEditorState, result: SaveExerciseResult) {
+        if (result is SaveExerciseResult.Saved) savedState["savedId"] = result.exerciseId
+        else state.value = form.copy(error = result.editorError())
     }
 }

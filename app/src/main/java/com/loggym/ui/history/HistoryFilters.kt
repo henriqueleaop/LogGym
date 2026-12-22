@@ -13,19 +13,24 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.loggym.R
 import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryFilterResult
 import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.ui.components.LogGymCardDefaults
+import com.loggym.ui.components.ClearMissingGroup
 import com.loggym.ui.components.label
+import com.loggym.ui.components.optionLabel
 import com.loggym.ui.components.rememberSortedMuscleGroups
 import com.loggym.ui.theme.LogGymSpacing
 import java.time.Instant
@@ -34,6 +39,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 private val RangeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
+
+private val HeadlineFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.forLanguageTag("pt-BR"))
 
 private fun HistoryPeriod.labelRes(): Int = when (this) {
     HistoryPeriod.WEEK -> R.string.history_filter_week
@@ -56,6 +63,7 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
     }
     val exerciseTitle = stringResource(R.string.history_filter_exercise)
     val exerciseLabel = filter.exerciseId?.let { id -> state.exerciseOptions.firstOrNull { it.first == id }?.second ?: exerciseTitle }
+    ClearMissingGroup(filter.group) { onChange(filter.copy(group = null)) }
     val scroll = rememberScrollState()
     LaunchedEffect(filter.isActive) { if (!filter.isActive) scroll.scrollTo(0) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).testTag("history-filters"),
@@ -83,7 +91,7 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
             onChange(filter.copy(period = HistoryPeriod.CUSTOM, from = from, to = to)); close()
         }
         "group" -> ChoiceDialog(stringResource(R.string.history_filter_group),
-            rememberSortedMuscleGroups().map { it to it.label() }, filter.group, close) { onChange(filter.copy(group = it)); close() }
+            rememberSortedMuscleGroups(state.usedGroups).map { it to it.optionLabel() }, filter.group, close) { onChange(filter.copy(group = it)); close() }
         "exercise" -> ChoiceDialog(exerciseTitle, state.exerciseOptions, filter.exerciseId, close) { onChange(filter.copy(exerciseId = it)); close() }
         "workout" -> ChoiceDialog(stringResource(R.string.history_filter_workout), state.workoutOptions.map { it to it },
             filter.workoutName, close) { onChange(filter.copy(workoutName = it)); close() }
@@ -134,33 +142,87 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
+internal fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
     fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
     val state = rememberDateRangePickerState(filter.from?.millis(), filter.to?.millis())
     val start = state.selectedStartDateMillis
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            // Um único dia tocado vale como início e fim.
-            TextButton(onClick = { if (start != null) onApply(start.date(), (state.selectedEndDateMillis ?: start).date()) }, enabled = start != null) {
-                Text(stringResource(R.string.history_filter_apply))
+    // A janela pronta do Material tem 360 dp fixos e perde as bordas em telas mais estreitas.
+    BasicAlertDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.widthIn(max = RANGE_WIDTH).heightIn(max = 568.dp).testTag("history-range"), shape = DatePickerDefaults.shape,
+            color = DatePickerDefaults.colors().containerColor, tonalElevation = DatePickerDefaults.TonalElevation) {
+            val density = LocalDensity.current
+            Column {
+                FitRangeWidth(Modifier.weight(1f, fill = false)) {
+                    DateRangePicker(state, title = null, headline = {
+                        CompositionLocalProvider(LocalDensity provides density) { RangeHeadline(start?.date(), state.selectedEndDateMillis?.date()) }
+                    })
+                }
+                Row(Modifier.align(Alignment.End).padding(horizontal = LogGymSpacing.small, vertical = LogGymSpacing.extraSmall)) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) }
+                    // Um único dia tocado vale como início e fim.
+                    TextButton(onClick = { if (start != null) onApply(start.date(), (state.selectedEndDateMillis ?: start).date()) }, enabled = start != null) {
+                        Text(stringResource(R.string.history_filter_apply))
+                    }
+                }
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
-    ) { DateRangePicker(state, Modifier.weight(1f), title = null) }
+        }
+    }
 }
 
-/** Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume. */
+private val RANGE_WIDTH = 360.dp
+
+/** Acima disso, dois algarismos já não cabem no círculo de um dia. */
+private const val RANGE_MAX_FONT_SCALE = 1.5f
+
+/** Sete colunas de 48 dp não cabem abaixo de 360 dp: ali a grade encolhe na proporção exata e o texto mantém o tamanho. */
+@Composable
+private fun FitRangeWidth(modifier: Modifier, content: @Composable () -> Unit) = BoxWithConstraints(modifier) {
+    val density = LocalDensity.current
+    val fit = maxWidth / RANGE_WIDTH
+    if (fit >= 1f) content() else CompositionLocalProvider(
+        LocalDensity provides Density(density.density * fit, density.fontScale.coerceAtMost(RANGE_MAX_FONT_SCALE) / fit), content = content)
+}
+
+/**
+ * UX-FB-28: o cabeçalho padrão divide a largura em colunas fixas ao lado do botão de modo e quebra as datas letra a letra.
+ * Aqui o fim passa para a linha de baixo quando os dois não cabem lado a lado.
+ */
+@Composable
+internal fun RangeHeadline(start: LocalDate?, end: LocalDate?) {
+    FlowRow(Modifier.padding(start = LogGymSpacing.screen, top = LogGymSpacing.medium, end = LogGymSpacing.small, bottom = LogGymSpacing.small)
+        .testTag("history-range-headline").semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+        listOf(R.string.history_range_start to start, R.string.history_range_end to end).forEach { (label, date) ->
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(date?.let(HeadlineFormat::format) ?: stringResource(R.string.history_range_none), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+/**
+ * Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume.
+ * Com grupo, o destaque são as séries equivalentes; as feitas de fato continuam à vista (UX-FB-23).
+ */
 @Composable
 internal fun HistoryFilterSummary(filter: HistoryFilter, result: HistoryFilterResult) {
     OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.fillMaxWidth().testTag("history-filter-summary").padding(LogGymSpacing.screen).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-            Text(pluralStringResource(R.plurals.history_sets, result.setCount, result.setCount), style = MaterialTheme.typography.headlineMedium)
-            val sessions = pluralStringResource(R.plurals.history_month_count, result.sessions.size, result.sessions.size)
-            Text(listOfNotNull(sessions, result.volumeKg?.let(SessionMetrics::formatVolumeKg)).joinToString(" · "),
-                style = MaterialTheme.typography.bodyLarge)
+            val sets = pluralStringResource(R.plurals.history_sets, result.setCount, result.setCount)
+            val sessions = pluralStringResource(R.plurals.history_month_count, result.rows.size, result.rows.size)
+            val volume = result.volumeKg?.let { SessionMetrics.formatVolumeKg(it.toDouble()) }
+            if (filter.group != null) {
+                Text(stringResource(R.string.history_equivalent_sets), style = MaterialTheme.typography.labelLarge)
+                Text(SessionMetrics.formatSets(result.equivalentSets), style = MaterialTheme.typography.headlineMedium)
+                if (volume != null) Text(stringResource(R.string.history_attributed_volume, volume), style = MaterialTheme.typography.bodyLarge)
+                Text("$sets · $sessions", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(sets, style = MaterialTheme.typography.headlineMedium)
+                Text(listOfNotNull(sessions, volume).joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
+            }
             val notes = listOfNotNull(
                 if (filter.group != null) stringResource(R.string.history_filter_group_hint) else null,
                 if (result.hiddenPartials > 0) pluralStringResource(R.plurals.history_filter_hidden_partials, result.hiddenPartials, result.hiddenPartials) else null)

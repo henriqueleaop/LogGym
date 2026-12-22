@@ -7,7 +7,7 @@ package com.loggym.domain.model
 data class Exercise(
     val id: Long,
     val name: String,
-    val muscleGroups: Set<MuscleGroup>,
+    val muscles: MuscleParticipations,
     val description: String?,
     /** RF-133: observação curta do usuário. */
     val userNote: String?,
@@ -19,20 +19,38 @@ data class Exercise(
     val equipment: Equipment? = null,
     /** Um lado de cada vez, alternando a cada repetição; valores únicos por série. */
     val isAlternating: Boolean = false,
-    /** Grupo escolhido como principal; use [mainGroup] para agrupar. */
-    val primaryGroup: MuscleGroup? = null,
     /** Pré-preenchimento neste exercício: nulo segue a preferência geral. */
     val prefillOverride: Boolean? = null,
     /** Metadados da biblioteca nativa, resolvidos pela chave estável; nulo em personalizados. */
     val catalog: ExerciseCatalogInfo? = null,
+    /** UX-FB-21: campos de um nativo alterados pelo usuário; sempre vazio nos personalizados. */
+    val overrides: Set<NativeField> = emptySet(),
 ) {
-    /** Grupo único usado para navegar: o da família nos nativos, o principal nos personalizados. */
-    val browseGroup: MuscleGroup? get() = catalog?.mainGroup ?: mainGroup
+    val muscleGroups: Set<MuscleGroupId> get() = muscles.groups
+    val mainGroup: MuscleGroupId? get() = muscles.primary
 
-    val mainGroup: MuscleGroup? get() = primaryGroup?.takeIf { it in muscleGroups } ?: muscleGroups.minByOrNull { it.ordinal }
+    /** Grupo único usado para navegar: o da família nos nativos, até o usuário mudar os grupos; senão, o principal. */
+    val browseGroup: MuscleGroupId? get() = if (catalog == null || NativeField.CLASSIFICATION in overrides) mainGroup else catalog.mainGroup
+
+    val isEditedNative: Boolean get() = !isCustom && overrides.isNotEmpty()
 
     /** Repetições prescritas para cada lado. */
     val isPerSide: Boolean get() = isUnilateral || isAlternating
+}
+
+/**
+ * UX-FB-21: partes de um nativo que o usuário pode alterar. Um campo marcado deixa de acompanhar o catálogo, mesmo que o
+ * valor escolhido seja vazio ou igual ao original, até "Restaurar padrão original". As chaves são gravadas.
+ */
+enum class NativeField(val key: String) {
+    NAME("name"),
+    DESCRIPTION("description"),
+    EQUIPMENT("equipment"),
+    EXECUTION("execution"),
+    /** Grupos, principal e fatores, sempre juntos. */
+    MUSCLES("muscles"),
+    /** Os grupos ou o principal mudaram: a variação passa a ser filtrada pelo novo principal, não pelo da família. */
+    CLASSIFICATION("classification"),
 }
 
 /** Família (exercício pai), sinônimos e marcações de uma variação nativa. */

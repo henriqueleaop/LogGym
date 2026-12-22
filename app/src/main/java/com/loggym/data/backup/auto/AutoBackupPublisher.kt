@@ -3,6 +3,7 @@ package com.loggym.data.backup.auto
 import android.content.Context
 import com.loggym.data.backup.BackupEngine
 import com.loggym.data.backup.BackupFormat
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.PersistenceBusyException
 import com.loggym.domain.backup.PreparationException
 import com.loggym.domain.backup.auto.*
@@ -25,6 +26,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** O armazenamento do Android acrescenta `.txt` a um documento de texto cujo nome não termina assim. */
+internal fun temporaryName(fileName: String, format: BackupFileFormat) = when (format) {
+    BackupFileFormat.LOGGYM -> fileName + format.extension + TEMPORARY
+    BackupFileFormat.TXT -> fileName + TEMPORARY + format.extension
+}
+
+private const val TEMPORARY = ".tmp"
+
+/** Nome principal reservado pela gravação; nulo em arquivo único. */
+private val PendingPublication.target get() = finalName ?: temporaryName?.removeSuffix(TEMPORARY)
 
 sealed interface PublishOutcome {
     data object Published : PublishOutcome
@@ -161,20 +173,21 @@ class AutoBackupPublisher @Inject constructor(
 
     private suspend fun publishFolder(destination: AutoBackupDestination, epoch: Long, captured: PendingPublication) {
         val folder = destination.uri
+        val format = current(epoch).config.format
+        val finalName = current(epoch).config.fullName
+        val temporaryName = temporaryName(current(epoch).config.fileName, format)
+        val children = releaseName(destination, epoch, finalName, documents.children(folder))
         val state = current(epoch)
-        val finalName = state.config.fileName + AutoBackupConfig.EXTENSION
-        val temporaryName = finalName + TEMPORARY
-        val children = documents.children(folder)
         // Nome exclusivo do app: só pode ser sobra de uma gravação interrompida.
         children.filter { it.name == temporaryName }.forEach { documents.delete(it.uri) }
         val existing = children.firstOrNull { it.uri == state.currentDocument }
         if (children.any { it.name == finalName && it.uri != existing?.uri }) throw DestinationException(AutoBackupFailure.NAME_TAKEN)
-        val pending = captured.copy(temporaryName = temporaryName,
-            previousName = existing?.let { previousName(state, children.mapTo(HashSet()) { child -> child.name }) })
+        val pending = captured.copy(temporaryName = temporaryName, finalName = finalName,
+            previousName = existing?.let { previousName(state, it.name, children.mapTo(HashSet()) { child -> child.name }) })
         updateCurrent(epoch) { it.copy(publishing = pending) }
         var temporary: StoredDocument? = null
         try {
-            temporary = documents.create(folder, temporaryName)
+            temporary = documents.create(folder, temporaryName, format.mimeType)
             writeVerified(temporary.uri, next, pending.sha256)
             currentCoroutineContext().ensureActive()
             current(epoch)
@@ -193,6 +206,18 @@ class AutoBackupPublisher @Inject constructor(
         }
     }
 
+    /** Uma cópia anterior do app pode ainda ter o nome principal, depois de idas e vindas entre os tipos: ganha o nome datado. */
+    private suspend fun releaseName(destination: AutoBackupDestination, epoch: Long, finalName: String,
+        children: List<StoredDocument>): List<StoredDocument> {
+        val state = current(epoch)
+        val holder = children.firstOrNull { it.name == finalName && it.uri in state.previousDocuments } ?: return children
+        return withContext(NonCancellable) {
+            val renamed = documents.rename(holder.uri, previousName(state, holder.name, children.mapTo(HashSet()) { it.name }))
+            updateSame(destination) { it.copy(previousDocuments = it.previousDocuments.map { uri -> if (uri == holder.uri) renamed.uri else uri }) }
+            children.map { if (it.uri == holder.uri) renamed else it }
+        }
+    }
+
     private suspend fun promote(destination: AutoBackupDestination, temporary: StoredDocument, existing: StoredDocument?,
         finalName: String, pending: PendingPublication) {
         val previous = existing?.let { documents.rename(it.uri, requireNotNull(pending.previousName)) }
@@ -201,7 +226,7 @@ class AutoBackupPublisher @Inject constructor(
             documents.rename(temporary.uri, finalName).also { if (it.name != finalName) throw java.io.IOException("Nome recusado pelo destino") }
         } catch (error: Exception) {
             // Volta o arquivo anterior ao nome principal. Se não der, ele continua íntegro com o nome datado, e a marca permanece.
-            if (previous != null) runCatching { documents.rename(previous.uri, finalName) }.onSuccess { back ->
+            if (previous != null) runCatching { documents.rename(previous.uri, existing.name) }.onSuccess { back ->
                 updateSame(destination) { it.copy(currentDocument = back.uri, previousDocuments = it.previousDocuments - previous.uri) }
             }
             throw error
@@ -214,7 +239,7 @@ class AutoBackupPublisher @Inject constructor(
         val state = current(epoch)
         val pending = state.publishing ?: return@withContext
         val temporaryName = pending.temporaryName ?: return@withContext
-        val finalName = temporaryName.removeSuffix(TEMPORARY)
+        val finalName = requireNotNull(pending.target)
         val children = documents.children(destination.uri)
         val promoted = children.firstOrNull { it.name == finalName }
         val previous = children.firstOrNull { it.name == pending.previousName }
@@ -226,7 +251,8 @@ class AutoBackupPublisher @Inject constructor(
                 updateSame(destination) { it.copy(currentDocument = promoted.uri, previousDocuments = copies) }
             }
             promoted == null && previous != null -> {
-                val back = documents.rename(previous.uri, finalName)
+                // Antes da promoção, este arquivo podia ser do outro tipo: volta com a extensão que tinha.
+                val back = documents.rename(previous.uri, BackupFileFormat.baseName(finalName) + (BackupFileFormat.of(previous.name)?.extension ?: ""))
                 updateSame(destination) { it.copy(currentDocument = back.uri, previousDocuments = known - previous.uri) }
             }
         }
@@ -246,10 +272,11 @@ class AutoBackupPublisher @Inject constructor(
         }
     }
 
-    /** A data é a do conteúdo que está virando cópia anterior. */
-    private fun previousName(state: AutoBackupState, taken: Set<String>): String {
+    /** A data é a do conteúdo que está virando cópia anterior, que conserva a própria extensão. */
+    private fun previousName(state: AutoBackupState, name: String, taken: Set<String>): String {
         val base = state.config.fileName + "-" + NAME_DATE.format(Instant.ofEpochMilli(state.lastSuccessAt ?: clock.millis()).atZone(zone))
-        return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base-$it" }.map { it + AutoBackupConfig.EXTENSION }.first { it !in taken }
+        val extension = (BackupFileFormat.of(name) ?: state.config.format).extension
+        return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base-$it" }.map { it + extension }.first { it !in taken }
     }
 
     // Comum
@@ -291,12 +318,13 @@ class AutoBackupPublisher @Inject constructor(
         updateSame(destination) { it.copy(publishing = null) }
         updateCurrent(epoch) {
             it.copy(published = pending.revision, publishedMode = pending.mode, finishedSeen = pending.revision.finished,
-                lastSuccessAt = clock.millis(), failure = null)
+                lastSuccessAt = clock.millis(), failure = null,
+                // Concluir uma gravação interrompida com a extensão antiga não atende à troca do tipo.
+                republish = it.republish && pending.target != null && pending.target != it.config.fullName)
         }
     }
 
     private companion object {
-        const val TEMPORARY = ".tmp"
         const val VERIFY_ATTEMPTS = 4
         const val VERIFY_DELAY_MILLIS = 750L
         val NAME_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")

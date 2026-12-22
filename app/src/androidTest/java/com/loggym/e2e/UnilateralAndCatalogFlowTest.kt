@@ -44,8 +44,8 @@ class UnilateralAndCatalogFlowTest {
             planId = plans.createPlan("Plano S18"); plans.setActivePlan(planId)
             val workout = plans.addWorkout(planId, "Costas")
             bench = exercises.observeAll().first().single { it.name == "Supino reto com barra" }.id
-            row = create(ExerciseDraft("Serrote S18", setOf(MuscleGroup.BACK), isUnilateral = true, equipment = Equipment.DUMBBELL))
-            plank = create(ExerciseDraft("Lateral S18", setOf(MuscleGroup.ABS), trackingType = TrackingType.TIME, isUnilateral = true))
+            row = create(ExerciseDraft("Serrote S18", MuscleParticipations.of(MuscleGroup.BACK), isUnilateral = true, equipment = Equipment.DUMBBELL))
+            plank = create(ExerciseDraft("Lateral S18", MuscleParticipations.of(MuscleGroup.ABS), trackingType = TrackingType.TIME, isUnilateral = true))
             plans.addExerciseToWorkout(workout, row, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(90), sideRestSeconds = 60))
             plans.addExerciseToWorkout(workout, plank, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(60), sideRestSeconds = 40))
             plans.addExerciseToWorkout(workout, bench, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
@@ -114,6 +114,44 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("set-${sets[0]}-left-primary").assertIsNotSelected()
     }
 
+    /** UX-FB-29: a opção vem ligada só com o outro lado vazio, some no segundo lado e só vale ao confirmar. */
+    @Test fun confirmingASideCanFillTheRepsOfTheOther() {
+        runBlocking {
+            sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id)
+            draft().exercises[0].sets.forEachIndexed { i, set -> sessions.updateSetValues(set.id, SetValues(15.0, if (i == 0) null else 10)) }
+        }
+        val sets = draft().exercises[0].sets.map { it.id }
+        fun reps(index: Int) = draft().exercises[0].sets[index].let { it.reps to if (it.sidesSplit) it.repsRight else it.reps }
+        tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
+        compose.onNodeWithTag("set-${sets[0]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-left")
+        compose.onNodeWithTag("set-${sets[0]}-reps").performTextReplacement("9")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+        capture("20-repeticoes-outro-lado")
+        compose.onNodeWithText("Confirmar lado").performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].sets[0].confirmedSide == SetSide.LEFT }
+        assertEquals(9 to 9, reps(0)); assertEquals(10 to 10, reps(1))
+        compose.waitForIdle(); capture("21-outro-lado-preenchido")
+        // O segundo lado não tem a quem copiar.
+        compose.onNodeWithTag("set-${sets[0]}-right-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-right")
+        compose.onNodeWithTag("set-${sets[0]}-reps").assertTextContains("9")
+        compose.onNodeWithTag("set-copy-reps").assertDoesNotExist()
+        compose.onNodeWithText("Confirmar lado").performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].sets[0].isCompleted }
+
+        // Com repetições no outro lado, a opção vem desligada; salvar não copia, confirmar com ela ligada substitui.
+        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
+        compose.onNodeWithTag("set-${sets[1]}-reps").performTextReplacement("7")
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText("Salvar").performClick()
+        compose.waitUntil(10_000) { reps(1) == (7 to 10) }
+        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
+        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick()
+        compose.onNodeWithText("Confirmar lado").performClick()
+        compose.waitUntil(10_000) { reps(1) == (7 to 7) }
+    }
+
     @Test fun timedSideStopsIntoTheSideRestAndFinishingWarnsAboutHalfSets() {
         startWorkout()
         val plankSet = draft().exercises[1].sets.single().id
@@ -151,7 +189,9 @@ class UnilateralAndCatalogFlowTest {
         waitTag("exercise-row-$firstVariant"); capture("08-familia-aberta")
         compose.onNodeWithTag("family-supino").assertIsDisplayed()
         list.performScrollToNode(hasTestTag("exercise-row-$bench"))
-        assertTrue(compose.onAllNodesWithTag("exercise-edit-$bench").fetchSemanticsNodes().isEmpty())
+        // UX-FB-21: o nativo também pode ser editado, mas nunca excluído.
+        compose.onNodeWithTag("exercise-edit-$bench").assertExists()
+        assertTrue(compose.onAllNodesWithTag("exercise-delete-$bench").fetchSemanticsNodes().isEmpty())
         // Trocar de aba e recriar a tela preservam a família; Voltar recolhe antes de sair da biblioteca.
         compose.activityRule.scenario.recreate()
         waitTag("exercise-row-$bench")
@@ -178,7 +218,7 @@ class UnilateralAndCatalogFlowTest {
 
     /** RF-220: o crossover aparece como "Duas polias", e um personalizado pode ser marcado assim, com a dica da carga. */
     @Test fun pairedCablesAreShownAndCanBeChosenForCustomExercises() {
-        val custom = runBlocking { create(ExerciseDraft("Puxador S20", setOf(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
+        val custom = runBlocking { create(ExerciseDraft("Puxador S20", MuscleParticipations.of(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
         val native = runBlocking { exercises.observeAll().first().single { it.name == "Crossover na polia" }.id }
         library()
         val list = compose.onNodeWithTag("exercise-library-list")
@@ -307,7 +347,7 @@ class UnilateralAndCatalogFlowTest {
         compose.clickNode("Salvar")
         compose.waitForNode("Serrote editado S18")
         compose.onNodeWithTag("plan-exercise-menu-${items[2].id}").performScrollTo().performClick()
-        compose.onNode(hasText("Editar exercício") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasText("Editar exercício") and hasClickAction()).assertIsEnabled()
         capture("11-menu-nativo")
         androidx.test.espresso.Espresso.pressBack()
 

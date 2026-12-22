@@ -13,7 +13,7 @@ import com.loggym.domain.model.Exercise
 /** Linha de apoio das listagens de exercício: grupos musculares e, discreta, a variação (UX-FB-14). */
 @Composable
 internal fun ExerciseSubtitle(exercise: Exercise, style: TextStyle = MaterialTheme.typography.bodyMedium) {
-    val groups = exercise.muscleGroups.labels(exercise.mainGroup)
+    val groups = exercise.muscles.labels()
     val badge = exercise.variationLabel()
     if (groups.isEmpty() && badge.isEmpty()) return
     val accent = MaterialTheme.colorScheme.primary

@@ -67,7 +67,7 @@ class AutoBackupPublisherTest {
         if (kind == DestinationKind.FILE) documents.files[FILE] = FakeDocumentStore.Content("meu.loggym", ByteArray(0))
         val current = BackupRevisionSource(db, preferences).current()
         store.update { AutoBackupRules.reconfigure(it, change(AutoBackupConfig(enabled = true, frequency = AutoBackupFrequency.EVERY_CHANGE,
-            destination = AutoBackupDestination(kind, uri, "Destino", "", remote = false))), current) }
+            destination = AutoBackupDestination(kind, uri, "Destino", "", remote = false), format = BackupFileFormat.LOGGYM)), current) }
     }
     private var created = 0
     private suspend fun edit(): Long = (exercises.createCustom(ExerciseDraft("Exercício ${++created}")) as SaveExerciseResult.Saved).exerciseId
@@ -111,6 +111,94 @@ class AutoBackupPublisherTest {
         store.update { it.copy(config = it.config.copy(previousCopies = 0)) }; edit(); run()
         assertEquals(listOf("LogGym-backup.loggym"), documents.names)
         assertEquals(7, contents(current))
+    }
+
+    /** UX-FB-27: trocar o tipo grava de novo sem dado novo; a cópia que existia conserva a extensão e entra na retenção. */
+    @Test fun changingTheFolderFormatPublishesAgainAndKeepsTheOldCopy() = runBlocking {
+        for (frequency in AutoBackupFrequency.entries) {
+            store.value.value = AutoBackupState(); documents.files.clear(); documents.mimeTypes.clear()
+            now = Instant.parse("2026-01-01T12:00:00Z")
+            configure(DestinationKind.FOLDER) { it.copy(frequency = frequency) }; edit(); publisher.publish(manual = true)
+            val old = current; val epoch = state.epoch
+            assertFalse("$frequency", pending())
+            change(BackupFileFormat.TXT)
+            assertTrue("$frequency", pending()); assertEquals(PublishOutcome.Stale, run(epoch))
+            assertEquals(PublishOutcome.Published, run())
+            assertEquals(listOf("LogGym-backup-2026-01-01-120000.loggym", "LogGym-backup.txt"), documents.names)
+            assertArrayEquals(old, documents.named("LogGym-backup-2026-01-01-120000.loggym"))
+            assertEquals(contents(old), contents(documents.named("LogGym-backup.txt")))
+            assertEquals(listOf("application/octet-stream", "text/plain"), documents.mimeTypes)
+            assertFalse("$frequency", pending()); assertFalse(state.republish)
+        }
+        // Sem cópias anteriores, a antiga só sai depois que a nova foi conferida.
+        store.update { it.copy(config = it.config.copy(previousCopies = 0)) }
+        change(BackupFileFormat.LOGGYM); documents.log.clear(); run()
+        assertEquals(listOf("LogGym-backup.loggym"), documents.names)
+        assertTrue(documents.log.indexOfFirst { it.startsWith("delete") } > documents.log.indexOfLast { it.startsWith("sha") })
+    }
+    private suspend fun change(format: BackupFileFormat) {
+        val revision = BackupRevisionSource(db, preferences).current()
+        store.update { AutoBackupRules.reconfigure(it, it.config.copy(format = format), revision) }
+    }
+
+    @Test fun formatChangeSurvivesFailureAndProcessDeathAtEveryStep() = runBlocking {
+        var step = 0
+        while (true) {
+            store.value.value = AutoBackupState(); documents.files.clear(); documents.before = {}; configure(DestinationKind.FOLDER)
+            edit(); run(); change(BackupFileFormat.TXT)
+            var seen = 0; var dead = false
+            documents.before = { if (dead || seen++ == step) { dead = true; throw ProcessDeath() } }
+            val result = runCatching { run() }
+            documents.before = {}
+            if (!dead) { assertEquals(PublishOutcome.Published, result.getOrThrow()); break }
+            assertTrue("passo $step", documents.files.values.any { runCatching { contents(it.bytes) }.getOrDefault(0) == created })
+            process(); run()
+            assertEquals("passo $step: ${documents.names}", listOf(BackupFileFormat.LOGGYM, BackupFileFormat.TXT),
+                documents.names.map { BackupFileFormat.of(it) })
+            assertEquals("passo $step", created, contents(documents.named("LogGym-backup.txt")))
+            assertFalse("passo $step", pending()); assertFalse(state.republish); step++
+        }
+        assertTrue(step >= 6)
+        for (operation in listOf("create", "write", "sha", "rename")) {
+            store.value.value = AutoBackupState(); documents.files.clear(); documents.before = {}; configure(DestinationKind.FOLDER)
+            edit(); run(); change(BackupFileFormat.TXT); fail(operation)
+            assertEquals(operation, PublishOutcome.Failed(AutoBackupFailure.WRITE_FAILED), run()); documents.before = {}
+            assertEquals(operation, created, contents(current)); assertNull(documents.named("LogGym-backup.txt")); assertTrue(operation, pending())
+            assertEquals(operation, PublishOutcome.Published, run()); assertFalse(operation, pending()); assertEquals(operation, 2, documents.files.size)
+        }
+    }
+
+    /** A marca de uma versão anterior não tem o nome final, e concluí-la não atende à troca do tipo. */
+    @Test fun interruptedPublicationOfTheOldFormatDoesNotCountAsTheNewOne() = runBlocking {
+        configure(DestinationKind.FOLDER); edit()
+        documents.before = { if (it == "rename") throw ProcessDeath() }
+        assertTrue(runCatching { run() }.exceptionOrNull() is ProcessDeath); documents.before = {}
+        val temporary = documents.files.keys.single()
+        documents.files["${FakeDocumentStore.FOLDER}/LogGym-backup.loggym"] = documents.files.remove(temporary)!!.copy(name = "LogGym-backup.loggym")
+        store.update { it.copy(publishing = it.publishing!!.copy(finalName = null)) }
+        change(BackupFileFormat.TXT); process()
+        assertEquals(PublishOutcome.Published, run())
+        assertEquals(listOf(BackupFileFormat.LOGGYM, BackupFileFormat.TXT), documents.names.map { BackupFileFormat.of(it) })
+        assertFalse(state.republish)
+    }
+
+    @Test fun goingBackToTheFirstFormatDoesNotClashWithTheAppsOwnCopies() = runBlocking {
+        configure(DestinationKind.FOLDER); edit(); run()
+        // Uma cópia anterior do app ainda com o nome principal, como após substituir um homônimo.
+        store.update { it.copy(previousDocuments = listOf(it.currentDocument!!), currentDocument = null) }
+        assertEquals(PublishOutcome.Published, publisher.publish(manual = true))
+        assertEquals(2, documents.files.size); assertNotNull(current)
+        assertEquals(documents.files.keys, (state.previousDocuments + state.currentDocument).toSet())
+    }
+
+    @Test fun bothFormatsCarryTheSameContentAndAreValidatedByIt() = runBlocking {
+        configure(DestinationKind.FOLDER); edit(); run(); val loggym = current!!
+        change(BackupFileFormat.TXT); run()
+        fun rows(bytes: ByteArray) = bytes.toString(Charsets.UTF_8).lines().drop(1).dropLast(2)
+        assertEquals(rows(loggym), rows(documents.named("LogGym-backup.txt")!!))
+        val text = documents.named("LogGym-backup.txt")!!
+        assertTrue(runCatching { contents("texto qualquer".toByteArray()) }.isFailure)
+        assertTrue("a extensão não afrouxa a conferência", runCatching { contents(text.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }) }.isFailure)
     }
 
     @Test fun contentWithoutHistoryNeverCarriesWorkouts() = runBlocking {

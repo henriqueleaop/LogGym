@@ -10,6 +10,7 @@ import com.loggym.domain.backup.auto.AutoBackupRules
 import com.loggym.domain.backup.auto.AutoBackupStore
 import com.loggym.domain.backup.auto.BackupRevision
 import com.loggym.domain.backup.auto.NoAutoBackupStore
+import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.UserSettings
 import com.loggym.domain.repository.DraftTimerStore
@@ -47,6 +48,7 @@ class BackupEngine @Inject constructor(
     private val draftTimerStore: DraftTimerStore = NoOpDraftTimerStore,
     private val restTimerController: RestTimerController = NoOpRestTimerController,
     private val autoBackup: AutoBackupStore = NoAutoBackupStore,
+    private val nativeGroupNames: NativeMuscleGroupNames = NativeMuscleGroupNames { it.key },
 ) {
     private var bootstrapped = false
     private val recovery = Mutex()
@@ -142,7 +144,7 @@ class BackupEngine @Inject constructor(
                 val header = source.inputStream().use { input ->
                     BackupData.import(sql, input)
                 }
-                BackupData.validate(sql, header, token)
+                BackupData.validate(sql, header, token, nativeGroupNames)
             }
         } finally { staging.close(); context.deleteDatabase(name) }
     }

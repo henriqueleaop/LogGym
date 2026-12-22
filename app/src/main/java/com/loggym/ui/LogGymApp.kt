@@ -61,6 +61,13 @@ class AppViewModel @Inject constructor(private val preferences: UserPreferencesR
     }
 }
 
+/** UX-FB-22: grupos personalizados para os rótulos de todas as telas. */
+@HiltViewModel
+class MuscleGroupCatalogViewModel @Inject constructor(repository: com.loggym.domain.repository.MuscleGroupRepository) : ViewModel() {
+    val catalog = repository.observeCustom().map { com.loggym.ui.components.MuscleGroupCatalog(it, loaded = true) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.loggym.ui.components.MuscleGroupCatalog())
+}
+
 @Composable
 fun LogGymApp(
     openSessionSignal: Int = 0,
@@ -97,7 +104,8 @@ fun LogGymApp(
                             }
                         }
                     }
-                    LogGymNavHost(
+                    val groups by hiltViewModel<MuscleGroupCatalogViewModel>().catalog.collectAsStateWithLifecycle()
+                    CompositionLocalProvider(com.loggym.ui.components.LocalMuscleGroups provides groups) { LogGymNavHost(
                         startDestination = if (generation > 0) HomeRoute else destination,
                         navController = controller,
                         navigationEnabled = phase == PersistencePhase.READY,
@@ -105,7 +113,7 @@ fun LogGymApp(
                         onSettingsOpened = viewModel::consumedSettings,
                         openSessionSignal = openSessionSignal,
                         onOpenSessionHandled = onOpenSessionHandled,
-                    )
+                    ) }
                 } }
             }
         }

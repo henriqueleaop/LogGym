@@ -163,9 +163,9 @@ class SessionRepositoryTest {
                 assertEquals(draft.name, volume, sessions.observeHistory().first().single { it.id == session.id }.volumeKg!!, 0.0)
             }
             check(expected)
-            exercises.updateCustom(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
+            exercises.update(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
             check(200.0)
-            exercises.updateCustom(id, draft)
+            exercises.update(id, draft)
             check(expected)
         }
     }
@@ -178,7 +178,7 @@ class SessionRepositoryTest {
         val set = draft().exercises.single { it.id == added }.sets.single()
         val values = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8)
         sessions.saveSetAndSetCompleted(set.id, values, true)
-        exercises.updateCustom(id, ExerciseDraft("Remada serrote", isAlternating = true))
+        exercises.update(id, ExerciseDraft("Remada serrote", isAlternating = true))
         sessions.saveSetAndSetCompleted(set.id, values, false)
         sessions.saveSetAndSetCompleted(set.id, values, true)
         assertEquals(20.0 * 10 + 18.0 * 8, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(draft())!!, 0.0)
@@ -206,8 +206,8 @@ class SessionRepositoryTest {
 
     /** UX-FB-08/09: agregados por exercício com grupo principal atual, lado maior, parciais e exercício excluído. */
     @Test fun historyTotalsAndProgressAggregateByExercise() = runBlocking {
-        val id = (exercises.createCustom(ExerciseDraft("Panturrilha P", muscleGroups = setOf(MuscleGroup.QUADS, MuscleGroup.CALVES),
-            primaryGroup = MuscleGroup.CALVES, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val id = (exercises.createCustom(ExerciseDraft("Panturrilha P", muscles = MuscleParticipations.of(MuscleGroup.QUADS, MuscleGroup.CALVES, primary = MuscleGroup.CALVES),
+            isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
         suspend fun train(partial: Boolean, vararg values: SetValues): Long {
             clock.now = clock.now.plusSeconds(86_400)
             val session = start()
@@ -222,7 +222,7 @@ class SessionRepositoryTest {
         val empty = train(false, SetValues(null, 12))
         suspend fun totals(session: Long) = sessions.observeHistoryExercises().first().single { it.sessionId == session && it.exerciseId == id }
         totals(first).let { row ->
-            assertEquals(MuscleGroup.CALVES, row.mainGroup)
+            assertEquals(MuscleGroup.CALVES, row.muscles.primary)
             assertEquals(2, row.completedSets)
             assertEquals(440.0 + 400.0, row.volumeKg!!, 0.0)
             assertEquals(sessions.observeHistory().first().single { it.id == first }.volumeKg!!, row.volumeKg, 0.0)
@@ -239,7 +239,7 @@ class SessionRepositoryTest {
         // Sem cadastro, vale o grupo registrado no treino.
         val orphan = sessions.observeHistoryExercises().first().single { it.sessionId == first }
         assertEquals(2, orphan.completedSets)
-        assertNotNull(orphan.mainGroup)
+        assertEquals(MuscleGroup.CALVES, orphan.muscles.primary)
     }
 
     /** Exercício unilateral adicionado ao treino em andamento. */
@@ -433,11 +433,41 @@ class SessionRepositoryTest {
         assertNull(db.sessionDao().getSessionEntity(session.id)!!.setTimerSide)
     }
 
+    /** UX-FB-29: as repetições vão só ao outro lado da mesma série, que continua por confirmar. */
+    @Test fun confirmingASideCopiesTheRepsOnlyWhenAskedAndOnlyToThePendingSideOfTheSet() = runBlocking {
+        val session = start()
+        val sets = addUnilateral(session, weighted(4, side = 20)).sets.map { it.id }
+        suspend fun reps(index: Int) = set(sets[index]).let { SetValues(it.weightKg, it.reps, it.durationSeconds, it.sidesSplit, it.weightKgRight, it.repsRight) }
+            .let { it.side(SetSide.LEFT).reps to it.side(SetSide.RIGHT).reps }
+        sessions.confirmSide(sets[0], SetSide.LEFT, SideValues(15.0, 10), copyReps = true)
+        assertEquals(10 to 10, reps(0))
+        assertEquals(listOf(SetSide.LEFT, false), set(sets[0]).let { listOf(it.confirmedSide, it.isCompleted) })
+        assertEquals(listOf(true, 20L), draft().let { listOf(it.restBetweenSides, it.restSeconds()) })
+        assertEquals(null to null, reps(1))
+        // Ao confirmar o segundo lado, o primeiro já está confirmado e não muda.
+        sessions.confirmSide(sets[0], SetSide.RIGHT, SideValues(15.0, 7), copyReps = true)
+        assertEquals(10 to 7, reps(0)); assertTrue(set(sets[0]).isCompleted)
+        // Substitui o que havia e mantém a carga daquele lado; também do direito para o esquerdo e com zero.
+        sessions.updateSetValues(sets[1], SetValues(9.0, 6, sidesSplit = true, weightKgRight = 8.0, repsRight = 4))
+        sessions.confirmSide(sets[1], SetSide.RIGHT, SideValues(8.0, 0), copyReps = true)
+        assertEquals(0 to 0, reps(1)); assertEquals(9.0, set(sets[1]).weightKg!!, 0.0)
+        // Repetições vazias não preenchem nada; sem a opção, o outro lado fica como está.
+        sessions.updateSetValues(sets[2], SetValues(9.0, 6, sidesSplit = true, weightKgRight = 8.0, repsRight = 4))
+        sessions.confirmSide(sets[2], SetSide.LEFT, SideValues(9.0, null), copyReps = true)
+        assertEquals(null to 4, reps(2))
+        sessions.confirmSide(sets[3], SetSide.LEFT, SideValues(9.0, 5))
+        assertEquals(5 to null, reps(3))
+        // Tempo não tem repetições.
+        val timed = addUnilateral(session, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(60), 20), "Prancha lateral").sets[0].id
+        assertTrue(sessions.confirmSide(timed, SetSide.LEFT, SideValues(durationSeconds = 30), copyReps = true))
+        assertNull(set(timed).repsRight); assertNull(set(timed).durationSecondsRight)
+    }
+
     @Test fun failingToConfirmASideChangesNothing() = runBlocking {
         val id = addUnilateral(start(), weighted(2, side = 20)).sets[0].id
         val before = draft()
         db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail_rest BEFORE UPDATE OF rest_started_at ON sessions BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
-        assertRejects<android.database.SQLException> { sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10), propagateWeight = true) }
+        assertRejects<android.database.SQLException> { sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10), propagateWeight = true, copyReps = true) }
         assertEquals(before, draft())
     }
 
@@ -614,12 +644,12 @@ class SessionRepositoryTest {
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(first.id, partial = true))
         fun volume(session: Session) = com.loggym.domain.logic.SessionMetrics.totalVolumeKg(session)!!.toDouble()
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
-        assertTrue(exercises.updateCustom(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = true)) is SaveExerciseResult.Saved)
+        assertTrue(exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = true)) is SaveExerciseResult.Saved)
         val updated = sessions.observeSession(first.id).first()!!
         assertTrue(updated.exercises[0].isUnilateral)
         assertEquals(400.0, volume(updated), 0.0)
         assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!.toDouble(), 0.0)
-        exercises.updateCustom(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = false))
+        exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = false))
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
     }
 
@@ -790,7 +820,7 @@ class SessionRepositoryTest {
         catch (_: IllegalArgumentException) { }
         try { sessions.updateSetValues(session.exercises[0].sets[0].id, SetValues(Double.NaN, 1)); fail() }
         catch (_: IllegalArgumentException) { }
-        assertEquals(SaveExerciseResult.NotEditable, exercises.updateCustom(exercise.exerciseId!!, ExerciseDraft("Prancha")))
+        assertEquals(SaveExerciseResult.NotEditable, exercises.update(exercise.exerciseId!!, ExerciseDraft("Prancha")))
         sessions.saveSetAndSetCompleted(exercise.sets[0].id, SetValues(durationSeconds = 30), true)
         sessions.finishSession(session.id)
         try { sessions.updateSetValues(exercise.sets[0].id, SetValues(durationSeconds = 99)); fail() }
@@ -847,7 +877,7 @@ class SessionRepositoryTest {
                 ExerciseTarget.Timed(4, 90, Duration.ZERO)
             else ExerciseTarget.Repetitions(4, 10, 20, Duration.ZERO)
             plans.updateWorkoutExercise(item.id, target)
-            exercises.updateCustom(item.exercise.id, ExerciseDraft("Novo ${item.exercise.id}", trackingType = item.exercise.trackingType))
+            exercises.update(item.exercise.id, ExerciseDraft("Novo ${item.exercise.id}", trackingType = item.exercise.trackingType))
         }
         assertEquals(snapshot, sessions.observeSession(draft.id).first())
         plan.workouts.single().exercises.forEach { exercises.deleteCustom(it.exercise.id) }
@@ -943,7 +973,7 @@ class SessionRepositoryTest {
     }
 
     @Test fun completedSessionExercisesCanBeAddedReplacedAndReorderedWithoutTouchingDrafts() = runBlocking {
-        val other = (exercises.createCustom(ExerciseDraft("Trocado", muscleGroups = setOf(MuscleGroup.CALVES),
+        val other = (exercises.createCustom(ExerciseDraft("Trocado", muscles = MuscleParticipations.of(MuscleGroup.CALVES),
             equipment = Equipment.DUMBBELLS)) as SaveExerciseResult.Saved).exerciseId
         val timed = (exercises.createCustom(ExerciseDraft("Tempo", trackingType = TrackingType.TIME)) as SaveExerciseResult.Saved).exerciseId
         val session = start()
@@ -960,7 +990,7 @@ class SessionRepositoryTest {
         assertTrue(sessions.replaceCompletedExercise(original.id, other))
         val replaced = done().exercises.single()
         assertEquals(listOf(other, "Trocado", setOf(MuscleGroup.CALVES), Equipment.DUMBBELLS),
-            listOf(replaced.exerciseId, replaced.name, replaced.muscleGroups, replaced.equipment))
+            listOf(replaced.exerciseId, replaced.name, replaced.muscles.groups, replaced.equipment))
         assertEquals(original.sets, replaced.sets)
         assertEquals("fica", replaced.note)
         assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)

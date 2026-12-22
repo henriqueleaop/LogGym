@@ -7,6 +7,7 @@ import androidx.work.*
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.loggym.data.local.testContext
 import com.loggym.data.preferences.DataStoreUserPreferencesRepository
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.backup.auto.*
 import com.loggym.domain.model.UserSettings
@@ -24,7 +25,7 @@ import java.util.concurrent.TimeUnit
 class AutoBackupPersistenceTest {
     private val drive = AutoBackupDestination(DestinationKind.FILE, "content://drive/1", "meu.loggym", "Google Drive", remote = true)
     private val full = AutoBackupState(
-        AutoBackupConfig(true, AutoBackupFrequency.PERIODIC, 6, BackupMode.WITHOUT_HISTORY, "Meu", 7, true, true, drive), epoch = 4,
+        AutoBackupConfig(true, AutoBackupFrequency.PERIODIC, 6, BackupMode.WITHOUT_HISTORY, "Meu", 7, true, true, drive, BackupFileFormat.LOGGYM), epoch = 4,
         published = BackupRevision(1, 2, 3, "dark|true"), publishedMode = BackupMode.WITHOUT_HISTORY, finishedSeen = 3,
         publishing = PendingPublication("abc", BackupRevision(2, 2, 3, "dark|true"), BackupMode.FULL, "Meu.loggym.tmp", "Meu-1.loggym"),
         currentDocument = "content://d", previousDocuments = listOf("content://p"), lastAttemptAt = 10, lastSuccessAt = 0,
@@ -46,6 +47,26 @@ class AutoBackupPersistenceTest {
         assertEquals(full, DataStoreAutoBackupStore(store).state.first())
         store.edit { it[stringPreferencesKey("state")] = "{quebrado" }
         assertEquals(AutoBackupState(), DataStoreAutoBackupStore(store).state.first())
+        scope.cancel(); file.delete(); Unit
+    }
+
+    /** UX-FB-27: destino autorizado antes de existir a escolha continua em `.loggym`; instalação sem destino começa em `.txt`. */
+    @Test fun formatIsInferredOnlyForAnAlreadyAuthorizedDestination() = runBlocking {
+        val file = File(testContext.filesDir, "auto-${System.nanoTime()}.preferences_pb")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val raw = PreferenceDataStoreFactory.create(scope = scope) { file }
+        val store = DataStoreAutoBackupStore(raw); val key = stringPreferencesKey("state")
+        val legacy = """{"config":{"enabled":true,"fileName":"Meu","destination":{"kind":"FOLDER","uri":"content://a","name":"A","provider":"","remote":false}},"epoch":4,"currentDocument":"content://d"}"""
+        raw.edit { it[key] = legacy }
+        val state = store.state.first()
+        assertEquals(BackupFileFormat.LOGGYM, state.config.format); assertEquals("Meu.loggym", state.config.fullName)
+        assertEquals(4L, state.epoch); assertEquals("content://d", state.currentDocument); assertFalse(state.republish)
+        assertEquals("ler não grava", legacy, raw.data.first()[key])
+        store.update { it.copy(lastAttemptAt = 1) }; assertEquals(BackupFileFormat.LOGGYM, store.state.first().config.format)
+        store.update { it.copy(config = it.config.copy(format = BackupFileFormat.TXT)) }; assertEquals(BackupFileFormat.TXT, store.state.first().config.format)
+        for (empty in listOf("""{"config":{"enabled":false,"fileName":"Meu"}}""", """{"config":{"destination":null}}""")) {
+            raw.edit { it[key] = empty }; assertEquals(BackupFileFormat.TXT, store.state.first().config.format)
+        }
         scope.cancel(); file.delete(); Unit
     }
 

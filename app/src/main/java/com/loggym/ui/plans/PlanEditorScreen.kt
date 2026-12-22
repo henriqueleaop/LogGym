@@ -716,21 +716,13 @@ private fun WorkoutExerciseRow(
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         @Composable
-                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean = true,
-                            note: Int? = null, action: () -> Unit) = DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(resources.getString(label))
-                                    note?.let { Text(resources.getString(it), style = MaterialTheme.typography.bodySmall) }
-                                }
-                            },
+                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) = DropdownMenuItem(
+                            text = { Text(resources.getString(label)) },
                             leadingIcon = { Icon(icon, contentDescription = null) },
-                            enabled = enabled,
                             onClick = { menu = false; action() },
                         )
-                        // Cadastro global; a meta desta ocorrência abre pelo toque na linha. Nativos são somente leitura (RF-18).
-                        option(R.string.ui_editar_exercicio, Icons.Filled.Edit, enabled = item.exercise.isCustom,
-                            note = R.string.plan_exercise_native_locked.takeUnless { item.exercise.isCustom }, action = onEditExercise)
+                        // Cadastro global; a meta desta ocorrência abre pelo toque na linha.
+                        option(R.string.ui_editar_exercicio, Icons.Filled.Edit, action = onEditExercise)
                         option(R.string.replace_exercise_menu, Icons.Filled.Refresh, action = onReplace)
                         option(R.string.remove_exercise_menu, Icons.Filled.Delete, action = onRemove)
                     }

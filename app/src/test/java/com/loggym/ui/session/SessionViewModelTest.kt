@@ -39,7 +39,7 @@ class SessionViewModelTest {
     @Test fun replacingFlushesTypedValuesKeepsTargetAndAsksForOneWhenTypeChanges() = runTest(dispatcher) {
         runCurrent()
         val first = vm.uiState.value.session!!.exercises[0]
-        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", emptySet(), null, null, true, type)
+        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", MuscleParticipations.NONE, null, null, true, type)
         vm.edit(10) { it.copy(weight = "31") }
         vm.openReplaceExercise(first.id)
         assertEquals(SessionAddExerciseDialog.PickExercise(replacingId = first.id), vm.addExerciseDialog.value)
@@ -93,6 +93,28 @@ class SessionViewModelTest {
         assertEquals(SideCall(10, SetSide.RIGHT, SideValues(12.0, 9), true), repository.sides.last())
         vm.unconfirmSide(10, SetSide.LEFT); runCurrent()
         assertEquals(SetSide.RIGHT, repository.draft.value!!.exercises[0].sets[0].confirmedSide)
+    }
+    /** UX-FB-29: as repetições do outro lado aparecem já preenchidas, por confirmar; o toque rápido e o salvar não copiam. */
+    @Test fun repsReachTheOtherSideOnlyWhenConfirmingWithTheOption() = runTest(dispatcher) {
+        unilateral()
+        vm.editSide(12, SetSide.LEFT, SideEntry("15", "9")); runCurrent()
+        assertEquals("", vm.uiState.value.entries[12L]!!.side(SetSide.RIGHT).reps)
+        vm.confirmSide(10, SetSide.LEFT); runCurrent()
+        assertFalse(repository.sides.single().copyReps)
+        vm.confirmSide(12, SetSide.LEFT, SideEntry("15", "9"), copyReps = true); runCurrent()
+        assertEquals(SideCall(12, SetSide.LEFT, SideValues(15.0, 9), false, true), repository.sides.last())
+        assertEquals("9", vm.uiState.value.entries[12L]!!.side(SetSide.RIGHT).reps)
+        assertFalse(vm.uiState.value.dirty)
+        val set = repository.draft.value!!.exercises.flatMap { it.sets }.single { it.id == 12L }
+        assertEquals(listOf(SetSide.LEFT, false), listOf(set.confirmedSide, set.isCompleted))
+    }
+    @Test fun copiedRepsAreNotLostWhenTheOtherSideHasAnInvalidWeight() = runTest(dispatcher) {
+        unilateral()
+        vm.editSide(10, SetSide.RIGHT, SideEntry("abc", "4")); runCurrent()
+        vm.confirmSide(10, SetSide.LEFT, SideEntry("15", "9"), copyReps = true); runCurrent()
+        assertEquals(SideEntry("abc", "9"), vm.uiState.value.entries[10L]!!.side(SetSide.RIGHT))
+        vm.editSide(10, SetSide.RIGHT, SideEntry("12", "9")); advanceTimeBy(600); runCurrent()
+        assertEquals(9, repository.draft.value!!.exercises[0].sets[0].repsRight ?: repository.draft.value!!.exercises[0].sets[0].reps)
     }
     @Test fun failedOrInvalidSideConfirmationKeepsTheTypedText() = runTest(dispatcher) {
         unilateral()
@@ -659,7 +681,7 @@ class SessionViewModelTest {
         // Descarte em nova sessão também limpa o registro
         val secondSession = Session(
             2, SessionStatus.DRAFT, "Plano", "B", clock.instant(), null, null,
-            listOf(SessionExercise(3, 1, "Supino", emptySet(), 0,
+            listOf(SessionExercise(3, 1, "Supino", MuscleParticipations.NONE, 0,
                 ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
                 listOf(SessionSet(20, 0, null, null, false)))),
         )
@@ -683,16 +705,17 @@ class SessionViewModelTest {
     @Test fun addingFreeExerciseValidatesTargetSavesIntoDraftAndResumesPickerAfterCreate() = runTest(dispatcher) {
         val libraryFlow = MutableStateFlow(
             listOf(
-                Exercise(10L, "Elevação lateral", setOf(MuscleGroup.SHOULDERS), "", "", false, TrackingType.WEIGHT_REPS),
-                Exercise(11L, "Prancha lateral", setOf(MuscleGroup.ABS), "", "", false, TrackingType.TIME),
+                Exercise(10L, "Elevação lateral", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", false, TrackingType.WEIGHT_REPS),
+                Exercise(11L, "Prancha lateral", MuscleParticipations.of(MuscleGroup.ABS), "", "", false, TrackingType.TIME),
             ),
         )
         val fakeExercises = object : com.loggym.domain.repository.ExerciseRepository {
             override fun observeAll() = libraryFlow
             override suspend fun createCustom(draft: com.loggym.domain.repository.ExerciseDraft) =
                 error("Não utilizado")
-            override suspend fun updateCustom(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
+            override suspend fun update(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
                 error("Não utilizado")
+            override suspend fun restoreNative(exerciseId: Long) = error("Não utilizado")
             override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
             override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit
             override suspend fun countPlanUsages(exerciseId: Long) = 0
@@ -726,7 +749,7 @@ class SessionViewModelTest {
 
         // Criar exercício novo preenche busca com o nome dele ao retornar
         sessionVm.suspendPicker()
-        val created = Exercise(12L, "Crucifixo invertido", setOf(MuscleGroup.SHOULDERS), "", "", true, TrackingType.WEIGHT_REPS)
+        val created = Exercise(12L, "Crucifixo invertido", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", true, TrackingType.WEIGHT_REPS)
         libraryFlow.value = libraryFlow.value + created
         sessionVm.resumePicker(created.id)
         runCurrent()
@@ -796,7 +819,7 @@ class SessionViewModelTest {
         assertTrue(vm.uiState.value.entries.isEmpty())
     }
 
-    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean)
+    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean, val copyReps: Boolean = false)
 
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: TrackingType, cursor: ExerciseHistoryCursor?) = ExerciseHistoryPage(emptyList(), null)
@@ -805,9 +828,9 @@ class SessionViewModelTest {
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: TrackingType) = ExerciseHistoryStats(0, null)
         val draft = MutableStateFlow<Session?>(Session(1, SessionStatus.DRAFT, "Plano", "A", Instant.EPOCH,
             null, null, listOf(
-                SessionExercise(1, 1, "Halter", emptySet(), 0, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
+                SessionExercise(1, 1, "Halter", MuscleParticipations.NONE, 0, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
                     listOf(SessionSet(10, 0, null, null, false))),
-                SessionExercise(2, 2, "Prancha", emptySet(), 1, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(30)),
+                SessionExercise(2, 2, "Prancha", MuscleParticipations.NONE, 1, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(30)),
                     listOf(SessionSet(11, 0, null, null, false))),
             )))
         val updates = mutableMapOf<Long, SetValues>()
@@ -865,7 +888,7 @@ class SessionViewModelTest {
                 id = id,
                 exerciseId = exerciseId,
                 name = "Exercício #$exerciseId",
-                muscleGroups = emptySet(),
+                muscles = MuscleParticipations.NONE,
                 position = session.exercises.size,
                 target = target,
                 sets = newSets,
@@ -909,12 +932,13 @@ class SessionViewModelTest {
                 durationSecondsRight = values.durationSecondsRight) }
         }
         val sides = mutableListOf<SideCall>()
-        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean): Boolean {
+        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, copyReps: Boolean): Boolean {
             check(!failWrites)
-            sides += SideCall(setId, side, values, propagateWeight)
+            sides += SideCall(setId, side, values, propagateWeight, copyReps)
             changeSet(setId) { set ->
                 val next = SetValues(set.weightKg, set.reps, set.durationSeconds, set.sidesSplit, set.weightKgRight, set.repsRight,
                     set.durationSecondsRight).withSide(side, values)
+                    .let { if (copyReps) it.copyingReps(side, set.confirmedSide) else it }
                 val done = set.confirmedSide == side.other
                 set.copy(weightKg = next.weightKg, reps = next.reps, durationSeconds = next.durationSeconds, sidesSplit = next.sidesSplit,
                     weightKgRight = next.weightKgRight, repsRight = next.repsRight, durationSecondsRight = next.durationSecondsRight,

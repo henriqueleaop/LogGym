@@ -1,5 +1,6 @@
 package com.loggym.ui.session
 
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.FakeDraftTimerStore
 import com.loggym.FakeUserPreferences
 import com.loggym.R
@@ -69,7 +70,7 @@ class SessionFeedbackTest {
                         id = 10L,
                         exerciseId = 100L,
                         name = "Supino reto",
-                        muscleGroups = setOf(MuscleGroup.CHEST),
+                        muscles = MuscleParticipations.of(MuscleGroup.CHEST),
                         position = 0,
                         target = ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
                         trackingType = TrackingType.WEIGHT_REPS,

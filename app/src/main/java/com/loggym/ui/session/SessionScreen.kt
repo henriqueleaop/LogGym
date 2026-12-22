@@ -525,10 +525,11 @@ fun SessionScreen(
         val applyDefault = following.all { next -> textOf(next).weight.let { it.isBlank() || it == entry.weight } }
         key(set.id, side) {
             SetEditorSheet(exercise, set, index, entry, state.busy, applyDefault,
+                copyRepsDefault = side != null && (state.entries[set.id] ?: SetEntry.from(set)).side(side.other).reps.isBlank(),
                 onDismiss = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
                 onSave = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
                 onComplete = { draft ->
-                    if (side != null) viewModel.confirmSide(set.id, side, draft.side, draft.applyWeightToNext)
+                    if (side != null) viewModel.confirmSide(set.id, side, draft.side, draft.applyWeightToNext, draft.copyRepsToOther)
                     else { applyDraft(exercise, set, null, draft); viewModel.toggle(set.id) }
                     editingId = null
                 },

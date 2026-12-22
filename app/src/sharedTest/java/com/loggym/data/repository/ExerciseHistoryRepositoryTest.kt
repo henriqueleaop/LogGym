@@ -32,7 +32,7 @@ class ExerciseHistoryRepositoryTest {
             finishedAt = if (status == SessionStatus.COMPLETED) at.plusSeconds(90) else null))
         repeat(occurrences) { index ->
             val ex = dao.insertSessionExercise(SessionExerciseEntity(sessionId = session, exerciseId = exerciseId,
-                exerciseName = "Mesmo nome", muscleGroups = emptySet(), position = index * 3,
+                exerciseName = "Mesmo nome", muscleGroups = emptyMap(), position = index * 3,
                 targetSets = 2, repMin = if (type == TrackingType.TIME) null else 0,
                 repMax = if (type == TrackingType.TIME) null else 10, trackingType = type,
                 targetDurationSeconds = if (type == TrackingType.TIME) 45 else null, restSeconds = 37))
@@ -48,7 +48,7 @@ class ExerciseHistoryRepositoryTest {
         val session = dao.insertSession(SessionEntity(status = status, sourcePlanId = null, planName = "P", sourceWorkoutId = null,
             workoutName = workout, startedAt = at, finishedAt = if (status == SessionStatus.COMPLETED) at.plusSeconds(90) else null))
         val ex = dao.insertSessionExercise(SessionExerciseEntity(sessionId = session, exerciseId = exerciseId, exerciseName = "Supino",
-            muscleGroups = emptySet(), position = 0, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60, note = note))
+            muscleGroups = emptyMap(), position = 0, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60, note = note))
         return session to ex
     }
 
@@ -80,7 +80,7 @@ class ExerciseHistoryRepositoryTest {
         val dao = db.sessionDao()
         val session = noted(50, "Primeira", at = date.plusSeconds(10)).first
         val again = dao.insertSessionExercise(SessionExerciseEntity(sessionId = session, exerciseId = 50, exerciseName = "Supino",
-            muscleGroups = emptySet(), position = 3, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60, note = "Segunda"))
+            muscleGroups = emptyMap(), position = 3, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60, note = "Segunda"))
         assertEquals(listOf("Segunda", "Primeira"), repository.getExerciseNotesPage(50, null).notes.map { it.note })
         assertEquals(listOf("Primeira"), repository.getExerciseNotesPage(50, ExerciseNotesCursor(date.plusSeconds(10), session, again)).notes.map { it.note })
     }
@@ -110,7 +110,7 @@ class ExerciseHistoryRepositoryTest {
         val id = (exercises.createCustom(ExerciseDraft("Nome atual")) as SaveExerciseResult.Saved).exerciseId
         record(id)
         val before = repository.getExerciseHistoryPage(id, TrackingType.WEIGHT_REPS, null)
-        exercises.updateCustom(id, ExerciseDraft("Renomeado")); exercises.deleteCustom(id)
+        exercises.update(id, ExerciseDraft("Renomeado")); exercises.deleteCustom(id)
         assertEquals(before, repository.getExerciseHistoryPage(id, TrackingType.WEIGHT_REPS, null))
         assertEquals("Mesmo nome", before.entries.single().occurrences.single().name)
         assertEquals(37L, before.entries.single().occurrences.single().target.rest.seconds)
@@ -128,7 +128,7 @@ class ExerciseHistoryRepositoryTest {
         val partial = dao.insertSession(SessionEntity(status = SessionStatus.COMPLETED, sourcePlanId = null, planName = "P",
             sourceWorkoutId = null, workoutName = "A", startedAt = latest.plusSeconds(240), finishedAt = latest.plusSeconds(300)))
         val ex = dao.insertSessionExercise(SessionExerciseEntity(sessionId = partial, exerciseId = 42, exerciseName = "Mesmo nome",
-            muscleGroups = emptySet(), position = 0, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60))
+            muscleGroups = emptyMap(), position = 0, targetSets = 1, repMin = 8, repMax = 12, restSeconds = 60))
         dao.insertSet(SessionSetEntity(sessionExerciseId = ex, position = 0, weightKg = 20.0, reps = 10, isCompleted = false))
         assertEquals(ExerciseHistoryStats(2, latest), repository.getExerciseHistoryStats(42, TrackingType.WEIGHT_REPS))
         assertEquals(ExerciseHistoryStats(1, latest.plusSeconds(120)), repository.getExerciseHistoryStats(42, TrackingType.TIME))

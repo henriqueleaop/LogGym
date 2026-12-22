@@ -12,7 +12,7 @@ import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.TrainingDayStatus
 import com.loggym.domain.logic.TrainingDays
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
 import com.loggym.domain.model.SessionSummary
@@ -51,6 +51,8 @@ data class HistoryUiState(
     val filtered: HistoryFilterResult? = null,
     val exerciseOptions: List<Pair<Long, String>> = emptyList(),
     val workoutOptions: List<String> = emptyList(),
+    /** Grupos com participação em algum treino: mantêm no filtro os arquivados que ainda têm registros. */
+    val usedGroups: Set<MuscleGroupId> = emptySet(),
 ) {
     val canGoBack: Boolean get() = month > monthRange.start
     val canGoForward: Boolean get() = month < monthRange.endInclusive
@@ -140,6 +142,7 @@ class HistoryViewModel @Inject constructor(
             exerciseOptions = loaded.exercises.filter { it.exerciseId != null && it.completedSets > 0 }.distinctBy { it.exerciseId }
                 .map { it.exerciseId!! to it.exerciseName }.sortedWith(compareBy(PtBrCollator) { it.second }),
             workoutOptions = sessions.map { it.workoutName }.distinct().sortedWith(PtBrCollator),
+            usedGroups = loaded.exercises.flatMapTo(HashSet()) { row -> row.muscles.groups.filter { row.muscles.contribution(it) != null } },
         )
     }
 
@@ -181,7 +184,7 @@ class HistoryViewModel @Inject constructor(
     private fun decodeFilter(saved: ArrayList<String?>?): HistoryFilter = saved?.takeIf { it.size == 7 }?.let {
         runCatching {
             HistoryFilter(it[0]?.let(HistoryPeriod::valueOf), it[1]?.let(LocalDate::parse), it[2]?.let(LocalDate::parse),
-                it[3]?.let(MuscleGroup::fromKey), it[4]?.toLong(), it[5], it[6].toBoolean())
+                it[3]?.let(MuscleGroupId::parse), it[4]?.toLong(), it[5], it[6].toBoolean())
         }.getOrNull()
     } ?: HistoryFilter()
 

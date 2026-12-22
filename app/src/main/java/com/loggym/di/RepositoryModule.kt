@@ -42,6 +42,10 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindMuscleGroupRepository(impl: com.loggym.data.repository.MuscleGroupRepositoryImpl): com.loggym.domain.repository.MuscleGroupRepository
+
+    @Binds
+    @Singleton
     abstract fun bindPlanRepository(impl: PlanRepositoryImpl): PlanRepository
 
     @Binds

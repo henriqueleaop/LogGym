@@ -109,5 +109,6 @@ private fun AutoBackupMessage.labelRes(status: AutoBackupStatus): Int? = when (t
     AutoBackupMessage.BUSY -> R.string.auto_backup_busy
     AutoBackupMessage.NOT_WRITTEN -> R.string.auto_backup_status_failed_manual.takeUnless { status in ATTENTION }
     AutoBackupMessage.DESTINATION_REFUSED -> R.string.auto_backup_destination_refused
+    AutoBackupMessage.WRONG_EXTENSION -> R.string.auto_backup_wrong_extension
     AutoBackupMessage.SAVE_FAILED -> R.string.operation_failed
 }

@@ -213,3 +213,133 @@ Pontos a refinar antes de implementar:
   - Hoje a divisão é movida pelas setas para cima e para baixo do editor de plano (`moveWorkout`), e a lista já rola até uma divisão em outros fluxos.
   - A S18 implementou destaque e acompanhamento para os exercícios (`ExerciseReorderState`). Convém reaproveitar esse padrão, inclusive a regra de destacar só depois que a nova ordem é gravada.
   - Definir a duração do destaque e o anúncio para o TalkBack.
+
+### Tipo do arquivo de backup (Rhuan, 21/12/2026)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-27 | Permitir definir o tipo de arquivo na exportação do backup, entre `.loggym` e `.txt`. Os dois precisam poder ser importados |
+
+Contexto: o Gemini não leu o backup direto do Google Drive, nem depois de o arquivo ser renomeado para `.txt`. Segundo ele, o motivo é o tipo registrado no Drive, `application/octet-stream`. O app cria todos os backups com esse tipo, e renomear não o altera.
+
+Critérios de aceite:
+- `.loggym` é criado como `application/octet-stream`, como hoje; `.txt`, como `text/plain` já na criação, e não só com outro nome.
+- O conteúdo é idêntico nos dois casos (JSON Lines em UTF-8, com a mesma versão e verificação SHA-256).
+- Arquivos `.loggym` e `.txt` são importados com o mesmo resultado, com teste automatizado de ida e volta para cada um. Backups antigos, inclusive renomeados, continuam aceitos.
+
+Situação no código em 21/12/2026: a importação já oferece qualquer arquivo no seletor e valida só o conteúdo, sem olhar extensão nem tipo. Falta o teste que garanta isso para o `.txt`.
+
+Pontos a refinar antes de implementar:
+- Se a escolha vale também para o backup automático, que é o que grava no Drive, e qual é o padrão.
+- No destino de arquivo único, o app regrava o mesmo documento, que deve manter o tipo original. Trocar o tipo pediria escolher o destino de novo.
+- No destino de pasta, o tipo participa dos nomes temporários e das cópias anteriores, e o Android pode acrescentar `.txt` a um nome com outra extensão.
+- Conferir em aparelho o tipo que o Drive registra e a leitura pelo Gemini. Um arquivo convertido para Google Docs não é mais um backup importável.
+
+### Cabeçalho do seletor de período (Rhuan, 21/12/2026)
+
+**Defeito registrado, sem implementação autorizada.** Relatado com captura de tela do aparelho do responsável, no tema escuro.
+
+| ID | Defeito |
+| --- | --- |
+| UX-FB-28 | Em Histórico, no filtro por período personalizado, ao tocar na data inicial o cabeçalho mostra "25 de dez. de 2026 -" e o texto "Data de término" espremido em uma coluna, quebrado letra a letra. O cabeçalho cresce e empurra o calendário |
+
+Causa provável, pela leitura do código (ainda não reproduzida): a tela já usa o `DateRangePicker` nativo do Material 3, em `RangeDialog` ([HistoryFilters.kt](../../app/src/main/java/com/loggym/ui/history/HistoryFilters.kt)). O cabeçalho padrão dele põe as duas datas e o lápis em uma só linha, com letra grande. Em português, a data inicial por extenso ocupa quase toda a largura e sobra pouco para o término. Com as duas datas escolhidas, o problema deve se repetir.
+
+Correção sugerida, a confirmar na implementação:
+- Manter o componente nativo e passar um `headline` próprio, com "Início" e "Fim" em duas áreas de largura igual, data curta (`25/12/2026`) e letra menor. Sem data, mostrar um traço.
+- Manter o lápis, que alterna para a digitação das datas, e os textos em recursos.
+- Alternativas menos indicadas: só reduzir a letra do cabeçalho padrão, que voltaria a quebrar com fonte grande; ou abrir em tela cheia, que ganha pouca largura no celular.
+
+Critérios de aceite:
+- Nenhuma palavra ou data quebrada no meio nos três estados (sem data, só o início, as duas datas), em 320 dp, com fonte 1×, 1,3× e 2×, nos temas claro e escuro, em calendário e em digitação.
+- O cabeçalho não muda de altura ao escolher as datas, e o calendário continua visível.
+- O TalkBack lê o início e o fim com seus rótulos.
+- O filtro não muda: um único dia tocado continua valendo como início e fim.
+- Teste instrumentado que falhe com o cabeçalho atual.
+
+### Repetições do outro lado no unilateral (Rhuan, 21/12/2026)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-29 | No treino, ao marcar um lado do exercício unilateral, ter a opção de preencher o outro lado com o número de repetições. Funciona como "Usar esta carga nas próximas séries", mas as repetições vão somente para o outro lado |
+
+Situação no código em 21/12/2026:
+- A folha do lado tem a opção "Usar esta carga nas próximas séries", que leva a carga ao mesmo lado das séries pendentes.
+- Ao confirmar um lado, a carga já é sugerida ao outro lado da mesma série, se ele estiver sem carga.
+- As repetições nunca passam de um lado ao outro, por regra da [S18](../decisoes/S18-refinamentos-treino-catalogo.md). Este pedido muda essa regra.
+
+Critérios de aceite:
+- As repetições vão só para o outro lado da **mesma série**; as próximas séries não mudam.
+- O outro lado é apenas preenchido: continua por confirmar e pode ser editado antes.
+- Um lado já confirmado nunca é alterado, e a opção não aparece ao marcar o segundo lado.
+- Preenchimento, confirmação e descanso são gravados em uma só operação. Repetir o toque não tem efeito.
+- Nulo e zero continuam diferentes: repetições vazias não preenchem nada.
+- A opção existe só em exercício unilateral de carga e repetições; os por tempo ficam como estão.
+
+Pontos a refinar antes de implementar:
+- Se a opção vem ligada. Sugestão: ligada quando o outro lado está sem repetições, como já ocorre com a carga.
+- Se substitui repetições que já estavam no outro lado, por exemplo vindas do último treino. Sugestão: só quando a pessoa liga a opção.
+- Se vale no toque rápido no bloco, que confirma sem abrir a folha e hoje não propaga a carga para as próximas séries.
+- O texto da opção, por exemplo "Usar estas repetições no outro lado".
+
+### Reorganização do catálogo e seleção de variações na prescrição (Rhuan, 21/12/2026)
+
+**Backlog registrado e refinado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-30 | Simplificar a biblioteca, com exercícios-base de granularidade suficiente para distinguir movimentos relevantes, como Supino reto, Supino inclinado e Supino declinado. Ao adicionar um exercício ao plano, ou como exercício livre no treino, escolher tudo na mesma configuração: variação e equipamento (barra, halteres, Smith, máquina, polia), tipo de execução quando aplicável, séries, repetições fixas ou em faixa, e descanso entre séries e entre lados quando aplicável |
+
+Requisitos informados:
+- Oferecer somente combinações válidas para cada exercício.
+- Preservar a identidade das variações nos históricos, planos e backups, inclusive para a análise da evolução de carga.
+
+Situação no código em 21/12/2026:
+- O catálogo tem 652 variações em 71 famílias ([S18](../decisoes/S18-refinamentos-treino-catalogo.md)). A família só agrupa; quem vai para o plano e para o histórico é a variação, com chave própria. Supino, por exemplo, reúne 29 variações de todos os ângulos.
+- A escolha é em duas etapas: primeiro a variação, na árvore; depois a meta. Repetições fixas ou em faixa e descanso entre lados já existem na meta.
+- Família + equipamento + execução não identifica uma variação: são 281 combinações para 652 variações, e 516 delas dividem a combinação com outra. Pegada, pausa, posição e aparelho só aparecem no nome e nas etiquetas.
+- Smith não é um equipamento: as 20 variações são "máquina" com a etiqueta `smith`. Outras 273 variações não têm equipamento informado, como as de peso corporal, elástico e kettlebell.
+- Quinze famílias misturam exercícios de carga e de tempo.
+
+#### Critérios de agrupamento a refinar
+
+- **Quando separar em bases diferentes.** Sugestão: separar quando muda o ângulo ou o padrão do movimento de forma relevante (reto, inclinado, declinado; romeno e convencional). Equipamento, execução e pegada ficam como escolha dentro da base.
+- **Tipo de registro.** Sugestão: uma base nunca mistura carga e tempo, porque os campos da meta são outros.
+- **Combinações repetidas.** Quando equipamento e execução não bastam (supino reto com barra: normal, pegada fechada, com pausa), definir se há um terceiro seletor "Variação" ou se elas viram bases próprias. Nenhuma variação pode ficar inalcançável.
+- **Rótulos de equipamento.** Definir como mostrar Smith, elástico, kettlebell e peso corporal. Sugestão: rótulo só de apresentação, sem mudar o equipamento gravado, que define o cálculo do volume.
+- **Níveis.** Se a família continua acima da base ou some da navegação, e como ficam filtros, busca e apelidos.
+- **Exercícios personalizados.** Se continuam em seção própria, como hoje, ou podem ser ligados a uma base.
+- **Revisão.** A lista de bases e o destino das 652 variações precisam de revisão humana antes de entrar no app.
+
+#### Compatibilidade a refinar
+
+- **Identidade.** Sugestão: a variação continua sendo a unidade gravada, com a mesma chave; a base é só agrupamento e nunca aparece como exercício executado. Assim, histórico, volume e evolução de carga não se misturam entre barra, halteres e máquina.
+- **Evolução de carga.** Continua por variação. Definir se vale oferecer uma visão da base com as variações separadas, sem somar cargas de equipamentos diferentes.
+- **Trocar a variação de um exercício já no plano ou no treino.** Definir se segue as regras de "Trocar exercício" da [S17](../decisoes/S17-melhorias-backlog.md): mantém a meta no mesmo tipo de registro e deixa as séries concluídas na variação original.
+- **Nomes.** Renomear uma variação muda a assinatura do catálogo usada nos backups. Sugestão: manter os nomes publicados e montar o texto curto só na tela.
+- **Backups e planos por modelo.** Arquivos antigos e modelos continuam apontando para as mesmas chaves e precisam abrir sem perda.
+
+#### Migração a refinar
+
+- **Se a base for só um agrupamento do catálogo local** (caminho sugerido), a previsão é não precisar de migração do Room nem de nova versão do backup: a base ficaria no arquivo do catálogo, resolvida pela chave, como a família é hoje. A assinatura do catálogo não inclui a família. Confirmar no planejamento.
+- **Se a base virar um dado gravado** ou se variações forem unidas, renomeadas ou retiradas, serão necessárias migração, nova versão do catálogo e do backup e uma tabela de equivalência das chaves. Nenhuma chave publicada pode desaparecer.
+- **Conferência.** Comparar antes e depois, em base com histórico real: mesma quantidade de treinos, séries, planos e pontos de evolução por variação.
+
+#### Critérios de aceite iniciais
+
+- Plano e exercício livre usam a mesma configuração, com variação e meta em uma só tela.
+- Escolher um equipamento limita as execuções às que existem para ele, e vice-versa. Não é possível salvar uma combinação inexistente.
+- Base com uma única variação não mostra seletores sem função.
+- Toda variação do catálogo é alcançável, com teste automatizado.
+- Séries, repetições e descansos mantêm as validações atuais, e o descanso entre lados só aparece em unilateral.
+- Históricos, planos, rascunho e backups v2 em diante mantêm a variação, as cargas e a evolução.
+- A tela funciona em 320 dp, com fonte grande, teclado aberto e TalkBack.
+
+#### Relação com outros itens
+
+- UX-FB-21 (editar nativos), UX-FB-22 (grupos personalizados) e UX-FB-23 (participação dos grupos) mexem no mesmo catálogo. Convém definir as bases antes deles.
+- Pelo tamanho, sugere-se dividir em duas entregas: primeiro a lista de bases revisada e a biblioteca; depois a configuração única.

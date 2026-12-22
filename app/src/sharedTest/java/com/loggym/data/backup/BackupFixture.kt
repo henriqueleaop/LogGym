@@ -6,14 +6,19 @@ import kotlinx.serialization.json.*
 internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObject): ByteArray {
     val lines = bytes.toString(Charsets.UTF_8).trimEnd('\n').split('\n').toMutableList()
     val first = BackupFormat.json.parseToJsonElement(lines.first()).jsonObject
-    val header = dropNewerPreferences(edit(first.getValue("data").jsonObject))
+    var header = dropNewerPreferences(edit(first.getValue("data").jsonObject))
+    val legacyGroups = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.MUSCLE_FACTORS_SINCE } == true
+    if (legacyGroups) (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "custom_muscle_groups"))) }
     lines[0] = JsonObject(first + ("data" to header)).toString()
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
+    if (legacyGroups) for (i in 1 until lines.size - 1) lines[i] = groupsWithoutFactors(lines[i])
     val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
-    val data = end.getValue("data").jsonObject
+    val data = end.getValue("data").jsonObject.let { data ->
+        if (legacyGroups) JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - "custom_muscle_groups"))) else data
+    }
     val footer = JsonObject(end + ("data" to JsonObject(data + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
     return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
 }
@@ -28,6 +33,17 @@ private fun legacyColors(line: String): String {
             .let { if (it >= 0) JsonPrimitive(it) else kotlinx.serialization.json.JsonNull }
     }
     return if (changed == data) line else JsonObject(row + ("data" to JsonObject(changed))).toString()
+}
+
+/** Antes da v10 não havia grupo personalizado, fator, campos alterados nem principal no treino. */
+private fun groupsWithoutFactors(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val type = row.getValue("recordType").jsonPrimitive.content
+    check(type != "custom_muscle_groups") { "Grupo personalizado não cabe em arquivo anterior à v10" }
+    val data = row.getValue("data").jsonObject
+    val groups = data["muscle_groups"]?.jsonPrimitive?.content ?: return line
+    val old = data - "overrides" + ("muscle_groups" to JsonPrimitive(groups.split(',').joinToString(",") { it.substringBefore('=') }))
+    return JsonObject(row + ("data" to JsonObject(if (type == "session_exercises") old - "primary_group" else old))).toString()
 }
 
 /** O som do descanso só existe a partir da v8; um cabeçalho reescrito para versão anterior não pode trazê-lo. */

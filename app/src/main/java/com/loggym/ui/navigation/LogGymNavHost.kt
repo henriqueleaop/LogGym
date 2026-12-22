@@ -175,6 +175,7 @@ fun LogGymNavHost(
                         navController.navigate(ExerciseEditorRoute(id))
                     }
                 },
+                onManageGroups = { navController.navigate(MuscleGroupsRoute) { launchSingleTop = true } },
                 openPlansSignal = openPlansSignal,
             )
         } }
@@ -218,7 +219,9 @@ fun LogGymNavHost(
             )
         }
         composable<ExerciseEditorRoute> { entry ->
-            ExerciseEditorScreen(onBack = navigateBack, onSaved = { id ->
+            ExerciseEditorScreen(onBack = navigateBack, onManageGroups = {
+                if (navController.currentBackStackEntry == entry) navController.navigate(MuscleGroupsRoute) { launchSingleTop = true }
+            }, onSaved = { id ->
                 // O seletor de plano e o seletor de exercício livre da sessão consomem o exercício criado.
                 if (navController.currentBackStackEntry == entry) {
                     if (entry.toRoute<ExerciseEditorRoute>().exerciseId == null) navController.previousBackStackEntry?.takeIf {
@@ -291,6 +294,7 @@ fun LogGymNavHost(
         composable<SettingsRoute> { entry -> RootEntry(entry, locks) {
             SettingsScreen(onConfigureAutoBackup = { navController.navigate(AutoBackupRoute) { launchSingleTop = true } })
         } }
+        composable<MuscleGroupsRoute> { com.loggym.ui.exercises.MuscleGroupsScreen(onBack = navigateBack) }
         composable<AutoBackupRoute> { AutoBackupScreen(onBack = navigateBack) }
     }
     // Composto depois do NavHost: Voltar das raízes salva estado em vez de usar o pop padrão.

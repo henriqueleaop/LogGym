@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.model.MuscleParticipations
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.MainDispatcherRule
@@ -9,6 +10,7 @@ import com.loggym.data.repository.ExerciseRepositoryImpl
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.repository.*
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.*
 import org.junit.Assert.*
@@ -52,7 +54,7 @@ class ExerciseEditorViewModelTest {
         val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
         val vm = ExerciseEditorViewModel(SavedStateHandle(), repository)
 
-        vm.update { it.copy(name = "Remada articulada", muscleGroups = setOf(MuscleGroup.BACK)) }
+        vm.update { it.copy(name = "Remada articulada").toggleGroup(MuscleGroup.BACK) }
         vm.save()
 
         val id = vm.savedId.awaitFirst { it != null }
@@ -83,7 +85,7 @@ class ExerciseEditorViewModelTest {
     }
 
     private suspend fun custom(repository: ExerciseRepository, name: String, type: TrackingType = TrackingType.WEIGHT_REPS) =
-        (repository.createCustom(ExerciseDraft(name, setOf(MuscleGroup.BACK), "Original", type)) as SaveExerciseResult.Saved).exerciseId
+        (repository.createCustom(ExerciseDraft(name, MuscleParticipations.of(MuscleGroup.BACK), "Original", type)) as SaveExerciseResult.Saved).exerciseId
 
     @Test
     fun `editar usa o mesmo formulario e grava no exercicio existente - RF-15`() = runTest {
@@ -92,7 +94,7 @@ class ExerciseEditorViewModelTest {
         val vm = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to id)), repository)
         vm.load.awaitFirst { it == EditorLoad.READY }
         assertEquals("Remada articulada", vm.editor.value.name)
-        assertEquals(setOf(MuscleGroup.BACK), vm.editor.value.muscleGroups)
+        assertEquals(mapOf(MuscleGroup.BACK to "1"), vm.editor.value.factors)
         assertFalse(vm.hasChanges)
 
         vm.update { it.copy(name = "Remada nova", description = "Pegada neutra") }
@@ -133,16 +135,70 @@ class ExerciseEditorViewModelTest {
     }
 
     @Test
-    fun `nativo ou inexistente nao abre para edicao - RF-18`() = runTest {
+    fun `exercicio inexistente nao abre para edicao`() = runTest {
+        val vm = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to 999_999L)), ExerciseRepositoryImpl(db, db.exerciseDao()))
+        vm.load.awaitFirst { it == EditorLoad.NOT_FOUND }
+        vm.update { it.copy(name = "Alterado") }
+        vm.save()
+        assertFalse(vm.busy.value)
+    }
+
+    /** UX-FB-21. */
+    @Test
+    fun `nativo abre no mesmo formulario, salva e volta ao original, menos quando o nome esta ocupado`() = runTest {
         val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
-        val native = repository.observeAll().awaitFirst { it.isNotEmpty() }.first { !it.isCustom }
-        for (id in listOf(native.id, 999_999L)) {
-            val vm = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to id)), repository)
-            vm.load.awaitFirst { it == EditorLoad.NOT_FOUND }
-            vm.update { it.copy(name = "Alterado") }
-            vm.save()
-            assertFalse(vm.busy.value)
+        val native = repository.observeAll().awaitFirst { it.isNotEmpty() }.single { it.catalog != null && it.name == "Stiff" }
+        suspend fun open() = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to native.id)), repository).also { vm -> vm.load.awaitFirst { it == EditorLoad.READY } }
+        suspend fun stored() = repository.observeAll().first().single { it.id == native.id }
+        open().let { vm ->
+            vm.restoreOriginal() // sem alteração não há o que restaurar
+            assertNull(vm.savedId.value)
+            vm.update { it.copy(name = "Meu stiff") }
+            vm.save(); vm.savedId.awaitFirst { it != null }
         }
-        assertEquals(native, repository.observeAll().awaitFirst { it.isNotEmpty() }.single { it.id == native.id })
+        assertEquals("Meu stiff", stored().name); assertTrue(stored().isEditedNative); assertFalse(stored().isCustom)
+        val other = custom(repository, native.name)
+        open().let { vm ->
+            vm.restoreOriginal()
+            assertEquals(EditorError.ORIGINAL_NAME_TAKEN, vm.editor.awaitFirst { it.error != null }.error)
+        }
+        repository.deleteCustom(other)
+        open().let { vm -> vm.restoreOriginal(); vm.savedId.awaitFirst { it != null } }
+        assertEquals(native, stored())
+    }
+
+    /** UX-FB-23: sugestões acompanham o principal, mas um fator escolhido não muda sozinho. */
+    @Test
+    fun `principal sugere fatores sem apagar os escolhidos`() {
+        val empty = ExerciseEditorState(null, name = "Puxada")
+        val two = empty.toggleGroup(MuscleGroup.BICEPS).toggleGroup(MuscleGroup.BACK)
+        assertEquals(mapOf(MuscleGroup.BICEPS to "1", MuscleGroup.BACK to "0,5"), two.factors)
+        assertEquals(MuscleGroup.BICEPS, two.primaryGroup)
+        val swapped = two.withPrimary(MuscleGroup.BACK)
+        assertEquals(mapOf(MuscleGroup.BICEPS to "0,5", MuscleGroup.BACK to "1"), swapped.factors)
+        val chosen = swapped.withFactor(MuscleGroup.BICEPS, "0,35").withPrimary(MuscleGroup.BICEPS)
+        assertEquals(mapOf(MuscleGroup.BICEPS to "0,35", MuscleGroup.BACK to "0,5"), chosen.factors)
+        // Tirar o principal passa a vez ao que sobrou; sem grupos não há principal.
+        val alone = chosen.toggleGroup(MuscleGroup.BICEPS)
+        assertEquals(MuscleGroup.BACK, alone.primaryGroup); assertEquals("1", alone.factors[MuscleGroup.BACK])
+        assertEquals(MuscleParticipations.NONE, alone.toggleGroup(MuscleGroup.BACK).toDraft().muscles)
+    }
+
+    @Test
+    fun `fator invalido impede salvar e sobrevive a recriacao`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val handle = SavedStateHandle()
+        val vm = ExerciseEditorViewModel(handle, repository)
+        vm.update { it.copy(name = "Puxada nova").toggleGroup(MuscleGroup.BACK).toggleGroup(MuscleGroup.BICEPS).withFactor(MuscleGroup.BICEPS, "1,2") }
+        assertTrue(vm.editor.value.hasInvalidFactor)
+        vm.save()
+        assertFalse(vm.busy.value); assertNull(vm.savedId.value)
+        val restored = ExerciseEditorViewModel(handle, repository)
+        assertEquals(vm.editor.value, restored.editor.value)
+        restored.update { it.withFactor(MuscleGroup.BICEPS, "0.25") }
+        restored.save()
+        val id = restored.savedId.awaitFirst { it != null }
+        assertEquals(MuscleParticipations(mapOf(MuscleGroup.BACK to 100, MuscleGroup.BICEPS to 25), MuscleGroup.BACK),
+            repository.observeAll().first().single { it.id == id }.muscles)
     }
 }

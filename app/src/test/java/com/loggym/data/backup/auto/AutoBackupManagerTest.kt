@@ -6,6 +6,7 @@ import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.inMemoryDatabase
 import com.loggym.data.local.testContext
 import com.loggym.data.repository.ExerciseRepositoryImpl
+import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.backup.auto.*
 import com.loggym.domain.repository.ExerciseDraft
@@ -38,7 +39,12 @@ class AutoBackupManagerTest {
     private class FakeResolver : DestinationResolver {
         var usable = true
         val released = mutableListOf<String>()
-        override suspend fun resolve(kind: DestinationKind, uri: String) = if (usable) AutoBackupDestination(kind, uri, "Destino", "", false) else null
+        var wrongExtension = false
+        override suspend fun resolve(kind: DestinationKind, uri: String, format: BackupFileFormat) = when {
+            wrongExtension -> ResolvedDestination.WrongExtension
+            usable -> ResolvedDestination.Usable(AutoBackupDestination(kind, uri, "Destino", "", false))
+            else -> ResolvedDestination.Refused
+        }
         override fun release(uri: String) { released += uri }
     }
     private val time = TestCoroutineScheduler()
@@ -68,7 +74,7 @@ class AutoBackupManagerTest {
     private var created = 0
     private suspend fun edit() { exercises.createCustom(ExerciseDraft("Exercício ${++created}")) }
     private suspend fun enable(frequency: AutoBackupFrequency) {
-        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, FakeDocumentStore.FOLDER, enable = false))
+        assertEquals(DestinationChoice.ADOPTED, manager.chooseDestination(DestinationKind.FOLDER, FakeDocumentStore.FOLDER, enable = false, BackupFileFormat.LOGGYM))
         manager.configure { it.copy(enabled = true, frequency = frequency) }
     }
     /** Deixa o banco avisar e as corrotinas do gerenciador reagirem, sem avançar as esperas. */
@@ -168,12 +174,12 @@ class AutoBackupManagerTest {
 
     @Test fun refusedDestinationChangesNothingAndReplacingReleasesTheOldPermission() = runBlocking {
         resolver.usable = false
-        assertFalse(manager.chooseDestination(DestinationKind.FILE, "content://x", enable = true))
+        assertEquals(DestinationChoice.REFUSED, manager.chooseDestination(DestinationKind.FILE, "content://x", enable = true, BackupFileFormat.LOGGYM))
         assertEquals(AutoBackupState(), state)
         resolver.usable = true
-        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, "content://x", enable = true)); assertTrue(state.config.enabled)
-        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, "content://x", enable = false)); assertTrue(resolver.released.isEmpty())
-        assertTrue(manager.chooseDestination(DestinationKind.FOLDER, "content://y", enable = false)); assertEquals(listOf("content://x"), resolver.released)
+        assertEquals(DestinationChoice.ADOPTED, manager.chooseDestination(DestinationKind.FOLDER, "content://x", enable = true, BackupFileFormat.LOGGYM)); assertTrue(state.config.enabled)
+        assertEquals(DestinationChoice.ADOPTED, manager.chooseDestination(DestinationKind.FOLDER, "content://x", enable = false, BackupFileFormat.LOGGYM)); assertTrue(resolver.released.isEmpty())
+        assertEquals(DestinationChoice.ADOPTED, manager.chooseDestination(DestinationKind.FOLDER, "content://y", enable = false, BackupFileFormat.LOGGYM)); assertEquals(listOf("content://x"), resolver.released)
         assertTrue(state.config.enabled)
     }
 
@@ -184,6 +190,55 @@ class AutoBackupManagerTest {
         assertArrayEquals(other, documents.named("LogGym-backup.loggym"))
         assertEquals(ManualBackupResult.WRITTEN, manual { manager.replaceExisting() })
         assertEquals(1, documents.files.values.count { it.bytes.contentEquals(other) }); assertEquals(1, state.previousDocuments.size)
+    }
+
+    /** UX-FB-27: na pasta, a troca do tipo agenda uma gravação mesmo sem dado novo e em qualquer frequência. */
+    @Test fun changingTheFormatSchedulesAPublicationInEveryFrequency() = runBlocking {
+        enable(AutoBackupFrequency.AFTER_WORKOUT); manual { manager.backupNow() }
+        manager.start(); settle { "reconcile" in scheduler.calls }; quiet(); assertTrue(scheduler.published.isEmpty())
+        val epoch = state.epoch
+        manager.configure { it.copy(format = BackupFileFormat.TXT) }
+        settle { scheduler.published.isNotEmpty() }; assertEquals("publish 0 REPLACE e${epoch + 1}", scheduler.published.single())
+        assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch)); assertNotNull(documents.named("LogGym-backup.txt"))
+        manager.configure { it.copy(frequency = AutoBackupFrequency.PERIODIC) }; quiet(); scheduler.calls.clear()
+        manager.configure { it.copy(format = BackupFileFormat.LOGGYM) }
+        // A época nova recria o trabalho periódico, cuja primeira execução é imediata.
+        settle { "periodic 24 e${state.epoch}" in scheduler.calls }; assertTrue(AutoBackupRules.isPending(state, revisions.current()))
+        // Desligado, nada roda sozinho: a troca espera o pedido manual.
+        manager.configure { it.copy(enabled = false) }; assertFalse(AutoBackupRules.isPending(state, revisions.current())); assertTrue(state.republish)
+        assertEquals(ManualBackupResult.WRITTEN, manual { manager.backupNow() }); assertFalse(state.republish)
+    }
+
+    @Test fun fixedFileChangesFormatOnlyTogetherWithTheNewDestination() = runBlocking {
+        manager.chooseDestination(DestinationKind.FILE, "content://a", enable = true, BackupFileFormat.LOGGYM)
+        val before = state
+        manager.configure { it.copy(format = BackupFileFormat.TXT) }; assertEquals("não vale sem o arquivo novo", before, state)
+        resolver.wrongExtension = true
+        assertEquals(DestinationChoice.WRONG_EXTENSION, manager.chooseDestination(DestinationKind.FILE, "content://b", enable = false, BackupFileFormat.TXT))
+        resolver.wrongExtension = false; resolver.usable = false
+        assertEquals(DestinationChoice.REFUSED, manager.chooseDestination(DestinationKind.FILE, "content://b", enable = false, BackupFileFormat.TXT))
+        assertEquals(before, state); assertTrue(resolver.released.isEmpty())
+        resolver.usable = true
+        assertEquals(DestinationChoice.ADOPTED, manager.chooseDestination(DestinationKind.FILE, "content://b", enable = false, BackupFileFormat.TXT))
+        assertEquals(BackupFileFormat.TXT, state.config.format); assertEquals("content://b", state.config.destination!!.uri)
+        assertTrue(state.republish); assertTrue(state.config.enabled); assertEquals(before.epoch + 1, state.epoch)
+        assertTrue(AutoBackupRules.isPending(state, revisions.current())); assertEquals(listOf("content://a"), resolver.released)
+    }
+
+    /** O nome novo já é de outro arquivo: ao autorizar a substituição, o que era o atual continua conhecido pelo app. */
+    @Test fun replacingAHomonymKeepsTheFormerCurrentFileAsAPreviousCopy() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE); edit(); manual { manager.backupNow() }
+        val former = state.currentDocument!!
+        val other = "outro".toByteArray(); documents.files["${FakeDocumentStore.FOLDER}/LogGym-backup.txt"] = FakeDocumentStore.Content("LogGym-backup.txt", other)
+        manager.configure { it.copy(format = BackupFileFormat.TXT) }
+        assertEquals(ManualBackupResult.FAILED, manual { manager.backupNow() }); assertEquals(AutoBackupFailure.NAME_TAKEN, state.failure)
+        assertArrayEquals(other, documents.named("LogGym-backup.txt")); assertTrue(state.republish)
+        assertEquals(ManualBackupResult.WRITTEN, manual { manager.replaceExisting() })
+        assertEquals(former, state.previousDocuments.first()); assertEquals(2, state.previousDocuments.size); assertEquals(3, documents.files.size)
+        // De volta ao primeiro tipo: a cópia do próprio app não é tratada como arquivo de outra pessoa.
+        manager.configure { it.copy(format = BackupFileFormat.LOGGYM) }
+        assertEquals(ManualBackupResult.WRITTEN, manual { manager.backupNow() }); assertNull(state.failure)
+        assertEquals(documents.files.keys, (state.previousDocuments + state.currentDocument).toSet())
     }
 
     @Test fun confirmingARestorePublishesTheRestoredData() = runBlocking {

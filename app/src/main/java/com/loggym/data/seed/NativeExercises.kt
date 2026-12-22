@@ -21,6 +21,10 @@ data class NativeExercise(
     val catalog: ExerciseCatalogInfo,
 ) {
     val primaryGroup: MuscleGroup get() = muscleGroups.first()
+
+    /** Classificação original, com os fatores padrão. */
+    val muscles: com.loggym.domain.model.MuscleParticipations
+        get() = com.loggym.domain.model.MuscleParticipations.defaults(muscleGroups, primaryGroup)
 }
 
 /**

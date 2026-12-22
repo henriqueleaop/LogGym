@@ -37,6 +37,28 @@ class BackupRepositoryTest {
         repository.writeExport(token, android.net.Uri.fromFile(file).toString())
         assertEquals(BackupStep.IDLE, repository.state.value.step); assertFalse(file.exists())
     }
+    /** UX-FB-27: só o nome e o tipo mudam; os dois arquivos restauram, e a extensão não substitui a conferência do conteúdo. */
+    @Test fun bothFormatsAreExportedAndImportedByContent() = runBlocking {
+        val rows = mutableListOf<List<String>>()
+        for (format in BackupFileFormat.entries) for (mode in BackupMode.entries) {
+            repository.prepareExport(mode, format)
+            val ready = repository.state.awaitFirst { it.step == BackupStep.DESTINATION || it.step == BackupStep.ERROR }
+            assertEquals(format, ready.format); assertTrue(ready.filename!!.endsWith(ready.token + format.extension))
+            val file = File(context.filesDir, "copia${format.extension}")
+            try {
+                repository.writeExport(ready.token!!, android.net.Uri.fromFile(file).toString())
+                repository.state.awaitFirst { it.step == BackupStep.SUCCESS }
+                if (mode == BackupMode.FULL) rows += file.readLines().drop(1).dropLast(1)
+                repository.validateImport(android.net.Uri.fromFile(file).toString())
+                assertEquals(mode, repository.state.awaitFirst { it.step == BackupStep.PREVIEW || it.step == BackupStep.ERROR }.summary?.mode)
+                repository.cancel()
+                file.writeText(file.readText().replaceFirst("\"exercises\"", "\"exercicio\""))
+                repository.validateImport(android.net.Uri.fromFile(file).toString())
+                assertEquals(BackupFailure.OPERATION, repository.state.awaitFirst { it.step == BackupStep.ERROR }.error)
+            } finally { file.delete() }
+        }
+        assertEquals(rows[0], rows[1])
+    }
     @Test fun invalidImportReportsFailureWithoutPublishingPreview() = runBlocking {
         val source = File(context.filesDir, "invalid.loggym").apply { writeText("invalid") }
         try {
