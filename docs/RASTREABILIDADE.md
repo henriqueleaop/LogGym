@@ -315,6 +315,17 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 
 [Contrato S21](decisoes/S21-exercicios-grupos-backup.md); [homologação](homologacao/HOMOLOGACAO-S21.md).
 
+## Reordenação de exercícios e ajustes de interface
+
+| Referência | Entrega | Código e teste |
+| --- | --- | --- |
+| RF-231 | Séries planejadas abaixo do nome da divisão | [PlanEditorScreen](../app/src/main/java/com/loggym/ui/plans/PlanEditorScreen.kt), [PlanReorderFreeExerciseAndDraftSyncTest](../app/src/androidTest/java/com/loggym/e2e/PlanReorderFreeExerciseAndDraftSyncTest.kt) |
+| RF-232 | Toque longo e destaque no plano | [ExerciseDragHandle](../app/src/main/java/com/loggym/ui/components/ExerciseDragHandle.kt), [ExerciseReorderSupport](../app/src/main/java/com/loggym/ui/components/ExerciseReorderSupport.kt), [PlanReorderFreeExerciseAndDraftSyncTest](../app/src/androidTest/java/com/loggym/e2e/PlanReorderFreeExerciseAndDraftSyncTest.kt) |
+| RF-233 | Exercício sob o dedo no treino | [ExerciseReorderState](../app/src/main/java/com/loggym/ui/components/ExerciseReorderState.kt), [SessionReorderLayout](../app/src/main/java/com/loggym/ui/session/SessionReorderLayout.kt), [ExerciseReorderStateTest](../app/src/test/java/com/loggym/ui/components/ExerciseReorderStateTest.kt), [SessionReorderMotionTest](../app/src/test/java/com/loggym/ui/session/SessionReorderMotionTest.kt), [SessionReorderAndSummaryTest](../app/src/androidTest/java/com/loggym/e2e/SessionReorderAndSummaryTest.kt) |
+| RF-234 | Lixeira em "Descartar treino" | [SessionScreen](../app/src/main/java/com/loggym/ui/session/SessionScreen.kt); conferido por captura |
+
+[Decisão](decisoes/reordenacao-exercicios.md); [homologação](homologacao/HOMOLOGACAO-REORDENACAO.md).
+
 ## Revisões integradas sem novo número de RF
 
 | Referência | Entrega | Código e teste |

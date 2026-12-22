@@ -60,6 +60,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | S19 | [Backup automático](decisoes/S19-backup-automatico.md) | [S19](implementacao/S19-IMPLEMENTACAO.md) | [Conclusão geral](homologacao/HOMOLOGACAO-S19.md) |
 | S20 / 0.8.1 | [Anotações, cores e divisões](decisoes/S20-anotacoes-cores-divisoes.md), [duas polias](decisoes/duas-polias.md) | [S20](implementacao/S20-IMPLEMENTACAO.md) | [Ajustes e duas polias pendentes](homologacao/HOMOLOGACAO-S20.md) |
 | S21 / 0.9.0 | [Nativos, grupos, participação e backup](decisoes/S21-exercicios-grupos-backup.md) | [S21](implementacao/S21-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S21.md) |
+| Sem versão | [Reordenação de exercícios](decisoes/reordenacao-exercicios.md) | [Reordenação](implementacao/REORDENACAO-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-REORDENACAO.md) |
 
 ## Manutenção
 

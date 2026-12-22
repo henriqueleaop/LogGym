@@ -557,3 +557,14 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. |
 
 [Contrato S21](docs/decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.
+
+## Reordenação de exercícios e ajustes de interface
+
+| RF | Requisito |
+| --- | --- |
+| RF-231 | A tela do plano mostra, abaixo do nome de cada divisão, a quantidade de séries planejadas. |
+| RF-232 | No plano, reordenar um exercício exige segurar a alça por um toque longo. Ao completar o tempo, o exercício escolhido fica destacado antes de se mover. |
+| RF-233 | No treino em andamento, o exercício arrastado acompanha o dedo do início ao fim, inclusive durante a rolagem automática, e desliza até o lugar final ao ser solto. |
+| RF-234 | "Descartar treino", no menu do treino em andamento, tem ícone de lixeira. |
+
+[Decisão](docs/decisoes/reordenacao-exercicios.md).
