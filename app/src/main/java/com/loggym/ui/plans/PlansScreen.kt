@@ -117,8 +117,10 @@ fun PlansScreen(
                 TopAppBar(
                     title = { Text(resources.getString(R.string.ui_planos)) },
                     actions = {
+                        // Rótulo curto: com fonte grande, o completo espremia o título até quebrar letra a letra.
+                        val manageGroups = resources.getString(R.string.muscle_groups_title)
                         if (section == PlansSection.EXERCISES) TextButton(onClick = onManageGroups, enabled = !hasActiveWorkOrDialog,
-                            modifier = Modifier.testTag("muscle-groups-open")) { Text(resources.getString(R.string.muscle_groups_title)) }
+                            modifier = Modifier.testTag("muscle-groups-open").semantics { contentDescription = manageGroups }) { Text(resources.getString(R.string.muscle_groups_short)) }
                     },
                 )
                 PrimaryTabRow(

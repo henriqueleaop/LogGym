@@ -155,22 +155,21 @@ private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditor
             val isPrimary = editor.primaryGroup == group
             val label = group.label()
             val fieldLabel = stringResource(R.string.exercise_factor_of, label)
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.weight(1f).heightIn(min = 48.dp).selectable(isPrimary, role = Role.RadioButton) { onChange { it.withPrimary(group) } }
-                        .testTag("exercise-primary-${group.key}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RadioButton(isPrimary, onClick = null)
-                        Column {
-                            Text(label, style = MaterialTheme.typography.bodyLarge)
-                            if (isPrimary) Text(stringResource(R.string.exercise_primary_group), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary)
-                        }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1f).heightIn(min = 48.dp).selectable(isPrimary, role = Role.RadioButton) { onChange { it.withPrimary(group) } }
+                    .testTag("exercise-primary-${group.key}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RadioButton(isPrimary, onClick = null)
+                    Column {
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                        if (isPrimary) Text(stringResource(R.string.exercise_primary_group), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary)
+                        // Ao lado do campo, e não abaixo, para o teclado não cobrir o motivo.
+                        if (invalid) ErrorText(R.string.exercise_factor_invalid)
                     }
-                    OutlinedTextField(text, { value -> onChange { it.withFactor(group, value) } },
-                        Modifier.width(96.dp).testTag("exercise-factor-${group.key}").semantics { contentDescription = fieldLabel },
-                        isError = invalid, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 }
-                if (invalid) ErrorText(R.string.exercise_factor_invalid)
+                OutlinedTextField(text, { value -> onChange { it.withFactor(group, value) } },
+                    Modifier.width(96.dp).testTag("exercise-factor-${group.key}").semantics { contentDescription = fieldLabel },
+                    isError = invalid, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         }
     }

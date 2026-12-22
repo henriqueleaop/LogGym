@@ -713,9 +713,10 @@
     <string name="exercise_factors_title">Principal e participação</string>
     <string name="exercise_factors_hint">Quanto de cada série conta para o grupo, de 0 a 1. Exemplo: na puxada alta, costas 1 e bíceps 0,5. Vale também para os treinos já feitos.</string>
     <string name="exercise_factor_of">Participação de %1$s</string>
-    <string name="exercise_factor_invalid">Use um número de 0 a 1, com até duas casas decimais.</string>
+    <string name="exercise_factor_invalid">Use de 0 a 1, com até duas casas.</string>
     <string name="exercise_factor_blocks_save">Corrija a participação dos grupos para salvar.</string>
     <string name="muscle_groups_title">Grupos musculares</string>
+    <string name="muscle_groups_short">Grupos</string>
     <string name="muscle_groups_manage">Gerenciar grupos</string>
     <string name="muscle_groups_custom">Personalizados</string>
     <string name="muscle_groups_native">Nativos</string>

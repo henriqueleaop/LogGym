@@ -43,13 +43,14 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
             if (editor.hasInvalidFactor) Text(stringResource(R.string.exercise_factor_blocks_save), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_cancelar)) }
+                // Margem interna menor para "Cancelar" caber inteiro com fonte grande.
+                OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) { Text(stringResource(R.string.ui_cancelar)) }
                 Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY && !editor.hasInvalidFactor,
                     modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_salvar)) }
             }
         }
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().padding(16.dp)) {
             if (failed) OperationError(viewModel::dismissError)
             when (load) {
                 EditorLoad.READY -> ExerciseEditorFields(editor, viewModel::update, Modifier.weight(1f),
