@@ -20,6 +20,7 @@ Pedido do Rhuan em 22/12/2026, implementado sobre a 0.9.0 e ainda sem versão de
 | Início no treino | Continua imediato pela alça, como na S14. O pedido de toque longo é só do plano |
 | Posição (RF-233) | No treino, o exercício mantém em relação ao dedo a mesma distância do início do arraste, inclusive com a lista rolando sozinha |
 | Lista durante o arraste (RF-233) | Nada recolhe. Só o cabeçalho do exercício sai na mão; as séries dele ficam esmaecidas onde ele vai entrar. A lista mantém o tamanho, sem vazio no topo ou no rodapé |
+| Limite (RF-233) | O exercício na mão vai do topo do primeiro lugar à base do último. Não passa por baixo de "Adicionar exercício" nem do resumo. Se o dedo for além, o exercício espera no limite e volta a acompanhá-lo no mesmo ponto |
 | Troca | Acontece quando o dedo anda metade da altura do vizinho |
 | Soltar (RF-233) | O cabeçalho desliza até as séries. Se o lugar estiver fora da tela, a lista rola até ele. A ordem é gravada uma vez, como antes |
 | Descartar treino (RF-234) | O item do menu tem ícone de lixeira |
@@ -27,7 +28,7 @@ Pedido do Rhuan em 22/12/2026, implementado sobre a 0.9.0 e ainda sem versão de
 ## Como funciona
 
 - `exerciseDragHandle` mede o dedo em coordenadas da tela, igual nas duas telas. No plano espera o toque longo.
-- `ExerciseReorderState` soma tudo o que o dedo andou e tudo o que a lista rolou. A posição sai dessa soma e da ordem que está desenhada. No plano o item fica dentro do card da divisão; no treino segue o dedo livremente.
+- `ExerciseReorderState` soma tudo o que o dedo andou e tudo o que a lista rolou. A posição sai dessa soma e da ordem que está desenhada. O item fica sempre dentro do contêiner: o card da divisão no plano, a área dos exercícios no treino.
 - No treino, `SessionExerciseBlock` desloca só o cabeçalho. As séries continuam no fluxo normal da lista e surgem no lugar novo a cada troca, enquanto o vizinho desliza.
 - A rolagem automática do treino chega a 1.700 dp/s, contra 1.050 dp/s no plano, porque os cards são mais altos.
 
