@@ -7,18 +7,19 @@ Situação em 21/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | ID / origem | Proposta | Refinamento necessário |
 | --- | --- | --- |
 | UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
+| UX-FB-31 (Rhuan) | **Dia de início da semana nas Configurações**, refletido no calendário do Histórico, que hoje começa sempre na segunda-feira | Dias oferecidos, padrão, alcance fora do calendário (filtro "Esta semana" e Estatísticas) e inclusão no backup |
 
-O UX-FB-30, de 21/12/2026, está só registrado ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026)). Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
+Os UX-FB-30 e 31, de 21/12/2026, estão só registrados ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026) e [início da semana](historico/BACKLOG-UX-REGISTROS.md#início-da-semana-nas-configurações-rhuan-21122026)). Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
 RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial) e RF-139 (alternância kg/lb) foram deixados fora da S17 e retirados do backlog em 20/12/2026, por decisão do responsável. Os requisitos continuam na especificação como registro histórico.
 
-O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md), ainda em homologação. Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
+O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md) e dado como concluído pelo Rhuan em 21/12/2026. Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
 ## Implementados na S21
 
-Plano aprovado pelo Rhuan em 21/12/2026. Regras na [decisão S21](decisoes/S21-exercicios-grupos-backup.md). [Homologação](homologacao/HOMOLOGACAO-S21.md) aprovada na mesma data. Textos originais: [pedidos de 20/12](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan), [tipo do backup](historico/BACKLOG-UX-REGISTROS.md#tipo-do-arquivo-de-backup-rhuan-21122026) [repetições do outro lado](historico/BACKLOG-UX-REGISTROS.md#repetições-do-outro-lado-no-unilateral-rhuan-21122026) e [seletor de período](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-seletor-de-período-rhuan-21122026).
+Plano aprovado pelo Rhuan em 21/12/2026. Regras na [decisão S21](decisoes/S21-exercicios-grupos-backup.md). [Homologação](homologacao/HOMOLOGACAO-S21.md) aprovada na mesma data. Textos originais: [pedidos de 20/12](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan), [tipo do backup](historico/BACKLOG-UX-REGISTROS.md#tipo-do-arquivo-de-backup-rhuan-21122026), [repetições do outro lado](historico/BACKLOG-UX-REGISTROS.md#repetições-do-outro-lado-no-unilateral-rhuan-21122026) e [seletor de período](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-seletor-de-período-rhuan-21122026).
 
 | ID / origem | Resultado |
 | --- | --- |
