@@ -357,5 +357,5 @@ Pedidos UX-FB-21, 22, 23, 27 e 28 do Rhuan, com plano aprovado em 21/12/2026. Br
 - **Backup:** `.loggym` ou `.txt`, manual e automático.
 - **Treino:** repetições levadas ao outro lado ao confirmar um lado do unilateral (UX-FB-29, incluído na mesma data).
 - **Dados:** Room **v11** e backup público **v10**. Arquivos v2–v9 continuam importáveis.
-- **Versão:** 0.9.0 (versionCode 12). Mudança de versão e push autorizados pelo Rhuan em 21/12/2026; a release é publicada por ele.
-- **Verificação:** [registro de implementação](implementacao/S21-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-S21.md).
+- **Versão:** 0.9.0 (versionCode 12). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 21/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/S21-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S21.md) em 21/12/2026.

@@ -313,7 +313,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-230 | Repetições no outro lado ao confirmar | [SetPrefill](../app/src/main/java/com/loggym/domain/logic/SetPrefill.kt), [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [SetEditorSheet](../app/src/main/java/com/loggym/ui/session/SetEditorSheet.kt) | [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
 | — | Room v11 e backup v10 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [LegacyMuscleGroupConversion](../app/src/main/java/com/loggym/data/local/LegacyMuscleGroupConversion.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupRevisionTest](../app/src/sharedTest/java/com/loggym/data/local/BackupRevisionTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
 
-[Contrato S21](decisoes/S21-exercicios-grupos-backup.md); [homologação pendente](homologacao/HOMOLOGACAO-S21.md).
+[Contrato S21](decisoes/S21-exercicios-grupos-backup.md); [homologação](homologacao/HOMOLOGACAO-S21.md).
 
 ## Revisões integradas sem novo número de RF
 

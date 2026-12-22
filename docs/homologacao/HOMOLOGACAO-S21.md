@@ -1,6 +1,6 @@
 # Homologação S21: nativos, grupos, fatores, tipo do backup e seletor de período
 
-Situação: **pendente**. Contrato: [S21](../decisoes/S21-exercicios-grupos-backup.md). Os resultados automatizados estão no [registro de implementação](../implementacao/S21-IMPLEMENTACAO.md) e não substituem este roteiro.
+Situação: **aprovada pelo responsável (Rhuan) em 21/12/2026**. Contrato: [S21](../decisoes/S21-exercicios-grupos-backup.md). Os resultados automatizados estão no [registro de implementação](../implementacao/S21-IMPLEMENTACAO.md) e não substituem este roteiro.
 
 ## Preparação
 
@@ -38,4 +38,4 @@ Marque cada item com OK, Falhou ou Não testado.
 
 ## Resultado
 
-Sem registro até o momento.
+Em 21/12/2026, o Rhuan informou que realizou os testes manuais e aprovou todos. Não informou aparelho, versão do Android nem resultado por item; por isso, TalkBack e a leitura do `.txt` por Gemini ou ChatGPT não têm evidência própria.

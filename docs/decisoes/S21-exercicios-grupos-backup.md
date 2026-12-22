@@ -1,6 +1,6 @@
 # S21: edição de nativos, grupos e fatores musculares, tipo do backup, seletor de período e repetições entre lados
 
-Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan), com plano aprovado na mesma data. Implementado na branch `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1). O UX-FB-29 foi incluído na mesma data, a pedido dele, depois dos cinco primeiros. Não inclui UX-FB-30. A versão 0.9.0 e o push foram autorizados na mesma data; PR e merge, não (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan), com plano aprovado na mesma data. Implementado na branch `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1). O UX-FB-29 foi incluído na mesma data, a pedido dele, depois dos cinco primeiros. Não inclui UX-FB-30. A versão 0.9.0, o push, o PR e o merge foram autorizados na mesma data; a release é publicada por ele (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 ## UX-FB-28: seletor de período
 

@@ -18,7 +18,7 @@ A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a ant
 
 ## Implementados na S21
 
-Plano aprovado pelo Rhuan em 21/12/2026. Regras na [decisão S21](decisoes/S21-exercicios-grupos-backup.md). Branch local, com [homologação](homologacao/HOMOLOGACAO-S21.md) pendente. Textos originais: [pedidos de 20/12](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan), [tipo do backup](historico/BACKLOG-UX-REGISTROS.md#tipo-do-arquivo-de-backup-rhuan-21122026) [repetições do outro lado](historico/BACKLOG-UX-REGISTROS.md#repetições-do-outro-lado-no-unilateral-rhuan-21122026) e [seletor de período](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-seletor-de-período-rhuan-21122026).
+Plano aprovado pelo Rhuan em 21/12/2026. Regras na [decisão S21](decisoes/S21-exercicios-grupos-backup.md). [Homologação](homologacao/HOMOLOGACAO-S21.md) aprovada na mesma data. Textos originais: [pedidos de 20/12](historico/BACKLOG-UX-REGISTROS.md#pedidos-de-20122026-rhuan), [tipo do backup](historico/BACKLOG-UX-REGISTROS.md#tipo-do-arquivo-de-backup-rhuan-21122026) [repetições do outro lado](historico/BACKLOG-UX-REGISTROS.md#repetições-do-outro-lado-no-unilateral-rhuan-21122026) e [seletor de período](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-seletor-de-período-rhuan-21122026).
 
 | ID / origem | Resultado |
 | --- | --- |

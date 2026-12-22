@@ -1,6 +1,6 @@
 # S21: implementação e verificação
 
-Registro de 21/12/2026. Branch local `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1, CI verde). Contrato: [S21](../decisoes/S21-exercicios-grupos-backup.md). A versão 0.9.0 e o push foram autorizados pelo Rhuan em 21/12/2026. Sem PR, merge ou release.
+Registro de 21/12/2026. Branch local `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1, CI verde). Contrato: [S21](../decisoes/S21-exercicios-grupos-backup.md). A versão 0.9.0 e o push foram autorizados pelo Rhuan em 21/12/2026. PR e merge foram autorizados por ele na mesma data, depois da homologação.
 
 ## Commits
 
@@ -21,7 +21,7 @@ Os itens 21, 22 e 23 estão em um único commit porque dividem a mesma coluna, a
 
 ## Ambiente
 
-Windows 11, JDK do Android Studio, Gradle pelo wrapper. Dois emuladores próprios e temporários, API 37, tela 320×640 dp. O emulador do responsável não foi usado. A CI usa API 35 e ainda não rodou esta branch.
+Windows 11, JDK do Android Studio, Gradle pelo wrapper. Dois emuladores próprios e temporários, API 37, tela 320×640 dp. O emulador do responsável não foi usado. A CI usa API 35.
 
 ## Resultados
 
@@ -102,6 +102,6 @@ Limitação: com fonte 2 em 320 dp, a escolha do tipo no diálogo de exportaçã
 
 ## Pendências
 
-- [Homologação](../homologacao/HOMOLOGACAO-S21.md) pelo responsável, com Google Drive, Gemini ou ChatGPT, TalkBack e aparelho físico.
-- CI em API 35, acionada nesta branch depois do push. O resultado fica no GitHub Actions.
+- A [homologação](../homologacao/HOMOLOGACAO-S21.md) foi aprovada pelo Rhuan em 21/12/2026, sem detalhar itens.
+- A [CI em API 35](https://github.com/henriqueleaop/LogGym/actions/runs/50949430432), acionada nesta branch, foi aprovada no commit `5fd252a`.
 - Homologações abertas da [S19](../homologacao/HOMOLOGACAO-S19.md) e das [duas polias](../homologacao/HOMOLOGACAO-S20.md#duas-polias-081).
