@@ -7,6 +7,8 @@ import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.backup.BackupSummary
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.logic.MuscleGroupNames
+import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.logic.SetValues
 import com.loggym.domain.model.*
 import kotlinx.serialization.json.*
@@ -14,7 +16,7 @@ import java.time.Duration
 
 internal object BackupData {
     fun rows(db: SupportSQLiteDatabase, mode: BackupMode): Sequence<BackupRow> = sequence {
-        for (table in BackupFormat.tables.take(if (mode == BackupMode.FULL) 7 else 4)) {
+        for (table in BackupFormat.tables.filter { mode == BackupMode.FULL || it in BackupFormat.catalogTables }) {
             val columns = BackupColumns.all.getValue(table)
             db.query("SELECT ${columns.joinToString { "`${it.name}`" }} FROM `$table` ORDER BY id").use { c ->
                 while (c.moveToNext()) yield(BackupRow(table, buildJsonObject {
@@ -67,14 +69,13 @@ internal object BackupData {
         listOf("target_sets", "rep_max", "target_duration_seconds", "duration_seconds").forEach { key ->
             require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong())
         }
-        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
+        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides", "is_archived").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
         require(long("reps_right") == null || long("reps_right")!! in 0..Int.MAX_VALUE.toLong())
         listOf("duration_seconds_right", "set_timer_target_seconds").forEach { key -> require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong()) }
         require(long("is_unilateral") != 1L || long("is_alternating") != 1L)
         listOf("side_rest_seconds", "set_timer_switch_seconds").forEach { key -> require(long(key) == null || long(key)!! in 0L..InputRules.REST_MAX_SECONDS) }
         listOf("confirmed_side", "set_timer_side").forEach { key -> row.values[key]?.takeIf { it != JsonNull }?.let { SetSide.valueOf(it.jsonPrimitive.content) } }
         row.values["equipment"]?.takeIf { it != JsonNull }?.let { require(Equipment.fromKey(it.jsonPrimitive.content) != null) }
-        row.values["primary_group"]?.takeIf { it != JsonNull }?.let { require(MuscleGroup.fromKey(it.jsonPrimitive.content) != null) }
         // UX-FB-25: até a v8 a cor era índice da paleta (nulo = automática); da v9 em diante, RGB obrigatório.
         for (key in listOf("color", "workout_color")) if (columns.any { it.name == key }) {
             val color = long(key)
@@ -88,9 +89,15 @@ internal object BackupData {
         require(long("rest_seconds") == null || long("rest_seconds")!! in 0L..600L)
         for (name in listOf("name", "exercise_name", "plan_name", "workout_name"))
             row.values[name]?.let { require(it.jsonPrimitive.content.isNotBlank()) }
-        row.values["muscle_groups"]?.let {
-            val keys = it.jsonPrimitive.content
-            require(keys.isEmpty() || keys.split(',').all { key -> MuscleGroup.fromKey(key) != null })
+        row.values["muscle_groups"]?.let { muscles(it.jsonPrimitive.content, row.values["primary_group"]?.jsonPrimitive?.contentOrNull, row.version) }
+        row.values["overrides"]?.jsonPrimitive?.content?.let { text ->
+            require(Converters.encodeOverrides(Converters.decodeOverrides(text)) == text) { "Campos alterados inválidos" }
+            require(text.isEmpty() || long("is_custom") == 0L) { "Só exercício nativo tem campos alterados" }
+        }
+        if (row.table == "custom_muscle_groups") {
+            require(CustomMuscleGroupId.parse(row.values.getValue("key").jsonPrimitive.content) != null) { "Identidade de grupo muscular inválida" }
+            val name = row.values.getValue("name").jsonPrimitive.content
+            require(name == MuscleGroupNames.clean(name) && name.length <= MuscleGroupNames.MAX_LENGTH) { "Nome de grupo muscular inválido" }
         }
         row.values["tracking_type"]?.let { TrackingType.valueOf(it.jsonPrimitive.content) }
         if (row.table == "session_exercises") row.values["note"]?.takeIf { it != JsonNull }?.let {
@@ -99,20 +106,32 @@ internal object BackupData {
         row.values["user_note"]?.takeIf { it != JsonNull }?.let { require(it.jsonPrimitive.content.length <= InputRules.USER_NOTE_MAX_LENGTH) }
         db.execSQL("INSERT INTO `${row.table}` (${columns.joinToString { "`${it.name}`" }}) VALUES (${columns.joinToString { "?" }})", values.toTypedArray())
     }
-    /** Lê e grava as linhas do arquivo; até a v8, converte as cores para RGB com a regra da migração 9→10. */
+    /** Até a v9, só as chaves; da v10 em diante, `chave=fator` na forma exata de gravação e principal entre os grupos. */
+    private fun muscles(text: String, primary: String?, version: Int) {
+        if (version < BackupFormat.MUSCLE_FACTORS_SINCE) {
+            require(text.isEmpty() || text.split(',').all { MuscleGroup.fromKey(it) != null }) { "Grupo muscular desconhecido" }
+            require(primary == null || MuscleGroup.fromKey(primary) != null) { "Grupo muscular desconhecido" }
+            return
+        }
+        val factors = Converters.decodeFactors(text)
+        require(Converters.encodeFactors(factors) == text) { "Participação muscular inválida" }
+        require(if (factors.isEmpty()) primary == null else factors.keys.any { it.key == primary }) { "Grupo principal fora dos grupos do exercício" }
+    }
+    /** Lê e grava as linhas do arquivo e converte o que as versões antigas guardavam de outro jeito, com as regras das migrações. */
     fun import(db: SupportSQLiteDatabase, input: java.io.InputStream, internal: Boolean = false): BackupHeader =
         BackupFormat.read(input, internal = internal, header = {}, row = { insert(db, it) }).also { header ->
             if (header.version < BackupFormat.RGB_COLORS_SINCE) com.loggym.data.local.LegacyWorkoutColorConversion.convert(db)
+            if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) com.loggym.data.local.LegacyMuscleGroupConversion.convert(db)
         }
     fun clearBusiness(db: SupportSQLiteDatabase) { BackupFormat.tables.asReversed().forEach { db.execSQL("DELETE FROM `$it`") } }
     fun restoreFloors(db: SupportSQLiteDatabase, imported: Map<String, Long>, previous: Map<String, Long>) {
         for (table in BackupFormat.tables) {
-            val value = maxOf(imported.getValue(table), previous[table] ?: 0L, floors(db).getValue(table))
+            val value = maxOf(imported[table] ?: 0L, previous[table] ?: 0L, floors(db).getValue(table))
             db.execSQL("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", arrayOf<Any>(value, table))
             db.execSQL("INSERT INTO sqlite_sequence(name, seq) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = ?)", arrayOf<Any>(table, value, table))
         }
     }
-    fun validate(db: SupportSQLiteDatabase, header: BackupHeader, token: String): BackupSummary {
+    fun validate(db: SupportSQLiteDatabase, header: BackupHeader, token: String, nativeNames: NativeMuscleGroupNames): BackupSummary {
         fun count(sql: String) = db.query(sql).use { it.moveToFirst(); it.getLong(0) }
         require(count("SELECT COUNT(*) FROM pragma_foreign_key_check") == 0L) { "Relacionamentos inválidos" }
         require(count("SELECT COUNT(*) FROM plans WHERE is_active=1") <= 1)
@@ -131,12 +150,30 @@ internal object BackupData {
         // após a restauração) e um nativo novo pode não existir quando o usuário já usava o mesmo nome num personalizado.
         val catalogVersion = requireNotNull(BackupFormat.catalogVersionOf(header.catalog))
         val required = NativeExercises.all.filter { it.catalogVersion == 1 }.map { it.key }.toSet()
+        val groupKeys = HashSet<String>()
+        val groupNames = MuscleGroup.entries.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
+        db.query("SELECT `key`, name FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
+            groupKeys += c.getString(0)
+            require(groupNames.add(MuscleGroupNames.key(c.getString(1)))) { "Nome de grupo muscular repetido" }
+        } }
+        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises").use { c -> while(c.moveToNext())
+            require(Converters.decodeFactors(c.getString(0)).keys.all { it is MuscleGroup || it.key in groupKeys }) { "Grupo muscular desconhecido" }
+        }
+        val exerciseNames = db.query("SELECT name FROM exercises").use { c -> buildSet { while(c.moveToNext()) add(ExerciseNames.comparisonKey(c.getString(0))) } }
         db.query("SELECT * FROM exercises").use { c -> while(c.moveToNext()) {
             db.execSQL("INSERT INTO validation_names(name) VALUES (?)", arrayOf(ExerciseNames.comparisonKey(c.text("name"))))
             if(c.number("is_custom") == 0L) {
                 val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }
                 require(native != null && found.add(native.key)) { "Catálogo nativo incompatível" }
-                require(c.text("name")==native.name && c.optionalText("description")==native.description && c.text("muscle_groups")==Converters.encodeMuscleGroups(native.muscleGroups) && c.text("tracking_type")==native.trackingType.key)
+                // UX-FB-21: só os campos alterados pelo usuário podem diferir do catálogo. Um nome original ocupado por
+                // outro exercício também pode: a sincronização espera ele ficar livre.
+                val edited=Converters.decodeOverrides(c.text("overrides"))
+                val factors=Converters.decodeFactors(c.text("muscle_groups"))
+                require(c.text("tracking_type")==native.trackingType.key &&
+                    (NativeField.NAME in edited || c.text("name")==native.name || ExerciseNames.comparisonKey(native.name) in exerciseNames) &&
+                    (NativeField.DESCRIPTION in edited || c.optionalText("description")==native.description) &&
+                    (NativeField.MUSCLES in edited || if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) factors.keys==native.muscleGroups
+                        else factors==native.muscles.factors && c.optionalText("primary_group")==native.primaryGroup.key)) { "Exercício nativo diferente do catálogo" }
             } else require(c.optionalText("native_key")==null)
         } }
         require(found.containsAll(required)) { "Catálogo nativo incompatível" }
@@ -151,7 +188,7 @@ internal object BackupData {
         for(table in BackupFormat.tables) {
             val max=count("SELECT COALESCE(MAX(id),0) FROM $table")
             val weak=references[table]?.let { sql -> db.query(sql).use { it.moveToFirst(); if(it.isNull(0)) 0L else it.getLong(0) } } ?: 0L
-            require(header.floors.getValue(table) >= maxOf(max,weak)) { "Piso de identidade inválido" }
+            require((header.floors[table] ?: 0L) >= maxOf(max,weak)) { "Piso de identidade inválido" }
         }
         if(header.mode==BackupMode.WITHOUT_HISTORY) require(count("SELECT COUNT(*) FROM sessions")==0L)
         return BackupSummary(token,header.mode,header.createdAt,count("SELECT COUNT(*) FROM exercises WHERE is_custom=1"),

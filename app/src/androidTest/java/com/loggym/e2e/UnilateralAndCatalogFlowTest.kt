@@ -44,8 +44,8 @@ class UnilateralAndCatalogFlowTest {
             planId = plans.createPlan("Plano S18"); plans.setActivePlan(planId)
             val workout = plans.addWorkout(planId, "Costas")
             bench = exercises.observeAll().first().single { it.name == "Supino reto com barra" }.id
-            row = create(ExerciseDraft("Serrote S18", setOf(MuscleGroup.BACK), isUnilateral = true, equipment = Equipment.DUMBBELL))
-            plank = create(ExerciseDraft("Lateral S18", setOf(MuscleGroup.ABS), trackingType = TrackingType.TIME, isUnilateral = true))
+            row = create(ExerciseDraft("Serrote S18", MuscleParticipations.of(MuscleGroup.BACK), isUnilateral = true, equipment = Equipment.DUMBBELL))
+            plank = create(ExerciseDraft("Lateral S18", MuscleParticipations.of(MuscleGroup.ABS), trackingType = TrackingType.TIME, isUnilateral = true))
             plans.addExerciseToWorkout(workout, row, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(90), sideRestSeconds = 60))
             plans.addExerciseToWorkout(workout, plank, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(60), sideRestSeconds = 40))
             plans.addExerciseToWorkout(workout, bench, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
@@ -151,7 +151,9 @@ class UnilateralAndCatalogFlowTest {
         waitTag("exercise-row-$firstVariant"); capture("08-familia-aberta")
         compose.onNodeWithTag("family-supino").assertIsDisplayed()
         list.performScrollToNode(hasTestTag("exercise-row-$bench"))
-        assertTrue(compose.onAllNodesWithTag("exercise-edit-$bench").fetchSemanticsNodes().isEmpty())
+        // UX-FB-21: o nativo também pode ser editado, mas nunca excluído.
+        compose.onNodeWithTag("exercise-edit-$bench").assertExists()
+        assertTrue(compose.onAllNodesWithTag("exercise-delete-$bench").fetchSemanticsNodes().isEmpty())
         // Trocar de aba e recriar a tela preservam a família; Voltar recolhe antes de sair da biblioteca.
         compose.activityRule.scenario.recreate()
         waitTag("exercise-row-$bench")
@@ -178,7 +180,7 @@ class UnilateralAndCatalogFlowTest {
 
     /** RF-220: o crossover aparece como "Duas polias", e um personalizado pode ser marcado assim, com a dica da carga. */
     @Test fun pairedCablesAreShownAndCanBeChosenForCustomExercises() {
-        val custom = runBlocking { create(ExerciseDraft("Puxador S20", setOf(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
+        val custom = runBlocking { create(ExerciseDraft("Puxador S20", MuscleParticipations.of(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
         val native = runBlocking { exercises.observeAll().first().single { it.name == "Crossover na polia" }.id }
         library()
         val list = compose.onNodeWithTag("exercise-library-list")
@@ -307,7 +309,7 @@ class UnilateralAndCatalogFlowTest {
         compose.clickNode("Salvar")
         compose.waitForNode("Serrote editado S18")
         compose.onNodeWithTag("plan-exercise-menu-${items[2].id}").performScrollTo().performClick()
-        compose.onNode(hasText("Editar exercício") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasText("Editar exercício") and hasClickAction()).assertIsEnabled()
         capture("11-menu-nativo")
         androidx.test.espresso.Espresso.pressBack()
 

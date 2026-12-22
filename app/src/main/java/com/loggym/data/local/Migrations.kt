@@ -112,3 +112,17 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
 val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) = LegacyWorkoutColorConversion.convert(db)
 }
+
+/**
+ * S21 (UX-FB-21/22/23): grupos personalizados, fatores e campos alterados dos nativos. Nenhum grupo é inventado; os
+ * fatores padrão e o principal vêm do que cada registro já guardava ([LegacyMuscleGroupConversion]).
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `custom_muscle_groups` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `key` TEXT NOT NULL, `name` TEXT NOT NULL, `is_archived` INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_custom_muscle_groups_key` ON `custom_muscle_groups` (`key`)")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `overrides` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `session_exercises` ADD COLUMN `primary_group` TEXT")
+        LegacyMuscleGroupConversion.convert(db)
+    }
+}

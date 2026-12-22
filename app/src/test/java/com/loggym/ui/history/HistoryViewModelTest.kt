@@ -75,8 +75,8 @@ class HistoryViewModelTest {
     @Test fun filterSurvivesRecreationAndClearingRestoresTheMonth() = runTest {
         repository.history.value = listOf(summary(2, "2026-12-17T12:00:00Z"), summary(1, "2026-12-16T12:00:00Z"))
         repository.exercises.value = listOf(
-            com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "Nome novo", MuscleGroup.CALVES, 3, 10.0),
-            com.loggym.domain.logic.HistoryExerciseTotals(1, 7, "Nome antigo", MuscleGroup.CALVES, 4, null))
+            com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "Nome novo", MuscleParticipations.of(MuscleGroup.CALVES), 3, 10.0),
+            com.loggym.domain.logic.HistoryExerciseTotals(1, 7, "Nome antigo", MuscleParticipations.of(MuscleGroup.CALVES), 4, null))
         val saved = SavedStateHandle()
         fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator()))
         val vm = model()
@@ -112,11 +112,11 @@ class HistoryViewModelTest {
     }
 
     @Test fun pickingAnExerciseReplacesOrAddsAndOpensTheEmptySet() = runTest {
-        fun exercise(id: Long) = com.loggym.domain.model.SessionExercise(id, id, "E$id", emptySet(), 0, InputRules.DEFAULT_TARGET, emptyList())
+        fun exercise(id: Long) = com.loggym.domain.model.SessionExercise(id, id, "E$id", MuscleParticipations.NONE, 0, InputRules.DEFAULT_TARGET, emptyList())
         repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, listOf(exercise(3), exercise(4)))
         val vm = detail()
         vm.uiState.awaitFirst { it.session != null }
-        val chosen = Exercise(50, "Novo", emptySet(), null, null, false)
+        val chosen = Exercise(50, "Novo", MuscleParticipations.NONE, null, null, false)
         vm.openPicker(); assertNull(vm.editDialog.value)
         vm.startEditing()
         vm.openPicker(replacingId = 3); vm.pick(chosen)
@@ -211,7 +211,7 @@ class HistoryViewModelTest {
     }
 
     @Test fun detailEditsTimesAndSetValuesOnlyInEditMode() = runTest {
-        val exercise = com.loggym.domain.model.SessionExercise(3, 3, "Supino", emptySet(), 0,
+        val exercise = com.loggym.domain.model.SessionExercise(3, 3, "Supino", MuscleParticipations.NONE, 0,
             com.loggym.domain.model.ExerciseTarget.Repetitions(1, 8, 12, java.time.Duration.ofSeconds(60)),
             listOf(com.loggym.domain.model.SessionSet(11, 0, 60.0, 10, true)))
         repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, listOf(exercise))

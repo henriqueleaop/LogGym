@@ -17,16 +17,19 @@ import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.OperationError
 
-/** Cadastro e edição de exercício personalizado; sair com alterações pede confirmação. */
+/** Cadastro e edição de exercício; sair com alterações pede confirmação. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, viewModel: ExerciseEditorViewModel = hiltViewModel()) {
+fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGroups: () -> Unit = {},
+    viewModel: ExerciseEditorViewModel = hiltViewModel()) {
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
     val saved by viewModel.savedId.collectAsStateWithLifecycle()
     val load by viewModel.load.collectAsStateWithLifecycle()
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    val source by viewModel.source.collectAsStateWithLifecycle()
     val leave = { if (viewModel.hasChanges) confirmLeave = true else onBack() }
     LaunchedEffect(saved) { saved?.let(onSaved) }
     LaunchedEffect(load) { if (load == EditorLoad.NOT_FOUND) onBack() }
@@ -35,20 +38,35 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, viewModel:
     Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {
         IconButton(onClick = leave, enabled = !busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
     }) }, bottomBar = {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_cancelar)) }
-            Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_salvar)) }
+        Column(Modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // O campo com erro pode estar fora da tela: o motivo de não poder salvar fica junto do botão.
+            if (editor.hasInvalidFactor) Text(stringResource(R.string.exercise_factor_blocks_save), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_cancelar)) }
+                Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY && !editor.hasInvalidFactor,
+                    modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_salvar)) }
+            }
         }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(16.dp)) {
             if (failed) OperationError(viewModel::dismissError)
             when (load) {
-                EditorLoad.READY -> ExerciseEditorFields(editor, viewModel::update, Modifier.weight(1f))
+                EditorLoad.READY -> ExerciseEditorFields(editor, viewModel::update, Modifier.weight(1f),
+                    isNative = source?.isCustom == false, onManageGroups = onManageGroups,
+                    onRestoreOriginal = if (source?.isEditedNative == true) ({ confirmRestore = true }) else null)
                 EditorLoad.FAILED -> LoadError(viewModel::retryLoad)
                 else -> LoadingState()
             }
         }
     }
+    if (confirmRestore) AlertDialog(
+        onDismissRequest = { confirmRestore = false },
+        title = { Text(stringResource(R.string.exercise_restore_title)) },
+        text = { Text(stringResource(R.string.exercise_restore_text)) },
+        confirmButton = { TextButton(onClick = { confirmRestore = false; viewModel.restoreOriginal() }) { Text(stringResource(R.string.exercise_restore_confirm)) } },
+        dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text(stringResource(R.string.ui_cancelar)) } },
+    )
     if (confirmLeave) AlertDialog(
         onDismissRequest = { confirmLeave = false },
         title = { Text(stringResource(R.string.exercise_discard_title)) },

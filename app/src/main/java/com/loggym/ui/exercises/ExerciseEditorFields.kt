@@ -3,45 +3,62 @@ package com.loggym.ui.exercises
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.loggym.R
+import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.model.*
 import com.loggym.domain.repository.SaveExerciseResult
 import com.loggym.ui.components.label
+import com.loggym.ui.components.optionLabel
+import com.loggym.ui.components.rememberSortedMuscleGroups
 import com.loggym.ui.components.labelRes
 
 internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
     is SaveExerciseResult.Saved -> null
     SaveExerciseResult.BlankName -> EditorError.BLANK_NAME
     SaveExerciseResult.DuplicateName -> EditorError.DUPLICATE_NAME
+    SaveExerciseResult.InvalidGroup -> EditorError.INVALID_GROUP
     SaveExerciseResult.NotEditable -> EditorError.NOT_EDITABLE
 }
 
 @Composable
 internal fun ExerciseEditorFields(editor: ExerciseEditorState,
-    onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, modifier: Modifier = Modifier) {
+    onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, modifier: Modifier = Modifier,
+    isNative: Boolean = false, onManageGroups: () -> Unit = {}, onRestoreOriginal: (() -> Unit)? = null) {
     val resources = LocalResources.current
     Column(
         modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (isNative) Hint(R.string.exercise_native_hint)
         OutlinedTextField(
             value = editor.name,
             onValueChange = { value -> onChange { it.copy(name = value) } },
             label = { Text(resources.getString(R.string.ui_nome)) },
             singleLine = true,
-            isError = editor.error != null,
+            isError = editor.error in setOf(EditorError.BLANK_NAME, EditorError.DUPLICATE_NAME, EditorError.NOT_EDITABLE),
             supportingText = {
                 when (editor.error) {
                     EditorError.BLANK_NAME -> Text(resources.getString(R.string.ui_informe_um_nome))
                     EditorError.DUPLICATE_NAME -> Text(resources.getString(R.string.ui_ja_existe_um_exercicio_com_esse_nome))
                     EditorError.NOT_EDITABLE -> Text(resources.getString(R.string.ui_este_exercicio_nao_pode_ser_editado))
-                    null -> Text(resources.getString(R.string.ui_ex_movimento_variacao_equipamento))
+                    else -> Text(resources.getString(R.string.ui_ex_movimento_variacao_equipamento))
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -93,29 +110,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
                 else -> Unit
             }
         }
-        Text(resources.getString(R.string.ui_grupos_musculares_opcional), style = MaterialTheme.typography.labelLarge)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            com.loggym.ui.components.rememberSortedMuscleGroups().forEach { group ->
-                val selected = group in editor.muscleGroups
-                FilterChip(
-                    selected = selected,
-                    onClick = { onChange { it.toggleGroup(group) } },
-                    label = { Text(group.label()) },
-                )
-            }
-        }
-        if (editor.muscleGroups.size > 1) {
-            Text(resources.getString(R.string.exercise_primary_group), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                com.loggym.ui.components.rememberSortedMuscleGroups().filter { it in editor.muscleGroups }.forEach { group ->
-                    FilterChip(selected = editor.primaryGroup == group, onClick = { onChange { it.copy(primaryGroup = group) } },
-                        label = { Text(group.label()) }, modifier = Modifier.testTag("exercise-primary-${group.key}"))
-                }
-            }
-        }
+        MuscleFields(editor, onChange, onManageGroups)
         OutlinedTextField(
             value = editor.description,
             onValueChange = { value -> onChange { it.copy(description = value) } },
@@ -123,9 +118,68 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (onRestoreOriginal != null) {
+            OutlinedButton(onClick = onRestoreOriginal, modifier = Modifier.fillMaxWidth().testTag("exercise-restore")) {
+                Text(resources.getString(R.string.exercise_restore_original))
+            }
+            if (editor.error == EditorError.ORIGINAL_NAME_TAKEN) ErrorText(R.string.exercise_restore_name_taken)
+        }
+    }
+}
+
+/** UX-FB-22/23: quais grupos participam, qual é o principal e quanto de cada série conta para cada um. */
+@Composable
+private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
+    onManageGroups: () -> Unit) {
+    val groups = rememberSortedMuscleGroups(editor.factors.keys)
+    Text(stringResource(R.string.ui_grupos_musculares_opcional), style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        groups.forEach { group ->
+            FilterChip(
+                selected = group in editor.factors,
+                onClick = { onChange { it.toggleGroup(group) } },
+                label = { Text(group.optionLabel()) },
+                modifier = Modifier.testTag("exercise-group-${group.key}"),
+            )
+        }
+    }
+    if (editor.error == EditorError.INVALID_GROUP) ErrorText(R.string.exercise_group_invalid)
+    TextButton(onClick = onManageGroups, modifier = Modifier.testTag("exercise-manage-groups")) { Text(stringResource(R.string.muscle_groups_manage)) }
+    if (editor.factors.isEmpty()) return
+    Text(stringResource(R.string.exercise_factors_title), style = MaterialTheme.typography.labelLarge)
+    Hint(R.string.exercise_factors_hint)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        groups.filter { it in editor.factors }.forEach { group ->
+            val text = editor.factors.getValue(group)
+            val invalid = MuscleFactors.parse(text) == null
+            val isPrimary = editor.primaryGroup == group
+            val label = group.label()
+            val fieldLabel = stringResource(R.string.exercise_factor_of, label)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.weight(1f).heightIn(min = 48.dp).selectable(isPrimary, role = Role.RadioButton) { onChange { it.withPrimary(group) } }
+                        .testTag("exercise-primary-${group.key}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RadioButton(isPrimary, onClick = null)
+                        Column {
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            if (isPrimary) Text(stringResource(R.string.exercise_primary_group), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    OutlinedTextField(text, { value -> onChange { it.withFactor(group, value) } },
+                        Modifier.width(96.dp).testTag("exercise-factor-${group.key}").semantics { contentDescription = fieldLabel },
+                        isError = invalid, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                }
+                if (invalid) ErrorText(R.string.exercise_factor_invalid)
+            }
+        }
     }
 }
 
 @Composable
-private fun Hint(text: Int) = Text(androidx.compose.ui.res.stringResource(text), style = MaterialTheme.typography.bodySmall,
+private fun ErrorText(text: Int) = Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+
+@Composable
+private fun Hint(text: Int) = Text(stringResource(text), style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.onSurfaceVariant)

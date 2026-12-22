@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.MuscleGroup
 import org.junit.Assert.assertEquals
@@ -71,7 +72,7 @@ class ExerciseFilterTest {
     private fun exercise(id: Long, name: String, vararg groups: MuscleGroup) = Exercise(
         id = id,
         name = name,
-        muscleGroups = groups.toSet(),
+        muscles = MuscleParticipations.of(*groups),
         description = null,
         userNote = null,
         isCustom = false,

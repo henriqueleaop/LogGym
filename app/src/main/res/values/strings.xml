@@ -142,7 +142,7 @@
     <string name="history_filter_apply">Aplicar</string>
     <string name="history_filter_search">Buscar</string>
     <string name="history_filter_empty">Nenhum treino com estes filtros.</string>
-    <string name="history_filter_group_hint">Conta os exercícios em que este é o grupo principal.</string>
+    <string name="history_filter_group_hint">Cada série e o volume contam pelo fator do grupo no exercício: 3 séries com fator 0,5 valem 1,5. Por isso podem ser diferentes do total do treino.</string>
     <string name="history_title">Histórico</string>
     <string name="history_detail_title">Detalhes do treino</string>
     <string name="history_empty">Você ainda não finalizou nenhum treino.</string>
@@ -202,7 +202,6 @@
     <string name="ui_buscar_exercicio">Buscar exercício</string>
     <string name="ui_nenhum_exercicio_encontrado">Nenhum exercício encontrado.</string>
     <string name="ui_todos">Todos</string>
-    <string name="ui_nativo">Nativo</string>
     <string name="ui_exercicio_personalizado">Exercício personalizado</string>
     <string name="ui_exercicio_nativo">Exercício nativo</string>
     <string name="ui_tempo_segundos">Tempo (seg.)</string>
@@ -440,7 +439,6 @@
     <string name="exercise_discard_text">As alterações deste exercício ainda não foram salvas.</string>
     <string name="exercise_discard_keep">Continuar editando</string>
     <string name="plan_exercise_open_target">editar meta de %1$s</string>
-    <string name="plan_exercise_native_locked">Nativo: cadastro protegido. Toque na linha para editar a meta.</string>
     <string name="replace_exercise_menu">Trocar exercício</string>
     <string name="replace_exercise_title">Trocar %1$s</string>
     <string name="session_exercise_replaced">Exercício trocado neste treino.</string>
@@ -699,4 +697,44 @@
         <item quantity="other">%1$d séries têm só um lado confirmado e não serão registradas.</item>
     </plurals>
     <string name="exercise_moved">%1$s movido para a posição %2$d</string>
+    <!-- S21 -->
+    <string name="history_equivalent_sets">Séries equivalentes</string>
+    <string name="history_equivalent_sets_short">%1$s séries equiv.</string>
+    <string name="history_attributed_volume">Volume atribuído: %1$s</string>
+    <string name="exercise_native_edited">Nativo · editado</string>
+    <string name="exercise_native_edited_details">Exercício nativo · editado</string>
+    <string name="exercise_native_hint">Exercício nativo: o que você mudar aqui deixa de acompanhar o catálogo.</string>
+    <string name="exercise_restore_original">Restaurar padrão original</string>
+    <string name="exercise_restore_title">Restaurar padrão original?</string>
+    <string name="exercise_restore_text">Nome, descrição, equipamento, execução, grupos e fatores voltam ao catálogo, e o que não foi salvo se perde. O volume e os grupos dos treinos já feitos são recalculados; cargas, repetições e sua observação não mudam.</string>
+    <string name="exercise_restore_confirm">Restaurar</string>
+    <string name="exercise_restore_name_taken">O nome original já é usado por outro exercício. Renomeie aquele exercício e tente de novo.</string>
+    <string name="exercise_group_invalid">Um dos grupos foi excluído ou arquivado. Desmarque-o para salvar.</string>
+    <string name="exercise_factors_title">Principal e participação</string>
+    <string name="exercise_factors_hint">Quanto de cada série conta para o grupo, de 0 a 1. Exemplo: na puxada alta, costas 1 e bíceps 0,5. Vale também para os treinos já feitos.</string>
+    <string name="exercise_factor_of">Participação de %1$s</string>
+    <string name="exercise_factor_invalid">Use um número de 0 a 1, com até duas casas decimais.</string>
+    <string name="exercise_factor_blocks_save">Corrija a participação dos grupos para salvar.</string>
+    <string name="muscle_groups_title">Grupos musculares</string>
+    <string name="muscle_groups_manage">Gerenciar grupos</string>
+    <string name="muscle_groups_custom">Personalizados</string>
+    <string name="muscle_groups_native">Nativos</string>
+    <string name="muscle_groups_empty">Crie grupos para separar melhor seus treinos, como \"Lombar\" ou \"Core\".</string>
+    <string name="muscle_groups_new">Novo grupo</string>
+    <string name="muscle_groups_rename">Renomear grupo</string>
+    <string name="muscle_groups_name">Nome do grupo</string>
+    <string name="muscle_groups_archived">Arquivado</string>
+    <string name="muscle_group_archived_label">%1$s (arquivado)</string>
+    <string name="muscle_groups_options">Opções de %1$s</string>
+    <string name="muscle_groups_rename_action">Renomear</string>
+    <string name="muscle_groups_archive">Arquivar</string>
+    <string name="muscle_groups_reactivate">Reativar</string>
+    <string name="muscle_groups_archive_title">Arquivar %1$s?</string>
+    <string name="muscle_groups_archive_text">O grupo deixa de aparecer para novas escolhas. Exercícios e treinos que já o usam não mudam, e você pode reativá-lo.</string>
+    <string name="muscle_groups_in_use_title">%1$s está em uso</string>
+    <string name="muscle_groups_in_use_text">Há exercícios ou treinos com este grupo, então ele não pode ser excluído. Arquive-o para que não apareça em novas escolhas.</string>
+    <string name="muscle_groups_in_use_archived_text">Há exercícios ou treinos com este grupo, então ele não pode ser excluído. Ele já está arquivado e não aparece em novas escolhas.</string>
+    <string name="muscle_groups_delete_text">Nenhum exercício ou treino usa este grupo. A exclusão não pode ser desfeita.</string>
+    <string name="muscle_groups_name_too_long">Use até %1$d caracteres.</string>
+    <string name="muscle_groups_name_taken">Já existe um grupo com esse nome.</string>
 </resources>

@@ -2,6 +2,7 @@ package com.loggym.data.local
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.loggym.data.backup.BackupColumns
+import com.loggym.data.backup.BackupFormat
 
 /**
  * S19: gatilhos que contam as alterações salvas, na própria transação de cada uma. Cobrem qualquer origem (telas,
@@ -9,11 +10,9 @@ import com.loggym.data.backup.BackupColumns
  * Uma atualização que não muda nenhuma coluna exportada não conta.
  */
 object BackupRevisionTriggers {
-    private val catalogTables = setOf("exercises", "plans", "workouts", "workout_exercises")
-
     private val statements: Map<String, String> = buildMap {
         BackupColumns.all.forEach { (table, columns) ->
-            val counter = if (table in catalogTables) "catalog" else "history"
+            val counter = if (table in BackupFormat.catalogTables) "catalog" else "history"
             val changed = columns.joinToString(" OR ") { "OLD.`${it.name}` IS NOT NEW.`${it.name}`" }
             listOf("INSERT" to "", "DELETE" to "", "UPDATE" to " WHEN $changed").forEach { (event, condition) ->
                 val name = "backup_revision_${table}_${event.lowercase()}"

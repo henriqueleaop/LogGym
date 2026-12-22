@@ -39,7 +39,7 @@ class SessionViewModelTest {
     @Test fun replacingFlushesTypedValuesKeepsTargetAndAsksForOneWhenTypeChanges() = runTest(dispatcher) {
         runCurrent()
         val first = vm.uiState.value.session!!.exercises[0]
-        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", emptySet(), null, null, true, type)
+        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", MuscleParticipations.NONE, null, null, true, type)
         vm.edit(10) { it.copy(weight = "31") }
         vm.openReplaceExercise(first.id)
         assertEquals(SessionAddExerciseDialog.PickExercise(replacingId = first.id), vm.addExerciseDialog.value)
@@ -659,7 +659,7 @@ class SessionViewModelTest {
         // Descarte em nova sessão também limpa o registro
         val secondSession = Session(
             2, SessionStatus.DRAFT, "Plano", "B", clock.instant(), null, null,
-            listOf(SessionExercise(3, 1, "Supino", emptySet(), 0,
+            listOf(SessionExercise(3, 1, "Supino", MuscleParticipations.NONE, 0,
                 ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
                 listOf(SessionSet(20, 0, null, null, false)))),
         )
@@ -683,16 +683,17 @@ class SessionViewModelTest {
     @Test fun addingFreeExerciseValidatesTargetSavesIntoDraftAndResumesPickerAfterCreate() = runTest(dispatcher) {
         val libraryFlow = MutableStateFlow(
             listOf(
-                Exercise(10L, "Elevação lateral", setOf(MuscleGroup.SHOULDERS), "", "", false, TrackingType.WEIGHT_REPS),
-                Exercise(11L, "Prancha lateral", setOf(MuscleGroup.ABS), "", "", false, TrackingType.TIME),
+                Exercise(10L, "Elevação lateral", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", false, TrackingType.WEIGHT_REPS),
+                Exercise(11L, "Prancha lateral", MuscleParticipations.of(MuscleGroup.ABS), "", "", false, TrackingType.TIME),
             ),
         )
         val fakeExercises = object : com.loggym.domain.repository.ExerciseRepository {
             override fun observeAll() = libraryFlow
             override suspend fun createCustom(draft: com.loggym.domain.repository.ExerciseDraft) =
                 error("Não utilizado")
-            override suspend fun updateCustom(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
+            override suspend fun update(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
                 error("Não utilizado")
+            override suspend fun restoreNative(exerciseId: Long) = error("Não utilizado")
             override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
             override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit
             override suspend fun countPlanUsages(exerciseId: Long) = 0
@@ -726,7 +727,7 @@ class SessionViewModelTest {
 
         // Criar exercício novo preenche busca com o nome dele ao retornar
         sessionVm.suspendPicker()
-        val created = Exercise(12L, "Crucifixo invertido", setOf(MuscleGroup.SHOULDERS), "", "", true, TrackingType.WEIGHT_REPS)
+        val created = Exercise(12L, "Crucifixo invertido", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", true, TrackingType.WEIGHT_REPS)
         libraryFlow.value = libraryFlow.value + created
         sessionVm.resumePicker(created.id)
         runCurrent()
@@ -805,9 +806,9 @@ class SessionViewModelTest {
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: TrackingType) = ExerciseHistoryStats(0, null)
         val draft = MutableStateFlow<Session?>(Session(1, SessionStatus.DRAFT, "Plano", "A", Instant.EPOCH,
             null, null, listOf(
-                SessionExercise(1, 1, "Halter", emptySet(), 0, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
+                SessionExercise(1, 1, "Halter", MuscleParticipations.NONE, 0, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30)),
                     listOf(SessionSet(10, 0, null, null, false))),
-                SessionExercise(2, 2, "Prancha", emptySet(), 1, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(30)),
+                SessionExercise(2, 2, "Prancha", MuscleParticipations.NONE, 1, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(30)),
                     listOf(SessionSet(11, 0, null, null, false))),
             )))
         val updates = mutableMapOf<Long, SetValues>()
@@ -865,7 +866,7 @@ class SessionViewModelTest {
                 id = id,
                 exerciseId = exerciseId,
                 name = "Exercício #$exerciseId",
-                muscleGroups = emptySet(),
+                muscles = MuscleParticipations.NONE,
                 position = session.exercises.size,
                 target = target,
                 sets = newSets,

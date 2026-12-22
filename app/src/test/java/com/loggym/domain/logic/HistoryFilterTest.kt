@@ -1,9 +1,11 @@
 package com.loggym.domain.logic
 
 import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.SessionSummary
 import org.junit.Assert.*
 import org.junit.Test
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -15,7 +17,7 @@ class HistoryFilterTest {
     private fun session(id: Long, start: String, name: String = "A", partial: Boolean = false) =
         SessionSummary(id, "P", name, Instant.parse(start), null, partial, completedSetCount = 20, volumeKg = 5_000.0)
     private fun totals(session: Long, exercise: Long, group: MuscleGroup, sets: Int, volume: Double? = null) =
-        HistoryExerciseTotals(session, exercise, "E$exercise", group, sets, volume)
+        HistoryExerciseTotals(session, exercise, "E$exercise", MuscleParticipations.of(group), sets, volume)
     private val sessions = listOf(
         session(4, "2026-12-17T12:00:00Z", "B", partial = true),
         session(3, "2026-12-15T12:00:00Z"),
@@ -31,9 +33,9 @@ class HistoryFilterTest {
     @Test fun `series de panturrilha nesta semana somam exercicios do grupo e deixam parciais fora`() {
         val filter = HistoryFilter(period = HistoryPeriod.WEEK, group = MuscleGroup.CALVES)
         val result = apply(filter)
-        assertEquals(listOf(3L), result.sessions.map { it.id })
+        assertEquals(listOf(3L), result.rows.map { it.session.id })
         assertEquals(7, result.setCount)
-        assertEquals(300.5, result.volumeKg!!, 0.0)
+        assertEquals(300.5, result.volumeKg!!.toDouble(), 0.0)
         assertEquals(1, result.hiddenPartials)
         val all = apply(filter.copy(includePartials = true))
         assertEquals(12, all.setCount)
@@ -44,19 +46,58 @@ class HistoryFilterTest {
         assertEquals(LocalDate.of(2026, 12, 14)..LocalDate.of(2026, 12, 20), HistoryFilter(period = HistoryPeriod.WEEK).range(today))
         assertEquals(LocalDate.of(2026, 12, 1)..LocalDate.of(2026, 12, 31), HistoryFilter(period = HistoryPeriod.MONTH).range(today))
         assertEquals(LocalDate.of(2026, 11, 20)..today, HistoryFilter(period = HistoryPeriod.LAST_30_DAYS).range(today))
-        assertEquals(listOf(3L, 2L), apply(HistoryFilter(period = HistoryPeriod.LAST_30_DAYS)).sessions.map { it.id })
+        assertEquals(listOf(3L, 2L), apply(HistoryFilter(period = HistoryPeriod.LAST_30_DAYS)).rows.map { it.session.id })
         val day = HistoryFilter(period = HistoryPeriod.CUSTOM, from = LocalDate.of(2026, 12, 13), to = LocalDate.of(2026, 11, 19))
-        assertEquals(listOf(2L, 1L), apply(day).sessions.map { it.id })
+        assertEquals(listOf(2L, 1L), apply(day).rows.map { it.session.id })
     }
 
     @Test fun `divisao e exercicio combinam e volume sem contribuicao continua nulo`() {
         val both = apply(HistoryFilter(exerciseId = 10, workoutName = "B"))
-        assertEquals(listOf(2L), both.sessions.map { it.id })
-        assertEquals(2, both.sessions.single().completedSetCount)
+        assertEquals(listOf(2L), both.rows.map { it.session.id })
+        assertEquals(2, both.rows.single().setCount)
+        assertEquals(20, both.rows.single().session.completedSetCount)
         assertNull(apply(HistoryFilter(exerciseId = 11)).volumeKg)
         assertNull(apply(HistoryFilter(exerciseId = 99)).volumeKg)
         // Só divisão: valem os totais do treino inteiro.
         assertEquals(40, apply(HistoryFilter(workoutName = "A")).setCount)
         assertFalse(HistoryFilter(includePartials = true).isActive)
+    }
+
+    /** UX-FB-23: puxada alta, 3 × 50 kg × 10. Costas 1 e bíceps 0,5; o total do treino continua o real. */
+    @Test fun `series e volume do grupo seguem o fator e os reais nao mudam`() {
+        val lat = MuscleParticipations(mapOf(MuscleGroup.BACK to 100, MuscleGroup.BICEPS to 50, MuscleGroup.FOREARMS to 0), MuscleGroup.BACK)
+        val curl = MuscleParticipations(mapOf(MuscleGroup.BICEPS to 33), MuscleGroup.BICEPS)
+        val rows = listOf(HistoryExerciseTotals(3, 1, "Puxada", lat, 3, 1_500.0), HistoryExerciseTotals(3, 2, "Rosca", curl, 1, 100.10),
+            HistoryExerciseTotals(2, 1, "Puxada", lat, 0, null))
+        fun by(filter: HistoryFilter) = filter.apply(sessions, rows, today, zone)
+        by(HistoryFilter(group = MuscleGroup.BACK)).let {
+            assertEquals(0, BigDecimal("3").compareTo(it.equivalentSets)); assertEquals(0, BigDecimal("1500").compareTo(it.volumeKg))
+        }
+        by(HistoryFilter(group = MuscleGroup.BICEPS, exerciseId = 1)).let {
+            assertEquals(0, BigDecimal("1.5").compareTo(it.equivalentSets)); assertEquals(0, BigDecimal("750").compareTo(it.volumeKg))
+            assertEquals(3, it.setCount)
+        }
+        // O treino entra uma vez e os exercícios somam sem arredondar: 1,5 + 0,33 e 750 + 33,033.
+        by(HistoryFilter(group = MuscleGroup.BICEPS)).rows.single().let {
+            assertEquals(3L, it.session.id); assertEquals(4, it.setCount)
+            assertEquals(0, BigDecimal("1.83").compareTo(it.equivalentSets)); assertEquals(0, BigDecimal("783.033").compareTo(it.volumeKg))
+            assertEquals(20, it.session.completedSetCount); assertEquals(5_000.0, it.session.volumeKg!!, 0.0)
+        }
+        // Fator zero e grupo ausente ficam fora; sem grupo, os números são os reais.
+        assertTrue(by(HistoryFilter(group = MuscleGroup.FOREARMS)).rows.isEmpty())
+        assertTrue(by(HistoryFilter(group = MuscleGroup.ABS)).rows.isEmpty())
+        by(HistoryFilter(exerciseId = 1)).let {
+            assertEquals(0, BigDecimal("3").compareTo(it.equivalentSets)); assertEquals(0, BigDecimal("1500").compareTo(it.volumeKg))
+        }
+    }
+
+    @Test fun `tempo conta serie equivalente sem volume e zero continua diferente de nulo`() {
+        val plank = MuscleParticipations.of(MuscleGroup.ABS, MuscleGroup.GLUTES)
+        fun glutes(volume: Double?) = HistoryFilter(group = MuscleGroup.GLUTES)
+            .apply(sessions, listOf(HistoryExerciseTotals(3, 1, "X", plank, 3, volume)), today, zone)
+        assertNull(glutes(null).volumeKg); assertEquals(0, BigDecimal("1.5").compareTo(glutes(null).equivalentSets))
+        assertEquals(0, BigDecimal.ZERO.compareTo(glutes(0.0).volumeKg))
+        assertEquals("1,5", SessionMetrics.formatSets(glutes(null).equivalentSets))
+        assertEquals("0,33", SessionMetrics.formatSets(BigDecimal("0.33"))); assertEquals("3", SessionMetrics.formatSets(BigDecimal("3.00")))
     }
 }

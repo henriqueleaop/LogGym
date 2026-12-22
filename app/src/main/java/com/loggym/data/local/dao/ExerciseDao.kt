@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.domain.model.Equipment
-import com.loggym.domain.model.MuscleGroup
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -25,24 +24,8 @@ interface ExerciseDao {
     @Insert
     suspend fun insert(exercise: ExerciseEntity): Long
 
-    /** O filtro `is_custom = 1` impede a edição de nativos (RF-18). */
-    @Query(
-        """
-        UPDATE exercises SET name = :name, muscle_groups = :muscleGroups, description = :description,
-            is_unilateral = :isUnilateral, is_alternating = :isAlternating, equipment = :equipment, primary_group = :primaryGroup
-        WHERE id = :exerciseId AND is_custom = 1
-        """,
-    )
-    suspend fun updateCustom(
-        exerciseId: Long,
-        name: String,
-        muscleGroups: Set<MuscleGroup>,
-        description: String?,
-        isUnilateral: Boolean,
-        isAlternating: Boolean,
-        equipment: Equipment?,
-        primaryGroup: MuscleGroup?,
-    ): Int
+    @androidx.room.Update
+    suspend fun update(exercise: ExerciseEntity): Int
 
     /** 0.6.1 e UX-FB-14: a variação acompanha o cadastro também nos treinos já feitos (volume e histórico). */
     @Query("""
@@ -57,6 +40,16 @@ interface ExerciseDao {
     /** RF-133: a observação é do usuário, então vale também para nativos. */
     @Query("UPDATE exercises SET user_note = :note WHERE id = :exerciseId")
     suspend fun updateUserNote(exerciseId: Long, note: String?): Int
+
+    /**
+     * UX-FB-23: antes de excluir o exercício, os treinos guardam a classificação que valia para eles. Sem isso, o
+     * histórico voltaria aos grupos e fatores do dia de cada treino.
+     */
+    @Query("""
+        UPDATE session_exercises SET (muscle_groups, primary_group) = (SELECT e.muscle_groups, e.primary_group FROM exercises e WHERE e.id = :exerciseId)
+        WHERE exercise_id = :exerciseId AND EXISTS (SELECT 1 FROM exercises e WHERE e.id = :exerciseId AND e.is_custom = 1)
+    """)
+    suspend fun freezeSessionsMuscles(exerciseId: Long)
 
     /** O filtro `is_custom = 1` impede a exclusão de nativos (RF-19). */
     @Query("DELETE FROM exercises WHERE id = :exerciseId AND is_custom = 1")

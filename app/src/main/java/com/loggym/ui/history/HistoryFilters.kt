@@ -28,7 +28,9 @@ import com.loggym.domain.logic.HistoryFilterResult
 import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.ui.components.LogGymCardDefaults
+import com.loggym.ui.components.ClearMissingGroup
 import com.loggym.ui.components.label
+import com.loggym.ui.components.optionLabel
 import com.loggym.ui.components.rememberSortedMuscleGroups
 import com.loggym.ui.theme.LogGymSpacing
 import java.time.Instant
@@ -61,6 +63,7 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
     }
     val exerciseTitle = stringResource(R.string.history_filter_exercise)
     val exerciseLabel = filter.exerciseId?.let { id -> state.exerciseOptions.firstOrNull { it.first == id }?.second ?: exerciseTitle }
+    ClearMissingGroup(filter.group) { onChange(filter.copy(group = null)) }
     val scroll = rememberScrollState()
     LaunchedEffect(filter.isActive) { if (!filter.isActive) scroll.scrollTo(0) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).testTag("history-filters"),
@@ -88,7 +91,7 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
             onChange(filter.copy(period = HistoryPeriod.CUSTOM, from = from, to = to)); close()
         }
         "group" -> ChoiceDialog(stringResource(R.string.history_filter_group),
-            rememberSortedMuscleGroups().map { it to it.label() }, filter.group, close) { onChange(filter.copy(group = it)); close() }
+            rememberSortedMuscleGroups(state.usedGroups).map { it to it.optionLabel() }, filter.group, close) { onChange(filter.copy(group = it)); close() }
         "exercise" -> ChoiceDialog(exerciseTitle, state.exerciseOptions, filter.exerciseId, close) { onChange(filter.copy(exerciseId = it)); close() }
         "workout" -> ChoiceDialog(stringResource(R.string.history_filter_workout), state.workoutOptions.map { it to it },
             filter.workoutName, close) { onChange(filter.copy(workoutName = it)); close() }
@@ -199,16 +202,27 @@ internal fun RangeHeadline(start: LocalDate?, end: LocalDate?) {
     }
 }
 
-/** Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume. */
+/**
+ * Resposta direta ("quantas séries de panturrilha fiz esta semana"): séries em destaque, depois treinos e volume.
+ * Com grupo, o destaque são as séries equivalentes; as feitas de fato continuam à vista (UX-FB-23).
+ */
 @Composable
 internal fun HistoryFilterSummary(filter: HistoryFilter, result: HistoryFilterResult) {
     OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.fillMaxWidth().testTag("history-filter-summary").padding(LogGymSpacing.screen).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-            Text(pluralStringResource(R.plurals.history_sets, result.setCount, result.setCount), style = MaterialTheme.typography.headlineMedium)
-            val sessions = pluralStringResource(R.plurals.history_month_count, result.sessions.size, result.sessions.size)
-            Text(listOfNotNull(sessions, result.volumeKg?.let(SessionMetrics::formatVolumeKg)).joinToString(" · "),
-                style = MaterialTheme.typography.bodyLarge)
+            val sets = pluralStringResource(R.plurals.history_sets, result.setCount, result.setCount)
+            val sessions = pluralStringResource(R.plurals.history_month_count, result.rows.size, result.rows.size)
+            val volume = result.volumeKg?.let { SessionMetrics.formatVolumeKg(it.toDouble()) }
+            if (filter.group != null) {
+                Text(stringResource(R.string.history_equivalent_sets), style = MaterialTheme.typography.labelLarge)
+                Text(SessionMetrics.formatSets(result.equivalentSets), style = MaterialTheme.typography.headlineMedium)
+                if (volume != null) Text(stringResource(R.string.history_attributed_volume, volume), style = MaterialTheme.typography.bodyLarge)
+                Text("$sets · $sessions", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(sets, style = MaterialTheme.typography.headlineMedium)
+                Text(listOfNotNull(sessions, volume).joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
+            }
             val notes = listOfNotNull(
                 if (filter.group != null) stringResource(R.string.history_filter_group_hint) else null,
                 if (result.hiddenPartials > 0) pluralStringResource(R.plurals.history_filter_hidden_partials, result.hiddenPartials, result.hiddenPartials) else null)

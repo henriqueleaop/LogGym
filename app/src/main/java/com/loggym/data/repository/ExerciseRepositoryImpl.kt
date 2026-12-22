@@ -6,12 +6,18 @@ import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.dao.ExerciseDao
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.data.mapper.toDomain
+import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.NativeField
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.SaveExerciseResult
+import com.loggym.domain.rest.NoOpRestTimerController
+import com.loggym.domain.rest.RestTimerController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -20,6 +26,7 @@ class ExerciseRepositoryImpl @Inject constructor(
     private val database: LogGymDatabase,
     private val exerciseDao: ExerciseDao,
     private val coordinator: PersistenceCoordinator = PersistenceCoordinator(),
+    private val restTimerController: RestTimerController = NoOpRestTimerController,
 ) : ExerciseRepository {
 
     override fun observeAll(): Flow<List<Exercise>> =
@@ -27,47 +34,78 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     override suspend fun createCustom(draft: ExerciseDraft): SaveExerciseResult = coordinator.write { database.withTransaction {
         val name = ExerciseNames.clean(draft.name)
-        if (name.isEmpty()) return@withTransaction SaveExerciseResult.BlankName
-        if (isNameTaken(name, exceptId = null)) return@withTransaction SaveExerciseResult.DuplicateName
-        val id = exerciseDao.insert(
-            ExerciseEntity(
-                name = name,
-                muscleGroups = draft.muscleGroups,
-                description = draft.description.cleanOrNull(),
-                isCustom = true,
-                nativeKey = null,
-                trackingType = draft.trackingType,
-                isUnilateral = draft.isUnilateral,
-                isAlternating = draft.isAlternating,
-                equipment = draft.equipment,
-                primaryGroup = draft.primaryGroup?.takeIf { it in draft.muscleGroups },
-            ),
-        )
-        SaveExerciseResult.Saved(id)
+        problemWith(name, draft.muscles, existing = null)?.let { return@withTransaction it }
+        val base = ExerciseEntity(name = name, isCustom = true, nativeKey = null, trackingType = draft.trackingType)
+        SaveExerciseResult.Saved(exerciseDao.insert(base.withDraft(draft, name)))
     }
     }
 
-    override suspend fun updateCustom(exerciseId: Long, draft: ExerciseDraft): SaveExerciseResult = coordinator.write {
-        database.withTransaction {
-            val name = ExerciseNames.clean(draft.name)
-            if (name.isEmpty()) return@withTransaction SaveExerciseResult.BlankName
-            if (isNameTaken(name, exceptId = exerciseId)) return@withTransaction SaveExerciseResult.DuplicateName
-            val existing = exerciseDao.getById(exerciseId)
-            if (existing?.trackingType != draft.trackingType) return@withTransaction SaveExerciseResult.NotEditable
-            val updated = exerciseDao.updateCustom(
-                exerciseId = exerciseId,
-                name = name,
-                muscleGroups = draft.muscleGroups,
-                description = draft.description.cleanOrNull(),
-                isUnilateral = draft.isUnilateral,
-                isAlternating = draft.isAlternating,
-                equipment = draft.equipment,
-                primaryGroup = draft.primaryGroup?.takeIf { it in draft.muscleGroups },
-            )
-            if (updated == 0) return@withTransaction SaveExerciseResult.NotEditable
-            exerciseDao.setSessionsVariation(exerciseId, draft.isUnilateral, draft.isAlternating, draft.equipment)
-            SaveExerciseResult.Saved(exerciseId)
-        }
+    override suspend fun update(exerciseId: Long, draft: ExerciseDraft): SaveExerciseResult = writing { cleared ->
+        val name = ExerciseNames.clean(draft.name)
+        val existing = exerciseDao.getById(exerciseId)
+        if (name.isNotEmpty() && existing?.trackingType != draft.trackingType) return@writing SaveExerciseResult.NotEditable
+        problemWith(name, draft.muscles, existing)?.let { return@writing it }
+        val edited = checkNotNull(existing).withDraft(draft, name)
+        save(existing, edited.copy(overrides = if (existing.isCustom) emptySet() else existing.overrides + changes(existing, edited)), cleared)
+    }
+
+    override suspend fun restoreNative(exerciseId: Long): SaveExerciseResult = writing { cleared ->
+        val existing = exerciseDao.getById(exerciseId)
+        val native = existing?.nativeKey?.let { NativeExercises.byKey[it] } ?: return@writing SaveExerciseResult.NotEditable
+        if (isNameTaken(native.name, exceptId = exerciseId)) return@writing SaveExerciseResult.DuplicateName
+        save(existing, existing.copy(name = native.name, description = native.description, muscleGroups = native.muscles.factors,
+            primaryGroup = native.muscles.primary, equipment = native.equipment, isUnilateral = native.isUnilateral,
+            isAlternating = native.isAlternating, overrides = emptySet()), cleared)
+    }
+
+    /** Grava o cadastro e leva a variação aos treinos (0.6.1 e UX-FB-14); cargas, lados e confirmações ficam. */
+    private suspend fun save(before: ExerciseEntity, after: ExerciseEntity, cleared: (Long) -> Unit): SaveExerciseResult {
+        if (after != before) check(exerciseDao.update(after) > 0)
+        exerciseDao.setSessionsVariation(after.id, after.isUnilateral, after.isAlternating, after.equipment)
+        if (before.isUnilateral != after.isUnilateral) stopSetTimerOf(after.id)?.let(cleared)
+        return SaveExerciseResult.Saved(after.id)
+    }
+
+    /** O cronômetro em andamento conta um ou dois lados conforme o início: se isso mudou, só ele é encerrado. */
+    private suspend fun stopSetTimerOf(exerciseId: Long): Long? {
+        val sessions = database.sessionDao()
+        val session = sessions.getDraftId()?.let { sessions.getSessionEntity(it) } ?: return null
+        val timed = session.setTimerSetId?.let { sessions.getExerciseOfSet(it) }
+        if (timed?.exerciseId != exerciseId) return null
+        sessions.updateSetTimer(session.id, null, null, null)
+        return session.id
+    }
+
+    /** Transação de escrita; o aviso do cronômetro encerrado só sai depois de confirmada. */
+    private suspend fun writing(block: suspend ((Long) -> Unit) -> SaveExerciseResult): SaveExerciseResult {
+        var clearedIn: Long? = null
+        val result = coordinator.write { database.withTransaction { block { clearedIn = it } } }
+        clearedIn?.let(restTimerController::onRestCleared)
+        return result
+    }
+
+    private suspend fun problemWith(name: String, muscles: MuscleParticipations, existing: ExerciseEntity?): SaveExerciseResult? {
+        if (name.isEmpty()) return SaveExerciseResult.BlankName
+        if (isNameTaken(name, exceptId = existing?.id)) return SaveExerciseResult.DuplicateName
+        val custom = muscles.groups.filterIsInstance<CustomMuscleGroupId>()
+        if (custom.isEmpty()) return null
+        val groups = database.muscleGroupDao().getAll().associateBy { it.key }
+        val allowed = custom.all { id -> groups[id.key]?.let { !it.isArchived || id in existing?.muscleGroups.orEmpty() } == true }
+        return SaveExerciseResult.InvalidGroup.takeUnless { allowed }
+    }
+
+    private fun ExerciseEntity.withDraft(draft: ExerciseDraft, name: String) = copy(name = name, description = draft.description.cleanOrNull(),
+        muscleGroups = draft.muscles.factors, primaryGroup = draft.muscles.primary, isUnilateral = draft.isUnilateral,
+        isAlternating = draft.isAlternating, equipment = draft.equipment)
+
+    private fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
+        if (before.name != after.name) add(NativeField.NAME)
+        if (before.description != after.description) add(NativeField.DESCRIPTION)
+        if (before.equipment != after.equipment) add(NativeField.EQUIPMENT)
+        if (before.isUnilateral != after.isUnilateral || before.isAlternating != after.isAlternating) add(NativeField.EXECUTION)
+        if (before.muscles != after.muscles) add(NativeField.MUSCLES)
+        // Mudar só um fator não tira a variação do filtro da família.
+        if (before.muscles.groups != after.muscles.groups || before.muscles.primary != after.muscles.primary) add(NativeField.CLASSIFICATION)
     }
 
     override suspend fun updateUserNote(exerciseId: Long, note: String?) = coordinator.write {
@@ -87,7 +125,11 @@ class ExerciseRepositoryImpl @Inject constructor(
     override suspend fun countPlanUsages(exerciseId: Long): Int = coordinator.write { exerciseDao.countPlanUsages(exerciseId)
     }
 
-    override suspend fun deleteCustom(exerciseId: Long): Boolean = coordinator.write { exerciseDao.deleteCustom(exerciseId) > 0
+    override suspend fun deleteCustom(exerciseId: Long): Boolean = coordinator.write {
+        database.withTransaction {
+            exerciseDao.freezeSessionsMuscles(exerciseId)
+            exerciseDao.deleteCustom(exerciseId) > 0
+        }
     }
 
     /** RF-132: compara com nativos e personalizados, exceto o próprio exercício em edição. */

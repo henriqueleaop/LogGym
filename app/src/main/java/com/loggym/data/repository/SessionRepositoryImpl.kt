@@ -21,6 +21,7 @@ import com.loggym.domain.logic.SetValues
 import com.loggym.domain.logic.SideValues
 import com.loggym.domain.model.SetSide
 import com.loggym.domain.rest.TimerKind
+import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
@@ -389,6 +390,7 @@ class SessionRepositoryImpl @Inject constructor(
                 equipment = exercise.equipment,
                 isAlternating = exercise.isAlternating,
                 sideRestSeconds = target.sideRestSeconds,
+                primaryGroup = exercise.primaryGroup,
             ),
         )
         val previous = if (exercise.prefillOverride ?: prefillEnabled) {
@@ -708,6 +710,10 @@ class SessionRepositoryImpl @Inject constructor(
         val copy = lastDeleted ?: return@write false
         database.withTransaction {
             if (sessionDao.getSessionEntity(copy.session.id) != null) return@withTransaction false
+            // Um grupo personalizado excluído depois do treino não pode voltar como referência sem cadastro.
+            val known = database.muscleGroupDao().getAll().mapTo(HashSet()) { it.key }
+            if (copy.exercises.any { item -> item.exercise.muscleGroups.keys.any { it is CustomMuscleGroupId && it.key !in known } })
+                return@withTransaction false
             sessionDao.insertSession(copy.session)
             copy.exercises.forEach { item ->
                 sessionDao.insertSessionExercise(item.exercise)
@@ -729,7 +735,7 @@ class SessionRepositoryImpl @Inject constructor(
                 exerciseName = exercise.name, muscleGroups = exercise.muscleGroups, position = sessionDao.nextSessionExercisePosition(sessionId),
                 targetSets = target.targetSets, repMin = target.repMin, repMax = target.repMax, targetDurationSeconds = target.durationSeconds,
                 restSeconds = target.rest.seconds.toInt(), trackingType = exercise.trackingType, isUnilateral = exercise.isUnilateral,
-                equipment = exercise.equipment, isAlternating = exercise.isAlternating))
+                equipment = exercise.equipment, isAlternating = exercise.isAlternating, primaryGroup = exercise.primaryGroup))
             // Valores ausentes (não zero) até a pessoa preencher; nada é inventado a partir de outro treino.
             sessionDao.insertSet(SessionSetEntity(sessionExerciseId = id, position = 0, weightKg = null, reps = null, isCompleted = true))
         }
@@ -741,7 +747,7 @@ class SessionRepositoryImpl @Inject constructor(
             val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction false
             if (exercise.trackingType != current.trackingType) return@withTransaction false
             sessionDao.updateCompletedExerciseIdentity(sessionExerciseId, exercise.id, exercise.name, exercise.muscleGroups,
-                exercise.isUnilateral, exercise.isAlternating, exercise.equipment) > 0
+                exercise.primaryGroup, exercise.isUnilateral, exercise.isAlternating, exercise.equipment) > 0
         }
     }
 

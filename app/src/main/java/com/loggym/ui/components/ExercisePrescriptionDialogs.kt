@@ -44,7 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.plans.RepetitionMode
 import com.loggym.ui.plans.TargetForm
@@ -74,7 +74,7 @@ internal fun PickExerciseDialog(
     val listState = rememberLazyListState(initialIndex, initialOffset)
     // A chave (e não o enum) sobrevive à recriação; "Cadastrar exercício" limpa o filtro para o novo aparecer na volta.
     var groupKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val group = groupKey?.let(MuscleGroup::fromKey)
+    val group = groupKey?.let(MuscleGroupId::parse)
     val visible = remember(exercises, group) { if (group == null) exercises else exercises.filter { it.browseGroup == group } }
     val tree = remember(visible) { exerciseTree(visible) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
@@ -102,7 +102,7 @@ internal fun PickExerciseDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                MuscleGroupFilterRow(group, { groupKey = it?.key }, PaddingValues())
+                MuscleGroupFilterRow(group, { groupKey = it?.key }, exercises, PaddingValues())
                 if (failed) LoadError(onRetry)
                 else if (visible.isEmpty()) Text(resources.getString(R.string.ui_nenhum_exercicio_encontrado))
                 if (onCreate != null) {

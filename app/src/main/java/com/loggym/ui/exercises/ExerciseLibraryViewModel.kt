@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.InputRules
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.repository.ExerciseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +22,7 @@ import javax.inject.Inject
 data class ExerciseLibraryUiState(
     val isLoading: Boolean = true,
     val query: String = "",
-    val groupFilter: MuscleGroup? = null,
+    val groupFilter: MuscleGroupId? = null,
     val exercises: List<Exercise> = emptyList(),
     val failed: Boolean = false,
     /** Exercício pai aberto na lista. */
@@ -64,7 +64,7 @@ class ExerciseLibraryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter, expandedFamily) { source, query, group, family ->
-        source.copy(expandedFamily = family, query = query, groupFilter = group?.let(MuscleGroup::fromKey), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroup::fromKey)))
+        source.copy(expandedFamily = family, query = query, groupFilter = group?.let(MuscleGroupId::parse), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroupId::parse)))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibraryUiState())
     fun retry() { refresh.update { it + 1 } }
 
@@ -75,7 +75,7 @@ class ExerciseLibraryViewModel @Inject constructor(
         savedState["library-query"] = value
     }
 
-    fun onGroupFilterChange(group: MuscleGroup?) {
+    fun onGroupFilterChange(group: MuscleGroupId?) {
         savedState["library-group"] = group?.key
     }
 

@@ -196,8 +196,8 @@ class BackupEngineTest {
     /** Backup v5 (sem as variações) restaura; o equipamento dos nativos volta pelo catálogo e o v6 preserva tudo. */
     @Test fun v5BackupRestoresWithDefaultsAndV6KeepsVariations() = runBlocking {
         fixture()
-        val id = (exercises.createCustom(ExerciseDraft("Rosca variada", setOf(MuscleGroup.BICEPS, MuscleGroup.FOREARMS),
-            equipment = Equipment.DUMBBELLS, isAlternating = true, primaryGroup = MuscleGroup.FOREARMS)) as SaveExerciseResult.Saved).exerciseId
+        val id = (exercises.createCustom(ExerciseDraft("Rosca variada", MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS, primary = MuscleGroup.FOREARMS),
+            equipment = Equipment.DUMBBELLS, isAlternating = true)) as SaveExerciseResult.Saved).exerciseId
         exercises.updatePrefillOverride(id, false)
         suspend fun stored() = db.exerciseDao().getById(id)!!
         val before = stored()
@@ -221,7 +221,10 @@ class BackupEngineTest {
             JsonObject(it + ("version" to JsonPrimitive(5)))
         })
         assertTrue(engine.restore(t))
-        assertEquals(before.copy(equipment = null, isAlternating = false, primaryGroup = null, prefillOverride = null), stored())
+        // Sem principal no arquivo, vale o que o app antigo exibia: o primeiro grupo na ordem fixa.
+        val muscles = MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS)
+        assertEquals(before.copy(equipment = null, isAlternating = false, muscleGroups = muscles.factors, primaryGroup = MuscleGroup.BICEPS,
+            prefillOverride = null), stored())
         assertEquals(Equipment.DUMBBELLS, db.exerciseDao().getAll().single { it.nativeKey == "supino_reto_halteres" }.equipment)
     }
 
@@ -297,6 +300,64 @@ class BackupEngineTest {
         assertEquals(15.0 to 10, restored.weightKg to restored.reps)
     }
 
+    /**
+     * S21: grupos (com arquivado), fatores, nativo alterado e snapshots vão e voltam, também depois de uma reversão, e a
+     * sincronização do catálogo que roda após restaurar não desfaz a edição.
+     */
+    @Test fun v10KeepsGroupsFactorsAndEditedNativesThroughRestoreAndRollback() = runBlocking {
+        fixture()
+        val groups = MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, coordinator)
+        val lombar = (groups.create("Lombar") as SaveMuscleGroupResult.Saved).id
+        val pulldown = db.exerciseDao().getAll().single { it.nativeKey == "puxada_frontal" }
+        val muscles = MuscleParticipations(mapOf(MuscleGroup.BACK to 100, MuscleGroup.BICEPS to 35, lombar to 0), MuscleGroup.BACK)
+        exercises.update(pulldown.id, ExerciseDraft("Puxada do meu jeito", muscles, null, equipment = pulldown.equipment))
+        val gone = (exercises.createCustom(ExerciseDraft("Vai sumir", MuscleParticipations.of(lombar))) as SaveExerciseResult.Saved).exerciseId
+        val draft = sessions.observeDraft().first()!!
+        sessions.addExerciseToSession(draft.id, gone, InputRules.DEFAULT_TARGET); exercises.deleteCustom(gone)
+        groups.setArchived(lombar, true)
+        suspend fun state() = listOf(db.exerciseDao().getAll(), groups.observeCustom().first(), sessions.observeDraft().first()!!.exercises)
+        val before = state()
+        assertEquals(setOf(NativeField.NAME, NativeField.DESCRIPTION, NativeField.MUSCLES, NativeField.CLASSIFICATION),
+            db.exerciseDao().getById(pulldown.id)!!.overrides)
+        val full = exported(BackupMode.FULL); val interrupted = exported(BackupMode.FULL)
+
+        exercises.restoreNative(pulldown.id); groups.rename(lombar, "Outro nome"); groups.setArchived(lombar, false)
+        val changed = state(); assertNotEquals(before, changed)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(interrupted)); assertEquals(changed, state())
+        engine.checkpoint = {}
+        assertTrue(engine.restore(full)); assertEquals(before, state())
+        restart(); NativeCatalogSync.sync(db.openHelper.writableDatabase)
+        assertEquals(before[0], db.exerciseDao().getAll())
+
+        // Sem histórico, o cadastro é o mesmo e nenhum treino entra.
+        assertTrue(engine.restore(exported(BackupMode.WITHOUT_HISTORY)))
+        assertEquals(before[0], db.exerciseDao().getAll())
+        assertNull(sessions.observeDraft().first())
+        assertEquals(listOf(lombar.key), db.muscleGroupDao().getAll().map { it.key })
+    }
+
+    /** S21: arquivo v9 recebe fatores padrão pelo principal gravado, no cadastro e nos treinos. */
+    @Test fun v9BackupReceivesDefaultFactors() = runBlocking {
+        fixture()
+        val muscles = MuscleParticipations(mapOf(MuscleGroup.BICEPS to 20, MuscleGroup.FOREARMS to 90), MuscleGroup.FOREARMS)
+        val id = (exercises.createCustom(ExerciseDraft("Rosca", muscles)) as SaveExerciseResult.Saved).exerciseId
+        val draft = sessions.observeDraft().first()!!
+        val item = sessions.addExerciseToSession(draft.id, id, InputRules.DEFAULT_TARGET)!!
+        plans.observePlans().first().forEach { plan -> plans.observePlan(plan.id).first()!!.workouts.forEach { plans.setWorkoutColor(it.id, com.loggym.domain.model.LegacyWorkoutColors.light[2]) } }
+        val t = exported(BackupMode.FULL)
+        engine.file(t, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(9))) }) }
+        assertFalse(engine.file(t, "import").readText().contains("overrides"))
+        assertTrue(engine.restore(t))
+        assertEquals(MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS, primary = MuscleGroup.FOREARMS), db.exerciseDao().getById(id)!!.muscles)
+        // O treino antigo não guardava o principal: vale o primeiro na ordem fixa, como a tela fazia.
+        assertEquals(MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS),
+            sessions.observeDraft().first()!!.exercises.single { it.id == item }.muscles)
+        val natives = db.exerciseDao().getAll().filter { !it.isCustom }
+        natives.forEach { assertEquals(com.loggym.data.seed.NativeExercises.byKey.getValue(it.nativeKey!!).muscles, it.muscles) }
+        assertTrue(natives.isNotEmpty())
+    }
+
     /** Exercício que deixou de ser unilateral mantém séries divididas: o backup precisa continuar exportável. */
     @Test fun splitSetsOfAFormerUnilateralExerciseStillExport() = runBlocking {
         fixture()
@@ -305,7 +366,7 @@ class BackupEngineTest {
         val added = sessions.addExerciseToSession(draft.id, id, InputRules.DEFAULT_TARGET)!!
         val set = sessions.observeDraft().first()!!.exercises.single { it.id == added }.sets.first()
         sessions.saveSetAndSetCompleted(set.id, SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8), true)
-        exercises.updateCustom(id, ExerciseDraft("Remada serrote"))
+        exercises.update(id, ExerciseDraft("Remada serrote"))
         assertTrue(engine.restore(exported(BackupMode.FULL)))
         val restored = sessions.observeDraft().first()!!.exercises.single { it.exerciseId == id }.sets.first()
         assertEquals(18.0, restored.weightKgRight!!, 0.0)

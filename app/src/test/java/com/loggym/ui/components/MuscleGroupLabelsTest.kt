@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 class MuscleGroupLabelsTest {
     @Test fun groupsAreAlphabeticalInPortugueseWithoutChangingTheEnum() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val labels = sortedMuscleGroups { context.getString(it.labelRes()) }.map { context.getString(it.labelRes()) }
+        val labels = sortedMuscleGroups { context.getString((it as MuscleGroup).labelRes()) }.map { context.getString((it as MuscleGroup).labelRes()) }
         assertEquals(listOf("Abdômen", "Abdutores", "Adutores", "Antebraços", "Bíceps", "Costas", "Glúteos", "Ombros",
             "Panturrilhas", "Peito", "Posteriores de coxa", "Quadríceps", "Trapézio", "Tríceps"), labels)
         assertEquals(MuscleGroup.CHEST, MuscleGroup.entries.first())

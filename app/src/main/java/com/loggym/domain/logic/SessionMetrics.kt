@@ -89,4 +89,8 @@ object SessionMetrics {
         val formatted = DecimalFormat("#,##0.##", DecimalFormatSymbols(ptBrLocale)).format(normalized)
         return "$formatted kg"
     }
+
+    /** Séries equivalentes: até duas casas, sem arredondar para inteiro ("1,5"). */
+    fun formatSets(sets: BigDecimal): String =
+        DecimalFormat("#,##0.##", DecimalFormatSymbols(ptBrLocale)).format(sets.setScale(2, RoundingMode.HALF_UP))
 }

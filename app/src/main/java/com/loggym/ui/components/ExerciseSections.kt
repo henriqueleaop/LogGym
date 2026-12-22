@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.ui.theme.LogGymSpacing
 import java.text.Collator
 import java.util.Locale
@@ -127,10 +127,18 @@ internal fun KeepFamilyInView(listState: LazyListState, tree: ExerciseCatalogTre
     }
 }
 
+/** O grupo filtrado foi excluído em outra tela: sem isto, a lista ficaria vazia por um filtro que não aparece mais. */
 @Composable
-internal fun MuscleGroupFilterRow(selected: MuscleGroup?, onSelect: (MuscleGroup?) -> Unit,
+internal fun ClearMissingGroup(selected: MuscleGroupId?, onClear: () -> Unit) {
+    val catalog = LocalMuscleGroups.current
+    LaunchedEffect(selected, catalog) { if (selected != null && catalog.loaded && !catalog.exists(selected)) onClear() }
+}
+
+@Composable
+internal fun MuscleGroupFilterRow(selected: MuscleGroupId?, onSelect: (MuscleGroupId?) -> Unit, exercises: List<Exercise>,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-    val sorted = rememberSortedMuscleGroups()
+    val sorted = rememberSortedMuscleGroups(remember(exercises) { exercises.mapNotNullTo(HashSet()) { it.browseGroup } })
+    ClearMissingGroup(selected) { onSelect(null) }
     LazyRow(
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
@@ -143,7 +151,7 @@ internal fun MuscleGroupFilterRow(selected: MuscleGroup?, onSelect: (MuscleGroup
             FilterChip(
                 selected = selected == group,
                 onClick = { onSelect(if (selected == group) null else group) },
-                label = { Text(group.label()) },
+                label = { Text(group.optionLabel()) },
             )
         }
     }

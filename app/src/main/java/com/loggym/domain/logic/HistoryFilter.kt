@@ -1,9 +1,9 @@
 package com.loggym.domain.logic
 
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.SessionSummary
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -17,8 +17,8 @@ data class HistoryExerciseTotals(
     /** Identidade histórica; nula só em registros cujo exercício não foi identificado. */
     val exerciseId: Long?,
     val exerciseName: String,
-    /** Grupo principal atual do exercício ou, se ele não existe mais, o do registro do treino. */
-    val mainGroup: MuscleGroup?,
+    /** Classificação atual do exercício ou, se ele não existe mais, a última gravada no treino. */
+    val muscles: MuscleParticipations,
     val completedSets: Int,
     val volumeKg: Double?,
 )
@@ -28,7 +28,7 @@ data class HistoryFilter(
     val period: HistoryPeriod? = null,
     val from: LocalDate? = null,
     val to: LocalDate? = null,
-    val group: MuscleGroup? = null,
+    val group: MuscleGroupId? = null,
     val exerciseId: Long? = null,
     val workoutName: String? = null,
     val includePartials: Boolean = false,
@@ -44,36 +44,55 @@ data class HistoryFilter(
         HistoryPeriod.CUSTOM -> if (from == null || to == null) null else minOf(from, to)..maxOf(from, to)
     }
 
-    /** Com grupo ou exercício, séries e volume de cada treino contam só o que corresponde ao filtro. */
+    /**
+     * Com grupo ou exercício, cada treino conta só as ocorrências que atendem a todos os filtros. Um grupo entra quando
+     * participa com fator acima de zero, e então as séries e o volume já calculados são multiplicados pelo fator
+     * (UX-FB-23). Sem grupo, valem os números reais.
+     */
     fun apply(sessions: List<SessionSummary>, totals: List<HistoryExerciseTotals>, today: LocalDate, zone: ZoneId): HistoryFilterResult {
         val range = range(today)
         val byExercise = group != null || exerciseId != null
         val matching = if (!byExercise) emptyMap() else totals.filter {
-            it.completedSets > 0 && (group == null || it.mainGroup == group) && (exerciseId == null || it.exerciseId == exerciseId)
+            it.completedSets > 0 && (group == null || it.muscles.contribution(group) != null) && (exerciseId == null || it.exerciseId == exerciseId)
         }.groupBy { it.sessionId }
         val candidates = sessions.mapNotNull { session ->
             when {
                 range != null && TrainingDays.dayOf(session.startedAt, zone) !in range -> null
                 workoutName != null && session.workoutName != workoutName -> null
-                !byExercise -> session
+                !byExercise -> HistoryFilterRow(session, session.completedSetCount, session.completedSetCount.toBigDecimal(), session.volumeKg?.let(BigDecimal::valueOf))
                 else -> matching[session.id]?.let { rows ->
-                    session.copy(completedSetCount = rows.sumOf { it.completedSets }, volumeKg = sum(rows.map { it.volumeKg }))
+                    HistoryFilterRow(session, rows.sumOf { it.completedSets },
+                        rows.sumOf { it.completedSets.toBigDecimal() * factor(it) },
+                        sum(rows.map { row -> row.volumeKg?.let { BigDecimal.valueOf(it) * factor(row) } }))
                 }
             }
         }
-        val included = candidates.filter { includePartials || !it.isPartial }
-        return HistoryFilterResult(included, included.sumOf { it.completedSetCount }, sum(included.map { it.volumeKg }),
-            hiddenPartials = candidates.size - included.size)
+        val included = candidates.filter { includePartials || !it.session.isPartial }
+        return HistoryFilterResult(included, hiddenPartials = candidates.size - included.size)
     }
 
-    private fun sum(values: List<Double?>): Double? = values.filterNotNull().takeIf { it.isNotEmpty() }
-        ?.fold(BigDecimal.ZERO) { acc, value -> acc + BigDecimal.valueOf(value) }?.setScale(2, RoundingMode.HALF_UP)?.toDouble()
+    private fun factor(row: HistoryExerciseTotals): BigDecimal =
+        if (group == null) BigDecimal.ONE else BigDecimal.valueOf(row.muscles.contribution(group)!!.toLong(), 2)
 }
 
-data class HistoryFilterResult(
-    val sessions: List<SessionSummary> = emptyList(),
-    val setCount: Int = 0,
-    /** Nulo quando nada contribuiu (distinto de zero). */
-    val volumeKg: Double? = null,
-    val hiddenPartials: Int = 0,
+/** Nulo quando nada contribuiu (distinto de zero). */
+private fun sum(values: List<BigDecimal?>): BigDecimal? = values.filterNotNull().takeIf { it.isNotEmpty() }?.sumOf { it }
+
+/**
+ * Um treino no resultado, com o que nele corresponde ao filtro. [session] continua com os totais reais do treino.
+ * Os valores são exatos; o arredondamento é só de exibição.
+ */
+data class HistoryFilterRow(
+    val session: SessionSummary,
+    /** Séries realmente concluídas. */
+    val setCount: Int,
+    /** Séries × fator do grupo filtrado; igual a [setCount] sem filtro de grupo. */
+    val equivalentSets: BigDecimal,
+    val volumeKg: BigDecimal?,
 )
+
+data class HistoryFilterResult(val rows: List<HistoryFilterRow> = emptyList(), val hiddenPartials: Int = 0) {
+    val setCount: Int get() = rows.sumOf { it.setCount }
+    val equivalentSets: BigDecimal get() = rows.sumOf { it.equivalentSets }
+    val volumeKg: BigDecimal? get() = sum(rows.map { it.volumeKg })
+}

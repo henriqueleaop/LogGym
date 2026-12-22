@@ -3,6 +3,7 @@ package com.loggym.data.local
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.FakeUserPreferences
 import com.loggym.data.repository.SessionRepositoryImpl
+import com.loggym.domain.model.NativeField
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -129,6 +130,43 @@ class NativeCatalogSyncTest {
         val all = database.exerciseDao().observeAll().first()
         assertEquals(0, all.count { it.nativeKey == native.key })
         assertEquals(true, all.single { it.id == 7000L }.isCustom)
+    }
+
+    /** UX-FB-21: atualizar o app traz valores novos para os campos intactos e nunca mexe nos escolhidos, nem nos vazios. */
+    @Test fun `campos alterados pelo usuario ficam e os demais acompanham o catalogo`() = runTest {
+        val dao = database.exerciseDao()
+        val native = com.loggym.data.seed.NativeExercises.byKey.getValue("puxada_frontal")
+        val id = idOf(native.key)
+        val original = dao.getById(id)!!
+        // Valores de um catálogo anterior em todos os campos.
+        val old = original.copy(name = "Nome antigo", description = "Antiga", equipment = null, isUnilateral = true,
+            muscleGroups = mapOf(com.loggym.domain.model.MuscleGroup.CHEST to 100), primaryGroup = com.loggym.domain.model.MuscleGroup.CHEST)
+        dao.update(old)
+        NativeCatalogSync.sync(db)
+        assertEquals(original, dao.getById(id))
+
+        val fields = mapOf<NativeField, (com.loggym.data.local.entity.ExerciseEntity) -> com.loggym.data.local.entity.ExerciseEntity>(
+            NativeField.NAME to { it.copy(name = "Nome antigo") }, NativeField.DESCRIPTION to { it.copy(description = null) },
+            NativeField.EQUIPMENT to { it.copy(equipment = null) }, NativeField.EXECUTION to { it.copy(isUnilateral = true) },
+            NativeField.MUSCLES to { it.copy(muscleGroups = old.muscleGroups, primaryGroup = old.primaryGroup) })
+        fields.forEach { (field, edit) ->
+            dao.update(old.copy(description = null, overrides = setOf(field)))
+            NativeCatalogSync.sync(db)
+            assertEquals(field.name, edit(original).copy(overrides = setOf(field)), dao.getById(id))
+        }
+    }
+
+    /** Nome repetido invalidaria o backup: o nome novo do catálogo espera o outro exercício liberá-lo. */
+    @Test fun `nome do catalogo em uso por outro exercicio nao e aplicado ate ficar livre`() = runTest {
+        val dao = database.exerciseDao()
+        val id = idOf("puxada_frontal"); val name = dao.getById(id)!!.name
+        dao.update(dao.getById(id)!!.copy(name = "Nome antigo"))
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, tracking_type) VALUES (7000, ?, '', 1, 'WEIGHT_REPS')", arrayOf<Any?>(name.uppercase()))
+        NativeCatalogSync.sync(db)
+        assertEquals("Nome antigo", dao.getById(id)!!.name)
+        db.execSQL("DELETE FROM exercises WHERE id = 7000")
+        NativeCatalogSync.sync(db)
+        assertEquals(name, dao.getById(id)!!.name)
     }
 
     @Test fun `personalizados e observacoes do usuario sao preservados`() = runTest {

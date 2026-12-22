@@ -163,9 +163,9 @@ class SessionRepositoryTest {
                 assertEquals(draft.name, volume, sessions.observeHistory().first().single { it.id == session.id }.volumeKg!!, 0.0)
             }
             check(expected)
-            exercises.updateCustom(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
+            exercises.update(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
             check(200.0)
-            exercises.updateCustom(id, draft)
+            exercises.update(id, draft)
             check(expected)
         }
     }
@@ -178,7 +178,7 @@ class SessionRepositoryTest {
         val set = draft().exercises.single { it.id == added }.sets.single()
         val values = SetValues(20.0, 10, sidesSplit = true, weightKgRight = 18.0, repsRight = 8)
         sessions.saveSetAndSetCompleted(set.id, values, true)
-        exercises.updateCustom(id, ExerciseDraft("Remada serrote", isAlternating = true))
+        exercises.update(id, ExerciseDraft("Remada serrote", isAlternating = true))
         sessions.saveSetAndSetCompleted(set.id, values, false)
         sessions.saveSetAndSetCompleted(set.id, values, true)
         assertEquals(20.0 * 10 + 18.0 * 8, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(draft())!!, 0.0)
@@ -206,8 +206,8 @@ class SessionRepositoryTest {
 
     /** UX-FB-08/09: agregados por exercício com grupo principal atual, lado maior, parciais e exercício excluído. */
     @Test fun historyTotalsAndProgressAggregateByExercise() = runBlocking {
-        val id = (exercises.createCustom(ExerciseDraft("Panturrilha P", muscleGroups = setOf(MuscleGroup.QUADS, MuscleGroup.CALVES),
-            primaryGroup = MuscleGroup.CALVES, isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
+        val id = (exercises.createCustom(ExerciseDraft("Panturrilha P", muscles = MuscleParticipations.of(MuscleGroup.QUADS, MuscleGroup.CALVES, primary = MuscleGroup.CALVES),
+            isUnilateral = true)) as SaveExerciseResult.Saved).exerciseId
         suspend fun train(partial: Boolean, vararg values: SetValues): Long {
             clock.now = clock.now.plusSeconds(86_400)
             val session = start()
@@ -222,7 +222,7 @@ class SessionRepositoryTest {
         val empty = train(false, SetValues(null, 12))
         suspend fun totals(session: Long) = sessions.observeHistoryExercises().first().single { it.sessionId == session && it.exerciseId == id }
         totals(first).let { row ->
-            assertEquals(MuscleGroup.CALVES, row.mainGroup)
+            assertEquals(MuscleGroup.CALVES, row.muscles.primary)
             assertEquals(2, row.completedSets)
             assertEquals(440.0 + 400.0, row.volumeKg!!, 0.0)
             assertEquals(sessions.observeHistory().first().single { it.id == first }.volumeKg!!, row.volumeKg, 0.0)
@@ -239,7 +239,7 @@ class SessionRepositoryTest {
         // Sem cadastro, vale o grupo registrado no treino.
         val orphan = sessions.observeHistoryExercises().first().single { it.sessionId == first }
         assertEquals(2, orphan.completedSets)
-        assertNotNull(orphan.mainGroup)
+        assertEquals(MuscleGroup.CALVES, orphan.muscles.primary)
     }
 
     /** Exercício unilateral adicionado ao treino em andamento. */
@@ -614,12 +614,12 @@ class SessionRepositoryTest {
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(first.id, partial = true))
         fun volume(session: Session) = com.loggym.domain.logic.SessionMetrics.totalVolumeKg(session)!!.toDouble()
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
-        assertTrue(exercises.updateCustom(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = true)) is SaveExerciseResult.Saved)
+        assertTrue(exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = true)) is SaveExerciseResult.Saved)
         val updated = sessions.observeSession(first.id).first()!!
         assertTrue(updated.exercises[0].isUnilateral)
         assertEquals(400.0, volume(updated), 0.0)
         assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!.toDouble(), 0.0)
-        exercises.updateCustom(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = false))
+        exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = false))
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
     }
 
@@ -790,7 +790,7 @@ class SessionRepositoryTest {
         catch (_: IllegalArgumentException) { }
         try { sessions.updateSetValues(session.exercises[0].sets[0].id, SetValues(Double.NaN, 1)); fail() }
         catch (_: IllegalArgumentException) { }
-        assertEquals(SaveExerciseResult.NotEditable, exercises.updateCustom(exercise.exerciseId!!, ExerciseDraft("Prancha")))
+        assertEquals(SaveExerciseResult.NotEditable, exercises.update(exercise.exerciseId!!, ExerciseDraft("Prancha")))
         sessions.saveSetAndSetCompleted(exercise.sets[0].id, SetValues(durationSeconds = 30), true)
         sessions.finishSession(session.id)
         try { sessions.updateSetValues(exercise.sets[0].id, SetValues(durationSeconds = 99)); fail() }
@@ -847,7 +847,7 @@ class SessionRepositoryTest {
                 ExerciseTarget.Timed(4, 90, Duration.ZERO)
             else ExerciseTarget.Repetitions(4, 10, 20, Duration.ZERO)
             plans.updateWorkoutExercise(item.id, target)
-            exercises.updateCustom(item.exercise.id, ExerciseDraft("Novo ${item.exercise.id}", trackingType = item.exercise.trackingType))
+            exercises.update(item.exercise.id, ExerciseDraft("Novo ${item.exercise.id}", trackingType = item.exercise.trackingType))
         }
         assertEquals(snapshot, sessions.observeSession(draft.id).first())
         plan.workouts.single().exercises.forEach { exercises.deleteCustom(it.exercise.id) }
@@ -943,7 +943,7 @@ class SessionRepositoryTest {
     }
 
     @Test fun completedSessionExercisesCanBeAddedReplacedAndReorderedWithoutTouchingDrafts() = runBlocking {
-        val other = (exercises.createCustom(ExerciseDraft("Trocado", muscleGroups = setOf(MuscleGroup.CALVES),
+        val other = (exercises.createCustom(ExerciseDraft("Trocado", muscles = MuscleParticipations.of(MuscleGroup.CALVES),
             equipment = Equipment.DUMBBELLS)) as SaveExerciseResult.Saved).exerciseId
         val timed = (exercises.createCustom(ExerciseDraft("Tempo", trackingType = TrackingType.TIME)) as SaveExerciseResult.Saved).exerciseId
         val session = start()
@@ -960,7 +960,7 @@ class SessionRepositoryTest {
         assertTrue(sessions.replaceCompletedExercise(original.id, other))
         val replaced = done().exercises.single()
         assertEquals(listOf(other, "Trocado", setOf(MuscleGroup.CALVES), Equipment.DUMBBELLS),
-            listOf(replaced.exerciseId, replaced.name, replaced.muscleGroups, replaced.equipment))
+            listOf(replaced.exerciseId, replaced.name, replaced.muscles.groups, replaced.equipment))
         assertEquals(original.sets, replaced.sets)
         assertEquals("fica", replaced.note)
         assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)

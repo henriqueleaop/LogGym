@@ -1,5 +1,6 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.SessionExercise
@@ -42,7 +43,7 @@ class SetVolumeTest {
     }
 
     private fun exercise(unilateral: Boolean, alternating: Boolean, equipment: Equipment?) = SessionExercise(id = 1, exerciseId = 1, name = "X",
-        muscleGroups = emptySet(), position = 0, target = InputRules.DEFAULT_TARGET, sets = emptyList(), isUnilateral = unilateral,
+        muscles = MuscleParticipations.NONE, position = 0, target = InputRules.DEFAULT_TARGET, sets = emptyList(), isUnilateral = unilateral,
         equipment = equipment, isAlternating = alternating)
 
     @Test fun nullIsNotZeroAndTimedOrPendingNeverCount() {

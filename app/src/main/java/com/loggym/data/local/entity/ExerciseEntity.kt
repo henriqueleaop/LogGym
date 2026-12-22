@@ -5,7 +5,9 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.loggym.domain.model.TrackingType
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.NativeField
 
 @Entity(
     tableName = "exercises",
@@ -14,8 +16,8 @@ import com.loggym.domain.model.MuscleGroup
 data class ExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    /** RF-130: um ou mais grupos, gravados pelas chaves estáveis. */
-    @ColumnInfo(name = "muscle_groups") val muscleGroups: Set<MuscleGroup> = emptySet(),
+    /** RF-130 e UX-FB-23: grupo e fator em centésimos, pelas chaves estáveis (`back=100,biceps=50`). */
+    @ColumnInfo(name = "muscle_groups") val muscleGroups: Map<MuscleGroupId, Int> = emptyMap(),
     /** RF-134: fixa nos nativos, livre nos personalizados. */
     val description: String? = null,
     /** RF-133: observação do usuário, editável inclusive nos nativos. */
@@ -30,7 +32,11 @@ data class ExerciseEntity(
     val equipment: com.loggym.domain.model.Equipment? = null,
     @ColumnInfo(name = "is_alternating", defaultValue = "0") val isAlternating: Boolean = false,
     /** UX-FB-13: [muscleGroups] é gravado em ordem fixa, então o principal fica à parte. */
-    @ColumnInfo(name = "primary_group") val primaryGroup: MuscleGroup? = null,
+    @ColumnInfo(name = "primary_group") val primaryGroup: MuscleGroupId? = null,
     /** Pré-preenchimento: nulo segue a preferência geral. */
     @ColumnInfo(name = "prefill_override") val prefillOverride: Boolean? = null,
-)
+    /** UX-FB-21: campos de um nativo que não acompanham mais o catálogo; vazio nos personalizados. */
+    @ColumnInfo(defaultValue = "''") val overrides: Set<NativeField> = emptySet(),
+) {
+    val muscles: MuscleParticipations get() = MuscleParticipations.resolve(muscleGroups, primaryGroup)
+}

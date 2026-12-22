@@ -43,16 +43,23 @@ object BackupFormat {
      * S19: v8 acrescenta o som do descanso às preferências, antes perdido ao restaurar ou reverter.
      * S20: v9 grava a cor da divisão e do treino em RGB, sempre preenchida; até a v8 era índice da paleta ou nulo.
      * 0.8.1: a v9 também aceita o equipamento "cables" (duas polias), que nenhuma versão publicada antes gravava.
+     * S21: v10 acrescenta os grupos personalizados, o fator de cada grupo (`back=100,biceps=50`), o principal também nos
+     * treinos e os campos alterados dos nativos.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 9
+    const val VERSION = 10
     const val RGB_COLORS_SINCE = 9
+    const val MUSCLE_FACTORS_SINCE = 10
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
     const val MAX_ROWS = 500_000
     val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false }
-    val tables = listOf("exercises", "plans", "workouts", "workout_exercises", "sessions", "session_exercises", "session_sets")
+    /** Na ordem de gravação: um grupo personalizado vem antes de quem o cita. */
+    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "sessions", "session_exercises", "session_sets")
+    /** Cadastro, presente também no backup sem histórico. As demais são do histórico. */
+    val catalogTables = setOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises")
+    fun tablesOf(version: Int): List<String> = if (version >= MUSCLE_FACTORS_SINCE) tables else tables - "custom_muscle_groups"
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
@@ -93,7 +100,7 @@ object BackupFormat {
             val index = tables.indexOf(row.table)
             require(index >= last && index >= 0 && ++count <= MAX_ROWS) { "Registros fora de ordem ou limite excedido" }
             last = index
-            if (header.mode == BackupMode.WITHOUT_HISTORY) require(index < 4)
+            if (header.mode == BackupMode.WITHOUT_HISTORY) require(row.table in catalogTables)
             counts[row.table] = counts.getValue(row.table) + 1
             line(row.table, row.values)
         }
@@ -107,7 +114,8 @@ object BackupFormat {
     fun read(input: InputStream, internal: Boolean = false, header: (BackupHeader) -> Unit,
         row: (BackupRow) -> Unit): BackupHeader {
         val digest = MessageDigest.getInstance("SHA-256")
-        val counts = tables.associateWith { 0L }.toMutableMap()
+        var accepted = tables
+        var counts = mutableMapOf<String, Long>()
         var size = 0L; var total = 0; var last = -1; var metadata: BackupHeader? = null; var ended = false
         val stream = BufferedInputStream(input)
         while (true) {
@@ -154,7 +162,9 @@ object BackupFormat {
                     require(catalogVersionOf(metadata.catalog) != null) { "Catálogo de exercícios mais novo que o deste app: atualize o LogGym" }
                     require(metadata.magic == if (internal) "LOGGYM_UNDO" else "LOGGYM_BACKUP") { "Arquivo não é um backup LogGym" }
                     require(internal || metadata.previousOnboarding == null)
-                    require(metadata.floors.keys == tables.toSet() && metadata.floors.values.all { it >= 0 && it < Long.MAX_VALUE })
+                    accepted = tablesOf(version)
+                    counts = accepted.associateWith { 0L }.toMutableMap()
+                    require(metadata.floors.keys == accepted.toSet() && metadata.floors.values.all { it >= 0 && it < Long.MAX_VALUE })
                     require(metadata.preferences.theme in listOf("system", "light", "dark"))
                     require(metadata.createdAt >= 0)
                     header(metadata)
@@ -169,9 +179,9 @@ object BackupFormat {
                     ended = true
                 }
                 else -> {
-                    val index = tables.indexOf(type)
+                    val index = accepted.indexOf(type)
                     require(index >= 0 && index >= last && ++total <= MAX_ROWS)
-                    require(metadata.mode == BackupMode.FULL || index < 4) { "Backup sem histórico contém sessões" }
+                    require(metadata.mode == BackupMode.FULL || type in catalogTables) { "Backup sem histórico contém sessões" }
                     last = index; counts[type] = counts.getValue(type) + 1
                     row(BackupRow(type, data.jsonObject, metadata.version))
                 }

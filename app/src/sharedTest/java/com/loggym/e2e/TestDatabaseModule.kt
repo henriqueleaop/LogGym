@@ -91,6 +91,12 @@ object TestDatabaseModule {
     fun provideExercises(impl: ExerciseRepositoryImpl): ExerciseRepository = impl
 
     @Provides @Singleton
+    fun provideMuscleGroups(impl: MuscleGroupRepositoryImpl): MuscleGroupRepository = impl
+
+    @Provides
+    fun provideNativeMuscleGroupNames(): com.loggym.domain.logic.NativeMuscleGroupNames = com.loggym.nativeGroupNames
+
+    @Provides @Singleton
     fun providePlans(impl: PlanRepositoryImpl): PlanRepository = impl
 
     @Provides @Singleton

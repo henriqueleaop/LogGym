@@ -42,9 +42,9 @@ class HistoryInsightsFlowTest {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             val plan = plans.createPlan("Plano S17"); plans.setActivePlan(plan)
             val workout = plans.addWorkout(plan, "Pernas")
-            val calf = create(ExerciseDraft("Panturrilha S17", setOf(MuscleGroup.CALVES)))
-            val lunge = create(ExerciseDraft("Passada S17", setOf(MuscleGroup.QUADS), isUnilateral = true, equipment = Equipment.DUMBBELLS))
-            create(ExerciseDraft("Extra S17", setOf(MuscleGroup.GLUTES)))
+            val calf = create(ExerciseDraft("Panturrilha S17", MuscleParticipations.of(MuscleGroup.CALVES)))
+            val lunge = create(ExerciseDraft("Passada S17", MuscleParticipations.of(MuscleGroup.QUADS), isUnilateral = true, equipment = Equipment.DUMBBELLS))
+            create(ExerciseDraft("Extra S17", MuscleParticipations.of(MuscleGroup.GLUTES)))
             plans.addExerciseToWorkout(workout, calf, ExerciseTarget.Repetitions(3, 12, 15, Duration.ofSeconds(60)))
             plans.addExerciseToWorkout(workout, lunge, ExerciseTarget.Repetitions(1, 10, 10, Duration.ofSeconds(60), sideRestSeconds = 45))
             // Sete semanas, sempre na segunda; a última é a da semana atual.
@@ -76,11 +76,11 @@ class HistoryInsightsFlowTest {
 
         pick("period", "Esta semana"); pick("group", "Panturrilhas")
         waitTag("history-filter-summary")
-        compose.onNodeWithTag("history-filter-summary").assert(hasText("3 séries")).assert(hasText("1 treino", substring = true))
+        compose.onNodeWithTag("history-filter-summary").assert(hasText("3 séries", substring = true)).assert(hasText("1 treino", substring = true))
         capture("03-filtro-semana")
         compose.activityRule.scenario.recreate()
         waitTag("history-filter-summary")
-        compose.onNodeWithTag("history-filter-summary").assert(hasText("3 séries"))
+        compose.onNodeWithTag("history-filter-summary").assert(hasText("3 séries", substring = true))
         compose.onNodeWithTag("history-filters").performScrollToNode(hasTestTag("history-filter-clear"))
         compose.onNodeWithTag("history-filter-clear").performClick()
 

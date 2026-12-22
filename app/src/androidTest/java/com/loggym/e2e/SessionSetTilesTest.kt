@@ -35,7 +35,7 @@ class SessionSetTilesTest {
         val scale = mutableStateOf(1f)
         val events = mutableListOf<String>()
         val sets = listOf(SessionSet(11, 0, 22.5, 8, true), SessionSet(12, 1, 22.5, null, false), SessionSet(13, 2, null, null, false))
-        val exercise = SessionExercise(1, 2, "Supino", emptySet(), 0,
+        val exercise = SessionExercise(1, 2, "Supino", MuscleParticipations.NONE, 0,
             ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(37)), sets)
         compose.setContent {
             val density = LocalDensity.current
@@ -74,7 +74,7 @@ class SessionSetTilesTest {
         val events = mutableListOf<String>()
         val sets = listOf(SessionSet(31, 0, 15.0, 10, false, sidesSplit = true, weightKgRight = 15.0, confirmedSide = SetSide.LEFT),
             SessionSet(32, 1, 15.0, null, false), SessionSet(33, 2, 12.5, 12, true), SessionSet(34, 3, 12.5, 12, false))
-        val exercise = SessionExercise(1, 2, "Serrote", emptySet(), 0,
+        val exercise = SessionExercise(1, 2, "Serrote", MuscleParticipations.NONE, 0,
             ExerciseTarget.Repetitions(4, 8, 12, Duration.ofSeconds(37), 20), sets, isUnilateral = true)
         compose.setContent {
             val density = LocalDensity.current
@@ -126,7 +126,7 @@ class SessionSetTilesTest {
         val dark = mutableStateOf(false)
         val events = mutableListOf<String>()
         val sets = listOf(SessionSet(12, 0, 24.0, 10, false))
-        val exercise = SessionExercise(1, 2, "Supino", emptySet(), 0,
+        val exercise = SessionExercise(1, 2, "Supino", MuscleParticipations.NONE, 0,
             ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(60)), sets)
         compose.setContent {
             LogGymTheme(darkTheme = dark.value) {
@@ -171,13 +171,13 @@ class SessionSetTilesTest {
             SessionSet(21, 0, 12.0, 14, false),
             SessionSet(22, 1, 100.5, 20, true),
         )
-        val repExercise = SessionExercise(1, 2, "Elevação lateral", emptySet(), 0,
+        val repExercise = SessionExercise(1, 2, "Elevação lateral", MuscleParticipations.NONE, 0,
             ExerciseTarget.Repetitions(2, 12, 15, Duration.ofSeconds(60)), repSets)
         val wideSets = listOf(SessionSet(23, 0, 120.0, 100, false))
-        val wideExercise = SessionExercise(2, 3, "Panturrilha", emptySet(), 1,
+        val wideExercise = SessionExercise(2, 3, "Panturrilha", MuscleParticipations.NONE, 1,
             ExerciseTarget.Repetitions(1, 99, 120, Duration.ofSeconds(45)), wideSets)
         val timedSets = listOf(SessionSet(24, 0, null, null, false, durationSeconds = 120))
-        val timedExercise = SessionExercise(3, 4, "Prancha", emptySet(), 2,
+        val timedExercise = SessionExercise(3, 4, "Prancha", MuscleParticipations.NONE, 2,
             ExerciseTarget.Timed(1, 120, Duration.ofSeconds(60)), timedSets)
 
         compose.setContent {

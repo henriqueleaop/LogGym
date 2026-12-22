@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.domain.logic.HistoryFilterRow
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.TrainingDays
 import com.loggym.domain.model.SessionSummary
@@ -82,7 +83,7 @@ fun HistoryScreen(
             sessions.forEachIndexed { index, session ->
                 if (index > 0) HorizontalDivider(Modifier.padding(start = 72.dp),
                     color = MaterialTheme.colorScheme.outlineVariant)
-                HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
+                HistoryRow(session, historyMeta(session), enabled = !busy, onOpen = { onOpenSession(session.id) },
                     onTogglePartial = { viewModel.togglePartial(session) },
                     onDelete = { viewModel.requestDelete(session) })
             }
@@ -106,16 +107,17 @@ fun HistoryScreen(
                     val filtered = state.filtered
                     if (filtered != null) {
                         item(key = "filter-summary") { HistoryFilterSummary(state.filter, filtered) }
-                        if (filtered.sessions.isEmpty()) item(key = "filter-empty") {
+                        if (filtered.rows.isEmpty()) item(key = "filter-empty") {
                             EmptyState(stringResource(R.string.history_filter_empty), Modifier.padding(top = 0.dp))
-                        } else filtered.sessions.groupBy { java.time.YearMonth.from(TrainingDays.dayOf(it.startedAt, ZoneId.systemDefault())) }.forEach { (month, sessions) ->
+                        } else filtered.rows.groupBy { java.time.YearMonth.from(TrainingDays.dayOf(it.session.startedAt, ZoneId.systemDefault())) }.forEach { (month, rows) ->
                             // O resultado pode cruzar meses, e cada linha mostra só o dia.
                             item(key = "filtered-month-$month") {
                                 Text(month.monthTitle(), Modifier.padding(top = LogGymSpacing.small).semantics { heading() },
                                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            items(sessions, key = { "filtered-${it.id}" }) { session ->
-                            HistoryRow(session, enabled = !busy, onOpen = { onOpenSession(session.id) },
+                            items(rows, key = { "filtered-${it.session.id}" }) { row ->
+                            val session = row.session
+                            HistoryRow(session, historyMeta(session, row, equivalent = state.filter.group != null), enabled = !busy, onOpen = { onOpenSession(session.id) },
                                 onTogglePartial = { viewModel.togglePartial(session) }, onDelete = { viewModel.requestDelete(session) })
                             }
                         }
@@ -183,10 +185,9 @@ private fun HistorySectionHeader(state: HistoryUiState, onClearDate: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryRow(session: SessionSummary, enabled: Boolean, onOpen: () -> Unit, onTogglePartial: () -> Unit, onDelete: () -> Unit) {
+private fun HistoryRow(session: SessionSummary, meta: String, enabled: Boolean, onOpen: () -> Unit, onTogglePartial: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val date = TrainingDays.dayOf(session.startedAt, ZoneId.systemDefault())
-    val meta = historyMeta(session)
     val partialLabel = stringResource(R.string.partial_badge)
     val togglePartialLabel = stringResource(if (session.isPartial) R.string.history_mark_complete else R.string.history_mark_partial)
     val deleteLabel = stringResource(R.string.history_delete)
@@ -239,14 +240,19 @@ internal fun PartialBadge(label: String = stringResource(R.string.partial_badge)
     }
 }
 
-/** "Plano · 52 min · 18 séries · 4.250 kg": ausentes são omitidos, nunca exibidos como zero. */
+/**
+ * "Plano · 52 min · 18 séries · 4.250 kg": ausentes são omitidos, nunca exibidos como zero. Com filtro, [row] traz só o
+ * que corresponde a ele; [equivalent] indica séries e volume já multiplicados pelo fator do grupo.
+ */
 @Composable
-internal fun historyMeta(session: SessionSummary): String {
+internal fun historyMeta(session: SessionSummary, row: HistoryFilterRow? = null, equivalent: Boolean = false): String {
     val parts = mutableListOf<String>()
     if (session.planName.isNotBlank()) parts += session.planName.trim()
     sessionDurationSeconds(session.startedAt, session.finishedAt)?.let { parts += compactDuration(it) }
-    if (session.completedSetCount > 0) parts += pluralStringResource(R.plurals.history_sets, session.completedSetCount, session.completedSetCount)
-    session.volumeKg?.let { parts += SessionMetrics.formatVolumeKg(it) }
+    val sets = row?.setCount ?: session.completedSetCount
+    if (equivalent && row != null) parts += stringResource(R.string.history_equivalent_sets_short, SessionMetrics.formatSets(row.equivalentSets))
+    else if (sets > 0) parts += pluralStringResource(R.plurals.history_sets, sets, sets)
+    (if (row != null) row.volumeKg?.toDouble() else session.volumeKg)?.let { parts += SessionMetrics.formatVolumeKg(it) }
     return parts.joinToString(" · ")
 }
 

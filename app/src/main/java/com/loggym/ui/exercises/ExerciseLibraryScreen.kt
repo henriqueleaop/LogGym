@@ -48,13 +48,13 @@ import com.loggym.ui.components.LoadingState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.InputRules
 import com.loggym.ui.components.MuscleGroupFilterRow
 import com.loggym.ui.components.KeepFamilyInView
 import com.loggym.ui.components.exerciseTree
 import com.loggym.ui.components.exerciseTreeItems
-import com.loggym.ui.components.labels
+import com.loggym.ui.components.factorLabels
 import com.loggym.ui.components.variationLabel
 
 /** Conteúdo reutilizável da biblioteca sem Scaffold próprio, para composição na aba Planos | Exercícios. */
@@ -84,7 +84,7 @@ internal fun ExerciseLibraryContent(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        MuscleGroupFilterRow(selected = state.groupFilter, onSelect = viewModel::onGroupFilterChange)
+        MuscleGroupFilterRow(selected = state.groupFilter, onSelect = viewModel::onGroupFilterChange, exercises = allExercises)
         HorizontalDivider()
         if (operationFailed) OperationError(viewModel::dismissError)
         if (state.isLoading) LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen))
@@ -100,7 +100,7 @@ internal fun ExerciseLibraryContent(
         }
         KeepFamilyInView(listState, tree, state.expandedFamily)
         // Busca ou filtro novos mostram o começo do resultado; abrir a tela de novo mantém a posição.
-        var previousFilter by remember { mutableStateOf<Pair<String, MuscleGroup?>?>(null) }
+        var previousFilter by remember { mutableStateOf<Pair<String, MuscleGroupId?>?>(null) }
         LaunchedEffect(state.isLoading, state.query, state.groupFilter) {
             if (state.isLoading) return@LaunchedEffect
             val filter = state.query to state.groupFilter
@@ -143,33 +143,35 @@ internal fun ExerciseLibraryContent(
     }
 }
 
-/** RF-12: nativos são identificados pelo rótulo; personalizados, pelas ações de editar e excluir. */
+/** UX-FB-21: todos podem ser editados, só os personalizados excluídos (RF-19). Um nativo alterado é identificado. */
 @Composable
 private fun ExerciseRow(exercise: Exercise, enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val resources = LocalResources.current
     ListItem(
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         headlineContent = { Text(exercise.name) },
-        supportingContent = { com.loggym.ui.components.ExerciseSubtitle(exercise) },
+        supportingContent = {
+            Column {
+                com.loggym.ui.components.ExerciseSubtitle(exercise)
+                if (exercise.isEditedNative) Text(resources.getString(R.string.exercise_native_edited), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
         trailingContent = {
-            if (exercise.isCustom) Row {
+            Row {
                 IconButton(onClick = onEdit, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-edit-${exercise.id}")) {
                     Icon(Icons.Filled.Edit, contentDescription = resources.getString(R.string.exercise_edit_action, exercise.name))
                 }
-                IconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-delete-${exercise.id}")) {
+                if (exercise.isCustom) IconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-delete-${exercise.id}")) {
                     Icon(Icons.Filled.Delete, contentDescription = resources.getString(R.string.exercise_delete_action, exercise.name))
                 }
-            } else Text(
-                resources.getString(R.string.ui_nativo),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            }
         },
         modifier = Modifier.clickable(onClick = onClick).testTag("exercise-row-${exercise.id}"),
     )
 }
 
-/** Detalhes e observação; sem [onEdit]/[onDelete] (nativos ou fora da biblioteca) mostra só a leitura. */
+/** Detalhes e observação; sem [onEdit]/[onDelete] (fora da biblioteca) mostra só a leitura. */
 @Composable
 internal fun ExerciseDetailsDialog(
     exercise: Exercise,
@@ -193,14 +195,18 @@ internal fun ExerciseDetailsDialog(
                 verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
             ) {
                 Text(
-                    if (exercise.isCustom) resources.getString(R.string.ui_exercicio_personalizado) else resources.getString(R.string.ui_exercicio_nativo),
+                    resources.getString(when {
+                        exercise.isCustom -> R.string.ui_exercicio_personalizado
+                        exercise.isEditedNative -> R.string.exercise_native_edited_details
+                        else -> R.string.ui_exercicio_nativo
+                    }),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 exercise.catalog?.let {
                     Text(resources.getString(R.string.exercise_family_of, it.parentName), style = MaterialTheme.typography.bodyMedium)
                 }
-                val groups = exercise.muscleGroups.labels(exercise.mainGroup)
+                val groups = exercise.muscles.factorLabels()
                 if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
                 Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
                     exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
@@ -231,10 +237,10 @@ internal fun ExerciseDetailsDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_fechar)) } },
         dismissButton = {
-            // RF-18/RF-19: nativos não podem ser editados nem excluídos.
-            if (exercise.isCustom) {
+            if (onEdit != null || onDelete != null) {
                 Row {
-                    if (onDelete != null) TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
+                    // RF-19: nativos não podem ser excluídos.
+                    if (exercise.isCustom && onDelete != null) TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
                     if (onEdit != null) TextButton(onClick = onEdit) { Text(resources.getString(R.string.ui_editar)) }
                 }
             }

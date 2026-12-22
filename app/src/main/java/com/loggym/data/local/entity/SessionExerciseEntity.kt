@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.loggym.domain.model.TrackingType
-import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 
 /**
  * Snapshot do exercício e da prescrição no momento da sessão (RF-61, RF-129).
@@ -30,7 +30,7 @@ data class SessionExerciseEntity(
     @ColumnInfo(name = "session_id") val sessionId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Long?,
     @ColumnInfo(name = "exercise_name") val exerciseName: String,
-    @ColumnInfo(name = "muscle_groups") val muscleGroups: Set<MuscleGroup>,
+    @ColumnInfo(name = "muscle_groups") val muscleGroups: Map<MuscleGroupId, Int>,
     val position: Int,
     @ColumnInfo(name = "target_sets") val targetSets: Int,
     @ColumnInfo(name = "rep_min") val repMin: Int?,
@@ -46,4 +46,6 @@ data class SessionExerciseEntity(
     val equipment: com.loggym.domain.model.Equipment? = null,
     @ColumnInfo(name = "is_alternating", defaultValue = "0") val isAlternating: Boolean = false,
     @ColumnInfo(name = "side_rest_seconds") val sideRestSeconds: Int? = null,
+    /** UX-FB-23: com [muscleGroups], a classificação usada quando o exercício não existe mais no cadastro. */
+    @ColumnInfo(name = "primary_group") val primaryGroup: MuscleGroupId? = null,
 )

@@ -58,6 +58,26 @@ class BackupRevisionTest {
         expect(Counts.CATALOG, "observação") { exercises.updateUserNote(exercise, "Banco 3") }
         expect(Counts.NOTHING, "mesma observação") { exercises.updateUserNote(exercise, "Banco 3") }
         expect(Counts.CATALOG, "pré-preenchimento por exercício") { exercises.updatePrefillOverride(exercise, true) }
+        val groups = MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, com.loggym.domain.backup.PersistenceCoordinator())
+        val group = (expect(Counts.CATALOG, "criar grupo") { groups.create("Lombar") } as SaveMuscleGroupResult.Saved).id
+        expect(Counts.NOTHING, "grupo repetido é recusado") { groups.create("lombar") }
+        expect(Counts.CATALOG, "renomear grupo") { groups.rename(group, "Core") }
+        expect(Counts.NOTHING, "mesmo nome de grupo") { groups.rename(group, "Core") }
+        expect(Counts.CATALOG, "arquivar grupo") { groups.setArchived(group, true) }
+        expect(Counts.NOTHING, "arquivar de novo") { groups.setArchived(group, true) }
+        expect(Counts.CATALOG, "reativar grupo") { groups.setArchived(group, false) }
+        val draftOf = { factor: Int -> ExerciseDraft("Remada teste", MuscleParticipations(mapOf(group to factor), group)) }
+        expect(Counts.CATALOG, "associar grupo") { exercises.update(exercise, draftOf(100)) }
+        expect(Counts.CATALOG, "alterar só o fator") { exercises.update(exercise, draftOf(40)) }
+        expect(Counts.NOTHING, "salvar sem mudar") { exercises.update(exercise, draftOf(40)) }
+        expect(Counts.NOTHING, "excluir grupo em uso é recusado") { groups.delete(group) }
+        exercises.update(exercise, ExerciseDraft("Remada teste"))
+        expect(Counts.CATALOG, "excluir grupo sem uso") { groups.delete(group) }
+        val native = exercises.observeAll().first().first { !it.isCustom }
+        expect(Counts.CATALOG, "editar nativo") { exercises.update(native.id, ExerciseDraft("Nativo meu", native.muscles, native.description, native.trackingType,
+            native.isUnilateral, native.equipment, native.isAlternating)) }
+        expect(Counts.CATALOG, "restaurar nativo") { exercises.restoreNative(native.id) }
+        expect(Counts.NOTHING, "restaurar de novo") { exercises.restoreNative(native.id) }
         val plan = expect(Counts.CATALOG, "criar plano") { plans.createPlan("Plano") }
         expect(Counts.CATALOG, "ativar plano") { plans.setActivePlan(plan) }
         val workout = expect(Counts.CATALOG, "criar divisão") { plans.addWorkout(plan, "A") }

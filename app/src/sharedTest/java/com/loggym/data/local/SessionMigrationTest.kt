@@ -28,6 +28,7 @@ class SessionMigrationTest {
     @Test fun migrationPreservesV7DraftHistoryAndForeignKeys() = migrate(7)
     @Test fun migrationPreservesV8DraftHistoryAndForeignKeys() = migrate(8)
     @Test fun migrationPreservesV9DraftHistoryAndForeignKeys() = migrate(9)
+    @Test fun migrationPreservesV10DraftHistoryAndForeignKeys() = migrate(10)
 
     /** UX-FB-25: 9→10 troca índice e "automática" pela cor exata que cada divisão e treino exibia. */
     @Test fun migration9To10KeepsTheDisplayedWorkoutColors() = runBlocking {
@@ -44,7 +45,7 @@ class SessionMigrationTest {
                     "VALUES ($id,'COMPLETED',1,'Plano',$source,$workout,1000,2000,$color)")
             }
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10, MIGRATION_10_11).build()
         try {
             val workouts = db.planDao().getWorkoutWithExercises(1)!!.workout.color to (2L..4L).map { db.planDao().getWorkoutWithExercises(it)!!.workout.color }
             assertEquals(LegacyWorkoutColors.light[5], workouts.first)
@@ -54,6 +55,38 @@ class SessionMigrationTest {
                 LegacyWorkoutColors.toRgb(null, null, "Removida"), LegacyWorkoutColors.toRgb(null, null, "Sumiu"), LegacyWorkoutColors.light[19]), colors)
             // A mesma regra da tela antes da migração (índice gravado, posição da divisão de origem, senão o nome).
             assertEquals(LegacyWorkoutColors.light[Math.floorMod("removida".hashCode().toLong() * 2_654_435_761L, 16L).toInt()], colors[3])
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    /** S21: 10→11 dá os fatores padrão pelo principal gravado, não inventa grupo nem toca no resto da base. */
+    @Test fun migration10To11AddsDefaultFactorsAndKeepsEverythingElse() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "s21-muscles-migration-test.db"
+        createOld(context, name, 10) {
+            execSQL("""INSERT INTO exercises (id,name,muscle_groups,is_custom,native_key,is_unilateral,equipment,primary_group,user_note) VALUES
+                (1,'Puxada','back,biceps',0,'puxada_frontal',0,'cable','back','Banco 3'), (2,'Rosca','biceps,forearms',1,NULL,1,'dumbbell','forearms',NULL),
+                (3,'Sem principal','chest,triceps',1,NULL,0,NULL,NULL,NULL), (4,'Sem grupo','',1,NULL,0,NULL,NULL,NULL), (5,'Principal de fora','quads',1,NULL,0,NULL,'chest',NULL)""")
+            execSQL("INSERT INTO sessions (id,status,plan_name,workout_name,started_at,finished_at,is_partial,workout_color) VALUES (1,'COMPLETED','P','A',1000,2000,1,1193046), (2,'DRAFT','P','A',3000,NULL,0,1193046)")
+            execSQL("""INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,position,target_sets,rep_min,rep_max,rest_seconds,is_unilateral,equipment,note) VALUES
+                (1,1,2,'Rosca antiga','biceps,forearms',0,3,8,12,90,1,'dumbbell','anotação'), (2,1,99,'Excluído','shoulders,triceps',1,3,8,12,90,0,'cables',NULL), (3,2,NULL,'Sem nada','',0,3,8,12,90,0,NULL,NULL)""")
+            execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed,sides_split,weight_kg_right,reps_right) VALUES (1,1,0,20,10,1,1,18,8), (2,2,0,25,10,1,0,NULL,NULL), (3,3,0,NULL,NULL,0,0,NULL,NULL)")
+        }
+        fun columns(db: SupportSQLiteDatabase, sql: String) = db.query(sql).use { c ->
+            buildList { while (c.moveToNext()) add(List(c.columnCount) { if (c.isNull(it)) null else c.getString(it) }) }
+        }
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_10_11).build()
+        try {
+            val sql = db.openHelper.writableDatabase
+            assertEquals(listOf(listOf("back=100,biceps=50", "back"), listOf("biceps=50,forearms=100", "forearms"), listOf("chest=100,triceps=50", "chest"),
+                listOf("", null), listOf("quads=100", "quads")), columns(sql, "SELECT muscle_groups, primary_group FROM exercises ORDER BY id"))
+            assertEquals(listOf(listOf("biceps=100,forearms=50", "biceps"), listOf("shoulders=100,triceps=50", "shoulders"), listOf("", null)),
+                columns(sql, "SELECT muscle_groups, primary_group FROM session_exercises ORDER BY id"))
+            assertEquals(List(5) { listOf("") }, columns(sql, "SELECT overrides FROM exercises"))
+            assertEquals(0, columns(sql, "SELECT * FROM custom_muscle_groups").size)
+            assertEquals(listOf("Puxada", "puxada_frontal", "cable", "Banco 3"), columns(sql, "SELECT name, native_key, equipment, user_note FROM exercises WHERE id = 1").single())
+            assertEquals(listOf("2", "Rosca antiga", "1", "dumbbell", "anotação"), columns(sql, "SELECT exercise_id, exercise_name, is_unilateral, equipment, note FROM session_exercises WHERE id = 1").single())
+            assertEquals(listOf("1", "10", "1", "8"), columns(sql, "SELECT weight_kg = 20, reps, weight_kg_right = 18, reps_right FROM session_sets WHERE id = 1").single())
+            assertEquals(listOf(listOf("COMPLETED", "1", "1193046"), listOf("DRAFT", "0", "1193046")), columns(sql, "SELECT status, is_partial, workout_color FROM sessions ORDER BY id"))
         } finally { db.close(); context.deleteDatabase(name) }
     }
     /** Cria a base no esquema [version] exportado e grava [seed] sem migrações. */
@@ -98,8 +131,10 @@ class SessionMigrationTest {
                 execSQL("INSERT INTO sessions (id,status,source_plan_id,plan_name,source_workout_id,workout_name,started_at,finished_at,rest_started_at,rest_ends_at) VALUES (1,'DRAFT',1,'Plano',1,'A',1000,NULL,1000,91000), (2,'COMPLETED',1,'Plano',1,'A',1000,2000,NULL,NULL)")
                 execSQL("INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,position,target_sets,rep_min,rep_max,rest_seconds) VALUES (1,1,1,'Halter','',0,3,8,12,90), (2,2,1,'Halter','',0,3,8,12,90)")
                 execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed) VALUES (1,1,0,22.5,8,1), (2,2,0,25,10,1)")
+                // A v10 já gravava a cor em RGB.
+                if (version >= 10) for ((table, column) in listOf("workouts" to "color", "sessions" to "workout_color")) execSQL("UPDATE $table SET $column = ${0x3F51B5}")
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).addCallback(BackupRevisionCallback()).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).addCallback(BackupRevisionCallback()).build()
         try {
             val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences())
             val draft = repository.observeDraft().first()!!

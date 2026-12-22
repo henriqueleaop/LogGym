@@ -1,5 +1,6 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
@@ -28,7 +29,7 @@ class SessionMetricsTest {
         id = id,
         exerciseId = id,
         name = "Exercicio $id",
-        muscleGroups = emptySet(),
+        muscles = MuscleParticipations.NONE,
         position = id.toInt(),
         target = ExerciseTarget.Repetitions(sets.size.coerceAtLeast(1), 8, 12, Duration.ofSeconds(60)),
         sets = sets.toList(),
@@ -38,7 +39,7 @@ class SessionMetricsTest {
         id = id,
         exerciseId = id,
         name = "Tempo $id",
-        muscleGroups = emptySet(),
+        muscles = MuscleParticipations.NONE,
         position = id.toInt(),
         target = ExerciseTarget.Timed(sets.size.coerceAtLeast(1), 45, Duration.ofSeconds(30)),
         sets = sets.toList(),

@@ -71,6 +71,7 @@ fun PlansScreen(
     onOpenPlan: (Long) -> Unit,
     onCreateExercise: () -> Unit = {},
     onEditExercise: (Long) -> Unit = {},
+    onManageGroups: () -> Unit = {},
     openPlansSignal: Int = 0,
     viewModel: PlansViewModel = hiltViewModel(),
     exerciseViewModel: ExerciseLibraryViewModel = hiltViewModel(),
@@ -115,6 +116,10 @@ fun PlansScreen(
             Column {
                 TopAppBar(
                     title = { Text(resources.getString(R.string.ui_planos)) },
+                    actions = {
+                        if (section == PlansSection.EXERCISES) TextButton(onClick = onManageGroups, enabled = !hasActiveWorkOrDialog,
+                            modifier = Modifier.testTag("muscle-groups-open")) { Text(resources.getString(R.string.muscle_groups_title)) }
+                    },
                 )
                 PrimaryTabRow(
                     selectedTabIndex = section.ordinal,
