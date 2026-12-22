@@ -345,6 +345,8 @@ class UnilateralAndCatalogFlowTest {
         waitName("Serrote S18")
         compose.onNodeWithText("Nome").performTextReplacement("Serrote editado S18")
         compose.clickNode("Salvar")
+        // O nome novo também está no campo do editor: a volta ao plano é confirmada pelo menu do exercício.
+        waitTag("plan-exercise-menu-${items[2].id}")
         compose.waitForNode("Serrote editado S18")
         compose.onNodeWithTag("plan-exercise-menu-${items[2].id}").performScrollTo().performClick()
         compose.onNode(hasText("Editar exercício") and hasClickAction()).assertIsEnabled()
