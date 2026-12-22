@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -108,6 +109,7 @@ internal fun SessionExerciseBlock(
     val glowFill = MaterialTheme.colorScheme.primaryContainer
     val glowBorder = MaterialTheme.colorScheme.primary
     var menu by remember { mutableStateOf(false) }
+    val slotPadding = with(LocalDensity.current) { LogGymSpacing.medium.roundToPx() } * 2
     Box(
         Modifier
             .fillMaxWidth()
@@ -156,6 +158,7 @@ internal fun SessionExerciseBlock(
             ) {
                 Row(
                     Modifier.padding(horizontal = DragBleedX, vertical = DragBleedY).fillMaxWidth()
+                        .onSizeChanged { reorder.onDraggedPartMeasured(exercise.id, it.height + slotPadding) }
                         .testTag("exercise-header-${exercise.id}")
                         .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
                     verticalAlignment = Alignment.CenterVertically,

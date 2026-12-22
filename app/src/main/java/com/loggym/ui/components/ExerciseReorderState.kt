@@ -28,7 +28,7 @@ import kotlin.math.abs
  * - o deslocamento é a soma do que o dedo andou com o que a lista rolou desde o início ([travel]). Nada é
  *   descartado, então o item volta ao mesmo ponto do dedo mesmo depois de passar do limite;
  * - troca baseada nas alturas medidas com histerese (evita oscilação em itens de alturas distintas);
- * - com [containToBounds], o item nunca sai do contêiner (card da divisão); sem, segue o dedo livremente;
+ * - o item nunca sai do contêiner (card da divisão ou área de exercícios do treino);
  * - autoscroll contínuo sincronizado por frame (`withFrameNanos`) na LazyColumn do plano apenas
  *   enquanto houver espaço/itens da própria divisão na direção do arraste;
  * - acomodação suave por mola (`Animatable`) ao soltar ou cancelar;
@@ -43,7 +43,6 @@ internal class ExerciseReorderState(
     private val density: Density = Density(1f),
     private val viewportBoundsProvider: () -> Pair<Float, Float>? = { null },
     private val containerTopProvider: () -> Float? = { null },
-    private val containToBounds: Boolean = true,
     private val maxAutoscrollDpPerSec: Float = ExerciseReorderDefaults.MAX_AUTOSCROLL_DP_PER_SEC,
 ) {
     var draggedId by mutableStateOf<Long?>(null)
@@ -61,7 +60,7 @@ internal class ExerciseReorderState(
         val id = draggedId ?: return 0f
         if (id !in order) return 0f
         val offset = topOf(id, startOrder) + travel - topOf(id, order)
-        return if (containToBounds) clampToContainer(id, order, offset) else offset
+        return clampToContainer(id, order, offset)
     }
     var settlingId by mutableStateOf<Long?>(null)
         private set
@@ -72,6 +71,7 @@ internal class ExerciseReorderState(
         get() = settlingOffset.value
 
     private val heights = mutableStateMapOf<Long, Int>()
+    private val draggedHeights = mutableStateMapOf<Long, Int>()
     private var localOrder by mutableStateOf<List<Long>?>(null)
     private var startOrder by mutableStateOf<List<Long>>(emptyList())
     private var travel by mutableFloatStateOf(0f)
@@ -85,6 +85,11 @@ internal class ExerciseReorderState(
 
     fun onMeasured(id: Long, height: Int) {
         if (height > 0) heights[id] = height
+    }
+
+    /** Altura do que sai na mão, quando é só uma parte do item (o cabeçalho, no treino). */
+    fun onDraggedPartMeasured(id: Long, height: Int) {
+        if (height > 0) draggedHeights[id] = height
     }
 
     fun heightOf(id: Long): Int = heights[id] ?: 0
@@ -233,14 +238,16 @@ internal class ExerciseReorderState(
         localOrder = current
     }
 
-    /** Mantém o exercício entre o topo e a base do contêiner. */
+    /** Mantém o que está na mão entre o topo e a base do contêiner. */
     private fun clampToContainer(id: Long, order: List<Long>, offset: Float): Float {
         val index = order.indexOf(id)
         if (index < 0) return 0f
         val above = order.subList(0, index)
         val below = order.subList(index + 1, order.size)
         val min = if (above.all { heightOf(it) > 0 }) -above.sumOf(::heightOf).toFloat() else Float.NEGATIVE_INFINITY
-        val max = if (below.all { heightOf(it) > 0 }) below.sumOf(::heightOf).toFloat() else Float.POSITIVE_INFINITY
+        // O que sai na mão pode ser menor que o lugar do item: ele desce até a base do último lugar.
+        val slack = (heightOf(id) - (draggedHeights[id] ?: heightOf(id))).coerceAtLeast(0)
+        val max = if (below.all { heightOf(it) > 0 }) (below.sumOf(::heightOf) + slack).toFloat() else Float.POSITIVE_INFINITY
         return offset.coerceIn(min, max)
     }
 

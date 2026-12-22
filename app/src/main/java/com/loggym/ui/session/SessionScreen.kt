@@ -181,8 +181,6 @@ fun SessionScreen(
             density = density,
             viewportBoundsProvider = { viewportBounds },
             containerTopProvider = { exercisesTop },
-            // O exercício segue o dedo mesmo além do primeiro e do último lugar; o destino mostra onde ele entra.
-            containToBounds = false,
             maxAutoscrollDpPerSec = ExerciseReorderDefaults.SESSION_MAX_AUTOSCROLL_DP_PER_SEC,
         )
     }

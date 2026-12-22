@@ -97,16 +97,25 @@ class ExerciseReorderStateTest {
         assertEquals(10f, state.dragOffsetY, 0.01f)
     }
 
-    @Test fun `sem contencao o item segue o dedo alem do primeiro e do ultimo lugar`() {
-        val free = ExerciseReorderState(onCommit = { committed += it }, containToBounds = false)
-            .apply { onMeasured(1, 100); onMeasured(2, 60); onMeasured(3, 140) }
-        free.start(3, source)
-        free.dragBy(-260f)
-        assertEquals(listOf(3L, 1L, 2L), free.displayed(source) { it })
-        assertEquals(-100f, free.dragOffsetY, 0.01f)
-        free.dragBy(560f)
-        assertEquals(source, free.displayed(source) { it })
-        assertEquals(300f, free.dragOffsetY, 0.01f)
+    /** No treino só o cabeçalho sai na mão: ele vai do topo do primeiro lugar à base do último, e não além. */
+    @Test fun `parte menor que o item fica entre o topo e a base do conteiner`() {
+        source.forEach { state.onDraggedPartMeasured(it, 40) }
+        fun top() = state.topOf(3, state.currentOrder) + state.dragOffsetY
+        state.start(3, source)
+        assertEquals(160f, top(), 0.01f)
+        state.dragBy(70f)
+        assertEquals("segue o dedo dentro do próprio lugar", 230f, top(), 0.01f)
+        state.dragBy(200f)
+        assertEquals("para com a base no fim do contêiner", 300f - 40f, top(), 0.01f)
+        assertEquals(source, state.currentOrder)
+        // O excesso não se perde: o item volta a andar quando o dedo retorna ao mesmo ponto.
+        state.dragBy(-170f)
+        assertEquals(260f, top(), 0.01f)
+        state.dragBy(-60f)
+        assertEquals(200f, top(), 0.01f)
+        state.dragBy(-900f)
+        assertEquals("para no topo", 0f, top(), 0.01f)
+        assertEquals(listOf(3L, 1L, 2L), state.currentOrder)
     }
 
     @Test fun `soltar na mesma posicao nao grava e lista unica nao arrasta`() {
