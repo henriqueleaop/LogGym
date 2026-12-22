@@ -1,5 +1,7 @@
 package com.loggym.e2e
 
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.assertIsEnabled
 import android.content.Context
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -333,6 +335,11 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         assertEquals(18.0, completed.exercises.single().sets.single().weightKg!!, 0.0)
     }
 
+    /** O teclado pode deslocar o diálogo entre a medida e o toque: aciona o botão em vez da coordenada. */
+    private fun saveDialog() {
+        compose.onNodeWithText("Salvar").assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+    }
+
     @Test
     fun editingActiveDraftDivisionPromptsToApplyOrKeepPlanOnly() {
         val (planId, workoutAId, itemIdsA) = runBlocking {
@@ -381,7 +388,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // 1) Alterar OUTRA divisão (Pull) não mostra o diálogo de aplicar ao treino.
         compose.onNodeWithContentDescription("Editar Pull").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Costas")
-        compose.onNodeWithText("Salvar").performClick()
+        saveDialog()
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithTag("apply-to-draft-confirm").fetchSemanticsNodes().isEmpty())
         assertEquals("Push", runBlocking { sessions.observeDraft().first()!!.workoutName })
@@ -389,7 +396,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // 2) Editar Supino reto na mesma divisão (Push): escolhe "Só no plano" -> rascunho fica com 3 séries.
         compose.onNodeWithText("Supino reto").performClick()
         compose.onNodeWithText("Séries").performTextReplacement("4")
-        compose.onNodeWithText("Salvar").performClick()
+        saveDialog()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("apply-to-draft-dismiss").fetchSemanticsNodes().isNotEmpty()
         }
@@ -400,7 +407,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // 3) Editar novamente para 5 séries e escolher "Aplicar ao treino" -> rascunho atualiza preservando a série concluída.
         compose.onNodeWithText("Supino reto").performClick()
         compose.onNodeWithText("Séries").performTextReplacement("5")
-        compose.onNodeWithText("Salvar").performClick()
+        saveDialog()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("apply-to-draft-confirm").fetchSemanticsNodes().isNotEmpty()
         }
