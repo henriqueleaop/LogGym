@@ -554,5 +554,6 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-227 | Cada grupo do exercício tem uma participação de 0 a 1, com até duas casas. O padrão é 1 para o principal e 0,5 para os demais. |
 | RF-228 | O filtro de grupo do histórico inclui os exercícios em que o grupo participa e mostra séries equivalentes e volume atribuído (valores × participação), junto com as séries feitas. Vale para treinos já feitos, sem mudar o que foi registrado. |
 | RF-229 | O seletor de período do histórico mostra início e fim legíveis em telas estreitas e com fonte grande. |
+| RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. |
 
 [Contrato S21](docs/decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.

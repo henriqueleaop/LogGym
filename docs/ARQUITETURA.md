@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 0.8.1 com a [S21](decisoes/S21-exercicios-grupos-backup.md) (branch local), que inclui a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 0.9.0, que inclui a [S21](decisoes/S21-exercicios-grupos-backup.md), a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 
@@ -100,7 +100,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | S18 / 0.7.0 | v8 | v7 | Lado confirmado da série pendente e origem do descanso |
 | S19 / 0.8.0 | v9 | v8 | Contadores de alteração para o backup automático; som do descanso no backup |
 | S20 / 0.8.1 | v10 | v9 | Cor da divisão e do treino em RGB, convertida da paleta antiga e da automática; equipamento "duas polias" (catálogo v4) |
-| S21 | v11 | v10 | Grupos musculares personalizados, participação por grupo e campos alterados dos nativos |
+| S21 / 0.9.0 | v11 | v10 | Grupos musculares personalizados, participação por grupo e campos alterados dos nativos |
 
 - [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→11, sem fallback destrutivo.
 - [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v10 e importa v2–v10 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.

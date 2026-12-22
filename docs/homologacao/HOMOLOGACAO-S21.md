@@ -32,6 +32,9 @@ Marque cada item com OK, Falhou ou Não testado.
 | H16 | Com um arquivo único no Google Drive, troque para `.txt`; antes, cancele o seletor uma vez | Cancelar não muda nada. Depois de escolher, o `.txt` aparece no Drive |
 | H17 | Registre uma carga fácil de reconhecer, espere o backup e peça ao Gemini ou ao ChatGPT, com o arquivo do Drive, a data e a carga desse treino | A resposta bate com o app. Anote a data e a ferramenta |
 | H18 | Tema escuro, fonte grande e TalkBack nas telas de grupos, no formulário e no filtro | Nada cortado; campos e botões anunciados com o nome do grupo |
+| H19 | No treino, em um exercício unilateral sem repetições preenchidas, segure ou toque para editar um lado, informe 9 e confirme com a opção "Usar estas repetições no outro lado" ligada | O outro lado mostra 9, ainda por confirmar. A próxima série não muda |
+| H20 | Em uma série com repetições já preenchidas, edite um lado | A opção vem desligada. Confirmando assim, o outro lado não muda; ligando antes, é substituído |
+| H21 | Abra o segundo lado, depois de confirmar o primeiro | A opção não aparece |
 
 ## Resultado
 

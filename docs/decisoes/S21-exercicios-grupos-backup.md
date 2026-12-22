@@ -1,6 +1,6 @@
-# S21: edição de nativos, grupos e fatores musculares, tipo do backup e seletor de período
+# S21: edição de nativos, grupos e fatores musculares, tipo do backup, seletor de período e repetições entre lados
 
-Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan), com plano aprovado na mesma data. Implementado na branch `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1). Não inclui UX-FB-29, UX-FB-30, mudança de versão, push, PR, merge ou release (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan), com plano aprovado na mesma data. Implementado na branch `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1). O UX-FB-29 foi incluído na mesma data, a pedido dele, depois dos cinco primeiros. Não inclui UX-FB-30. A versão 0.9.0 e o push foram autorizados na mesma data; PR e merge, não (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 ## UX-FB-28: seletor de período
 
@@ -47,6 +47,19 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 - Sem filtro de grupo, os números são os reais, como antes. A soma dos grupos pode passar do total do treino, e a tela explica isso.
 - **Vale para treinos já feitos.** A consulta usa a classificação atual do exercício. Nada é regravado ao mudar um fator. Ao excluir um personalizado, a última classificação fica gravada nos treinos.
 
+## UX-FB-29: repetições no outro lado
+
+- Na folha de um lado do exercício unilateral há a opção **"Usar estas repetições no outro lado"**. As repetições vão só para o outro lado da **mesma série**, que continua por confirmar e pode ser editado.
+- Os pontos em aberto do backlog seguiram as sugestões registradas nele:
+  - vem ligada quando o outro lado está sem repetições, e desligada quando já tem;
+  - só substitui repetições existentes se a pessoa ligar a opção;
+  - o toque rápido no bloco não preenche.
+- Salvar ou fechar a folha não preenche: a opção só vale ao confirmar.
+- Não aparece no segundo lado, em lado confirmado nem em exercício por tempo. Lado confirmado nunca muda.
+- Repetições vazias não preenchem nada; zero preenche.
+- Confirmação, preenchimento e descanso são gravados na mesma transação. Repetir a confirmação não tem efeito.
+- Sem mudança de esquema, backup ou preferência: a opção não é lembrada entre aberturas da folha.
+
 ## Dados e compatibilidade
 
 - **Room v11.** Tabela `custom_muscle_groups`; coluna `exercises.overrides`; coluna `session_exercises.primary_group`. `muscle_groups` guarda grupo e fator juntos, em centésimos (`back=100,biceps=50`). A migração 10→11 converte cada registro pelo principal já gravado ou exibido. Sem grupo, continua sem grupo. Sem fallback destrutivo.
@@ -61,6 +74,7 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 - RF-18 (nativos não editáveis): substituída pela RF-223.
 - RF-130 e RF-131 (lista fixa de grupos): substituídas pelas RF-225 e RF-226.
 - S17, filtro do histórico só pelo grupo principal: substituído pela RF-228.
+- S18, "repetições nunca passam de um lado ao outro": passa a valer só sem a opção da RF-230.
 - RF-202 e RF-204: complementadas pelas RF-221 e RF-222.
 
 ## Verificação e homologação

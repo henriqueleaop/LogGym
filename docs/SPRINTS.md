@@ -30,7 +30,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
 | S19 | [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) | Backup automático |
 | S20 / 0.8.1 | [PR #7](https://github.com/henriqueleaop/LogGym/pull/7) | Caderninho de anotações, cores e reordenação das divisões; duas polias |
-| S21 | não integrada | Edição de nativos, grupos e participação muscular, tipo do backup e seletor de período |
+| S21 / 0.9.0 | não integrada | Edição de nativos, grupos e participação muscular, tipo do backup, seletor de período e repetições entre lados |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -355,6 +355,7 @@ Pedidos UX-FB-21, 22, 23, 27 e 28 do Rhuan, com plano aprovado em 21/12/2026. Br
 - **Exercícios:** nativos editáveis, com restauração do original; grupos musculares personalizados; participação de cada grupo.
 - **Histórico:** filtro de grupo com séries equivalentes e volume atribuído; seletor de período legível.
 - **Backup:** `.loggym` ou `.txt`, manual e automático.
+- **Treino:** repetições levadas ao outro lado ao confirmar um lado do unilateral (UX-FB-29, incluído na mesma data).
 - **Dados:** Room **v11** e backup público **v10**. Arquivos v2–v9 continuam importáveis.
-- **Versão:** sem mudança (0.8.1).
+- **Versão:** 0.9.0 (versionCode 12). Mudança de versão e push autorizados pelo Rhuan em 21/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/S21-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-S21.md).

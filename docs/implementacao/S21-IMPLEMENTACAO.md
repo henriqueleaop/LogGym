@@ -1,6 +1,6 @@
 # S21: implementação e verificação
 
-Registro de 21/12/2026. Branch local `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1, CI verde). Contrato: [S21](../decisoes/S21-exercicios-grupos-backup.md). Sem push, PR, merge, mudança de versão ou release.
+Registro de 21/12/2026. Branch local `feature/S21-exercicios-grupos-backup`, sobre `origin/main` em `33776fa` (0.8.1, CI verde). Contrato: [S21](../decisoes/S21-exercicios-grupos-backup.md). A versão 0.9.0 e o push foram autorizados pelo Rhuan em 21/12/2026. Sem PR, merge ou release.
 
 ## Commits
 
@@ -10,7 +10,12 @@ Registro de 21/12/2026. Branch local `feature/S21-exercicios-grupos-backup`, sob
 4. Edição de nativos, grupos personalizados e fatores, com Room v11 e backup v10 (UX-FB-21, 22 e 23).
 5. Ajustes de fonte grande e teclado achados nas capturas, com o teste de fluxo.
 6. Teste do fluxo inicial atualizado para a RF-223.
-7. Documentação.
+7. Documentação dos cinco primeiros itens.
+8. Repetições no outro lado (UX-FB-29).
+9. Botões da folha da série com fonte grande.
+10. Espera do teste de grupos.
+11. Texto da opção e versão 0.9.0.
+12. Documentação do UX-FB-29 e da versão.
 
 Os itens 21, 22 e 23 estão em um único commit porque dividem a mesma coluna, a mesma migração e a mesma versão do backup.
 
@@ -31,6 +36,19 @@ O aviso de lint a mais sugere um recurso de plural para "Use até %1$d caractere
 A falha era do teste `OnboardingPlanCreationFlowTest`, que ainda exigia nativo sem "Editar" (RF-18, substituída pela RF-223). A expectativa foi atualizada; o código do aplicativo não mudou depois da suíte completa, que por isso não foi repetida inteira.
 
 **Histórico em base grande** (2.000 treinos, 12.000 exercícios e 48.000 séries, emulador, compilação de depuração): a leitura dos exercícios levou de 0,4 a 1,0 s e o filtro por grupo, cerca de 20 ms (106 ms na primeira vez), fora da thread da interface. O teste foi temporário e não está no repositório.
+
+### Com o UX-FB-29
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` | Aprovado. JVM: 538 testes, nenhuma falha, 1 ignorado. Lint: nenhum erro, 25 avisos |
+| Suíte instrumentada completa, antes da troca do texto da opção e da versão | 252 testes em dois emuladores (136 e 116): 251 aprovados e 1 falha intermitente de espera em `ExerciseMusclesFlowTest`. O Voltar era enviado antes de o teclado sair. Corrigido o teste, passaram 8 de 8 repetições |
+
+Depois da troca do texto e da versão 0.9.0, a linha do Gradle foi repetida com o mesmo resultado, e os 21 testes instrumentados de unilateral, grupos, blocos da série e fluxo inicial passaram.
+
+- **Critérios:** `SessionRepositoryTest.confirmingASideCopiesTheRepsOnlyWhenAskedAndOnlyToThePendingSideOfTheSet` cobre mesma série, lado confirmado, carga preservada, ordem inversa, zero, vazio, sem opção e tempo. A falha no meio da gravação é coberta por `failingToConfirmASideChangesNothing`; o toque rápido e o salvar, por `SessionViewModelTest`; a tela, por `UnilateralAndCatalogFlowTest.confirmingASideCanFillTheRepsOfTheOther`.
+- **Mutações:** 7 de 7 detectadas: copiar para lado confirmado; copiar vazio; copiar sem a opção; opção não repassada; repetições perdidas com carga inválida no outro lado; opção sempre ligada; opção visível no segundo lado.
+- **Capturas:** 320 dp com fontes 1 e 2 e 411 dp com 1,3, claro e escuro. Corrigido um defeito anterior: "Salvar" e "Confirmar" quebravam no meio da palavra com fonte 2.
 
 ## Matriz de aceite
 
@@ -85,5 +103,5 @@ Limitação: com fonte 2 em 320 dp, a escolha do tipo no diálogo de exportaçã
 ## Pendências
 
 - [Homologação](../homologacao/HOMOLOGACAO-S21.md) pelo responsável, com Google Drive, Gemini ou ChatGPT, TalkBack e aparelho físico.
-- CI em API 35, que depende de push autorizado.
+- CI em API 35, acionada nesta branch depois do push. O resultado fica no GitHub Actions.
 - Homologações abertas da [S19](../homologacao/HOMOLOGACAO-S19.md) e das [duas polias](../homologacao/HOMOLOGACAO-S20.md#duas-polias-081).
