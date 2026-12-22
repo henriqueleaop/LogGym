@@ -298,6 +298,7 @@ fun SessionScreen(
                                     },
                                 )
                                 DropdownMenuItem(text = { Text(resources.getString(R.string.discard_session_menu)) },
+                                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
                                     onClick = { sessionMenu = false; viewModel.requestDiscard() })
                             }
                         }
