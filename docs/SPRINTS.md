@@ -333,7 +333,7 @@ Pedido do Rhuan em 20/12/2026, com plano aprovado e cinco refinamentos. Branch `
 - **Conclusão automática removida:** a pedido do Rhuan, a opção "Concluir séries automaticamente" saiu de Ajustes; Salvar guarda os valores e só "Concluir série" conclui ([análise](decisoes/S19-backup-automatico.md#remoção-da-conclusão-automática)).
 - **Versão:** 0.8.0 (versionCode 10), autorizada pelo Rhuan em 20/12/2026.
 - **Verificação:** resultados e matriz B01–B17 no [registro de implementação](implementacao/S19-IMPLEMENTACAO.md).
-- **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S19.md) pendente, com o teste do Drive e da consulta pelo GPT.
+- **Homologação humana:** [concluída](homologacao/HOMOLOGACAO-S19.md) pelo Rhuan em 21/12/2026, sem detalhar itens.
 
 ## Sprint 20 — Anotações, cores e reordenação das divisões
 

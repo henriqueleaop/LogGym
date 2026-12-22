@@ -280,7 +280,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-212 | Conclusão sempre explícita | [SessionScreen](../app/src/main/java/com/loggym/ui/session/SessionScreen.kt), [SessionViewModel](../app/src/main/java/com/loggym/ui/session/SessionViewModel.kt) | [SaveHistoryAndClearFlowTest](../app/src/androidTest/java/com/loggym/e2e/SaveHistoryAndClearFlowTest.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
 | — | Room v9 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupRevisionTest](../app/src/sharedTest/java/com/loggym/data/local/BackupRevisionTest.kt) |
 
-[Contrato S19](decisoes/S19-backup-automatico.md); [homologação pendente](homologacao/HOMOLOGACAO-S19.md).
+[Contrato S19](decisoes/S19-backup-automatico.md); [homologação](homologacao/HOMOLOGACAO-S19.md).
 
 ## Anotações, cores e reordenação das divisões — S20
 
