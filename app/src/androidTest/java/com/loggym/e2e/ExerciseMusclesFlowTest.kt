@@ -107,7 +107,7 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithText("Salvar").performClick()
         compose.awaitTag("group-menu-Lombar"); capture("09-grupo-criado")
         val id = runBlocking { groups.observeCustom().first().single() }.also { assertEquals("Lombar", it.name) }.id
-        androidx.test.espresso.Espresso.pressBack()
+        leaveGroups()
 
         // Associa ao nativo pelo editor; o formulário não se perde ao visitar a tela de grupos.
         compose.awaitTag("exercise-library-list"); find(PULLDOWN); openEditor()
@@ -118,7 +118,7 @@ class ExerciseMusclesFlowTest {
         menu("Lombar", "Renomear")
         compose.onNodeWithTag("group-name").performTextReplacement("Lombar baixa"); compose.onNodeWithText("Salvar").performClick()
         compose.awaitTag("group-menu-Lombar baixa")
-        androidx.test.espresso.Espresso.pressBack()
+        leaveGroups()
         compose.awaitTag("exercise-group-${id.key}")
         compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().assertIsSelected().assertTextContains("Lombar baixa")
         capture("10-editor-com-grupo")
@@ -135,7 +135,7 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithText("Arquivar").performClick()
         compose.waitForNode("Arquivado")
         assertTrue(runBlocking { groups.observeCustom().first().single().isArchived })
-        androidx.test.espresso.Espresso.pressBack()
+        leaveGroups()
         history("Lombar baixa (arquivado)", "1,5", "750 kg"); capture("12-historico-arquivado")
 
         runBlocking { exercises.restoreNative(pulldown) }
@@ -150,6 +150,13 @@ class ExerciseMusclesFlowTest {
     }
 
     private fun exercise() = runBlocking { exercises.observeAll().first().single { it.id == pulldown } }
+
+    /** O grupo aparece na lista antes de o diálogo e o teclado saírem: um Voltar nesse intervalo só fecharia o teclado. */
+    private fun leaveGroups() {
+        compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        compose.hideKeyboard()
+        androidx.test.espresso.Espresso.pressBack()
+    }
 
     private fun menu(group: String, option: String) {
         compose.onNodeWithTag("group-menu-$group").performClick()
