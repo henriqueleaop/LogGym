@@ -344,6 +344,40 @@ class SessionReorderAndSummaryTest {
         compose.onNodeWithTag("exercise-footer-$last").assertIsDisplayed()
     }
 
+    /** O lugar de destino pode estar acima da tela ao soltar: a lista rola até o exercício ficar à vista. */
+    @Test
+    fun droppingWithTheDestinationAboveTheViewportBringsItIntoView() {
+        val ids = createWorkoutAndStart("Plano Destino", "Treino Destino",
+            (1..12).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 4) })
+        mountSession()
+        waitForExercise(ids[0])
+        val id = ids[8]
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("exercise-header-$id"))
+        compose.waitForIdle()
+        val viewport = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        fun top(tag: String) = compose.onNodeWithTag("$tag-$id").fetchSemanticsNode().positionInRoot.y
+        var finger = compose.onNodeWithTag("exercise-drag-$id").fetchSemanticsNode().let { it.positionInRoot + Offset(it.size.width / 2f, it.size.height / 2f) }
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { down(finger) }
+        val step = with(compose.density) { 14.dp.toPx() }
+        val edge = viewport.top + with(compose.density) { 30.dp.toPx() }
+        var frames = 0
+        while (top("exercise-block") >= viewport.top && frames++ < 600) {
+            if (finger.y > edge) {
+                finger = Offset(finger.x, maxOf(edge, finger.y - step))
+                compose.onRoot().performTouchInput { advanceEventTime(16L); moveTo(finger) }
+            }
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("O destino precisa sair da tela", top("exercise-block") < viewport.top)
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first()!!.exercises.indexOfFirst { it.id == id } } < 8 }
+        compose.waitForIdle()
+        assertTrue("À vista: ${top("exercise-header")} em $viewport", top("exercise-header") in viewport.top..viewport.center.y)
+        assertEquals("cabeçalho junto das séries", top("exercise-block"), top("exercise-header"), 1f)
+    }
+
     /** UX-FB-18: com a lista rolada, soltar um exercício o mantém à vista em vez de levar a lista ao início. */
     @Test
     fun reorderedExerciseStaysInViewAndIsHighlighted() {
