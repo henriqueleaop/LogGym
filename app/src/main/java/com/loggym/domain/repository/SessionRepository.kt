@@ -83,9 +83,11 @@ interface SessionRepository {
      * S18: confirma um lado de uma série unilateral do rascunho, com os valores executados. O primeiro lado inicia o
      * descanso entre lados; o segundo conclui a série (uma única vez) e inicia o descanso normal. Tudo em uma transação.
      * Com [propagateWeight], a carga também vai para o mesmo lado das próximas séries pendentes do exercício.
+     * Com [copyReps] (UX-FB-29), as repetições também preenchem o outro lado desta série, que continua por confirmar.
      * Repetir a confirmação não tem efeito: retorna false, sem reiniciar o descanso.
      */
-    suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean = false): Boolean = false
+    suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean = false,
+        copyReps: Boolean = false): Boolean = false
 
     /** S18: desfaz a confirmação de um lado, preservando os valores e o outro lado; a série volta a pendente. */
     suspend fun unconfirmSide(setId: Long, side: SetSide): Boolean = false

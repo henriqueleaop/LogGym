@@ -359,6 +359,7 @@
     <string name="set_sheet_reps">Repetições</string>
     <string name="set_sheet_weight">Carga (kg)</string>
     <string name="set_sheet_duration">Duração (s)</string>
+    <string name="set_sheet_copy_reps">Ao confirmar, usar estas repetições no outro lado</string>
     <string name="set_sheet_apply_next">Usar esta carga nas próximas séries</string>
     <string name="set_sheet_clear">Limpar</string>
     <string name="set_sheet_save">Salvar</string>

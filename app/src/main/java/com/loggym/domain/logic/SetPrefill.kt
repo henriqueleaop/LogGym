@@ -63,6 +63,13 @@ data class SetValues(
             else withSide(side.other, other.copy(weightKg = side(side).weightKg))
     }
 
+    /** UX-FB-29: leva as repetições de [side] ao lado oposto, se pendente. Sem repetições em [side], nada muda; zero vale. */
+    fun copyingReps(side: SetSide, confirmed: SetSide?): SetValues {
+        val reps = side(side).reps
+        return if (confirmed == side.other || reps == null) this
+            else withSide(side.other, side(side.other).copy(reps = reps))
+    }
+
     companion object {
         val EMPTY = SetValues(weightKg = null, reps = null)
     }

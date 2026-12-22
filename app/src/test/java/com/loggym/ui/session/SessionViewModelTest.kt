@@ -94,6 +94,28 @@ class SessionViewModelTest {
         vm.unconfirmSide(10, SetSide.LEFT); runCurrent()
         assertEquals(SetSide.RIGHT, repository.draft.value!!.exercises[0].sets[0].confirmedSide)
     }
+    /** UX-FB-29: as repetições do outro lado aparecem já preenchidas, por confirmar; o toque rápido e o salvar não copiam. */
+    @Test fun repsReachTheOtherSideOnlyWhenConfirmingWithTheOption() = runTest(dispatcher) {
+        unilateral()
+        vm.editSide(12, SetSide.LEFT, SideEntry("15", "9")); runCurrent()
+        assertEquals("", vm.uiState.value.entries[12L]!!.side(SetSide.RIGHT).reps)
+        vm.confirmSide(10, SetSide.LEFT); runCurrent()
+        assertFalse(repository.sides.single().copyReps)
+        vm.confirmSide(12, SetSide.LEFT, SideEntry("15", "9"), copyReps = true); runCurrent()
+        assertEquals(SideCall(12, SetSide.LEFT, SideValues(15.0, 9), false, true), repository.sides.last())
+        assertEquals("9", vm.uiState.value.entries[12L]!!.side(SetSide.RIGHT).reps)
+        assertFalse(vm.uiState.value.dirty)
+        val set = repository.draft.value!!.exercises.flatMap { it.sets }.single { it.id == 12L }
+        assertEquals(listOf(SetSide.LEFT, false), listOf(set.confirmedSide, set.isCompleted))
+    }
+    @Test fun copiedRepsAreNotLostWhenTheOtherSideHasAnInvalidWeight() = runTest(dispatcher) {
+        unilateral()
+        vm.editSide(10, SetSide.RIGHT, SideEntry("abc", "4")); runCurrent()
+        vm.confirmSide(10, SetSide.LEFT, SideEntry("15", "9"), copyReps = true); runCurrent()
+        assertEquals(SideEntry("abc", "9"), vm.uiState.value.entries[10L]!!.side(SetSide.RIGHT))
+        vm.editSide(10, SetSide.RIGHT, SideEntry("12", "9")); advanceTimeBy(600); runCurrent()
+        assertEquals(9, repository.draft.value!!.exercises[0].sets[0].repsRight ?: repository.draft.value!!.exercises[0].sets[0].reps)
+    }
     @Test fun failedOrInvalidSideConfirmationKeepsTheTypedText() = runTest(dispatcher) {
         unilateral()
         vm.confirmSide(10, SetSide.LEFT, SideEntry("abc", "10")); runCurrent()
@@ -797,7 +819,7 @@ class SessionViewModelTest {
         assertTrue(vm.uiState.value.entries.isEmpty())
     }
 
-    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean)
+    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean, val copyReps: Boolean = false)
 
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: TrackingType, cursor: ExerciseHistoryCursor?) = ExerciseHistoryPage(emptyList(), null)
@@ -910,12 +932,13 @@ class SessionViewModelTest {
                 durationSecondsRight = values.durationSecondsRight) }
         }
         val sides = mutableListOf<SideCall>()
-        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean): Boolean {
+        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, copyReps: Boolean): Boolean {
             check(!failWrites)
-            sides += SideCall(setId, side, values, propagateWeight)
+            sides += SideCall(setId, side, values, propagateWeight, copyReps)
             changeSet(setId) { set ->
                 val next = SetValues(set.weightKg, set.reps, set.durationSeconds, set.sidesSplit, set.weightKgRight, set.repsRight,
                     set.durationSecondsRight).withSide(side, values)
+                    .let { if (copyReps) it.copyingReps(side, set.confirmedSide) else it }
                 val done = set.confirmedSide == side.other
                 set.copy(weightKg = next.weightKg, reps = next.reps, durationSeconds = next.durationSeconds, sidesSplit = next.sidesSplit,
                     weightKgRight = next.weightKgRight, repsRight = next.repsRight, durationSecondsRight = next.durationSecondsRight,

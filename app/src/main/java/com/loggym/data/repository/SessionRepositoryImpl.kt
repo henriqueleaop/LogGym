@@ -238,7 +238,7 @@ class SessionRepositoryImpl @Inject constructor(
         clearedIn?.let(restTimerController::onRestCleared)
     }
 
-    override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean): Boolean {
+    override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, copyReps: Boolean): Boolean {
         var notice: RestNotice? = null
         val confirmed = coordinator.write {
             database.withTransaction {
@@ -246,7 +246,7 @@ class SessionRepositoryImpl @Inject constructor(
                 if (sessionDao.countDraftExercise(exercise.id) == 0 || !exercise.isUnilateral) return@withTransaction false
                 val before = requireNotNull(sessionDao.getSet(setId))
                 if (before.isCompleted || before.confirmedSide == side) return@withTransaction false
-                val completes = recordSide(exercise, before, side, values)
+                val completes = recordSide(exercise, before, side, values, copyReps)
                 if (propagateWeight && exercise.trackingType == TrackingType.WEIGHT_REPS) {
                     sessionDao.getSessionExercisesWithSets(exercise.sessionId).first { it.exercise.id == exercise.id }.sets
                         .filter { it.position > before.position && !it.isCompleted }
@@ -261,10 +261,12 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /** Grava o lado executado e a confirmação; retorna true se a série ficou completa. Dentro de uma transação. */
-    private suspend fun recordSide(exercise: SessionExerciseEntity, set: SessionSetEntity, side: SetSide, values: SideValues): Boolean {
+    private suspend fun recordSide(exercise: SessionExerciseEntity, set: SessionSetEntity, side: SetSide, values: SideValues,
+        copyReps: Boolean = false): Boolean {
         val completes = set.confirmedSide == side.other
         val next = set.values().withSide(side, values)
             .let { if (exercise.trackingType == TrackingType.WEIGHT_REPS) it.suggestingWeight(side, set.confirmedSide) else it }
+            .let { if (copyReps && exercise.trackingType == TrackingType.WEIGHT_REPS) it.copyingReps(side, set.confirmedSide) else it }
         next.validate(exercise.trackingType, unilateral = true)
         saveValues(set.id, next)
         check(sessionDao.updateSetCompleted(set.id, completes, side.takeUnless { completes }) > 0)

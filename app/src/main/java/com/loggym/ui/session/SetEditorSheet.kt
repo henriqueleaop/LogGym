@@ -3,6 +3,7 @@ package com.loggym.ui.session
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -33,7 +35,9 @@ import com.loggym.ui.theme.LogGymSpacing
 import java.math.BigDecimal
 
 /** Valores digitados na folha; só chegam ao ViewModel ao salvar, concluir ou fechar. */
-internal data class SetDraft(val weight: String, val reps: String, val duration: String, val applyWeightToNext: Boolean) {
+internal data class SetDraft(val weight: String, val reps: String, val duration: String, val applyWeightToNext: Boolean,
+    /** UX-FB-29: só vale ao confirmar o lado; salvar ou fechar não preenche o outro. */
+    val copyRepsToOther: Boolean = false) {
     val side: SideEntry get() = SideEntry(weight, reps, duration)
 }
 
@@ -46,14 +50,18 @@ internal data class SetDraft(val weight: String, val reps: String, val duration:
 @Composable
 internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: Int, entry: SideEntry, busy: Boolean,
     applyWeightDefault: Boolean, onDismiss: (SetDraft) -> Unit, onSave: (SetDraft) -> Unit, onComplete: (SetDraft) -> Unit,
-    onUncomplete: () -> Unit, onRemove: () -> Unit, onStartTimer: ((SetDraft) -> Unit)? = null, side: SetSide? = null) {
+    onUncomplete: () -> Unit, onRemove: () -> Unit, onStartTimer: ((SetDraft) -> Unit)? = null, side: SetSide? = null,
+    copyRepsDefault: Boolean = false) {
     val timed = exercise.trackingType == TrackingType.TIME
     val done = if (side == null) set.isCompleted else set.isConfirmed(side)
     var weight by remember(set.id, side, done) { mutableStateOf(entry.weight) }
     var reps by remember(set.id, side, done) { mutableStateOf(entry.reps) }
     var duration by remember(set.id, side, done) { mutableStateOf(entry.duration) }
     var applyNext by remember(set.id, side) { mutableStateOf(applyWeightDefault) }
-    fun current() = SetDraft(weight, reps, duration, applyNext)
+    var copyReps by remember(set.id, side) { mutableStateOf(copyRepsDefault) }
+    // Com o outro lado já confirmado não há o que preencher.
+    val canCopyReps = side != null && !timed && !done && !set.isConfirmed(side.other)
+    fun current() = SetDraft(weight, reps, duration, applyNext, canCopyReps && copyReps)
     val draft = current()
     val error = try { draft.side.values(exercise.trackingType); null }
         catch (e: IllegalArgumentException) { (e as? SetInputException)?.messageId ?: R.string.invalid_weight }
@@ -103,15 +111,12 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
                 Stepper(reps, { reps = it }, stringResource(R.string.set_reps_field, index),
                     stringResource(R.string.set_sheet_reps), editable, KeyboardType.Number,
                     { step(reps, -1, 0) }, { step(reps, 1, 0) }, "set-${set.id}-reps")
+                if (canCopyReps) SwitchRow(stringResource(R.string.set_sheet_copy_reps), copyReps, !busy, "set-copy-reps") { copyReps = it }
                 SectionTitle(stringResource(R.string.set_sheet_weight))
                 Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
                     stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
                     { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
-                if (editable && hasNext) Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.set_sheet_apply_next), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Switch(applyNext, { applyNext = it }, modifier = Modifier.testTag("set-apply-next"))
-                }
+                if (editable && hasNext) SwitchRow(stringResource(R.string.set_sheet_apply_next), applyNext, true, "set-apply-next") { applyNext = it }
             }
             error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (!done && !set.isCompleted) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -148,6 +153,16 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
         }
     }
 }
+
+/** A linha inteira alterna, e o leitor de tela anuncia o texto junto com o estado. */
+@Composable
+private fun SwitchRow(text: String, checked: Boolean, enabled: Boolean, tag: String, onChange: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag(tag)
+        .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Switch(checked, onCheckedChange = null, enabled = enabled)
+    }
 
 @Composable
 private fun SectionTitle(text: String) = Text(text, style = MaterialTheme.typography.titleSmall,

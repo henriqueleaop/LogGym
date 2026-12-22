@@ -433,11 +433,41 @@ class SessionRepositoryTest {
         assertNull(db.sessionDao().getSessionEntity(session.id)!!.setTimerSide)
     }
 
+    /** UX-FB-29: as repetições vão só ao outro lado da mesma série, que continua por confirmar. */
+    @Test fun confirmingASideCopiesTheRepsOnlyWhenAskedAndOnlyToThePendingSideOfTheSet() = runBlocking {
+        val session = start()
+        val sets = addUnilateral(session, weighted(4, side = 20)).sets.map { it.id }
+        suspend fun reps(index: Int) = set(sets[index]).let { SetValues(it.weightKg, it.reps, it.durationSeconds, it.sidesSplit, it.weightKgRight, it.repsRight) }
+            .let { it.side(SetSide.LEFT).reps to it.side(SetSide.RIGHT).reps }
+        sessions.confirmSide(sets[0], SetSide.LEFT, SideValues(15.0, 10), copyReps = true)
+        assertEquals(10 to 10, reps(0))
+        assertEquals(listOf(SetSide.LEFT, false), set(sets[0]).let { listOf(it.confirmedSide, it.isCompleted) })
+        assertEquals(listOf(true, 20L), draft().let { listOf(it.restBetweenSides, it.restSeconds()) })
+        assertEquals(null to null, reps(1))
+        // Ao confirmar o segundo lado, o primeiro já está confirmado e não muda.
+        sessions.confirmSide(sets[0], SetSide.RIGHT, SideValues(15.0, 7), copyReps = true)
+        assertEquals(10 to 7, reps(0)); assertTrue(set(sets[0]).isCompleted)
+        // Substitui o que havia e mantém a carga daquele lado; também do direito para o esquerdo e com zero.
+        sessions.updateSetValues(sets[1], SetValues(9.0, 6, sidesSplit = true, weightKgRight = 8.0, repsRight = 4))
+        sessions.confirmSide(sets[1], SetSide.RIGHT, SideValues(8.0, 0), copyReps = true)
+        assertEquals(0 to 0, reps(1)); assertEquals(9.0, set(sets[1]).weightKg!!, 0.0)
+        // Repetições vazias não preenchem nada; sem a opção, o outro lado fica como está.
+        sessions.updateSetValues(sets[2], SetValues(9.0, 6, sidesSplit = true, weightKgRight = 8.0, repsRight = 4))
+        sessions.confirmSide(sets[2], SetSide.LEFT, SideValues(9.0, null), copyReps = true)
+        assertEquals(null to 4, reps(2))
+        sessions.confirmSide(sets[3], SetSide.LEFT, SideValues(9.0, 5))
+        assertEquals(5 to null, reps(3))
+        // Tempo não tem repetições.
+        val timed = addUnilateral(session, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(60), 20), "Prancha lateral").sets[0].id
+        assertTrue(sessions.confirmSide(timed, SetSide.LEFT, SideValues(durationSeconds = 30), copyReps = true))
+        assertNull(set(timed).repsRight); assertNull(set(timed).durationSecondsRight)
+    }
+
     @Test fun failingToConfirmASideChangesNothing() = runBlocking {
         val id = addUnilateral(start(), weighted(2, side = 20)).sets[0].id
         val before = draft()
         db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail_rest BEFORE UPDATE OF rest_started_at ON sessions BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
-        assertRejects<android.database.SQLException> { sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10), propagateWeight = true) }
+        assertRejects<android.database.SQLException> { sessions.confirmSide(id, SetSide.LEFT, SideValues(15.0, 10), propagateWeight = true, copyReps = true) }
         assertEquals(before, draft())
     }
 

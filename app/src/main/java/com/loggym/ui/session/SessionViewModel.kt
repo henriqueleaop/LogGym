@@ -749,20 +749,20 @@ class SessionViewModel @Inject constructor(
 
     /**
      * S18: confirma um lado, com [value] (folha de edição) ou com o que já está no bloco (toque rápido). O repositório
-     * grava confirmação, carga das próximas séries e descanso em uma só operação; repetir o toque não tem efeito.
+     * grava confirmação, carga das próximas séries, repetições do outro lado ([copyReps]) e descanso em uma só operação; repetir o toque não tem efeito.
      */
-    fun confirmSide(id: Long, side: SetSide, value: SideEntry? = null, propagateWeight: Boolean = false) {
+    fun confirmSide(id: Long, side: SetSide, value: SideEntry? = null, propagateWeight: Boolean = false, copyReps: Boolean = false) {
         operation {
             val (exercise, set) = find(id) ?: return@operation
             if (!exercise.isUnilateral || set.isConfirmed(side)) return@operation
             val text = value ?: state.value.entries[id]?.side(side) ?: return@operation
             val values = parseSide(id, text, exercise.trackingType) ?: return@operation
-            commitSide(exercise, id, side, text, values, propagateWeight)
+            commitSide(exercise, id, side, text, values, propagateWeight, copyReps)
         }
     }
 
     private suspend fun commitSide(exercise: SessionExercise, id: Long, side: SetSide, text: SideEntry, values: SideValues,
-        propagateWeight: Boolean) {
+        propagateWeight: Boolean, copyReps: Boolean) {
         state.update { current ->
             val entry = current.entries[id] ?: return@update current
             if (entry.side(side) == text) current else current.copy(entries = current.entries +
@@ -770,8 +770,14 @@ class SessionViewModel @Inject constructor(
         }
         // Grava antes o que estiver digitado no outro lado e nas demais séries; texto inválido ali não impede este lado.
         exercise.sets.forEach { debounces.remove(it.id)?.cancel(); save(it.id) }
-        repository.confirmSide(id, side, values, propagateWeight)
+        val confirmed = repository.confirmSide(id, side, values, propagateWeight, copyReps)
         showCommitted()
+        // Uma carga ainda inválida no outro lado mantém o texto digitado; as repetições copiadas precisam entrar nele.
+        if (confirmed && copyReps && text.reps.isNotBlank()) state.update { current ->
+            val entry = current.entries[id]?.takeIf { it.dirty } ?: return@update current
+            if (find(id)?.second?.isConfirmed(side.other) != false) return@update current
+            current.copy(entries = current.entries + (id to entry.withSide(side.other, entry.side(side.other).copy(reps = text.reps))))
+        }
         state.update { it.copy(message = if (values.isIncomplete(exercise.trackingType)) R.string.incomplete_set_warning else null) }
     }
 
