@@ -370,3 +370,42 @@ Critérios de aceite iniciais:
 - Os meses ficam corretos para qualquer início, inclusive quando o dia 1 cai no primeiro ou no último dia da semana.
 - A escolha é mantida ao fechar o app e ao girar a tela.
 - A opção é legível em 320 dp, com fonte grande e TalkBack.
+
+### Arrastar exercício para outra divisão (Henrique, 22/12/2026)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-32 | Na tela de edição de treinos, permitir que um exercício seja arrastado para outro treino |
+
+"Outro treino" foi entendido como outra divisão do mesmo plano (por exemplo, do Treino A para o Treino B), porque a tela de edição mostra um plano por vez.
+
+Situação no código em 22/12/2026 (0.9.1):
+- Cada divisão tem o próprio controle de arraste (`ExerciseReorderState`, em `WorkoutCard`), e o exercício fica preso ao card dela. A rolagem automática também para no fim da divisão. O limite do card está na [decisão de reordenação](../decisoes/reordenacao-exercicios.md), que precisaria ser revista.
+- Divisão com um só exercício não permite arraste, pois não há o que reordenar.
+- Para mudar um exercício de divisão, é preciso removê-lo, adicioná-lo na outra e refazer a meta.
+- O repositório só reordena dentro da divisão (`reorderWorkoutExercises`); falta uma operação para mover.
+- A lista para adicionar ou trocar exercício esconde os que já estão na divisão. Mover pode criar uma repetição que essa lista evita.
+- Alterações no plano perguntam se valem também para o treino em andamento da mesma divisão (UX-FB-05).
+
+Pontos a refinar:
+- **Mover ou copiar.** Sugestão: só mover, levando a meta inteira (séries, repetições ou tempo, descanso e descanso entre lados).
+- **Exercício que já existe no destino.** Sugestão: não mover e avisar, mantendo as duas metas como estão.
+- **Posição.** Sugestão: entra onde for solto, com o lugar de destino visível antes de soltar. Divisão vazia também recebe.
+- **Destino fora da tela.** Os cards podem ser altos. Sugestão: a lista rola sozinha até as outras divisões. Avaliar se isso atrapalha a reordenação comum perto das bordas do card.
+- **Cancelar.** Definir o que acontece ao soltar fora de uma divisão. Sugestão: o exercício volta ao lugar de origem.
+- **Alternativa sem arraste.** Sugestão: "Mover para outra divisão" no menu do exercício, que também atende o TalkBack e trajetos longos.
+- **Treino em andamento.** Definir o que perguntar quando o rascunho é da divisão de origem ou da de destino. Sugestão: seguir os avisos atuais de remover e adicionar, sem perder séries concluídas sem confirmação.
+- **Outro plano.** Fora do pedido, salvo decisão em contrário.
+
+Impacto previsto nos dados: o vínculo com a divisão e a posição já existem em `workout_exercises`, então não se espera migração do Room nem nova versão do backup. Confirmar no planejamento. As posições das duas divisões precisam ser regravadas na mesma transação, porque a restauração do backup recusa posições repetidas na mesma divisão. Treinos já feitos não mudam, porque guardam a própria cópia.
+
+Critérios de aceite iniciais:
+- Arrastar um exercício do Treino A para o Treino B o retira do A e o coloca no B, na posição escolhida e com a mesma meta.
+- A mudança é gravada de uma vez: em caso de falha, o exercício continua só na divisão de origem.
+- A ordem dos demais exercícios e o total de séries das duas divisões ficam corretos, inclusive após sair e voltar.
+- Funciona com divisão de um só exercício na origem e com divisão vazia no destino.
+- Reordenar dentro da mesma divisão continua como na 0.9.1, com toque longo na alça.
+- Histórico, estatísticas e treinos concluídos não mudam.
+- É possível mover sem arrastar, com TalkBack, e o arraste funciona em 320 dp, com fonte grande e nos temas claro e escuro.

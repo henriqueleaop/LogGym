@@ -1,6 +1,6 @@
 # Backlog de UX e produto
 
-Situação em 21/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e incluídas na versão 0.7.0. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
+Situação em 22/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e incluídas na versão 0.7.0. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
 
 ## Propostas em aberto
 
@@ -8,8 +8,9 @@ Situação em 21/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | --- | --- | --- |
 | UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
 | UX-FB-31 (Rhuan) | **Dia de início da semana nas Configurações**, refletido no calendário do Histórico, que hoje começa sempre na segunda-feira | Dias oferecidos, padrão, alcance fora do calendário (filtro "Esta semana" e Estatísticas) e inclusão no backup |
+| UX-FB-32 (Henrique) | **Arrastar um exercício para outra divisão na edição do plano.** Hoje o arraste só muda a ordem dentro da própria divisão | Destino repetido, vazio, longo ou fora da tela, divisão de um só exercício, alternativa sem arraste para o TalkBack e efeito no treino em andamento |
 
-Os UX-FB-30 e 31, de 21/12/2026, estão só registrados ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026) e [início da semana](historico/BACKLOG-UX-REGISTROS.md#início-da-semana-nas-configurações-rhuan-21122026)). Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
+Os UX-FB-30 e 31, de 21/12/2026, e o UX-FB-32, de 22/12/2026, estão só registrados ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026), [início da semana](historico/BACKLOG-UX-REGISTROS.md#início-da-semana-nas-configurações-rhuan-21122026) e [exercício entre divisões](historico/BACKLOG-UX-REGISTROS.md#arrastar-exercício-para-outra-divisão-henrique-22122026)). Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
 RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial) e RF-139 (alternância kg/lb) foram deixados fora da S17 e retirados do backlog em 20/12/2026, por decisão do responsável. Os requisitos continuam na especificação como registro histórico.
 
