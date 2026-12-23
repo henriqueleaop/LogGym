@@ -53,7 +53,11 @@ Plano revisado em 320 dp claro com fonte 1 e 1,6, e em 411 dp escuro. Treino rev
 
 O Rhuan testou o arraste no treino em 22/12/2026 e encontrou um defeito: com "Adicionar exercício" e o resumo à vista, o exercício passava por baixo deles. O limite do arraste estava desligado no treino desde a primeira versão, em que a área mudava de tamanho. O limite voltou a valer nas duas telas e considera a altura do que está na mão.
 
-## Pendências
+## Aviso de fim de descanso
 
-- [Homologação](../homologacao/HOMOLOGACAO-REORDENACAO.md) em aparelho físico, inclusive vibração e TalkBack.
-- API 35 só é coberta pela CI, que depende de push autorizado.
+Também a pedido do Rhuan, a notificação de fim de descanso deixou de citar o exercício: depois da última série, ela anunciava outra série de um exercício já terminado. Os avisos de troca de lado, de meta atingida e de descanso em andamento continuam com o nome. A suíte instrumentada acima é anterior a essa mudança de texto; `RestFeedbackAndNavbarTest` foi atualizado e roda na CI do PR.
+
+## Homologação e CI
+
+- [Homologação](../homologacao/HOMOLOGACAO-REORDENACAO.md) aprovada pelo Rhuan em 22/12/2026.
+- API 35 é coberta pela CI do PR.

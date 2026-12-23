@@ -1,6 +1,6 @@
 # Reordenação de exercícios e ajustes de interface
 
-Pedido do Rhuan em 22/12/2026, implementado sobre a 0.9.0 e ainda sem versão definida. Não altera Room, DataStore, backup, catálogo nem a gravação da ordem.
+Pedido do Rhuan em 22/12/2026, implementado sobre a 0.9.0 e entregue na 0.9.1. Não altera Room, DataStore, backup, catálogo nem a gravação da ordem.
 
 ## O que estava errado no treino
 

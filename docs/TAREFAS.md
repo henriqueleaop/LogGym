@@ -285,4 +285,4 @@ Plano aprovado pelo Rhuan em 21/12/2026 (UX-FB-21, 22, 23, 27 e 28), com o UX-FB
 
 ## Reordenação de exercícios e ajustes de interface
 
-Pedido do Rhuan em 22/12/2026, implementado na branch `feature/reordenacao-exercicios`, só local. [Decisão](decisoes/reordenacao-exercicios.md), [implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-REORDENACAO.md). Versão, push, PR e merge dependem de autorização.
+Pedido do Rhuan em 22/12/2026, implementado na branch `feature/reordenacao-exercicios`. [Decisão](decisoes/reordenacao-exercicios.md), [implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md). Depois de homologar, ele autorizou na mesma data a versão 0.9.1 (versionCode 13), o push, o PR e o merge, com acompanhamento da CI. A release é publicada por ele.

@@ -30,7 +30,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
 | S19 | [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) | Backup automático |
 | S20 / 0.8.1 | [PR #7](https://github.com/henriqueleaop/LogGym/pull/7) | Caderninho de anotações, cores e reordenação das divisões; duas polias |
-| S21 / 0.9.0 | não integrada | Edição de nativos, grupos e participação muscular, tipo do backup, seletor de período e repetições entre lados |
+| S21 / 0.9.0 | [PR #8](https://github.com/henriqueleaop/LogGym/pull/8) | Edição de nativos, grupos e participação muscular, tipo do backup, seletor de período e repetições entre lados |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -367,5 +367,6 @@ Pedido do Rhuan em 22/12/2026. Branch `feature/reordenacao-exercicios`, sobre `o
 - **Plano:** total de séries abaixo do nome de cada divisão; arraste só depois de segurar a alça, com destaque.
 - **Treino:** o exercício acompanha o dedo do início ao fim, inclusive com a lista rolando, e nada recolhe; lixeira em "Descartar treino".
 - **Dados:** nada muda em Room, DataStore, backup ou catálogo.
-- **Versão:** não definida. Push, PR e merge não autorizados até aqui.
-- **Verificação:** [registro de implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-REORDENACAO.md).
+- **Descanso:** o aviso de fim de descanso não cita mais o exercício, que podia já ter terminado.
+- **Versão:** 0.9.1 (versionCode 13). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 22/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md) em 22/12/2026.

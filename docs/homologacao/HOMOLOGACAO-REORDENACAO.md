@@ -1,6 +1,6 @@
 # Homologação: reordenação de exercícios e ajustes de interface
 
-Situação: tela do plano **aprovada pelo Rhuan em 22/12/2026**; arraste no treino testado por ele na mesma data, com um defeito de limite já corrigido e **pendente de conferência (R13)**. [Decisão](../decisoes/reordenacao-exercicios.md) e [resultados automatizados](../implementacao/REORDENACAO-IMPLEMENTACAO.md).
+Situação: **aprovada pelo responsável (Rhuan) em 22/12/2026**, depois da correção do limite do arraste (R13). Foi uma aprovação geral, sem marcação item a item. [Decisão](../decisoes/reordenacao-exercicios.md) e [resultados automatizados](../implementacao/REORDENACAO-IMPLEMENTACAO.md).
 
 Instale um APK desta branch por cima do atual. Use um plano com uma divisão de oito exercícios ou mais. Marque cada item com OK, Falhou ou Não testado.
 
@@ -19,3 +19,4 @@ Instale um APK desta branch por cima do atual. Use um plano com uma divisão de 
 | R11 | Repita R03 e R05 no tema escuro e com fonte grande | Destaque visível e nomes sem corte |
 | R12 | Com o TalkBack, use as ações de mover exercício | A ordem muda sem precisar arrastar |
 | R13 | Role até o fim do treino e arraste o último exercício para baixo, sobre "Adicionar exercício" e o resumo | O exercício para antes do botão. Ao voltar o dedo, ele acompanha de novo |
+| R14 | Conclua a última série de um exercício e espere o fim do descanso com o app em segundo plano | A notificação diz "Pronto para a próxima série.", sem nome de exercício |
