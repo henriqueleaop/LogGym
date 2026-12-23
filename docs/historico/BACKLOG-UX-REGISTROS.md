@@ -459,23 +459,37 @@ Situação no código em 23/12/2026 (0.9.1):
 - 118 variações do catálogo usam Costas e 203 usam Ombros. Não dá para saber o subgrupo pela marcação atual: cada uma precisa ser reclassificada.
 - Os grupos fazem parte da assinatura do catálogo e do backup, que recusa grupo desconhecido.
 
-Proposta inicial de subgrupos. Só a divisão de Costas foi pedida; as demais são sugestão para revisão:
+Os músculos citados são exemplo, não uma lista a seguir. O Henrique esclareceu na mesma data que o objetivo é achar a divisão mais útil na prática.
 
-| Grupo | Subgrupos |
-| --- | --- |
-| Costas | Latíssimo, romboides, trapézio, redondos |
-| Ombros | Deltoide anterior, lateral e posterior |
-| Peito, glúteos e trapézio | Avaliar se vale dividir (peito superior; glúteo máximo e médio; trapézio superior e médio/inferior) |
-| Demais | Sem divisão no começo |
+**Critério sugerido.** Um subgrupo só existe se passar nas três perguntas:
+1. Dá para treinar essa parte com exercícios diferentes?
+2. Ver o número dela mudaria o que a pessoa faz no treino?
+3. Dá para dizer com segurança quais exercícios a trabalham?
+
+**Divisão sugerida**, a validar com vocês e com a revisão profissional do catálogo:
+
+| Grupo | Subgrupos | Por quê |
+| --- | --- | --- |
+| Costas | **Dorsais** (latíssimo e redondo maior), **Parte superior das costas** (romboides e trapézio médio e inferior), **Lombar** | Separa puxada, remada e extensão ou terra. Romboides e trapézio médio trabalham juntos nas remadas, assim como latíssimo e redondo maior nas puxadas; separá-los daria números quase iguais |
+| Ombros | **Anterior**, **Lateral**, **Posterior** | É onde a divisão mais ajuda: o anterior já recebe trabalho nos supinos, e o total de Ombros esconde falta de lateral ou posterior |
+| Peito | **Superior**, **Médio e inferior** | O banco inclinado dá mais ênfase à parte superior. Separar médio de inferior mudaria pouco o treino |
+
+**Sem subgrupo**, continuam como hoje:
+- **Trapézio:** segue como grupo próprio, para encolhimentos e a parte superior. O trapézio médio e inferior entra em Costas.
+- **Glúteos e Abdutores:** o grupo Abdutores já mostra o trabalho de glúteo médio. Dividir Glúteos repetiria a informação.
+- **Bíceps, tríceps, antebraços, quadríceps, posteriores, adutores e panturrilhas:** dividir por cabeça ou porção exige um detalhe que o catálogo não tem e pouca gente usaria.
+- **Abdômen:** reto e oblíquos é a próxima divisão a avaliar, se fizer falta.
+
+São 8 subgrupos em 3 grupos; os outros 11 não mudam. No catálogo atual, 297 das 652 variações usam Costas, Ombros ou Peito e precisariam de revisão, número que cai se a limpeza do UX-FB-33 vier antes. Novos subgrupos podem entrar depois, mas retirar um já usado é mais difícil. Por isso, a sugestão é começar com poucos.
 
 Pontos a refinar:
-- **Soma no grupo.** Uma remada pode marcar latíssimo 1 e romboides 0,5. Somar daria 1,5 série de Costas para cada série feita. Sugestão: no grupo, vale a maior participação entre os subgrupos, para uma série nunca contar mais de uma vez.
-- **Trapézio.** Passa a ser subgrupo de Costas, como no pedido, ou continua separado. Se mudar, o filtro e os números de Costas mudam também em treinos antigos.
-- **Lombar.** A família Extensão lombar hoje está em Costas e não cabe nos quatro subgrupos citados. Sugestão: incluir "Lombar".
+- **Soma no grupo.** Uma remada pode marcar dorsais 1 e parte superior 0,5. Somar daria 1,5 série de Costas para cada série feita. Sugestão: no grupo, vale a maior participação entre os subgrupos, para uma série nunca contar mais de uma vez.
+- **Trapézio.** Confirmar se continua separado. Colocá-lo dentro de Costas mudaria os números de Costas também em treinos antigos.
+- **Lombar.** Confirmar se conta no total de Costas, como hoje. Com isso, levantamento terra aumenta o total de Costas sem trabalhar os dorsais do mesmo jeito; a visão detalhada deixa isso claro.
 - **Marcar só o grupo.** Sugestão: permitir, mostrando na visão detalhada como "Costas, sem subgrupo". Isso cobre personalizados e nativos editados, que não podem ser reclassificados sozinhos.
 - **Grupos personalizados.** Definir se podem ficar dentro de um grupo nativo e ter subgrupos. Sugestão: podem ser subgrupo de um nativo; os existentes continuam no primeiro nível.
 - **Telas.** Sugestão: visão geral por padrão, com o detalhe ao tocar no grupo, no cadastro do exercício, nos filtros e nas estatísticas.
-- **Nomes.** Preferir nomes conhecidos por quem treina ("Dorsal" ou "Latíssimo", por exemplo).
+- **Nomes.** Preferir nomes conhecidos por quem treina, com os músculos incluídos em um texto de ajuda.
 
 Impacto previsto nos dados: nova versão do catálogo e do backup, com leitura dos arquivos antigos. A versão 0.9.1 não abriria os novos arquivos. Confirmar no planejamento se é preciso migrar o Room, inclusive para grupos personalizados com pai. As chaves atuais não podem mudar.
 
