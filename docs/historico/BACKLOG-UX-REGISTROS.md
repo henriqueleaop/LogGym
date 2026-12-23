@@ -409,3 +409,136 @@ Critérios de aceite iniciais:
 - Reordenar dentro da mesma divisão continua como na 0.9.1, com toque longo na alça.
 - Histórico, estatísticas e treinos concluídos não mudam.
 - É possível mover sem arrastar, com TalkBack, e o arraste funciona em 320 dp, com fonte grande e nos temas claro e escuro.
+
+## Pedidos de 23/12/2026 (Rhuan e Henrique)
+
+**Backlog registrado, sem implementação autorizada.** Os três itens saíram de uma conversa entre os dois sobre estatísticas. A ordem combinada foi limpar a base (UX-FB-33), dividir os grupos (UX-FB-34) e só depois fazer as estatísticas (UX-FB-35). Assim, os exercícios são reclassificados uma vez só, e os números por músculo já nascem com os subgrupos.
+
+O que aparece como "sugestão" ainda não foi decidido.
+
+### Limpeza da base de exercícios (Henrique, 23/12/2026)
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-33 | Limpar a base de exercícios antes de criar os subgrupos. O Rhuan concordou |
+
+"Base" foi entendida como o catálogo de exercícios nativos. A conversa não disse o que sai.
+
+Situação no código em 23/12/2026 (0.9.1):
+- São 652 variações em 71 famílias, e 590 delas entraram de uma vez no catálogo v3. Falta a revisão por profissional de educação física ([catálogo](../decisoes/catalogo-exercicios.md)).
+- Há 61 conjuntos, com 148 variações, iguais em família, equipamento, execução e etiquetas. Nem todos são repetição: rotação interna e externa de ombro estão nesse caso. A lista serve de ponto de partida para a revisão.
+- O catálogo inclui itens distantes da musculação comum, como levantamento olímpico (12 variações), pliometria (16) e aparelhos de cardio.
+- Os músculos foram marcados de forma ampla: 451 variações têm dois ou mais grupos, e cada grupo secundário vale 0,5 por padrão. Marcação em excesso infla as estatísticas por músculo.
+- Se um nativo sai do catálogo, a sincronização o apaga quando não tem uso nem anotação. Quando tem, ele vira personalizado.
+
+Pontos a refinar:
+- **Critério de corte.** Sugestão: retirar repetições reais e itens fora do uso comum em academia, e manter tudo que muda o músculo trabalhado, o equipamento ou a evolução de carga.
+- **Retirar ou esconder.** Sugestão: tirar da biblioteca e da busca, mas manter a chave no catálogo. Assim, planos, histórico e backups antigos continuam ligados ao mesmo exercício.
+- **O que já está em uso.** Sugestão: continua funcionando onde está, sem virar personalizado e sem troca automática por outro exercício.
+- **Variações repetidas.** Definir se são unidas. Unir junta históricos e evolução de carga e exige tabela de equivalência. Sugestão: não unir, só esconder.
+- **Classificação.** Revisar grupo principal, secundários e participação do que ficar, já com a lista de subgrupos do UX-FB-34 em mãos.
+- **Escopo com o UX-FB-30.** Os dois passam pelas mesmas variações. Sugestão: fazer aqui a revisão da lista e dos exercícios-base, e deixar no UX-FB-30 a nova tela de configuração.
+- **Revisão humana.** Sugestão: gerar uma planilha com as 652 variações e a proposta para cada uma (manter, esconder, reclassificar), para aprovação antes de mexer no app.
+
+Critérios de aceite iniciais:
+- Toda variação tem destino definido e aprovado; nenhuma chave publicada desaparece.
+- Planos, treino em andamento, histórico, evolução e modelos de plano ficam iguais antes e depois, em uma base com histórico real.
+- Backups v2 em diante continuam abrindo, inclusive com exercícios escondidos.
+- Exercícios personalizados e nativos editados não são alterados.
+- A busca não mostra o que foi escondido, salvo se já estiver em uso, conforme a regra definida.
+
+### Grupos musculares em dois níveis (Rhuan, 23/12/2026)
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-34 | Dividir os grupos musculares em grupo e subgrupo. Costas, por exemplo, em romboides, trapézio, latíssimo e redondos. Manter os dois níveis, para quem quiser ver no geral. O Henrique concordou |
+
+Situação no código em 23/12/2026 (0.9.1):
+- A lista é de um nível só, com 14 grupos nativos (`MuscleGroup`) e os personalizados da [S21](../decisoes/S21-exercicios-grupos-backup.md). Trapézio já é um grupo, separado de Costas.
+- Cada exercício guarda seus grupos com participação de 0 a 1 e um principal. O histórico aplica a participação sem regravar treinos, então uma reclassificação vale também para o passado.
+- 118 variações do catálogo usam Costas e 203 usam Ombros. Não dá para saber o subgrupo pela marcação atual: cada uma precisa ser reclassificada.
+- Os grupos fazem parte da assinatura do catálogo e do backup, que recusa grupo desconhecido.
+
+Proposta inicial de subgrupos. Só a divisão de Costas foi pedida; as demais são sugestão para revisão:
+
+| Grupo | Subgrupos |
+| --- | --- |
+| Costas | Latíssimo, romboides, trapézio, redondos |
+| Ombros | Deltoide anterior, lateral e posterior |
+| Peito, glúteos e trapézio | Avaliar se vale dividir (peito superior; glúteo máximo e médio; trapézio superior e médio/inferior) |
+| Demais | Sem divisão no começo |
+
+Pontos a refinar:
+- **Soma no grupo.** Uma remada pode marcar latíssimo 1 e romboides 0,5. Somar daria 1,5 série de Costas para cada série feita. Sugestão: no grupo, vale a maior participação entre os subgrupos, para uma série nunca contar mais de uma vez.
+- **Trapézio.** Passa a ser subgrupo de Costas, como no pedido, ou continua separado. Se mudar, o filtro e os números de Costas mudam também em treinos antigos.
+- **Lombar.** A família Extensão lombar hoje está em Costas e não cabe nos quatro subgrupos citados. Sugestão: incluir "Lombar".
+- **Marcar só o grupo.** Sugestão: permitir, mostrando na visão detalhada como "Costas, sem subgrupo". Isso cobre personalizados e nativos editados, que não podem ser reclassificados sozinhos.
+- **Grupos personalizados.** Definir se podem ficar dentro de um grupo nativo e ter subgrupos. Sugestão: podem ser subgrupo de um nativo; os existentes continuam no primeiro nível.
+- **Telas.** Sugestão: visão geral por padrão, com o detalhe ao tocar no grupo, no cadastro do exercício, nos filtros e nas estatísticas.
+- **Nomes.** Preferir nomes conhecidos por quem treina ("Dorsal" ou "Latíssimo", por exemplo).
+
+Impacto previsto nos dados: nova versão do catálogo e do backup, com leitura dos arquivos antigos. A versão 0.9.1 não abriria os novos arquivos. Confirmar no planejamento se é preciso migrar o Room, inclusive para grupos personalizados com pai. As chaves atuais não podem mudar.
+
+Critérios de aceite iniciais:
+- Dá para ver o mesmo período por grupo e por subgrupo, e uma série nunca conta mais de uma vez no mesmo grupo.
+- Um exercício marcado só no grupo continua contando no total dele.
+- Os números de grupos não divididos ficam iguais aos de antes. Onde mudarem, a mudança está prevista na decisão.
+- Nativos editados e personalizados mantêm a classificação do usuário.
+- Backups v2 em diante são importados sem perda de grupos nem de participação.
+- Cadastro, filtros e biblioteca funcionam em 320 dp, com fonte grande e TalkBack.
+
+### Novas estatísticas (Rhuan e Henrique, 23/12/2026)
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-35 | Ampliar as Estatísticas a partir das sugestões que o Rhuan trouxe de uma conversa com o ChatGPT. O Henrique pediu para esquematizar antes de implementar |
+
+As sugestões organizam a tela em torno de três perguntas: estou progredindo, estou treinando cada músculo o suficiente e estou cumprindo o plano. A recomendação é evitar um amontoado de gráficos sem uso prático.
+
+#### Sugestões e o que já existe
+
+| Assunto | Sugestão recebida | Situação em 23/12/2026 (0.9.1) |
+| --- | --- | --- |
+| Volume por músculo | Séries diretas e indiretas separadas; planejado e feito; 7, 14, 30 e 90 dias; média semanal móvel; exercícios que contribuíram | O Histórico filtra um grupo por vez, com séries equivalentes e volume atribuído. Falta ver todos juntos |
+| Progressão por exercício | Maior carga, recorde de repetições em cada carga, melhor série do treino, repetições totais com a mesma carga, 1RM estimado opcional, volume, métricas de tempo | A aba Evolução já tem maior carga, volume e maior duração. Falta comparar repetições na mesma carga |
+| Aderência ao plano | Séries planejadas e feitas, exercícios mais pulados, treinos completos e parciais, frequência por músculo, série antecipada para outro dia | O treino guarda a marca de parcial e a meta dos exercícios feitos. O exercício pulado por inteiro é apagado ao concluir |
+| Consistência | Treinos por semana, mês e ano, tempo total, duração por divisão, intervalo entre estímulos do mesmo músculo | Já há mapa de frequência, sequência, média semanal, 7 e 30 dias e duração média geral |
+| Queda de desempenho | Comparar as séries dentro do treino e com treinos anteriores | Carga e repetições de cada série já são gravadas |
+| Outros, prioridade alta na conversa | Recordes, histórico de mudanças do plano, evolução do volume por músculo, comparação entre lados, anotações de execução | As anotações por exercício já existem (S20), e os lados já são gravados. O plano não guarda versões anteriores |
+| Outros, prioridade média | RIR opcional, descanso efetivo, peso corporal | Nenhum desses dados é gravado hoje |
+| Outros, prioridade baixa | Volume total geral, calorias | Sugestão: deixar fora. Não há dados para estimar calorias |
+
+#### Divisão sugerida em entregas
+
+1. **Guardar o planejado.** Ao iniciar o treino, registrar quantas séries de cada exercício estavam previstas, e manter isso ao concluir. Não muda a tela, mas **o que não for gravado não pode ser recuperado depois**. Por isso, avaliar fazer esta parte antes dos outros itens.
+2. **Músculos.** Lista de todos os grupos no período, com séries diretas e indiretas, abrindo os subgrupos e os exercícios que contribuíram. Depende do UX-FB-34.
+3. **Exercícios.** Recordes e comparação de repetições na mesma carga. Não depende dos outros itens.
+4. **Aderência.** Planejado e feito por treino e por semana, e exercícios mais pulados. Depende da primeira entrega.
+5. **Depois, se fizer falta.** Queda entre séries, comparação entre lados, histórico do plano, RIR, peso corporal e descanso efetivo.
+
+A tela teria as áreas Visão geral, Músculos e Exercícios. A quarta área sugerida na conversa, Histórico, já é uma aba do app.
+
+#### Pontos a refinar
+
+- **Direta e indireta.** Sugestão: direta quando o músculo é o principal; indireta nos demais, multiplicada pela participação. Mostrar as duas e o total.
+- **"O suficiente".** Definir se o app só mostra o número ou se compara com uma meta. Sugestão: comparar com o próprio plano, sem recomendar volume ideal.
+- **Volume planejado.** O plano não tem dias fixos. Definir como chegar ao planejado por semana: uma volta completa pelas divisões ou a frequência real.
+- **Janelas e semana.** Sugestão: 7, 14, 30 e 90 dias corridos, com média por semana. O início da semana segue o UX-FB-31, se for feito.
+- **Série antecipada.** Sugestão: medir a aderência da semana pelo exercício, em qualquer divisão, em vez de criar uma transferência de séries entre treinos.
+- **Aderência em treinos antigos.** Mostrar como sem dado, e não como 100%.
+- **Mudança durante o treino.** Definir o que é o planejado quando o exercício é trocado, retirado ou acrescentado durante o treino.
+- **Treinos parciais.** Definir onde entram. Sugestão: contam no volume por músculo e na aderência, e ficam fora da evolução, como hoje.
+- **Recordes.** Comparar só a mesma variação. Definir a regra para séries por lado, carga zero e tempo.
+- **1RM estimado.** Definir se entra, com qual fórmula e até quantas repetições. Se entrar, identificar como estimativa.
+- **Especificação.** A [seção 18](../../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp) deixa fora do MVP volume semanal, estatísticas musculares, 1RM, recordes e RIR. Aprovar este item exige registrar a mudança.
+
+Impacto previsto nos dados: músculos, recordes e comparação de séries usam o que já está gravado. Guardar o planejado deve exigir migração do Room e nova versão do backup, com treinos antigos marcados como sem dado. RIR, peso corporal e descanso efetivo também exigiriam novos campos.
+
+#### Critérios de aceite iniciais
+
+- Cada número tem definição escrita e pode ser conferido abrindo os treinos ou exercícios que o formam.
+- Volume e séries por músculo batem com o filtro do Histórico para o mesmo grupo, período e tratamento de parciais.
+- Carga, repetições e volume nunca se misturam entre variações, e tempo não entra em volume.
+- Falta de dado aparece como falta de dado, e não como zero.
+- Mudar o plano não altera a aderência de treinos já feitos.
+- A tela abre sem travar com histórico longo e funciona em 320 dp, com fonte grande, TalkBack e nos temas claro e escuro. Os gráficos têm o valor também em texto.
