@@ -175,8 +175,6 @@ internal object RestTimerNotifications {
         }
         val contentText = if (rest.kind == TimerKind.SIDES) {
             context.getString(R.string.side_rest_finished_exercise, rest.exerciseName ?: rest.workoutName)
-        } else if (!rest.exerciseName.isNullOrBlank()) {
-            context.getString(R.string.rest_notification_finished_exercise, rest.exerciseName)
         } else {
             context.getString(R.string.rest_notification_finished_generic)
         }

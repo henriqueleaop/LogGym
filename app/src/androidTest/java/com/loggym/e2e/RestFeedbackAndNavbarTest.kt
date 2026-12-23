@@ -258,7 +258,7 @@ class RestFeedbackAndNavbarTest {
         val finished = RestTimerNotifications.buildFinishedNotification(context, rest)
         assertEquals("Descanso concluído", finished.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
         assertEquals(
-            "Pronto para a próxima série de Supino reto.",
+            "Pronto para a próxima série.",
             finished.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
         )
         assertNotNull(finished.contentIntent)

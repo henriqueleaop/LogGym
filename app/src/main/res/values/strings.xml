@@ -476,7 +476,6 @@
     <string name="rest_notification_ongoing_exercise">%1$s · %2$s</string>
     <string name="rest_notification_ongoing_skip">Pular</string>
     <string name="rest_notification_finished_title">Descanso concluído</string>
-    <string name="rest_notification_finished_exercise">Pronto para a próxima série de %1$s.</string>
     <string name="rest_notification_finished_generic">Pronto para a próxima série.</string>
     <!-- S15: histórico com calendário, registro parcial e exclusão -->
     <string name="partial_record">Registro parcial</string>
