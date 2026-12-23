@@ -15,7 +15,7 @@
 
 ## Execução e verificação
 
-- Trabalhe autonomamente dentro do escopo autorizado, em branch de trabalho, com commits lógicos em português no padrão Conventional Commits.
+- Trabalhe autonomamente dentro do escopo autorizado, com commits lógicos em português no padrão Conventional Commits. Documentação e patches simples vão direto na `main`, sem branch nem PR; branch e PR ficam para features grandes e mudanças sensíveis ([critério](docs/TAREFAS.md#quando-usar-branch-e-pr)).
 - Preserve alterações locais alheias à tarefa. Não versione credenciais, chaves, arquivos locais ou artefatos de build.
 - Execute build e testes pertinentes conforme README e [CI](.github/workflows/android.yml). Documente resultados, ambiente e impedimentos; não presuma sucesso nem ignore testes para ocultar falhas.
 - Separe automação, homologação humana, integração e entrega de release. Não atribua testes ou aprovação a pessoas sem confirmação.

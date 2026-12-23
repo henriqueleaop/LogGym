@@ -18,11 +18,20 @@ Cada pessoa é dona de uma área ao longo das sprints. Isso reduz conflitos de m
 
 ## Combinados da equipe
 
-- **Branch por tarefa:** `feature/<id>-descricao-curta`, por exemplo `feature/S1-05-lista-exercicios`.
+- **Branches:** só para features grandes e mudanças sensíveis, conforme [o critério abaixo](#quando-usar-branch-e-pr). Nome: `feature/<id>-descricao-curta`, por exemplo `feature/S1-05-lista-exercicios`.
 - **Commits:** atômicos, no padrão Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`…), em português.
 - **Pull requests:** o agente prepara a entrega; `git push`, criação/atualização de PR e merge dependem de autorização explícita do responsável, conforme a política vigente abaixo. Revisão independente é opcional internamente; verificações técnicas e proteções efetivas continuam obrigatórias.
 - **Arquivos compartilhados:** mudanças em `domain/` ou em interfaces de repositório são avisadas à equipe antes, porque afetam as três áreas.
 - **Rastreabilidade:** a descrição do PR cita os RFs atendidos.
+
+### Quando usar branch e PR
+
+Decisão do responsável (Henrique) em 22/12/2026:
+
+- **Direto na `main`, sem branch nem PR:** documentação e patches simples, como correções pequenas e localizadas. Patches de código passam pelos testes pertinentes antes do commit.
+- **Com branch e PR:** features grandes e mudanças sensíveis, por exemplo esquema e migrações do Room, formato do backup, catálogo nativo, coordenação da persistência, assinatura e release.
+
+O `git push` continua dependendo de autorização explícita. A política abaixo vale para o que passa por PR.
 
 ### Aprovação e integração de Pull Requests
 
