@@ -4,12 +4,12 @@ Este índice reúne as fontes de consulta para desenvolvimento, planejamento e v
 
 ## Estado do projeto
 
-Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, publicada neste repositório. A S19 (backup automático) foi entregue pelo [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) e compõe a versão 0.8.0, publicada na mesma data. A versão 0.8.1 reúne a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e a correção de volume das [duas polias](decisoes/duas-polias.md); a release é publicada manualmente pelo responsável. A [S21](decisoes/S21-exercicios-grupos-backup.md) compõe a versão 0.9.0.
+Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, publicada neste repositório. A S19 (backup automático) foi entregue pelo [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) e compõe a versão 0.8.0, publicada na mesma data. A versão 0.8.1 reúne a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e a correção de volume das [duas polias](decisoes/duas-polias.md); a release é publicada manualmente pelo responsável. A [S21](decisoes/S21-exercicios-grupos-backup.md) compõe a versão 0.9.0. A versão 0.9.1 reúne a [reordenação de exercícios e os ajustes de interface](decisoes/reordenacao-exercicios.md), sem mudança de dados.
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 0.9.0 / versionCode 12 no código |
-| Entregas | S1 a S19 e patch 0.6.1; homologação humana da S19 pendente; [cronologia](SPRINTS.md) |
+| Aplicativo | 0.9.1 / versionCode 13 no código |
+| Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
 | Banco | Room v10 na 0.8.1; v11 na 0.9.0, com migrações sequenciais de 1 a 11 |
 | Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; catálogo nativo v4; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório |
@@ -57,9 +57,10 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | S16 | [Tempo, unilateral, cor e patch](decisoes/S16-treino-tempo-unilateral.md) | [Sprints](SPRINTS.md) | Pendências em Sprints |
 | S17 | [Melhorias do backlog](decisoes/S17-melhorias-backlog.md) | [Sprints](SPRINTS.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S17.md) |
 | S18 | [Execução por lado e catálogo](decisoes/S18-refinamentos-treino-catalogo.md) | [S18](implementacao/S18-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S18.md) |
-| S19 | [Backup automático](decisoes/S19-backup-automatico.md) | [S19](implementacao/S19-IMPLEMENTACAO.md) | [Roteiro pendente](homologacao/HOMOLOGACAO-S19.md) |
+| S19 | [Backup automático](decisoes/S19-backup-automatico.md) | [S19](implementacao/S19-IMPLEMENTACAO.md) | [Conclusão geral](homologacao/HOMOLOGACAO-S19.md) |
 | S20 / 0.8.1 | [Anotações, cores e divisões](decisoes/S20-anotacoes-cores-divisoes.md), [duas polias](decisoes/duas-polias.md) | [S20](implementacao/S20-IMPLEMENTACAO.md) | [Ajustes e duas polias pendentes](homologacao/HOMOLOGACAO-S20.md) |
 | S21 / 0.9.0 | [Nativos, grupos, participação e backup](decisoes/S21-exercicios-grupos-backup.md) | [S21](implementacao/S21-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S21.md) |
+| 0.9.1 | [Reordenação de exercícios](decisoes/reordenacao-exercicios.md) | [Reordenação](implementacao/REORDENACAO-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-REORDENACAO.md) |
 
 ## Manutenção
 

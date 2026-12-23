@@ -1,7 +1,13 @@
 package com.loggym.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,8 +15,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 
 /**
  * Constantes, cálculo de autoscroll nas bordas e feedback visual compartilhados
@@ -23,13 +40,16 @@ internal object ExerciseReorderDefaults {
     const val BOTTOM_PROBE_EXTRA_DP = 24f
     const val MIN_AUTOSCROLL_DP_PER_SEC = 220f
     const val MAX_AUTOSCROLL_DP_PER_SEC = 1050f
+    /** No treino os cards são altos: a lista precisa correr mais para atravessá-los no mesmo tempo. */
+    const val SESSION_MAX_AUTOSCROLL_DP_PER_SEC = 1700f
     const val SWAP_HYSTERESIS_DP = 8f
     const val SWAP_HYSTERESIS_FRACTION = 0.15f
     const val MAX_FRAME_DT_SECONDS = 0.05f
 
     val DragElevation = 6.dp
-    const val DRAG_SCALE = 1.015f
+    const val DRAG_SCALE = 1.02f
     const val INACTIVE_ITEM_ALPHA = 0.58f
+    private const val LIFT_MILLIS = 150
     val DragShape = RoundedCornerShape(12.dp)
 
     val SettleSpring = spring<Float>(
@@ -73,9 +93,30 @@ internal object ExerciseReorderDefaults {
 
     @Composable
     fun draggedBorder(): BorderStroke = BorderStroke(
-        1.5.dp,
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+        2.dp,
+        MaterialTheme.colorScheme.primary,
     )
+
+    /** Fundo do exercício em reordenação: tom da marca enquanto está com o dedo, some ao se acomodar. */
+    @Composable
+    fun containerColor(lifted: Boolean): Color {
+        val lift = MaterialTheme.colorScheme.primaryContainer
+        // Opaco enquanto houver sombra, que apareceria por dentro de um fundo translúcido: entra de uma vez e só some
+        // depois que a elevação volta a zero.
+        return animateColorAsState(if (lifted) lift else lift.copy(alpha = 0f),
+            if (lifted) snap() else tween(LIFT_MILLIS, delayMillis = LIFT_MILLIS), label = "drag-container").value
+    }
+
+    @Composable
+    fun elevation(lifted: Boolean): Dp =
+        animateDpAsState(if (lifted) DragElevation else 0.dp, tween(LIFT_MILLIS), label = "drag-elevation").value
+
+    /** Alça em destaque enquanto o exercício está selecionado. */
+    @Composable
+    fun handleColor(enabled: Boolean, lifted: Boolean): Color = animateColorAsState(
+        if (lifted) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f),
+        tween(LIFT_MILLIS), label = "drag-handle").value
 }
 
 /** Indicador discreto da posição de destino onde o exercício será acomodado ao soltar. */
@@ -93,4 +134,31 @@ internal fun ExerciseDragPlaceholder(modifier: Modifier = Modifier) {
                 ExerciseReorderDefaults.DragShape,
             ),
     )
+}
+
+/**
+ * Deslocamento dos vizinhos: quando a ordem muda durante a reordenação, cada um desliza até o novo lugar.
+ * Só a mudança de [index] dispara o movimento; cards que recolhem ou abrem já são animados pelo próprio layout.
+ */
+@Composable
+internal fun rememberNeighborSlide(index: Int, slotTop: Int, lifted: Boolean, reordering: Boolean): Animatable<Float, AnimationVector1D> {
+    val scope = rememberCoroutineScope()
+    val slide = remember { Animatable(0f) }
+    var lastIndex by remember { mutableIntStateOf(index) }
+    var lastTop by remember { mutableIntStateOf(slotTop) }
+    SideEffect {
+        val delta = (lastTop - slotTop).toFloat()
+        val moved = lastIndex != index
+        lastIndex = index
+        lastTop = slotTop
+        if (moved && !lifted && reordering && abs(delta) > 0.5f) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                slide.snapTo(slide.value + delta)
+                slide.animateTo(0f, ExerciseReorderDefaults.SettleSpring)
+            }
+        } else if (moved && slide.value != 0f) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { slide.snapTo(0f) }
+        }
+    }
+    return slide
 }

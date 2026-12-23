@@ -49,7 +49,7 @@ As 3 falhas instrumentadas são as mesmas que já ocorriam neste emulador antes 
 | B13 Configuração local fora do arquivo; sucesso só após conferir | `AutoBackupPublisherTest.localConfigurationIsNeverExported`, `contentNotReturnedByTheDestinationIsNotSuccess`, `AutoBackupPersistenceTest` | JVM |
 | B14 Treino em andamento não espera a captura | `AutoBackupPublisherTest.automaticCaptureNeverMakesAnEditWait`, `editsThatNeverStopPostponeInsteadOfBlocking`, `automaticCaptureDoesNotDisturbAnOpenEditor`; medição abaixo | JVM, emulador |
 | B15 Pasta real com o seletor do sistema e reinício | Emulador, roteiro abaixo | Emulador |
-| B15–B16 Drive, aparelho Samsung e consulta pelo GPT | [Homologação humana](../homologacao/HOMOLOGACAO-S19.md), pendente | Aparelho |
+| B15–B16 Drive, aparelho Samsung e consulta pelo GPT | [Homologação humana](../homologacao/HOMOLOGACAO-S19.md) concluída pelo Rhuan em 21/12/2026, sem detalhar itens | Aparelho |
 | B17 Interface | `AutoBackupScreenTest` (seletor, cancelamento, opções, nome, substituição, confirmação, semântica e alvos ≥ 48 dp), capturas abaixo | Emulador |
 | Revisão exata | `AutoBackupPublisherTest.changesSavedDuringPublicationStayPending` (mudança em cada etapa, pasta e arquivo), `preferenceChangedDuringPublicationStaysPending` | JVM |
 | Trabalhos antigos | `AutoBackupPublisherTest.staleWorkNeverRecordsSuccessNorStartsAnotherFile` (desligar, trocar destino e restaurar parados em cada operação), `AutoBackupManagerTest.changeDuringPublicationAndStaleWorkBothLeadToANewOne` | JVM |
@@ -111,7 +111,7 @@ Feita depois da entrega do backup, a pedido do Rhuan ([análise e contrato](../d
 
 ## Pendências
 
-- Homologação humana: Drive, aparelho do responsável, TalkBack real e consulta pelo GPT ([roteiro](../homologacao/HOMOLOGACAO-S19.md)).
+- Homologação humana: concluída pelo Rhuan em 21/12/2026, sem evidência própria de TalkBack e da consulta pelo GPT ([registro](../homologacao/HOMOLOGACAO-S19.md)).
 - CI remota: não executada, porque não houve push.
 - As 3 falhas instrumentadas antigas deste emulador continuam sem diagnóstico; elas passam na CI.
 - Observação fora do escopo: o cabeçalho dos backups traz `appVersion` "0.1.0", valor antigo que não acompanha a versão do app. Não foi alterado.

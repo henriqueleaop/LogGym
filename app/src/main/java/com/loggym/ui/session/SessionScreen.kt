@@ -1,11 +1,15 @@
 package com.loggym.ui.session
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.runtime.key
 import com.loggym.ui.components.ExerciseReorderState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -35,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -164,8 +167,8 @@ fun SessionScreen(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
-    // S16: mesma lógica do editor de plano (contêiner único, trocas por alturas medidas). Durante o arraste
-    // os cards recolhem para o cabeçalho, então todos cabem na tela e as trocas ficam previsíveis.
+    // S16: mesma lógica do editor de plano (contêiner único, trocas por alturas medidas). Só o cabeçalho do exercício
+    // acompanha o dedo; as séries ficam no lugar de destino e a lista não muda de tamanho.
     var viewportBounds by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var exercisesTop by remember { mutableStateOf<Float?>(null) }
     val headerTops = remember { mutableMapOf<Long, Float>() }
@@ -178,29 +181,13 @@ fun SessionScreen(
             density = density,
             viewportBoundsProvider = { viewportBounds },
             containerTopProvider = { exercisesTop },
+            maxAutoscrollDpPerSec = ExerciseReorderDefaults.SESSION_MAX_AUTOSCROLL_DP_PER_SEC,
         )
     }
     DisposableEffect(reorder) {
         onDispose { reorder.dispose() }
     }
-    LaunchedEffect(state.busy, editingId, historyId, state.dialog, addExerciseDialog) {
-        if (state.busy || editingId != null || historyId != null || state.dialog != null || addExerciseDialog != null) {
-            reorder.cancel()
-        }
-    }
-    // Ao recolher os cards, mantém o cabeçalho arrastado sob o dedo compensando a rolagem.
-    var dragAnchorTop by remember { mutableStateOf<Float?>(null) }
-    LaunchedEffect(reorder.draggedId) {
-        val id = reorder.draggedId ?: run { dragAnchorTop = null; return@LaunchedEffect }
-        val anchor = dragAnchorTop ?: return@LaunchedEffect
-        withFrameNanos { }
-        withFrameNanos { }
-        val now = headerTops[id] ?: return@LaunchedEffect
-        val delta = now - anchor
-        if (kotlin.math.abs(delta) > 0.5f) listState.scrollBy(delta)
-    }
-    // UX-FB-18: ao soltar (ou mover pelo leitor de tela) os cards expandem; a rolagem acompanha para o exercício
-    // continuar onde foi solto, com a borda destacada por instantes.
+    // UX-FB-18: ao mover pelo leitor de tela, a rolagem acompanha o exercício, com a borda destacada por instantes.
     var focusRequest by remember { mutableStateOf<ExerciseFocusRequest?>(null) }
     var highlightedId by remember { mutableStateOf<Long?>(null) }
     // Exercício movido e a ordem esperada; o destaque só aparece quando a ordem gravada é essa.
@@ -212,10 +199,13 @@ fun SessionScreen(
         val (id, order) = moved ?: return@LaunchedEffect
         if (state.session?.exercises?.map { it.id } == order) { moved = null; highlightedId = id }
     }
+    /** Altura em que o exercício fica à vista com as próprias séries abaixo. */
+    fun focusTop(headerTop: Float, top: Float, bottom: Float) =
+        headerTop.coerceIn(top + with(density) { LogGymSpacing.medium.toPx() }, top + (bottom - top) * FOCUS_MAX_VIEWPORT_FRACTION)
     LaunchedEffect(focusRequest) {
         val request = focusRequest ?: return@LaunchedEffect
         val (top, bottom) = viewportBounds ?: return@LaunchedEffect
-        val target = request.headerTop.coerceIn(top + with(density) { LogGymSpacing.medium.toPx() }, top + (bottom - top) * FOCUS_MAX_VIEWPORT_FRACTION)
+        val target = focusTop(request.headerTop, top, bottom)
         val start = withFrameNanos { it }
         do {
             val now = withFrameNanos { it }
@@ -229,14 +219,37 @@ fun SessionScreen(
             highlightedId = null
         }
     }
-    fun focusExercise(id: Long, newOrder: List<Long>?) {
+    fun focusExercise(id: Long, newOrder: List<Long>) {
         focusRequest = headerTops[id]?.let { ExerciseFocusRequest(id, it, (focusRequest?.token ?: 0) + 1) }
         highlightedId = null
-        moved = newOrder?.let { id to it }
+        moved = id to newOrder
     }
     val displayedExercises = state.session?.let { reorder.displayed(it.exercises) { e -> e.id } }.orEmpty()
     val currentDisplayedIds by rememberUpdatedState(displayedExercises.map { it.id })
     val persistedIds by rememberUpdatedState(state.session?.exercises?.map { it.id }.orEmpty())
+
+    var dropScroll by remember { mutableStateOf<Job?>(null) }
+    /** Ao soltar, o cabeçalho desliza até as séries enquanto a lista rola o necessário para o exercício ficar à vista. */
+    fun scrollToDropped(id: Long, order: List<Long>) {
+        val (top, bottom) = viewportBounds ?: return
+        val slotTop = (exercisesTop ?: return) + reorder.topOf(id, order) + with(density) { LogGymSpacing.medium.toPx() }
+        val delta = slotTop - focusTop(slotTop, top, bottom)
+        dropScroll?.cancel()
+        dropScroll = scope.launch { listState.animateScrollBy(delta, ExerciseReorderDefaults.SettleSpring) }
+    }
+    fun dropExercise(id: Long) {
+        if (reorder.draggedId != id) return
+        reorder.settleOrder()
+        scrollToDropped(id, reorder.currentOrder)
+        if (reorder.end(persistedIds)) moved = reorder.pendingOrder?.let { id to it }
+    }
+    fun cancelDrag() {
+        reorder.draggedId?.let { scrollToDropped(it, persistedIds) }
+        reorder.cancel()
+    }
+    LaunchedEffect(state.busy, editingId, historyId, state.dialog, addExerciseDialog) {
+        if (state.busy || editingId != null || historyId != null || state.dialog != null || addExerciseDialog != null) cancelDrag()
+    }
 
     /** Leva os valores da folha ao ViewModel pelo mesmo caminho da digitação (debounce/protocolo S6). */
     fun applyDraft(exercise: SessionExercise, set: SessionSet, side: SetSide?, draft: SetDraft) {
@@ -298,6 +311,7 @@ fun SessionScreen(
                                     },
                                 )
                                 DropdownMenuItem(text = { Text(resources.getString(R.string.discard_session_menu)) },
+                                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
                                     onClick = { sessionMenu = false; viewModel.requestDiscard() })
                             }
                         }
@@ -388,8 +402,9 @@ fun SessionScreen(
                         Modifier
                             .fillMaxWidth()
                             .testTag("session-exercises")
-                            .onGloballyPositioned { exercisesTop = it.boundsInRoot().top },
+                            .onGloballyPositioned { exercisesTop = it.positionInRoot().y },
                     ) {
+                        val displayedIds = displayedExercises.map { it.id }
                         var cumulativeSlotTop = 0
                         displayedExercises.forEachIndexed { exerciseIndex, exercise ->
                             val slotTopY = cumulativeSlotTop
@@ -400,6 +415,7 @@ fun SessionScreen(
                                     exerciseIndex = exerciseIndex,
                                     lastIndex = displayedExercises.lastIndex,
                                     slotTopY = slotTopY,
+                                    displayedIds = displayedIds,
                                     reorder = reorder,
                                     canReorder = displayedExercises.size > 1 && !state.busy,
                                     busy = state.busy,
@@ -408,11 +424,11 @@ fun SessionScreen(
                                         focus.clearFocus()
                                         keyboard?.hide()
                                         focusRequest = null; highlightedId = null; moved = null
-                                        dragAnchorTop = headerTops[exercise.id]
+                                        dropScroll?.cancel()
                                         reorder.start(exercise.id, currentDisplayedIds)
                                     },
-                                    onDragEnd = { focusExercise(exercise.id, if (reorder.end(persistedIds)) reorder.pendingOrder else null) },
-                                    onDragCancel = { reorder.cancel(); focusExercise(exercise.id, null) },
+                                    onDragEnd = { dropExercise(exercise.id) },
+                                    onDragCancel = ::cancelDrag,
                                     highlighted = highlightedId == exercise.id,
                                     onMove = { delta ->
                                         val order = persistedIds.toMutableList()

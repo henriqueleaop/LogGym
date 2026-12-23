@@ -30,7 +30,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | S18 | [PR #2](https://github.com/henriqueleaop/LogGym/pull/2), repositório novo | Execução por lado, exercícios pai e reordenação |
 | S19 | [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) | Backup automático |
 | S20 / 0.8.1 | [PR #7](https://github.com/henriqueleaop/LogGym/pull/7) | Caderninho de anotações, cores e reordenação das divisões; duas polias |
-| S21 / 0.9.0 | não integrada | Edição de nativos, grupos e participação muscular, tipo do backup, seletor de período e repetições entre lados |
+| S21 / 0.9.0 | [PR #8](https://github.com/henriqueleaop/LogGym/pull/8) | Edição de nativos, grupos e participação muscular, tipo do backup, seletor de período e repetições entre lados |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -333,7 +333,7 @@ Pedido do Rhuan em 20/12/2026, com plano aprovado e cinco refinamentos. Branch `
 - **Conclusão automática removida:** a pedido do Rhuan, a opção "Concluir séries automaticamente" saiu de Ajustes; Salvar guarda os valores e só "Concluir série" conclui ([análise](decisoes/S19-backup-automatico.md#remoção-da-conclusão-automática)).
 - **Versão:** 0.8.0 (versionCode 10), autorizada pelo Rhuan em 20/12/2026.
 - **Verificação:** resultados e matriz B01–B17 no [registro de implementação](implementacao/S19-IMPLEMENTACAO.md).
-- **Homologação humana:** [roteiro](homologacao/HOMOLOGACAO-S19.md) pendente, com o teste do Drive e da consulta pelo GPT.
+- **Homologação humana:** [concluída](homologacao/HOMOLOGACAO-S19.md) pelo Rhuan em 21/12/2026, sem detalhar itens.
 
 ## Sprint 20 — Anotações, cores e reordenação das divisões
 
@@ -359,3 +359,14 @@ Pedidos UX-FB-21, 22, 23, 27 e 28 do Rhuan, com plano aprovado em 21/12/2026. Br
 - **Dados:** Room **v11** e backup público **v10**. Arquivos v2–v9 continuam importáveis.
 - **Versão:** 0.9.0 (versionCode 12). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 21/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/S21-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-S21.md) em 21/12/2026.
+
+## Ajustes após a 0.9.0 — reordenação de exercícios
+
+Pedido do Rhuan em 22/12/2026. Branch `feature/reordenacao-exercicios`, sobre `origin/main` em `f29f4a5` (0.9.0). [Decisão](decisoes/reordenacao-exercicios.md).
+
+- **Plano:** total de séries abaixo do nome de cada divisão; arraste só depois de segurar a alça, com destaque.
+- **Treino:** o exercício acompanha o dedo do início ao fim, inclusive com a lista rolando, e nada recolhe; lixeira em "Descartar treino".
+- **Dados:** nada muda em Room, DataStore, backup ou catálogo.
+- **Descanso:** o aviso de fim de descanso não cita mais o exercício, que podia já ter terminado.
+- **Versão:** 0.9.1 (versionCode 13). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 22/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md) em 22/12/2026.

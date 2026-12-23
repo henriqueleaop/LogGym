@@ -1,8 +1,8 @@
 # Homologação S19: backup automático
 
-Situação: **pendente**. Roteiro preparado em 20/12/2026 para o responsável (Rhuan). Contrato: [S19](../decisoes/S19-backup-automatico.md).
+Situação: **concluída pelo responsável (Rhuan) em 21/12/2026**, sem resultado por item. Roteiro preparado em 20/12/2026 para o responsável (Rhuan). Contrato: [S19](../decisoes/S19-backup-automatico.md).
 
-Nenhum item abaixo foi executado por uma pessoa ainda. Os resultados automatizados e os testes no emulador estão no [registro de implementação](../implementacao/S19-IMPLEMENTACAO.md).
+O Rhuan informou a conclusão sem detalhar os itens do roteiro abaixo. Os resultados automatizados e os testes no emulador estão no [registro de implementação](../implementacao/S19-IMPLEMENTACAO.md).
 
 ## Preparação
 
@@ -65,4 +65,4 @@ Se o Drive falhar em H02, H05, H07 ou H08, pare e registre o que ocorreu: pelo p
 
 | Data | Versão | Responsável | Resultado | Evidência |
 | --- | --- | --- | --- | --- |
-| — | 0.7.0-homolog-s19 ou 0.8.0 | — | Pendente | — |
+| 21/12/2026 | Não informada | Rhuan | Concluída | Informou que o backup automático com Google Drive já foi concluído com a opção de exportação automática. Sem aparelho, resultado por item, TalkBack ou consulta pelo GPT registrados |

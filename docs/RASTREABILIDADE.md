@@ -280,7 +280,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-212 | Conclusão sempre explícita | [SessionScreen](../app/src/main/java/com/loggym/ui/session/SessionScreen.kt), [SessionViewModel](../app/src/main/java/com/loggym/ui/session/SessionViewModel.kt) | [SaveHistoryAndClearFlowTest](../app/src/androidTest/java/com/loggym/e2e/SaveHistoryAndClearFlowTest.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
 | — | Room v9 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupRevisionTest](../app/src/sharedTest/java/com/loggym/data/local/BackupRevisionTest.kt) |
 
-[Contrato S19](decisoes/S19-backup-automatico.md); [homologação pendente](homologacao/HOMOLOGACAO-S19.md).
+[Contrato S19](decisoes/S19-backup-automatico.md); [homologação](homologacao/HOMOLOGACAO-S19.md).
 
 ## Anotações, cores e reordenação das divisões — S20
 
@@ -314,6 +314,17 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | — | Room v11 e backup v10 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [LegacyMuscleGroupConversion](../app/src/main/java/com/loggym/data/local/LegacyMuscleGroupConversion.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupRevisionTest](../app/src/sharedTest/java/com/loggym/data/local/BackupRevisionTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
 
 [Contrato S21](decisoes/S21-exercicios-grupos-backup.md); [homologação](homologacao/HOMOLOGACAO-S21.md).
+
+## Reordenação de exercícios e ajustes de interface
+
+| Referência | Entrega | Código e teste |
+| --- | --- | --- |
+| RF-231 | Séries planejadas abaixo do nome da divisão | [PlanEditorScreen](../app/src/main/java/com/loggym/ui/plans/PlanEditorScreen.kt), [PlanReorderFreeExerciseAndDraftSyncTest](../app/src/androidTest/java/com/loggym/e2e/PlanReorderFreeExerciseAndDraftSyncTest.kt) |
+| RF-232 | Toque longo e destaque no plano | [ExerciseDragHandle](../app/src/main/java/com/loggym/ui/components/ExerciseDragHandle.kt), [ExerciseReorderSupport](../app/src/main/java/com/loggym/ui/components/ExerciseReorderSupport.kt), [PlanReorderFreeExerciseAndDraftSyncTest](../app/src/androidTest/java/com/loggym/e2e/PlanReorderFreeExerciseAndDraftSyncTest.kt) |
+| RF-233 | Exercício sob o dedo no treino | [ExerciseReorderState](../app/src/main/java/com/loggym/ui/components/ExerciseReorderState.kt), [SessionExerciseBlock](../app/src/main/java/com/loggym/ui/session/SessionExerciseBlock.kt), [ExerciseReorderStateTest](../app/src/test/java/com/loggym/ui/components/ExerciseReorderStateTest.kt), [SessionReorderAndSummaryTest](../app/src/androidTest/java/com/loggym/e2e/SessionReorderAndSummaryTest.kt) |
+| RF-234 | Lixeira em "Descartar treino" | [SessionScreen](../app/src/main/java/com/loggym/ui/session/SessionScreen.kt); conferido por captura |
+
+[Decisão](decisoes/reordenacao-exercicios.md); [homologação](homologacao/HOMOLOGACAO-REORDENACAO.md).
 
 ## Revisões integradas sem novo número de RF
 

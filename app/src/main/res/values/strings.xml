@@ -372,6 +372,8 @@
     <string name="set_duration_field">Duração da série %1$d, em segundos</string>
     <string name="exercise_options">Mais opções de %1$s</string>
     <string name="exercise_drag_handle">Reordenar %1$s. Arraste para mover</string>
+    <string name="plan_exercise_drag_handle">Reordenar %1$s. Toque, segure e arraste para mover</string>
+    <string name="plan_workout_no_sets">Nenhuma série</string>
     <string name="session_options">Mais opções do treino</string>
     <plurals name="session_progress_cd">
         <item quantity="one">%1$d de %2$d série concluída</item>
@@ -474,7 +476,6 @@
     <string name="rest_notification_ongoing_exercise">%1$s · %2$s</string>
     <string name="rest_notification_ongoing_skip">Pular</string>
     <string name="rest_notification_finished_title">Descanso concluído</string>
-    <string name="rest_notification_finished_exercise">Pronto para a próxima série de %1$s.</string>
     <string name="rest_notification_finished_generic">Pronto para a próxima série.</string>
     <!-- S15: histórico com calendário, registro parcial e exclusão -->
     <string name="partial_record">Registro parcial</string>
@@ -557,7 +558,6 @@
         <item quantity="one">Mapa de frequência: %1$d dia treinado nas últimas %2$d semanas</item>
         <item quantity="other">Mapa de frequência: %1$d dias treinados nas últimas %2$d semanas</item>
     </plurals>
-    <string name="session_exercise_progress">%1$d/%2$d séries</string>
     <string name="all_done_title">Treino completo!</string>
     <string name="all_done_question">Deseja finalizar o treino agora?</string>
     <string name="all_done_finish">Finalizar treino</string>

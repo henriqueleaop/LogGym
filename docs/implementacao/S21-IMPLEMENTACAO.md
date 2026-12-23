@@ -104,4 +104,4 @@ Limitação: com fonte 2 em 320 dp, a escolha do tipo no diálogo de exportaçã
 
 - A [homologação](../homologacao/HOMOLOGACAO-S21.md) foi aprovada pelo Rhuan em 21/12/2026, sem detalhar itens.
 - A [CI em API 35](https://github.com/henriqueleaop/LogGym/actions/runs/50949430432), acionada nesta branch, foi aprovada no commit `5fd252a`.
-- Homologações abertas da [S19](../homologacao/HOMOLOGACAO-S19.md) e das [duas polias](../homologacao/HOMOLOGACAO-S20.md#duas-polias-081).
+- A homologação da [S19](../homologacao/HOMOLOGACAO-S19.md) foi concluída em 21/12/2026. Segue aberta a das [duas polias](../homologacao/HOMOLOGACAO-S20.md#duas-polias-081).

@@ -1,14 +1,7 @@
 package com.loggym.ui.session
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -20,14 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -39,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.core.tween
@@ -53,15 +46,16 @@ import com.loggym.domain.model.summary
 import com.loggym.ui.components.ExerciseDragPlaceholder
 import com.loggym.ui.components.ExerciseReorderDefaults
 import com.loggym.ui.components.ExerciseReorderState
+import com.loggym.ui.components.exerciseDragHandle
+import com.loggym.ui.components.rememberNeighborSlide
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatRest
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * S16: exercício do treino em andamento dentro do contêiner único de reordenação.
- * Enquanto qualquer exercício é arrastado, as séries recolhem e só o cabeçalho permanece.
+ *
+ * Arrastar leva só o cabeçalho, como uma faixa sob o dedo. As séries ficam esmaecidas no lugar de destino, então a lista
+ * mantém o tamanho: nada recolhe, não sobra vazio e o exercício não sai debaixo do dedo.
  */
 @Composable
 internal fun SessionExerciseBlock(
@@ -69,6 +63,7 @@ internal fun SessionExerciseBlock(
     exerciseIndex: Int,
     lastIndex: Int,
     slotTopY: Int,
+    displayedIds: List<Long>,
     reorder: ExerciseReorderState,
     canReorder: Boolean,
     busy: Boolean,
@@ -89,31 +84,18 @@ internal fun SessionExerciseBlock(
     val isDragging = reorder.draggedId == exercise.id
     val isSettling = reorder.settlingId == exercise.id
     val isAnyDragging = reorder.draggedId != null
-    val currentDragStart by rememberUpdatedState(onDragStart)
-    val currentDragEnd by rememberUpdatedState(onDragEnd)
-    val currentDragCancel by rememberUpdatedState(onDragCancel)
-
-    // Vizinhos deslizam suavemente quando trocam de posição durante o arraste (igual ao editor de plano).
-    val slideScope = rememberCoroutineScope()
-    var lastSlotTopY by remember { mutableIntStateOf(slotTopY) }
-    val neighborSlide = remember { Animatable(0f) }
-    SideEffect {
-        if (lastSlotTopY != slotTopY) {
-            val delta = (lastSlotTopY - slotTopY).toFloat()
-            lastSlotTopY = slotTopY
-            if (!isDragging && !isSettling && isAnyDragging && abs(delta) > 0.5f) {
-                slideScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    neighborSlide.snapTo(neighborSlide.value + delta)
-                    neighborSlide.animateTo(0f, ExerciseReorderDefaults.SettleSpring)
-                }
-            } else if (neighborSlide.value != 0f) {
-                slideScope.launch(start = CoroutineStart.UNDISPATCHED) { neighborSlide.snapTo(0f) }
-            }
-        }
-    }
-    val elevation by animateDpAsState(if (isDragging) ExerciseReorderDefaults.DragElevation else 0.dp, label = "drag-elevation")
+    val neighborSlide = rememberNeighborSlide(exerciseIndex, slotTopY, isDragging || isSettling, reorder.isActive)
+    val elevation = ExerciseReorderDefaults.elevation(isDragging)
     val alpha by animateFloatAsState(
         if (isAnyDragging && !isDragging) ExerciseReorderDefaults.INACTIVE_ITEM_ALPHA else 1f, label = "drag-dim")
+    val setsAlpha by animateFloatAsState(when {
+        isDragging -> LANDING_SETS_ALPHA
+        isAnyDragging -> ExerciseReorderDefaults.INACTIVE_ITEM_ALPHA
+        else -> 1f
+    }, label = "drag-sets")
+    // A cada troca, o destino surge já no lugar novo enquanto o vizinho desliza; os dois não se cruzam.
+    val landing = remember(exerciseIndex) { Animatable(if (isDragging) 0f else 1f) }
+    LaunchedEffect(landing) { landing.animateTo(1f, tween(LANDING_MILLIS, delayMillis = LANDING_MILLIS / 2)) }
     val scale by animateFloatAsState(if (isDragging) ExerciseReorderDefaults.DRAG_SCALE else 1f, label = "drag-scale")
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
     val moveUpLabel = stringResource(R.string.ui_mover_1_s_para_cima, exercise.name)
@@ -127,11 +109,11 @@ internal fun SessionExerciseBlock(
     val glowFill = MaterialTheme.colorScheme.primaryContainer
     val glowBorder = MaterialTheme.colorScheme.primary
     var menu by remember { mutableStateOf(false) }
+    val slotPadding = with(LocalDensity.current) { LogGymSpacing.medium.roundToPx() } * 2
     Box(
         Modifier
             .fillMaxWidth()
             .zIndex(when { isDragging -> 2f; isSettling -> 1f; else -> 0f })
-            .onSizeChanged { reorder.onMeasured(exercise.id, it.height) }
             .drawBehind {
                 // Destaque do exercício movido: moldura tonal com folga em volta do bloco, sem mudar a altura dele.
                 if (glow > 0f) {
@@ -148,31 +130,36 @@ internal fun SessionExerciseBlock(
                     drawLine(dividerColor, Offset(0f, stroke / 2f), Offset(size.width, stroke / 2f), stroke)
                 }
             }
-            .padding(vertical = if (isAnyDragging) LogGymSpacing.extraSmall else LogGymSpacing.medium)
+            .onSizeChanged { reorder.onMeasured(exercise.id, it.height) }
+            .padding(vertical = LogGymSpacing.medium)
             .testTag("exercise-block-${exercise.id}"),
     ) {
         if (highlighted) Box(Modifier.matchParentSize().testTag("exercise-focus-${exercise.id}").semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = movedLabel
         })
-        if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().testTag("exercise-drag-placeholder-${exercise.id}"))
-        Surface(
-            Modifier.fillMaxWidth().graphicsLayer {
-                translationY = when {
-                    isDragging -> reorder.dragOffsetY
-                    isSettling -> reorder.settlingOffsetY
-                    else -> neighborSlide.value
-                }
-                scaleX = scale; scaleY = scale; this.alpha = alpha
-            },
-            shape = ExerciseReorderDefaults.DragShape,
-            color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-            shadowElevation = elevation,
-            border = if (isDragging) ExerciseReorderDefaults.draggedBorder() else null,
-        ) {
-            Column(Modifier.fillMaxWidth()) {
+        if (isDragging) ExerciseDragPlaceholder(Modifier.matchParentSize().bleed()
+            .graphicsLayer { this.alpha = landing.value }
+            .testTag("exercise-drag-placeholder-${exercise.id}"))
+        Column {
+            Surface(
+                Modifier.fillMaxWidth().zIndex(1f).bleed().graphicsLayer {
+                    translationY = when {
+                        isDragging -> reorder.dragOffsetIn(displayedIds)
+                        isSettling -> reorder.settlingOffsetY
+                        else -> neighborSlide.value
+                    }
+                    scaleX = scale; scaleY = scale; this.alpha = alpha
+                },
+                shape = ExerciseReorderDefaults.DragShape,
+                color = ExerciseReorderDefaults.containerColor(isDragging || isSettling),
+                shadowElevation = elevation,
+                border = if (isDragging) ExerciseReorderDefaults.draggedBorder() else null,
+            ) {
                 Row(
-                    Modifier.fillMaxWidth().testTag("exercise-header-${exercise.id}")
+                    Modifier.padding(horizontal = DragBleedX, vertical = DragBleedY).fillMaxWidth()
+                        .onSizeChanged { reorder.onDraggedPartMeasured(exercise.id, it.height + slotPadding) }
+                        .testTag("exercise-header-${exercise.id}")
                         .onGloballyPositioned { onHeaderPositioned(it.positionInRoot().y) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -190,77 +177,74 @@ internal fun SessionExerciseBlock(
                                 contentDescription = resources.getString(R.string.exercise_drag_handle, exercise.name)
                                 if (actions.isNotEmpty()) customActions = actions
                             }
-                            .pointerInput(exercise.id, canReorder) {
-                                if (!canReorder) return@pointerInput
-                                detectVerticalDragGestures(
-                                    onDragStart = { currentDragStart() },
-                                    onVerticalDrag = { change, amount -> change.consume(); reorder.dragBy(amount) },
-                                    onDragEnd = { currentDragEnd() },
-                                    onDragCancel = { currentDragCancel() },
-                                )
-                            },
+                            .exerciseDragHandle(exercise.id, canReorder, longPress = false, onDragStart, reorder::dragBy, onDragEnd, onDragCancel),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Icon(painterResource(R.drawable.ic_drag_handle), null, Modifier.offset(x = -DragDotsInset).testTag("exercise-drag-icon-${exercise.id}"),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canReorder) 1f else 0.38f))
+                            tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging))
                     }
                     Column(Modifier.weight(1f)) {
                         Text(exercise.name, Modifier.semantics { heading() },
                             style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
                             fontWeight = FontWeight.Medium)
                         Text(
-                            if (isAnyDragging) stringResource(R.string.session_exercise_progress,
-                                exercise.completedSetCount, exercise.sets.size)
-                            else resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
+                            resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
                                 formatRest(exercise.target.rest.seconds)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (!isAnyDragging) {
-                        if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
-                            Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))
-                        }
-                        com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onNote,
-                            modifier = Modifier.testTag("exercise-notebook-${exercise.id}"))
-                        Box {
-                            IconButton(onClick = { menu = true }, enabled = !busy) {
-                                Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.replace_exercise_menu)) },
-                                    leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-                                    onClick = { menu = false; onReplace() },
-                                    modifier = Modifier.testTag("exercise-replace-${exercise.id}"),
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.clear_exercise_menu)) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.ic_eraser), null) },
-                                    onClick = { menu = false; onClear() },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.remove_exercise_menu)) },
-                                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-                                    onClick = { menu = false; onRemove() },
-                                )
-                            }
-                        }
+                    if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
+                        Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))
                     }
-                }
-                // Recolhe sem animação ao iniciar (o cabeçalho é ancorado pela tela); expande suave ao soltar.
-                AnimatedVisibility(!isAnyDragging, enter = expandVertically() + fadeIn(), exit = shrinkVertically(snap()) + fadeOut(snap())) {
-                    Column {
-                        Spacer(Modifier.height(LogGymSpacing.small))
-                        Column(Modifier.testTag("exercise-footer-${exercise.id}")) { sets() }
+                    com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onNote,
+                        modifier = Modifier.testTag("exercise-notebook-${exercise.id}"))
+                    Box {
+                        IconButton(onClick = { menu = true }, enabled = !busy) {
+                            Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.replace_exercise_menu)) },
+                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                                onClick = { menu = false; onReplace() },
+                                modifier = Modifier.testTag("exercise-replace-${exercise.id}"),
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.clear_exercise_menu)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_eraser), null) },
+                                onClick = { menu = false; onClear() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.remove_exercise_menu)) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                                onClick = { menu = false; onRemove() },
+                            )
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(LogGymSpacing.small))
+            Column(Modifier.graphicsLayer { translationY = neighborSlide.value; this.alpha = setsAlpha * landing.value }
+                .testTag("exercise-footer-${exercise.id}")) { sets() }
         }
     }
 }
 
-private fun <T> snap() = androidx.compose.animation.core.snap<T>()
+/** Séries do exercício na mão: mostram onde ele vai entrar, sem competir com a faixa sob o dedo. */
+private const val LANDING_SETS_ALPHA = 0.4f
+private const val LANDING_MILLIS = 160
+
+/** Folga do destaque em volta do conteúdo durante o arraste. O conteúdo não sai do lugar. */
+private val DragBleedX = 8.dp
+private val DragBleedY = 6.dp
+
+private fun Modifier.bleed() = layout { measurable, constraints ->
+    val x = DragBleedX.roundToPx()
+    val y = DragBleedY.roundToPx()
+    val placeable = measurable.measure(constraints.offset(x * 2, y * 2))
+    layout(placeable.width - x * 2, placeable.height - y * 2) { placeable.place(-x, -y) }
+}
 
 /** Margem do desenho `ic_drag_handle` até a primeira coluna de pontos. */
 internal val DragDotsInset = 7.dp

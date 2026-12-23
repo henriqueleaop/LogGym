@@ -172,15 +172,9 @@ class SessionGesturesAndActionsTest {
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
 
-        // Arrasta o 1º exercício (Supino reto) para baixo além do 2º (Remada curvada),
-        // considerando padding vertical (24 dp) + histerese (8 dp) + margem (20 dp) independente de densidade.
-        val header1TopBefore = compose.onNodeWithTag("exercise-header-$ex1Id").fetchSemanticsNode().boundsInRoot.top
-        val footer1BottomBefore = compose.onNodeWithTag("exercise-footer-$ex1Id").fetchSemanticsNode().boundsInRoot.bottom
-        val ex1Height = footer1BottomBefore - header1TopBefore
-        val header2TopBefore = compose.onNodeWithTag("exercise-header-$ex2Id").fetchSemanticsNode().boundsInRoot.top
-        val ex2Height = compose.onAllNodesWithTag("exercise-footer-$ex2Id").fetchSemanticsNodes()
-            .firstOrNull()?.let { it.boundsInRoot.bottom - header2TopBefore } ?: ex1Height
-        val distanceY = (ex1Height + ex2Height) / 2f + with(compose.density) { 52.dp.toPx() }
+        // Arrasta o 1º exercício (Supino reto) para baixo além do 2º (Remada curvada). A altura do vizinho
+        // atravessa exatamente um lugar: a troca acontece na metade dele.
+        val distanceY = compose.onNodeWithTag("exercise-block-$ex2Id").fetchSemanticsNode().size.height.toFloat()
 
         compose.onNodeWithTag("exercise-drag-$ex1Id").performTouchInput {
             down(center)
@@ -214,11 +208,10 @@ class SessionGesturesAndActionsTest {
 
         // Arrasta o 3º exercício (Prancha) para cima além de Supino reto.
         compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("exercise-header-$ex3Id"))
-        val dragUpDistance = ex1Height + with(compose.density) { 52.dp.toPx() }
         compose.onNodeWithTag("exercise-drag-$ex3Id").performTouchInput {
             down(center)
             val steps = 8
-            val stepY = -dragUpDistance / steps
+            val stepY = -distanceY / steps
             repeat(steps) {
                 moveBy(Offset(0f, stepY))
                 advanceEventTime(50L)

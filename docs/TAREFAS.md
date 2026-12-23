@@ -273,7 +273,7 @@ Ordem: consultas → contrato → telas → regressão/documentação. Sem mudan
 
 ## Sprint 19 — backup automático
 
-Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na branch `feature/S19-backup-automatico`: contadores no Room v9, formato v8 e recuperação única, captura e gravação segura, agendamento e restauração, telas e documentação. [Contrato](decisoes/S19-backup-automatico.md), [implementação](implementacao/S19-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-S19.md). Push, abertura do [PR #6](https://github.com/henriqueleaop/LogGym/pull/6), versão 0.8.0 (versionCode 10) e merge após a CI verde foram autorizados pelo Rhuan em 20/12/2026. A homologação humana da S19 continua pendente, e a release é publicada manualmente pelo responsável.
+Plano aprovado pelo Rhuan em 20/12/2026, implementado em commits por etapa na branch `feature/S19-backup-automatico`: contadores no Room v9, formato v8 e recuperação única, captura e gravação segura, agendamento e restauração, telas e documentação. [Contrato](decisoes/S19-backup-automatico.md), [implementação](implementacao/S19-IMPLEMENTACAO.md) e [homologação](homologacao/HOMOLOGACAO-S19.md). Push, abertura do [PR #6](https://github.com/henriqueleaop/LogGym/pull/6), versão 0.8.0 (versionCode 10) e merge após a CI verde foram autorizados pelo Rhuan em 20/12/2026. A homologação humana da S19 foi concluída por ele em 21/12/2026, e a release é publicada manualmente pelo responsável.
 
 ## Sprint 20 — anotações, cores e reordenação das divisões
 
@@ -282,3 +282,7 @@ Plano aprovado pelo Rhuan em 20/12/2026 (UX-FB-24, 25 e 26), implementado em com
 ## Sprint 21 — nativos, grupos, participação, tipo do backup e seletor de período
 
 Plano aprovado pelo Rhuan em 21/12/2026 (UX-FB-21, 22, 23, 27 e 28), com o UX-FB-29 incluído a pedido dele na mesma data, implementado em commits por etapa na branch `feature/S21-exercicios-grupos-backup`. [Contrato](decisoes/S21-exercicios-grupos-backup.md), [implementação](implementacao/S21-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-S21.md). A versão 0.9.0 (versionCode 12) e o push foram autorizados pelo Rhuan em 21/12/2026, com acompanhamento da CI. Depois de homologar, ele autorizou também PR e merge na mesma data. A release é publicada por ele.
+
+## Reordenação de exercícios e ajustes de interface
+
+Pedido do Rhuan em 22/12/2026, implementado na branch `feature/reordenacao-exercicios`. [Decisão](decisoes/reordenacao-exercicios.md), [implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md). Depois de homologar, ele autorizou na mesma data a versão 0.9.1 (versionCode 13), o push, o PR e o merge, com acompanhamento da CI. A release é publicada por ele.

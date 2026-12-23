@@ -87,6 +87,37 @@ class ExerciseReorderStateTest {
         state.cancel()
     }
 
+    @Test fun `passar do limite e voltar mantem o item no mesmo ponto do dedo`() {
+        state.start(1, source)
+        state.dragBy(-120f)
+        // O dedo ainda está 20 px acima do ponto inicial: o item segue encostado no topo.
+        state.dragBy(100f)
+        assertEquals(0f, state.dragOffsetY, 0.01f)
+        state.dragBy(30f)
+        assertEquals(10f, state.dragOffsetY, 0.01f)
+    }
+
+    /** No treino só o cabeçalho sai na mão: ele vai do topo do primeiro lugar à base do último, e não além. */
+    @Test fun `parte menor que o item fica entre o topo e a base do conteiner`() {
+        source.forEach { state.onDraggedPartMeasured(it, 40) }
+        fun top() = state.topOf(3, state.currentOrder) + state.dragOffsetY
+        state.start(3, source)
+        assertEquals(160f, top(), 0.01f)
+        state.dragBy(70f)
+        assertEquals("segue o dedo dentro do próprio lugar", 230f, top(), 0.01f)
+        state.dragBy(200f)
+        assertEquals("para com a base no fim do contêiner", 300f - 40f, top(), 0.01f)
+        assertEquals(source, state.currentOrder)
+        // O excesso não se perde: o item volta a andar quando o dedo retorna ao mesmo ponto.
+        state.dragBy(-170f)
+        assertEquals(260f, top(), 0.01f)
+        state.dragBy(-60f)
+        assertEquals(200f, top(), 0.01f)
+        state.dragBy(-900f)
+        assertEquals("para no topo", 0f, top(), 0.01f)
+        assertEquals(listOf(3L, 1L, 2L), state.currentOrder)
+    }
+
     @Test fun `soltar na mesma posicao nao grava e lista unica nao arrasta`() {
         state.start(2, source)
         state.dragBy(10f)

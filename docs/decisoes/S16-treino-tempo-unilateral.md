@@ -16,7 +16,7 @@ A seção do [patch 0.6.1](#ajustes-da-061-feedback-do-henrique-19122026) atuali
 
 ### A — Reordenação
 - O estado do editor de plano virou componente compartilhado (`ui/components/ExerciseReorderState`).
-- A sessão renderiza os exercícios num único item da lista, igual ao plano. Durante o arraste, os cards recolhem para o cabeçalho ("3/4 séries") e expandem ao soltar.
+- A sessão renderiza os exercícios num único item da lista, igual ao plano. Durante o arraste, os cards recolhem para o cabeçalho ("3/4 séries") e expandem ao soltar. Desde 22/12/2026 os cards não recolhem mais ([reordenação](reordenacao-exercicios.md)).
 - Acessibilidade (mover para cima/baixo), háptico, ordem otimista e o protocolo de rascunho continuam os mesmos.
 
 ### B — Séries de tempo com cronômetro

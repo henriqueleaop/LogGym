@@ -178,12 +178,8 @@ class SessionReorderAndSummaryTest {
         compose.waitForIdle()
 
         // Arraste IMEDIATO pela alça SEM esperar longPressTimeoutMillis!
-        // Inclui os 24 dp de padding vertical do item + 8 dp de histerese + 20 dp de margem,
-        // garantindo exatamente 1 troca em qualquer densidade/altura de tela sem acionar autoscroll.
-        val ex2Top = compose.onNodeWithTag("exercise-header-${ids[1]}").fetchSemanticsNode().boundsInRoot.top
-        val ex2Height = compose.onAllNodesWithTag("exercise-footer-${ids[1]}").fetchSemanticsNodes()
-            .firstOrNull()?.let { it.boundsInRoot.bottom - ex2Top } ?: ex1HeightAtZero
-        val distanceY = (ex1HeightAtZero + ex2Height) / 2f + with(compose.density) { 52.dp.toPx() }
+        // A altura do vizinho atravessa exatamente um lugar: a troca acontece na metade dele.
+        val distanceY = compose.onNodeWithTag("exercise-block-${ids[1]}").fetchSemanticsNode().size.height.toFloat()
 
         compose.onNodeWithTag("exercise-drag-${ids[0]}").performTouchInput {
             down(center)
@@ -280,6 +276,158 @@ class SessionReorderAndSummaryTest {
         assertEquals("Nenhum exercício pode ser perdido ou duplicado", ids.toSet(), finalOrder.toSet())
     }
 
+    /** O exercício acompanha o dedo do último ao primeiro lugar, inclusive enquanto a lista rola, e nada recolhe. */
+    @Test
+    fun exerciseStaysUnderFingerFromTheEndToTheStartOfTheList() {
+        val ids = createWorkoutAndStart("Plano Longo", "Treino Longo",
+            (1..20).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 4) })
+        mountSession()
+        waitForExercise(ids[0])
+        val last = ids.last()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("exercise-header-$last"))
+        compose.waitForIdle()
+        fun handle() = compose.onNodeWithTag("exercise-drag-$last").fetchSemanticsNode().let { it.positionInRoot + Offset(it.size.width / 2f, it.size.height / 2f) }
+        val viewport = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        val grab = handle()
+        assertTrue("A alça precisa estar à vista: $grab em $viewport", grab.y in viewport.top..viewport.bottom)
+        // O dedo é medido na tela; o arraste só começa depois da folga de toque, que fica constante até o fim.
+        val slack = with(compose.density) { 24.dp.toPx() }
+        val neighbor = ids[ids.lastIndex - 1]
+        fun block(id: Long) = compose.onNodeWithTag("exercise-block-$id").fetchSemanticsNode().let { it.positionInRoot.y to it.size.height }
+        val neighborBefore = block(neighbor); val ownBefore = block(last)
+        var finger = grab
+        compose.onRoot().performTouchInput { down(finger) }
+        fun moveTo(y: Float) {
+            finger = Offset(finger.x, y)
+            compose.onRoot().performTouchInput { advanceEventTime(16L); moveTo(finger) }
+        }
+        moveTo(grab.y - slack)
+        val offset = handle().y - finger.y
+        assertTrue("No início a diferença é só a folga de toque: $offset", abs(offset) <= slack)
+        // Parado: a lista não muda de tamanho nem de lugar, então não sobra vazio, e o exercício segue no dedo.
+        compose.waitForIdle()
+        assertEquals("parado", offset, handle().y - finger.y, 3f)
+        assertEquals("vizinho inteiro no lugar", neighborBefore, block(neighbor))
+        assertEquals("lugar do exercício preservado", ownBefore, block(last))
+        val edge = viewport.top + with(compose.density) { 20.dp.toPx() }
+        // No topo da lista o exercício para no limite da área, e o dedo pode seguir além dele.
+        val rest = grab.y - ownBefore.first + with(compose.density) { 12.dp.toPx() }
+        fun expected() = maxOf(finger.y + offset, compose.onNodeWithTag("session-exercises").fetchSemanticsNode().positionInRoot.y + rest)
+        // Quadro a quadro daqui em diante: a rolagem automática começa perto da borda, e um salto dura um quadro só.
+        compose.mainClock.autoAdvance = false
+        while (finger.y > edge) {
+            moveTo(maxOf(edge, finger.y - with(compose.density) { 14.dp.toPx() }))
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("com o dedo em ${finger.y}", expected(), handle().y, 4f)
+        }
+        // Dedo parado na borda: a lista rola sob ele até o primeiro lugar, sem o item saltar em nenhum quadro.
+        fun top(id: Long) = compose.onNodeWithTag("exercise-header-$id").fetchSemanticsNode().positionInRoot.y
+        var frames = 0
+        while (top(last) > top(ids[0]) && frames++ < 600) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("quadro $frames da rolagem", expected(), handle().y, 4f)
+        }
+        assertTrue("A lista precisa rolar com o dedo parado", frames > 5)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("depois da rolagem", expected(), handle().y, 4f)
+        // De volta: o excesso além do limite não desalinha.
+        moveTo(edge + with(compose.density) { 60.dp.toPx() })
+        assertEquals("na volta", offset, handle().y - finger.y, 4f)
+        moveTo(edge)
+        val before = top(last)
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("soltar não pode saltar", before, top(last), with(compose.density) { 24.dp.toPx() })
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first()!!.exercises.map { it.id } } == listOf(last) + ids.dropLast(1) }
+        compose.waitForIdle()
+        assertTrue("O exercício solto fica à vista", top(last) in viewport.top..viewport.center.y)
+        compose.onNodeWithTag("exercise-footer-$last").assertIsDisplayed()
+    }
+
+    /** Com "Adicionar exercício" e o resumo à vista, o exercício arrastado para no fim da área e não passa por baixo deles. */
+    @Test
+    fun draggedExerciseStopsAboveTheAddButtonAndTheSummary() {
+        val ids = createWorkoutAndStart("Plano Limite", "Treino Limite",
+            (1..5).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 2) })
+        mountSession()
+        waitForExercise(ids[0])
+        val id = ids.last()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("session-summary-card"))
+        compose.waitForIdle()
+        fun node(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode()
+        fun bottom(tag: String) = node(tag).let { it.positionInRoot.y + it.size.height }
+        fun handle() = node("exercise-drag-$id").let { it.positionInRoot + Offset(it.size.width / 2f, it.size.height / 2f) }
+        val viewport = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        val button = node("session-add-exercise").positionInRoot.y
+        assertTrue("O botão precisa estar à vista", button < viewport.bottom)
+        var finger = handle()
+        assertTrue("A alça precisa estar à vista: $finger", finger.y in viewport.top..viewport.bottom)
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { down(finger) }
+        val step = with(compose.density) { 14.dp.toPx() }
+        fun move(delta: Float) {
+            finger = Offset(finger.x, finger.y + delta)
+            compose.onRoot().performTouchInput { advanceEventTime(16L); moveTo(finger) }
+            compose.mainClock.advanceTimeByFrame()
+        }
+        repeat(2) { move(step) }
+        val offset = handle().y - finger.y
+        while (finger.y + step < viewport.bottom) {
+            move(step)
+            assertTrue("com o dedo em ${finger.y}: ${bottom("exercise-header-$id")} passou de $button",
+                bottom("exercise-header-$id") < node("session-add-exercise").positionInRoot.y)
+        }
+        repeat(30) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("a lista não rola além do fim", button, node("session-add-exercise").positionInRoot.y, 1f)
+        assertTrue("o dedo passou do limite", handle().y < finger.y + offset - step)
+        // De volta à área, o exercício retoma a mesma posição sob o dedo.
+        while (finger.y + offset > handle().y + 1f) move(-step)
+        repeat(3) { move(-step) }
+        assertEquals("na volta", offset, handle().y - finger.y, 4f)
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("cabeçalho de volta às séries", node("exercise-block-$id").positionInRoot.y, node("exercise-header-$id").positionInRoot.y, 1f)
+        assertEquals(ids, runBlocking { sessions.observeDraft().first()!!.exercises.map { it.id } })
+    }
+
+    /** O lugar de destino pode estar acima da tela ao soltar: a lista rola até o exercício ficar à vista. */
+    @Test
+    fun droppingWithTheDestinationAboveTheViewportBringsItIntoView() {
+        val ids = createWorkoutAndStart("Plano Destino", "Treino Destino",
+            (1..12).map { Triple("Exercicio $it", TrackingType.WEIGHT_REPS, 4) })
+        mountSession()
+        waitForExercise(ids[0])
+        val id = ids[8]
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("exercise-header-$id"))
+        compose.waitForIdle()
+        val viewport = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        fun top(tag: String) = compose.onNodeWithTag("$tag-$id").fetchSemanticsNode().positionInRoot.y
+        var finger = compose.onNodeWithTag("exercise-drag-$id").fetchSemanticsNode().let { it.positionInRoot + Offset(it.size.width / 2f, it.size.height / 2f) }
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { down(finger) }
+        val step = with(compose.density) { 14.dp.toPx() }
+        val edge = viewport.top + with(compose.density) { 30.dp.toPx() }
+        var frames = 0
+        while (top("exercise-block") >= viewport.top && frames++ < 600) {
+            if (finger.y > edge) {
+                finger = Offset(finger.x, maxOf(edge, finger.y - step))
+                compose.onRoot().performTouchInput { advanceEventTime(16L); moveTo(finger) }
+            }
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("O destino precisa sair da tela", top("exercise-block") < viewport.top)
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first()!!.exercises.indexOfFirst { it.id == id } } < 8 }
+        compose.waitForIdle()
+        assertTrue("À vista: ${top("exercise-header")} em $viewport", top("exercise-header") in viewport.top..viewport.center.y)
+        assertEquals("cabeçalho junto das séries", top("exercise-block"), top("exercise-header"), 1f)
+    }
+
     /** UX-FB-18: com a lista rolada, soltar um exercício o mantém à vista em vez de levar a lista ao início. */
     @Test
     fun reorderedExerciseStaysInViewAndIsHighlighted() {
@@ -293,10 +441,9 @@ class SessionReorderAndSummaryTest {
             down(center)
             repeat(3) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 8.dp.toPx() })) }
         }
-        // Os cards recolhem ao iniciar o arraste; as trocas passam a usar as alturas recolhidas.
         compose.waitForIdle()
         compose.onNodeWithTag("exercise-drag-${ids[5]}").performTouchInput {
-            repeat(6) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 16.dp.toPx() })) }
+            repeat(6) { advanceEventTime(16L); moveBy(Offset(0f, -with(compose.density) { 32.dp.toPx() })) }
             advanceEventTime(16L)
             up()
         }

@@ -343,3 +343,30 @@ Situação no código em 21/12/2026:
 
 - UX-FB-21 (editar nativos), UX-FB-22 (grupos personalizados) e UX-FB-23 (participação dos grupos) mexem no mesmo catálogo. Convém definir as bases antes deles.
 - Pelo tamanho, sugere-se dividir em duas entregas: primeiro a lista de bases revisada e a biblioteca; depois a configuração única.
+
+### Início da semana nas Configurações (Rhuan, 21/12/2026)
+
+**Backlog registrado, sem implementação autorizada.**
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-31 | Permitir definir o dia de início da semana nas Configurações, para refletir no calendário do Histórico. Atualmente ele começa na segunda-feira |
+
+Situação no código em 21/12/2026:
+- O calendário (`TrainingMonthCalendar`) começa na segunda por regra fixa da [S15](../decisoes/S15-historico.md).
+- A mesma regra está em outros dois pontos: o filtro "Esta semana" do Histórico (`HistoryFilter`) e as Estatísticas (`ActivityStatistics`: dias na semana, média semanal, semanas seguidas e mapa de frequência).
+- O seletor de datas do filtro "Período" é o do Material 3 e não usa essa regra. Conferir qual dia ele mostra primeiro.
+- As preferências que entram no backup têm lista fechada de campos no cabeçalho. Incluir uma nova exige nova versão do formato.
+
+Pontos a refinar:
+- **Dias oferecidos.** Sugestão: domingo, segunda e sábado.
+- **Padrão.** Sugestão: segunda-feira, para nada mudar em quem já usa o app.
+- **Alcance.** O pedido cita só o calendário. Sugestão: aplicar também em "Esta semana" e nas Estatísticas, para o app não ter duas semanas diferentes. Nesse caso, média e semanas seguidas podem mudar ao trocar o dia.
+- **Seletor de período.** Definir se acompanha a escolha.
+- **Backup.** Definir se a preferência vai no arquivo, com nova versão e segunda-feira como padrão ao importar os antigos, ou se fica só no aparelho.
+
+Critérios de aceite iniciais:
+- Trocar o dia atualiza de imediato o cabeçalho e a posição dos dias no calendário, sem mudar treinos, datas ou cores.
+- Os meses ficam corretos para qualquer início, inclusive quando o dia 1 cai no primeiro ou no último dia da semana.
+- A escolha é mantida ao fechar o app e ao girar a tela.
+- A opção é legível em 320 dp, com fonte grande e TalkBack.
