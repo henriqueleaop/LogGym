@@ -370,3 +370,13 @@ Pedido do Rhuan em 22/12/2026. Branch `feature/reordenacao-exercicios`, sobre `o
 - **Descanso:** o aviso de fim de descanso não cita mais o exercício, que podia já ter terminado.
 - **Versão:** 0.9.1 (versionCode 13). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 22/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md) em 22/12/2026.
+
+## Início da semana e exercícios entre divisões
+
+UX-FB-31, do Rhuan, e UX-FB-32, do Henrique, com plano aprovado pelo Rhuan em 24/12/2026. Branch `feature/UX-FB-31-32-semana-e-divisoes`, sobre `origin/main` em `6396936` (0.9.1). Decisões: [início da semana](decisoes/inicio-da-semana.md) e [exercício entre divisões](decisoes/exercicio-entre-divisoes.md).
+
+- **Configurações:** semana a partir de domingo, segunda (padrão) ou sábado, no calendário, nos filtros e nas Estatísticas.
+- **Plano:** exercício movido entre divisões por arraste ou pelo menu; efeito progressivo ao segurar a alça.
+- **Dados:** Room continua no **v11**; backup público **v11**. Arquivos v2–v10 continuam importáveis; o app 0.9.1 não abre o v11.
+- **Versão:** 0.9.1, sem mudança. Versão, push, PR, merge e release dependem de autorização.
+- **Verificação:** [registro de implementação](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).

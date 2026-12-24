@@ -39,6 +39,10 @@ Pedido do Rhuan em 22/12/2026, implementado sobre a 0.9.0 e entregue na 0.9.1. N
 - **Arrastar o card inteiro** cobriria boa parte da tela e esconderia o destino.
 - **Overlay separado** exigiria desenhar o exercício duas vezes, sem ganho sobre mover o próprio cabeçalho.
 
+## Revisão posterior
+
+Em 24/12/2026, o limite do card foi revisto **no plano**: o exercício pode ir para outra divisão ([UX-FB-32](exercicio-entre-divisoes.md)). No treino em andamento, o limite continua.
+
 ## O que substitui
 
 - [S14, etapa C](S14-etapa-c-execucao.md): o início imediato pela alça deixa de valer no **plano**. No treino continua.

@@ -326,6 +326,19 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 
 [Decisão](decisoes/reordenacao-exercicios.md); [homologação](homologacao/HOMOLOGACAO-REORDENACAO.md).
 
+## Início da semana e exercícios entre divisões
+
+| Referência | Entrega | Código e teste |
+| --- | --- | --- |
+| RF-235 | Escolha do dia, com segunda como padrão | [UserSettings](../app/src/main/java/com/loggym/domain/model/UserSettings.kt), [SettingsScreen](../app/src/main/java/com/loggym/ui/settings/SettingsScreen.kt), [WeekStartTest](../app/src/test/java/com/loggym/domain/model/WeekStartTest.kt), [UserPreferencesTest](../app/src/test/java/com/loggym/data/preferences/UserPreferencesTest.kt), [WeekStartFlowTest](../app/src/androidTest/java/com/loggym/e2e/WeekStartFlowTest.kt) |
+| RF-236 | Calendário, filtros e Estatísticas | [HistoryFilter](../app/src/main/java/com/loggym/domain/logic/HistoryFilter.kt), [ActivityStatistics](../app/src/main/java/com/loggym/domain/logic/ActivityStatistics.kt), [HistoryFilters](../app/src/main/java/com/loggym/ui/history/HistoryFilters.kt), [HistoryFilterTest](../app/src/test/java/com/loggym/domain/logic/HistoryFilterTest.kt), [ActivityStatisticsTest](../app/src/test/java/com/loggym/domain/logic/ActivityStatisticsTest.kt), [HistoryRangeDialogTest](../app/src/androidTest/java/com/loggym/e2e/HistoryRangeDialogTest.kt) |
+| RF-237 | Backup v11 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
+| RF-238 | Efeito ao segurar a alça | [ExerciseReorderSupport](../app/src/main/java/com/loggym/ui/components/ExerciseReorderSupport.kt), [ExerciseDragHandle](../app/src/main/java/com/loggym/ui/components/ExerciseDragHandle.kt), [PlanExerciseTransferTest](../app/src/androidTest/java/com/loggym/e2e/PlanExerciseTransferTest.kt) |
+| RF-239 e RF-240 | Arraste entre divisões e recusa de repetido | [ExerciseTransferState](../app/src/main/java/com/loggym/ui/plans/ExerciseTransferState.kt), [PlanRepositoryImpl](../app/src/main/java/com/loggym/data/repository/PlanRepositoryImpl.kt), [ExerciseTransferStateTest](../app/src/test/java/com/loggym/ui/plans/ExerciseTransferStateTest.kt), [MoveExerciseToWorkoutTest](../app/src/sharedTest/java/com/loggym/data/repository/MoveExerciseToWorkoutTest.kt), [PlanExerciseTransferTest](../app/src/androidTest/java/com/loggym/e2e/PlanExerciseTransferTest.kt) |
+| RF-241 e RF-242 | Menu e treino em andamento | [PlanEditorViewModel](../app/src/main/java/com/loggym/ui/plans/PlanEditorViewModel.kt), [PlanEditorViewModelTest](../app/src/test/java/com/loggym/ui/plans/PlanEditorViewModelTest.kt), [PlanExerciseTransferTest](../app/src/androidTest/java/com/loggym/e2e/PlanExerciseTransferTest.kt) |
+
+Decisões sobre a [semana](decisoes/inicio-da-semana.md) e as [divisões](decisoes/exercicio-entre-divisoes.md); [homologação pendente](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+
 ## Revisões integradas sem novo número de RF
 
 | Referência | Entrega | Código e teste |

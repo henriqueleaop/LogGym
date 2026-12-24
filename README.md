@@ -21,7 +21,7 @@ A versão configurada no código é **0.9.1** (versionCode 13). Consulte o [esta
 | Linguagem e build | Kotlin 2.4, AGP 9, Gradle 9.8 (wrapper) |
 | UI e navegação | Jetpack Compose, Material 3, Navigation Compose, identidade A5 / Índigo Técnico |
 | Persistência | Room 2.8 / SQLite (esquema v11), DataStore Preferences |
-| Backup | Arquivo `.loggym` ou `.txt` v10, importação v2–v10 via SAF; backup automático com WorkManager |
+| Backup | Arquivo `.loggym` ou `.txt` v11, importação v2–v11 via SAF; backup automático com WorkManager |
 | Injeção e assincronismo | Hilt, KSP, Coroutines e Flow |
 | Testes | JUnit 4, Robolectric e Compose UI Test |
 
