@@ -144,7 +144,9 @@ class SessionScreenTest {
     @Test fun backFlushesAndResumeRestoresDraftThenDiscardRequiresConfirmation() {
         waitForScreen()
         typeDuration(1, "60")
-        click("Salvar")
+        // O teclado ainda sobe e move o botão: o toque por posição às vezes caía fora dele e a folha seguia aberta.
+        compose.onNodeWithText("Salvar").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertEquals("60", compose.runOnIdle { vm.uiState.value.entries.values.first().duration })
         compose.onNodeWithContentDescription("Voltar e salvar").performClick()
         compose.waitUntil(10_000) { left }
         assertEquals(60, runBlocking { sessions.observeDraft().first()!!.exercises.single().sets[0].durationSeconds })
