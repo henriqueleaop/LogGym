@@ -295,3 +295,11 @@ Plano aprovado pelo Rhuan em 21/12/2026 (UX-FB-21, 22, 23, 27 e 28), com o UX-FB
 ## Reordenação de exercícios e ajustes de interface
 
 Pedido do Rhuan em 22/12/2026, implementado na branch `feature/reordenacao-exercicios`. [Decisão](decisoes/reordenacao-exercicios.md), [implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md). Depois de homologar, ele autorizou na mesma data a versão 0.9.1 (versionCode 13), o push, o PR e o merge, com acompanhamento da CI. A release é publicada por ele.
+
+## Início da semana e exercícios entre divisões
+
+Plano dos UX-FB-31 e 32 aprovado pelo Rhuan em 24/12/2026, implementado na branch `feature/UX-FB-31-32-semana-e-divisoes`. Decisões sobre a [semana](decisoes/inicio-da-semana.md) e as [divisões](decisoes/exercicio-entre-divisoes.md), [implementação](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md). Versão 0.9.2 (versionCode 14), push, PR e merge autorizados pelo Rhuan em 24/12/2026, com acompanhamento da CI. A release é publicada por ele.
+
+## Treino planejado, catálogo e subgrupos
+
+Plano do UX-FB-33, do UX-FB-34 e da etapa 1 do UX-FB-35 aprovado pelo Rhuan em 24/12/2026, implementado na branch `feature/UX-FB-33-35-catalogo-subgrupos-planejado`, sobre a anterior. Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md). [Implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md). Versão 0.9.2 (versionCode 14), push, PR e merge autorizados pelo Rhuan em 24/12/2026, com acompanhamento da CI. A release é publicada por ele.

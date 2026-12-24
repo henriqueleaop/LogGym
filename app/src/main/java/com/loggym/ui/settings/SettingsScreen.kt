@@ -22,6 +22,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
 import com.loggym.domain.model.ThemeMode
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
 
@@ -44,18 +45,24 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
             else if (state.settings == null) LoadingState()
             state.settings?.let { settings ->
                 com.loggym.ui.components.SectionHeading(stringResource(R.string.settings_appearance))
-                Column(Modifier.selectableGroup()) {
-                    ThemeMode.entries.forEach { mode ->
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .selectable(settings.themeMode == mode, enabled = !blocked, role = Role.RadioButton,
-                                onClick = { viewModel.setTheme(mode) }).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = settings.themeMode == mode, onClick = null, enabled = !blocked)
-                            Text(stringResource(when (mode) {
-                                ThemeMode.SYSTEM -> R.string.theme_system
-                                ThemeMode.LIGHT -> R.string.theme_light
-                                ThemeMode.DARK -> R.string.theme_dark
-                            }), Modifier.padding(start = 12.dp))
-                        }
+                RadioOptions(ThemeMode.entries, settings.themeMode, !blocked, viewModel::setTheme) { mode ->
+                    when (mode) {
+                        ThemeMode.SYSTEM -> R.string.theme_system
+                        ThemeMode.LIGHT -> R.string.theme_light
+                        ThemeMode.DARK -> R.string.theme_dark
+                    }
+                }
+                HorizontalDivider()
+                Column {
+                    com.loggym.ui.components.SectionHeading(stringResource(R.string.settings_week_start))
+                    Text(stringResource(R.string.settings_week_start_help), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                RadioOptions(WeekStart.entries, settings.weekStart, !blocked, viewModel::setWeekStart, { "settings-week-${it.key}" }) { day ->
+                    when (day) {
+                        WeekStart.SUNDAY -> R.string.week_start_sunday
+                        WeekStart.MONDAY -> R.string.week_start_monday
+                        WeekStart.SATURDAY -> R.string.week_start_saturday
                     }
                 }
                 HorizontalDivider()
@@ -88,6 +95,21 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                 BackupSection(backup, !busy, viewModel::export, viewModel::writeExport, viewModel::importBackup,
                     viewModel::confirmImport, viewModel::cancelBackup, onNavigationLock = { backupLocked = it })
                 AutoBackupSummary(autoBackup, enabled = !blocked && !backupLocked, onConfigure = onConfigureAutoBackup)
+            }
+        }
+    }
+}
+
+/** Escolha única; cada linha inteira é o alvo do toque. */
+@Composable
+private fun <T> RadioOptions(options: List<T>, selected: T, enabled: Boolean, onSelect: (T) -> Unit, tag: (T) -> String? = { null }, label: (T) -> Int) {
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(tag(option)?.let { Modifier.testTag(it) } ?: Modifier)
+                .selectable(selected == option, enabled = enabled, role = Role.RadioButton,
+                    onClick = { onSelect(option) }).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected == option, onClick = null, enabled = enabled)
+                Text(stringResource(label(option)), Modifier.padding(start = 12.dp))
             }
         }
     }

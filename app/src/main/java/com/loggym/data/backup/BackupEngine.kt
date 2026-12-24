@@ -13,6 +13,7 @@ import com.loggym.domain.backup.auto.NoAutoBackupStore
 import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.UserSettings
+import com.loggym.domain.model.WeekStart
 import com.loggym.domain.repository.DraftTimerStore
 import com.loggym.domain.repository.NoOpDraftTimerStore
 import com.loggym.domain.repository.PersistedPreferences
@@ -80,7 +81,7 @@ class BackupEngine @Inject constructor(
         val header = BackupHeader(magic = if (undo) "LOGGYM_UNDO" else "LOGGYM_BACKUP", mode = mode,
             createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
             preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled,
-                restSoundEnabled = settings.settings.restSoundEnabled),
+                restSoundEnabled = settings.settings.restSoundEnabled, weekStart = settings.settings.weekStart.key),
             previousOnboarding = if (undo) settings.onboardingCompleted else null)
         val atomic = AtomicFile(file)
         val stream = atomic.startWrite()
@@ -148,12 +149,13 @@ class BackupEngine @Inject constructor(
             }
         } finally { staging.close(); context.deleteDatabase(name) }
     }
-    /** Grava as preferências do arquivo e confere o resultado. Arquivo anterior à v8 mantém o som do descanso do aparelho. */
+    /** Grava as preferências do arquivo e confere o resultado. Arquivo anterior à v8 mantém o som do descanso do aparelho; sem dia de início da semana, vale o padrão. */
     private suspend fun replacePreferences(header: BackupHeader, undo: Boolean) {
         val source = header.preferences
         val target = PersistedPreferences(
             UserSettings(ThemeMode.fromKey(source.theme), source.prefillEnabled,
-                source.restSoundEnabled ?: preferences.snapshot().settings.restSoundEnabled),
+                source.restSoundEnabled ?: preferences.snapshot().settings.restSoundEnabled,
+                WeekStart.fromKey(source.weekStart)),
             if (undo) requireNotNull(header.previousOnboarding) else true)
         preferences.replace(target)
         check(preferences.snapshot() == target)

@@ -1,5 +1,7 @@
 package com.loggym.data.backup
 
+import com.loggym.domain.model.WeekStart
+
 import com.loggym.FAILED_REQUIREMENT
 import com.loggym.assertRejects
 import android.content.Context
@@ -163,7 +165,7 @@ class BackupEngineTest {
         val t = exported(BackupMode.FULL)
         val file = engine.file(t, "import")
         val v4Columns = BackupColumns.all.values.flatten().filter { it.since == 4 }.map { it.name }.toSet()
-        val newNatives = com.loggym.data.seed.NativeExercises.all.filter { it.catalogVersion > 1 }.map { it.key }.toSet()
+        val newNatives = com.loggym.data.seed.NativeExercises.available.filter { it.catalogVersion > 1 }.map { it.key }.toSet()
         val lines = file.readText().trimEnd('\n').split('\n').mapNotNull { line ->
             val obj = BackupFormat.json.parseToJsonElement(line).jsonObject
             val type = obj.getValue("recordType").jsonPrimitive.content
@@ -185,7 +187,7 @@ class BackupEngineTest {
         val natives = db.openHelper.readableDatabase.query("SELECT native_key, is_unilateral, tracking_type FROM exercises WHERE is_custom = 0").use { c ->
             buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1) to c.getString(2)) }
         }
-        com.loggym.data.seed.NativeExercises.all.forEach { native ->
+        com.loggym.data.seed.NativeExercises.available.forEach { native ->
             assertEquals(native.key, (if (native.isUnilateral) 1 else 0) to native.trackingType.key, natives[native.key])
         }
         assertNotNull(sessions.observeDraft().first())
@@ -252,7 +254,7 @@ class BackupEngineTest {
 
         assertEquals(500.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)
         val after = sessions.observeSession(done.id).first()!!
-        assertEquals(before.exercises.map { it.copy(equipment = Equipment.CABLES) }, after.exercises)
+        assertEquals(before.withoutPlannedData().exercises.map { it.copy(equipment = Equipment.CABLES) }, after.exercises)
         assertEquals(before.copy(exercises = emptyList()), after.copy(exercises = emptyList()))
         // Personalizado: a escolha é da pessoa.
         assertEquals(Equipment.CABLE, db.exerciseDao().getById(custom)!!.equipment)
@@ -307,7 +309,7 @@ class BackupEngineTest {
     @Test fun v10KeepsGroupsFactorsAndEditedNativesThroughRestoreAndRollback() = runBlocking {
         fixture()
         val groups = MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, coordinator)
-        val lombar = (groups.create("Lombar") as SaveMuscleGroupResult.Saved).id
+        val lombar = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
         val pulldown = db.exerciseDao().getAll().single { it.nativeKey == "puxada_frontal" }
         val muscles = MuscleParticipations(mapOf(MuscleGroup.BACK to 100, MuscleGroup.BICEPS to 35, lombar to 0), MuscleGroup.BACK)
         exercises.update(pulldown.id, ExerciseDraft("Puxada do meu jeito", muscles, null, equipment = pulldown.equipment))
@@ -321,7 +323,7 @@ class BackupEngineTest {
             db.exerciseDao().getById(pulldown.id)!!.overrides)
         val full = exported(BackupMode.FULL); val interrupted = exported(BackupMode.FULL)
 
-        exercises.restoreNative(pulldown.id); groups.rename(lombar, "Outro nome"); groups.setArchived(lombar, false)
+        exercises.restoreNative(pulldown.id); groups.update(lombar, "Outro nome", null); groups.setArchived(lombar, false)
         val changed = state(); assertNotEquals(before, changed)
         engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
         assertFalse(engine.restore(interrupted)); assertEquals(changed, state())
@@ -335,6 +337,26 @@ class BackupEngineTest {
         assertEquals(before[0], db.exerciseDao().getAll())
         assertNull(sessions.observeDraft().first())
         assertEquals(listOf(lombar.key), db.muscleGroupDao().getAll().map { it.key })
+    }
+
+    /** UX-FB-35: o planejado, os vínculos e as horas voltam iguais; um arquivo v11 abre sem o dado, e não com zero. */
+    @Test fun v12KeepsThePlannedWorkoutAndV11OpensWithoutIt() = runBlocking {
+        fixture()
+        val ids = listOf(sessions.observeHistory().first().single().id, sessions.observeDraft().first()!!.id)
+        suspend fun state() = ids.map { sessions.observeSession(it).first() ?: sessions.observeDraft().first() to sessions.getPlannedExercises(it) }
+        val before = state()
+        assertEquals(listOf(2, 2), ids.map { sessions.getPlannedExercises(it).size })
+        assertEquals(clock.instant(), sessions.observeSession(ids[0]).first()!!.exercises[0].sets[0].completedAt)
+        val t = exported(BackupMode.FULL)
+        val old = rewriteBackupHeader(engine.file(t, "import").readBytes()) { JsonObject(it + ("version" to JsonPrimitive(11))) }
+        assertTrue(engine.restore(t))
+        assertEquals(before, state())
+
+        val legacy = token(); engine.file(legacy, "import").writeBytes(old)
+        assertTrue(engine.restore(legacy))
+        assertEquals(listOf(0, 0), ids.map { sessions.getPlannedExercises(it).size })
+        val opened = sessions.observeSession(ids[0]).first()!!
+        assertTrue(opened.exercises.all { e -> e.plannedId == null && e.sets.all { it.isCompleted && it.completedAt == null } })
     }
 
     /** S21: arquivo v9 recebe fatores padrão pelo principal gravado, no cadastro e nos treinos. */
@@ -548,7 +570,7 @@ class BackupEngineTest {
         restart()
         assertEquals("Destino anterior", plans.observePlan(plan).first()!!.name)
         assertEquals(!settings.settings.prefillEnabled, preferences.snapshot().settings.prefillEnabled)
-        assertEquals(original, sessions.observeDraft().first())
+        assertEquals(original!!.withoutPlannedData(), sessions.observeDraft().first())
     }
 
     /** UX-FB-25: backup v8 guarda índice ou automática; a importação grava o RGB que era exibido, como a migração 9→10. */
@@ -634,5 +656,24 @@ class BackupEngineTest {
         sessions.saveSetAndSetCompleted(second.exercises.first().sets.first().id, SetValues(40.0, 10), true)
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(second.id))
         assertNull(draftTimerStore.read())
+    }
+
+    /** UX-FB-31: o dia de início volta pelo v11; arquivo anterior não informa e deixa segunda; a reversão repõe o anterior. */
+    @Test fun weekStartSurvivesRestoreRollbackAndLegacyFilesUseMonday() = runBlocking {
+        fixture()
+        suspend fun start() = preferences.snapshot().settings.weekStart
+        preferences.setWeekStart(WeekStart.SUNDAY)
+        val current = exported(BackupMode.FULL); val light = exported(BackupMode.WITHOUT_HISTORY); val v10 = exported(BackupMode.FULL)
+        engine.file(v10, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(10))) }) }
+        preferences.setWeekStart(WeekStart.SATURDAY)
+        assertTrue(engine.restore(v10)); assertEquals(WeekStart.MONDAY, start())
+        assertTrue(engine.restore(current)); assertEquals(WeekStart.SUNDAY, start())
+        preferences.setWeekStart(WeekStart.SATURDAY)
+        assertTrue(engine.restore(light)); assertEquals(WeekStart.SUNDAY, start())
+
+        val sunday = exported(BackupMode.FULL)
+        preferences.setWeekStart(WeekStart.SATURDAY)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(sunday)); assertEquals(WeekStart.SATURDAY, start())
     }
 }

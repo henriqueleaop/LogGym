@@ -126,3 +126,18 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         LegacyMuscleGroupConversion.convert(db)
     }
 }
+
+/**
+ * UX-FB-34/35: planejado de cada treino, hora de conclusão das séries e grupo principal dos subgrupos personalizados.
+ * Nada é deduzido para o que já existia: treinos antigos e o rascunho aberto ficam sem o dado.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `session_planned_exercises` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `session_id` INTEGER NOT NULL, `exercise_id` INTEGER NOT NULL, `exercise_name` TEXT NOT NULL, `muscle_groups` TEXT NOT NULL, `primary_group` TEXT, `position` INTEGER NOT NULL, `tracking_type` TEXT NOT NULL, `target_sets` INTEGER NOT NULL, `rep_min` INTEGER, `rep_max` INTEGER, `target_duration_seconds` INTEGER, FOREIGN KEY(`session_id`) REFERENCES `sessions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_session_planned_exercises_session_id` ON `session_planned_exercises` (`session_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_session_planned_exercises_exercise_id` ON `session_planned_exercises` (`exercise_id`)")
+        db.execSQL("ALTER TABLE `session_exercises` ADD COLUMN `planned_id` INTEGER")
+        db.execSQL("ALTER TABLE `session_sets` ADD COLUMN `completed_at` INTEGER")
+        db.execSQL("ALTER TABLE `custom_muscle_groups` ADD COLUMN `parent_key` TEXT")
+    }
+}

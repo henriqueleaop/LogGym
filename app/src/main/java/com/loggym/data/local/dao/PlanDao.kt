@@ -107,6 +107,15 @@ interface PlanDao {
     @Query("UPDATE workout_exercises SET position = :position WHERE id = :workoutExerciseId")
     suspend fun updateWorkoutExercisePosition(workoutExerciseId: Long, position: Int)
 
+    @Query("SELECT * FROM workout_exercises WHERE workout_id = :workoutId ORDER BY position, id")
+    suspend fun getWorkoutExercises(workoutId: Long): List<WorkoutExerciseEntity>
+
+    @Query("SELECT plan_id FROM workouts WHERE id = :workoutId")
+    suspend fun getPlanIdOfWorkout(workoutId: Long): Long?
+
+    @Query("UPDATE workout_exercises SET workout_id = :workoutId, position = :position WHERE id = :workoutExerciseId")
+    suspend fun placeWorkoutExercise(workoutExerciseId: Long, workoutId: Long, position: Int): Int
+
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM workout_exercises WHERE workout_id = :workoutId")
     suspend fun nextWorkoutExercisePosition(workoutId: Long): Int
 }

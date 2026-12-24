@@ -37,30 +37,31 @@ class ExerciseFilterTest {
     }
 
     @Test
-    fun `busca nativa encontra por pai, apelido e etiqueta, com as palavras em qualquer ordem - S18`() {
-        val natives = com.loggym.data.seed.NativeExercises.all.mapIndexed { i, native ->
+    fun `na busca, familias e variacoes seguem a relevancia - UX-FB-33`() {
+        val natives = com.loggym.data.seed.NativeExercises.available.mapIndexed { i, native ->
             exercise(i + 1L, native.name, native.primaryGroup).copy(catalog = native.catalog)
         }
-        fun find(query: String) = filterExercises(natives, query, null).map { it.name }
-        val bySearch = find("halteres supino")
-        assertTrue(bySearch.isNotEmpty() && bySearch.all { "supino" in it.lowercase() })
-        val parent = natives.first { it.name != it.catalog!!.parentName }
-        assertTrue(parent.name in find(parent.catalog!!.parentName))
-        val aliased = natives.first { it.catalog!!.aliases.isNotEmpty() }
-        assertTrue(aliased.name in find(aliased.catalog!!.aliases.first().uppercase()))
-        assertEquals(emptyList<String>(), find("supino inexistente"))
+        val found = filterExercises(natives, "remada alta", null)
+        val tree = com.loggym.ui.components.exerciseTree(found, searching = true)
+        assertEquals(listOf("Remada alta na máquina", "Remada alta na polia", "Remada alta com barra", "Remada alta com halteres",
+            "Remada alta unilateral na máquina").toSet(), found.take(5).map { it.name }.toSet())
+        assertEquals(found.first().name, tree.families.first().variants.first().name)
+        assertEquals("Remada", com.loggym.ui.components.exerciseTree(filterExercises(natives, "high row", null), searching = true).families.first().name)
+        // Sem busca, a mesma lista volta à ordem alfabética das famílias.
+        val names = com.loggym.ui.components.exerciseTree(found).families.map { it.name }
+        assertEquals(names.sortedWith(java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))), names)
     }
 
     @Test
     fun `arvore agrupa por pai em ordem alfabetica e separa personalizados - S18`() {
-        val catalog = com.loggym.data.seed.NativeExercises.all.mapIndexed { i, native ->
+        val catalog = com.loggym.data.seed.NativeExercises.available.mapIndexed { i, native ->
             exercise(i + 1L, native.name, native.primaryGroup).copy(catalog = native.catalog)
         }
         val mine = exercise(5_000, "Meu supino", MuscleGroup.CHEST).copy(isCustom = true)
         val tree = com.loggym.ui.components.exerciseTree(catalog.shuffled(java.util.Random(7)) + mine)
         assertEquals(listOf(mine), tree.custom)
-        assertEquals(71, tree.families.size)
-        assertEquals(652, tree.families.sumOf { it.variants.size })
+        assertEquals(65, tree.families.size)
+        assertEquals(421, tree.families.sumOf { it.variants.size })
         val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
         assertEquals(tree.families.map { it.name }.sortedWith(collator), tree.families.map { it.name })
         tree.families.forEach { family ->

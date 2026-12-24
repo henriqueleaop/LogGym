@@ -20,11 +20,13 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.logic.TrainingDayStatus
+import com.loggym.domain.model.WeekStart
 
 class HistoryViewModelTest {
     @get:Rule val main = MainDispatcherRule()
     private val models = TestViewModelStore()
     private val repository = FakeRepository()
+    private val preferences = com.loggym.FakeUserPreferences()
     private val library = object : com.loggym.domain.repository.ExerciseRepository by
         (java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(com.loggym.domain.repository.ExerciseRepository::class.java)) { _, _, _ ->
             error("Não utilizado") } as com.loggym.domain.repository.ExerciseRepository) {
@@ -35,7 +37,7 @@ class HistoryViewModelTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-18T15:00:00Z"), ZoneOffset.UTC)
     @After fun close() { models.clear() }
 
-    private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator()))
+    private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
     private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, library, PersistenceCoordinator()))
     private fun summary(id: Long, start: String, partial: Boolean = false) =
         SessionSummary(id, "Plano", "Divisão $id", Instant.parse(start), Instant.parse(start).plusSeconds(3_000), isPartial = partial)
@@ -78,7 +80,7 @@ class HistoryViewModelTest {
             com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "Nome novo", MuscleParticipations.of(MuscleGroup.CALVES), 3, 10.0),
             com.loggym.domain.logic.HistoryExerciseTotals(1, 7, "Nome antigo", MuscleParticipations.of(MuscleGroup.CALVES), 4, null))
         val saved = SavedStateHandle()
-        fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator()))
+        fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
         val vm = model()
         assertNull(vm.uiState.awaitFirst { !it.isLoading }.filtered)
         val filter = com.loggym.domain.logic.HistoryFilter(com.loggym.domain.logic.HistoryPeriod.CUSTOM, LocalDate.of(2026, 12, 16),
@@ -349,5 +351,18 @@ class HistoryViewModelTest {
             return true
         }
         override suspend fun discardSession(sessionId: Long) = false
+    }
+
+    /** UX-FB-31: trocar o dia refaz o filtro aberto sem recarregar a tela. */
+    @Test fun weekStartReachesTheCalendarAndTheOpenFilter() = runTest {
+        // Domingo, 13/12; hoje é sexta, 18/12.
+        repository.history.value = listOf(summary(1, "2026-12-13T15:00:00Z"))
+        val vm = list()
+        assertEquals(WeekStart.MONDAY, vm.uiState.awaitFirst { !it.isLoading }.weekStart)
+        vm.setFilter(com.loggym.domain.logic.HistoryFilter(period = com.loggym.domain.logic.HistoryPeriod.WEEK))
+        assertTrue(vm.uiState.awaitFirst { it.filtered != null }.filtered!!.rows.isEmpty())
+        preferences.setWeekStart(WeekStart.SUNDAY)
+        val state = vm.uiState.awaitFirst { it.weekStart == WeekStart.SUNDAY }
+        assertEquals(listOf(1L), state.filtered!!.rows.map { it.session.id })
     }
 }

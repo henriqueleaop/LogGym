@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
  *
  * @param longPress exige manter o dedo parado pelo tempo de toque longo do sistema antes de [onStart]; se o dedo se
  * mover antes, o gesto fica com a rolagem da lista. Sem ele, o arraste começa assim que o dedo se move na vertical.
+ * @param onHoldChange com [longPress], true do toque até o arraste começar ou o dedo desistir.
  */
 @Composable
 internal fun Modifier.exerciseDragHandle(
@@ -34,12 +35,14 @@ internal fun Modifier.exerciseDragHandle(
     onDrag: (Float) -> Unit,
     onEnd: () -> Unit,
     onCancel: () -> Unit,
+    onHoldChange: (Boolean) -> Unit = {},
 ): Modifier {
     // O gesto sobrevive a recomposições: lê sempre os callbacks mais recentes.
     val currentStart by rememberUpdatedState(onStart)
     val currentDrag by rememberUpdatedState(onDrag)
     val currentEnd by rememberUpdatedState(onEnd)
     val currentCancel by rememberUpdatedState(onCancel)
+    val currentHoldChange by rememberUpdatedState(onHoldChange)
     val handle = remember { mutableStateOf<LayoutCoordinates?>(null) }
     return onGloballyPositioned { handle.value = it }.pointerInput(key, enabled, longPress) {
         if (!enabled) return@pointerInput
@@ -51,7 +54,8 @@ internal fun Modifier.exerciseDragHandle(
             val down = awaitFirstDown(requireUnconsumed = false)
             var initial = 0f
             val pointer = if (longPress) {
-                awaitLongPressOrCancellation(down.id)
+                currentHoldChange(true)
+                try { awaitLongPressOrCancellation(down.id) } finally { currentHoldChange(false) }
             } else {
                 awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop -> change.consume(); initial = overSlop }
             } ?: return@awaitEachGesture

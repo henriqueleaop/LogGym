@@ -6,6 +6,7 @@ import com.loggym.data.seed.NativeExercises
 import com.loggym.data.local.Converters
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.WeekStart
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
@@ -16,12 +17,13 @@ import java.security.MessageDigest
 
 /**
  * [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido.
+ * [weekStart] ausente ou nulo (sempre, em arquivo anterior à v11): vale [WeekStart.DEFAULT].
  * [autoCompleteEnabled]: a conclusão automática foi removida; o campo continua no formato para que v2–v8 sigam
  * compatíveis, é gravado como falso e ignorado na importação.
  */
 @Serializable
 data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false,
-    val restSoundEnabled: Boolean? = null)
+    val restSoundEnabled: Boolean? = null, val weekStart: String? = WeekStart.DEFAULT.key)
 class IncompatibleBackupVersion : IllegalArgumentException("Versão de backup incompatível")
 @Serializable
 data class BackupHeader(val magic: String = "LOGGYM_BACKUP", val version: Int = BackupFormat.VERSION,
@@ -45,35 +47,41 @@ object BackupFormat {
      * 0.8.1: a v9 também aceita o equipamento "cables" (duas polias), que nenhuma versão publicada antes gravava.
      * S21: v10 acrescenta os grupos personalizados, o fator de cada grupo (`back=100,biceps=50`), o principal também nos
      * treinos e os campos alterados dos nativos.
+     * UX-FB-31: v11 acrescenta o dia de início da semana às preferências.
+     * UX-FB-34/35: v12 acrescenta o planejado de cada treino, a hora de conclusão das séries e os subgrupos.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 10
+    const val VERSION = 12
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
+    const val WEEK_START_SINCE = 11
+    const val PLANNED_SINCE = 12
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
     const val MAX_ROWS = 500_000
     val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false }
     /** Na ordem de gravação: um grupo personalizado vem antes de quem o cita. */
-    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "sessions", "session_exercises", "session_sets")
+    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "sessions", "session_planned_exercises", "session_exercises", "session_sets")
     /** Cadastro, presente também no backup sem histórico. As demais são do histórico. */
     val catalogTables = setOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises")
-    fun tablesOf(version: Int): List<String> = if (version >= MUSCLE_FACTORS_SINCE) tables else tables - "custom_muscle_groups"
+    fun tablesOf(version: Int): List<String> = tables - setOfNotNull("custom_muscle_groups".takeIf { version < MUSCLE_FACTORS_SINCE },
+        "session_planned_exercises".takeIf { version < PLANNED_SINCE })
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
      * originais) e precisa reproduzir exatamente o hash publicado; a v2 acrescenta tipo e unilateral; a v3, as variações e o grupo principal.
+     * A v5 acrescenta os retirados; até a v4 valem o nome e os grupos publicados na época.
      * A v3 foi publicada antes de "duas polias" existir: nela, esses exercícios continuam como "polia".
      */
-    fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.joinToString("\n") {
+    fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.map { it.asOf(version) }.joinToString("\n") {
         val base = "${it.key}|${it.name}|${Converters.encodeMuscleGroups(it.muscleGroups)}|${it.description}"
         when (version) {
             1 -> base
             2 -> "$base|${it.trackingType.key}|${it.isUnilateral}"
             else -> {
                 val equipment = if (version == 3 && it.equipment == Equipment.CABLES) Equipment.CABLE else it.equipment
-                "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}"
+                "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}" + if (version >= 5) "|${it.isRetired}" else ""
             }
         }
     }.toByteArray(Charsets.UTF_8))
@@ -146,7 +154,7 @@ object BackupFormat {
                     val legacyUndo = internal && version == 1
                     if (version !in SUPPORTED_VERSIONS && !legacyUndo) throw IncompatibleBackupVersion()
                     require(data.jsonObject.keys == setOf("magic", "version", "mode", "createdAt", "appVersion", "catalog", "floors", "preferences", "previousOnboarding"))
-                    require(data.jsonObject.getValue("preferences").jsonObject.keys ==
+                    require(data.jsonObject.getValue("preferences").jsonObject.keys.let { if (version >= WEEK_START_SINCE) it - "weekStart" else it } ==
                         setOfNotNull("theme", "prefillEnabled", "autoCompleteEnabled".takeUnless { legacyUndo }, "restSoundEnabled".takeIf { version >= 8 }))
                     val fields = data.jsonObject
                     for (key in listOf("magic", "mode", "appVersion", "catalog")) require(fields.getValue(key).jsonPrimitive.isString)
@@ -157,6 +165,9 @@ object BackupFormat {
                     require(prefs.getValue("prefillEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
                     if (!legacyUndo) require(prefs.getValue("autoCompleteEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
                     if (version >= 8) require(prefs.getValue("restSoundEnabled").let { it != JsonNull && it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } }) { "Preferência de som inválida" }
+                    prefs["weekStart"]?.takeIf { it != JsonNull }?.let {
+                        require(it.jsonPrimitive.isString && WeekStart.entries.any { day -> day.key == it.jsonPrimitive.content }) { "Início da semana inválido" }
+                    }
                     require(fields.getValue("previousOnboarding").let { it == JsonNull || it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } })
                     metadata = json.decodeFromJsonElement<BackupHeader>(data)
                     require(catalogVersionOf(metadata.catalog) != null) { "Catálogo de exercícios mais novo que o deste app: atualize o LogGym" }

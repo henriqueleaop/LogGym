@@ -17,14 +17,23 @@ sealed interface MuscleGroupId {
 }
 
 /**
- * Grupos nativos (RF-130), usados também pelo catálogo e pelos seus hashes publicados.
+ * Grupos nativos (RF-130), usados também pelo catálogo e pelos seus hashes publicados. Quem tem [parent] é subgrupo
+ * (UX-FB-34) e fica logo depois do principal: a ordem relativa dos 14 originais nunca muda.
  * O rótulo exibido vem dos recursos de texto da UI.
  */
-enum class MuscleGroup(override val key: String) : MuscleGroupId {
+enum class MuscleGroup(override val key: String, val parent: MuscleGroup? = null) : MuscleGroupId {
     CHEST("chest"),
+    CHEST_UPPER("chest_upper", CHEST),
+    CHEST_MID_LOWER("chest_mid_lower", CHEST),
     BACK("back"),
+    LATS("lats", BACK),
+    UPPER_BACK("upper_back", BACK),
+    LOWER_BACK("lower_back", BACK),
     TRAPS("traps"),
     SHOULDERS("shoulders"),
+    FRONT_DELTS("front_delts", SHOULDERS),
+    SIDE_DELTS("side_delts", SHOULDERS),
+    REAR_DELTS("rear_delts", SHOULDERS),
     BICEPS("biceps"),
     TRICEPS("triceps"),
     FOREARMS("forearms"),
@@ -38,6 +47,9 @@ enum class MuscleGroup(override val key: String) : MuscleGroupId {
     ;
 
     companion object {
+        /** Os 14 grupos principais. */
+        val roots: List<MuscleGroup> = entries.filter { it.parent == null }
+
         fun fromKey(key: String): MuscleGroup? = entries.firstOrNull { it.key == key }
     }
 }
@@ -57,4 +69,6 @@ data class CustomMuscleGroupId private constructor(override val key: String) : M
 }
 
 /** Cadastro de um grupo personalizado. Arquivado sai das novas associações e continua valendo onde já é usado. */
-data class CustomMuscleGroup(val id: CustomMuscleGroupId, val name: String, val isArchived: Boolean = false)
+data class CustomMuscleGroup(val id: CustomMuscleGroupId, val name: String, val isArchived: Boolean = false,
+    /** UX-FB-34: grupo principal de que este é subgrupo; nulo = é um grupo principal. */
+    val parent: MuscleGroupId? = null)

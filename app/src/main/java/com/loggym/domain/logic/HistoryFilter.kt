@@ -1,10 +1,11 @@
 package com.loggym.domain.logic
 
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.SessionSummary
+import com.loggym.domain.model.WeekStart
 import java.math.BigDecimal
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
@@ -35,10 +36,10 @@ data class HistoryFilter(
 ) {
     val isActive: Boolean get() = period != null || group != null || exerciseId != null || workoutName != null
 
-    /** Dias incluídos, com as duas pontas. A semana vai de segunda a domingo. */
-    fun range(today: LocalDate): ClosedRange<LocalDate>? = when (period) {
+    /** Dias incluídos, com as duas pontas. A semana começa no dia escolhido nas Configurações. */
+    fun range(today: LocalDate, weekStart: WeekStart = WeekStart.DEFAULT): ClosedRange<LocalDate>? = when (period) {
         null -> null
-        HistoryPeriod.WEEK -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).let { it..it.plusDays(6) }
+        HistoryPeriod.WEEK -> weekStart.weekOf(today).let { it..it.plusDays(6) }
         HistoryPeriod.MONTH -> today.withDayOfMonth(1)..today.with(TemporalAdjusters.lastDayOfMonth())
         HistoryPeriod.LAST_30_DAYS -> today.minusDays(29)..today
         HistoryPeriod.CUSTOM -> if (from == null || to == null) null else minOf(from, to)..maxOf(from, to)
@@ -47,13 +48,17 @@ data class HistoryFilter(
     /**
      * Com grupo ou exercício, cada treino conta só as ocorrências que atendem a todos os filtros. Um grupo entra quando
      * participa com fator acima de zero, e então as séries e o volume já calculados são multiplicados pelo fator
-     * (UX-FB-23). Sem grupo, valem os números reais.
+     * (UX-FB-23). Um grupo principal inclui os subgrupos, conforme a [hierarchy]. Sem grupo, valem os números reais.
      */
-    fun apply(sessions: List<SessionSummary>, totals: List<HistoryExerciseTotals>, today: LocalDate, zone: ZoneId): HistoryFilterResult {
-        val range = range(today)
+    fun apply(sessions: List<SessionSummary>, totals: List<HistoryExerciseTotals>, today: LocalDate, zone: ZoneId,
+        weekStart: WeekStart = WeekStart.DEFAULT, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): HistoryFilterResult {
+        val range = range(today, weekStart)
+        fun contribution(row: HistoryExerciseTotals) = group?.let { hierarchy.contribution(row.muscles, it) }
+        fun factor(row: HistoryExerciseTotals): BigDecimal =
+            if (group == null) BigDecimal.ONE else BigDecimal.valueOf(contribution(row)!!.toLong(), 2)
         val byExercise = group != null || exerciseId != null
         val matching = if (!byExercise) emptyMap() else totals.filter {
-            it.completedSets > 0 && (group == null || it.muscles.contribution(group) != null) && (exerciseId == null || it.exerciseId == exerciseId)
+            it.completedSets > 0 && (group == null || contribution(it) != null) && (exerciseId == null || it.exerciseId == exerciseId)
         }.groupBy { it.sessionId }
         val candidates = sessions.mapNotNull { session ->
             when {
@@ -70,9 +75,6 @@ data class HistoryFilter(
         val included = candidates.filter { includePartials || !it.session.isPartial }
         return HistoryFilterResult(included, hiddenPartials = candidates.size - included.size)
     }
-
-    private fun factor(row: HistoryExerciseTotals): BigDecimal =
-        if (group == null) BigDecimal.ONE else BigDecimal.valueOf(row.muscles.contribution(group)!!.toLong(), 2)
 }
 
 /** Nulo quando nada contribuiu (distinto de zero). */

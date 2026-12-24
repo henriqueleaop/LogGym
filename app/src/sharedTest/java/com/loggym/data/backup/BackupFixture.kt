@@ -8,19 +8,62 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val first = BackupFormat.json.parseToJsonElement(lines.first()).jsonObject
     var header = dropNewerPreferences(edit(first.getValue("data").jsonObject))
     val legacyGroups = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.MUSCLE_FACTORS_SINCE } == true
+    var newerNatives = 0
     if (legacyGroups) (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "custom_muscle_groups"))) }
     lines[0] = JsonObject(first + ("data" to header)).toString()
+    val withoutPlanned = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.PLANNED_SINCE } == true
+    if (withoutPlanned) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "session_planned_exercises"))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        val kept = lines.subList(1, lines.size - 1).filterNot { it.contains("\"recordType\":\"session_planned_exercises\"") }.map(::withoutPlanned)
+        val end = lines.last()
+        lines.subList(1, lines.size).clear(); lines += kept; lines += end
+    }
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
+    }
+    header["catalog"]?.jsonPrimitive?.contentOrNull?.let(BackupFormat::catalogVersionOf)?.let { catalog ->
+        val kept = lines.subList(1, lines.size - 1).mapNotNull { publishedNative(it, catalog) }
+        newerNatives = lines.size - 2 - kept.size
+        val end = lines.last()
+        lines.subList(1, lines.size).clear(); lines += kept; lines += end
     }
     if (legacyGroups) for (i in 1 until lines.size - 1) lines[i] = groupsWithoutFactors(lines[i])
     val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
     val data = end.getValue("data").jsonObject.let { data ->
-        if (legacyGroups) JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - "custom_muscle_groups"))) else data
+        val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned })
+        if (missing.isEmpty()) data else JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - missing)))
     }
-    val footer = JsonObject(end + ("data" to JsonObject(data + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
+    val counted = if (newerNatives == 0) data else data.getValue("counts").jsonObject.let { counts ->
+        JsonObject(data + ("counts" to JsonObject(counts + ("exercises" to JsonPrimitive(counts.getValue("exercises").jsonPrimitive.long - newerNatives)))))
+    }
+    val footer = JsonObject(end + ("data" to JsonObject(counted + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
     return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
+}
+
+/** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */
+private fun withoutPlanned(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val data = row.getValue("data").jsonObject
+    val old = data - setOf("planned_id", "completed_at", "parent_key")
+    return if (old.size == data.size) line else JsonObject(row + ("data" to JsonObject(old))).toString()
+}
+
+/** Um arquivo de catálogo anterior traz o nativo com o nome e os grupos daquela época, e nenhum que só entrou depois. */
+private fun publishedNative(line: String, catalogVersion: Int): String? {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    if (row["recordType"]?.jsonPrimitive?.content != "exercises") return line
+    val data = row.getValue("data").jsonObject
+    val now = com.loggym.data.seed.NativeExercises.byKey[data["native_key"]?.jsonPrimitive?.contentOrNull] ?: return line
+    if (now.catalogVersion > catalogVersion) return null
+    val then = now.asOf(catalogVersion)
+    fun factors(native: com.loggym.data.seed.NativeExercise) = com.loggym.data.local.Converters.encodeFactors(native.muscles.factors)
+    val changed = data + listOfNotNull(
+        ("name" to JsonPrimitive(then.name)).takeIf { data["name"]?.jsonPrimitive?.content == now.name },
+        ("muscle_groups" to JsonPrimitive(factors(then))).takeIf { data["muscle_groups"]?.jsonPrimitive?.content == factors(now) },
+        ("primary_group" to JsonPrimitive(then.primaryGroup.key)).takeIf { data["primary_group"]?.jsonPrimitive?.contentOrNull == now.primaryGroup.key },
+    )
+    return if (changed == data) line else JsonObject(row + ("data" to JsonObject(changed))).toString()
 }
 
 /** Antes da v9 a cor era índice da paleta antiga ou nula (automática): RGB de outra paleta vira automática. */
@@ -46,12 +89,18 @@ private fun groupsWithoutFactors(line: String): String {
     return JsonObject(row + ("data" to JsonObject(if (type == "session_exercises") old - "primary_group" else old))).toString()
 }
 
-/** O som do descanso só existe a partir da v8; um cabeçalho reescrito para versão anterior não pode trazê-lo. */
+/** O som do descanso só existe a partir da v8 e o início da semana, da v11; um cabeçalho reescrito não pode trazê-los antes. */
 private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val version = header["version"]?.jsonPrimitive?.intOrNull ?: return header
     val preferences = header["preferences"] as? JsonObject ?: return header
-    return if (version >= 8) header else JsonObject(header + ("preferences" to JsonObject(preferences - "restSoundEnabled")))
+    val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE })
+    return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
+
+/** O treino como um arquivo anterior à v12 o traz: sem planejado nem hora das séries. */
+internal fun com.loggym.domain.model.Session.withoutPlannedData() = copy(exercises = exercises.map { e ->
+    e.copy(plannedId = null, sets = e.sets.map { it.copy(completedAt = null) })
+})
 
 internal fun s5Header(header: JsonObject): JsonObject = JsonObject(header + ("version" to JsonPrimitive(1)) +
     ("preferences" to JsonObject(header.getValue("preferences").jsonObject - "autoCompleteEnabled")))

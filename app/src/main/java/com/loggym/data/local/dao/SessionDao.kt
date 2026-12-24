@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.loggym.data.local.entity.SessionEntity
 import com.loggym.data.local.entity.SessionExerciseEntity
+import com.loggym.data.local.entity.SessionPlannedExerciseEntity
 import com.loggym.data.local.entity.SessionSetEntity
 import com.loggym.data.local.relation.SessionWithExercises
 import com.loggym.domain.model.MuscleGroupId
@@ -210,7 +211,7 @@ interface SessionDao {
 
     @Query("""
         UPDATE session_sets SET weight_kg = NULL, reps = NULL, duration_seconds = NULL, is_completed = 0,
-            sides_split = 0, weight_kg_right = NULL, reps_right = NULL, duration_seconds_right = NULL, confirmed_side = NULL
+            sides_split = 0, weight_kg_right = NULL, reps_right = NULL, duration_seconds_right = NULL, confirmed_side = NULL, completed_at = NULL
         WHERE session_exercise_id = :sessionExerciseId AND session_exercise_id IN (
             SELECT se.id FROM session_exercises se INNER JOIN sessions s ON s.id = se.session_id
             WHERE s.status = 'DRAFT'
@@ -273,6 +274,21 @@ interface SessionDao {
     suspend fun insertSession(session: SessionEntity): Long
 
     @Insert
+    suspend fun insertPlannedExercise(planned: SessionPlannedExerciseEntity): Long
+
+    @Query("SELECT * FROM session_planned_exercises WHERE session_id = :sessionId ORDER BY position, id")
+    suspend fun getPlannedExercises(sessionId: Long): List<SessionPlannedExerciseEntity>
+
+    /** Item previsto deste exercício que nenhuma ocorrência do treino representa: retirado e colocado de volta, por exemplo. */
+    @Query("""
+        SELECT p.id FROM session_planned_exercises p
+        WHERE p.session_id = :sessionId AND p.exercise_id = :exerciseId AND p.tracking_type = :trackingType
+        AND NOT EXISTS (SELECT 1 FROM session_exercises se WHERE se.session_id = p.session_id AND se.planned_id = p.id)
+        ORDER BY p.position, p.id LIMIT 1
+    """)
+    suspend fun getMissingPlannedId(sessionId: Long, exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType): Long?
+
+    @Insert
     suspend fun insertSessionExercise(exercise: SessionExerciseEntity): Long
 
     @Insert
@@ -333,9 +349,11 @@ interface SessionDao {
     suspend fun updateSetValues(setId: Long, weightKg: Double?, reps: Int?, durationSeconds: Int?, sidesSplit: Boolean,
         weightKgRight: Double?, repsRight: Int?, durationSecondsRight: Int?): Int
 
+    /** Regravar uma série que já estava concluída não muda a hora em que ela foi concluída. */
     @Query(
         """
-        UPDATE session_sets SET is_completed = :completed, confirmed_side = :confirmedSide
+        UPDATE session_sets SET is_completed = :completed, confirmed_side = :confirmedSide,
+            completed_at = CASE WHEN is_completed = 1 AND :completed = 1 THEN completed_at ELSE :completedAt END
         WHERE id = :setId AND session_exercise_id IN (
             SELECT se.id FROM session_exercises se
             INNER JOIN sessions s ON s.id = se.session_id
@@ -343,7 +361,7 @@ interface SessionDao {
         )
         """,
     )
-    suspend fun updateSetCompleted(setId: Long, completed: Boolean, confirmedSide: com.loggym.domain.model.SetSide? = null): Int
+    suspend fun updateSetCompleted(setId: Long, completed: Boolean, completedAt: Instant?, confirmedSide: com.loggym.domain.model.SetSide? = null): Int
 
     @Query(
         """

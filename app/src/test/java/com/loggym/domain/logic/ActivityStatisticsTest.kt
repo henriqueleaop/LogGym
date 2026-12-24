@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.loggym.domain.model.WeekStart
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -54,5 +55,23 @@ class ActivityStatisticsTest {
         // Primeiro treino nesta semana: não há semana completa para dividir.
         assertEquals(3.0, average("2026-12-14", "2026-12-16", "2026-12-18"), 1e-9)
         assertEquals(0.0, average(), 1e-9)
+    }
+
+    /** UX-FB-31: os mesmos treinos se agrupam em outras semanas; o mapa começa no dia escolhido. */
+    @Test fun chosenWeekStartRegroupsTheSameDays() {
+        // Domingo 13/12 e sábado 12/12, vistos na sexta 18/12.
+        val days = listOf("2026-12-13", "2026-12-12").associate { d(it) to TrainingDayStatus.COMPLETE }
+        fun summary(start: WeekStart) = ActivityStatistics.summary(days, today, weekStart = start)
+        WeekStart.entries.forEach { start ->
+            val s = summary(start)
+            assertTrue(s.weeks.all { it.size == 7 && it.first().date.dayOfWeek == start.day })
+            assertEquals(ActivityStatistics.gridStart(today, weekStart = start), s.weeks.first().first().date)
+            assertTrue(s.weeks.last().any { it.date == today })
+            assertEquals(2, s.trainedDaysInGrid)
+        }
+        assertEquals(listOf(1, 0, 2), WeekStart.entries.map { summary(it).thisWeekDays })
+        assertEquals(listOf(2, 1, 1), WeekStart.entries.map { summary(it).weekStreak })
+        assertEquals(listOf(1.0, 2.0, 2.0), WeekStart.entries.map { summary(it).averageDaysPerWeek })
+        assertEquals(summary(WeekStart.MONDAY), ActivityStatistics.summary(days, today))
     }
 }

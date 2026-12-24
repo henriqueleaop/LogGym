@@ -42,7 +42,7 @@ import java.util.Locale
 
 /**
  * Frequência: três números (semana atual, sequência, média) e o mapa das últimas semanas.
- * Colunas = semanas (segunda no topo). Completo = cor cheia da divisão; parcial = cor suave com contorno;
+ * Colunas = semanas (o dia de início no topo). Completo = cor cheia da divisão; parcial = cor suave com contorno;
  * nenhum = superfície neutra. O TalkBack lê um resumo em texto em vez de 119 células.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

@@ -8,6 +8,7 @@ import com.loggym.awaitFirst
 import com.loggym.data.local.*
 import com.loggym.data.repository.ExerciseRepositoryImpl
 import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.repository.*
 import kotlinx.coroutines.flow.first
@@ -78,7 +79,7 @@ class ExerciseEditorViewModelTest {
         // O formulário ignora edições enquanto a operação anterior está em andamento: espera terminar.
         vm.busy.awaitFirst { !it }
 
-        vm.update { it.copy(name = "stiff") }
+        vm.update { it.copy(name = "stiff com barra") }
         vm.save()
         assertEquals(EditorError.DUPLICATE_NAME, vm.editor.awaitFirst { it.error != null }.error)
         assertNull(vm.savedId.value)
@@ -128,7 +129,7 @@ class ExerciseEditorViewModelTest {
         val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
         val vm = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to custom(repository, "Remada articulada"))), repository)
         vm.load.awaitFirst { it == EditorLoad.READY }
-        vm.update { it.copy(name = "stiff") }
+        vm.update { it.copy(name = "stiff com barra") }
         vm.save()
         assertEquals(EditorError.DUPLICATE_NAME, vm.editor.awaitFirst { it.error != null }.error)
         assertNull(vm.savedId.value)
@@ -147,7 +148,7 @@ class ExerciseEditorViewModelTest {
     @Test
     fun `nativo abre no mesmo formulario, salva e volta ao original, menos quando o nome esta ocupado`() = runTest {
         val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
-        val native = repository.observeAll().awaitFirst { it.isNotEmpty() }.single { it.catalog != null && it.name == "Stiff" }
+        val native = repository.observeAll().awaitFirst { it.isNotEmpty() }.single { it.catalog != null && it.name == "Stiff com barra" }
         suspend fun open() = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to native.id)), repository).also { vm -> vm.load.awaitFirst { it == EditorLoad.READY } }
         suspend fun stored() = repository.observeAll().first().single { it.id == native.id }
         open().let { vm ->
@@ -182,6 +183,49 @@ class ExerciseEditorViewModelTest {
         val alone = chosen.toggleGroup(MuscleGroup.BICEPS)
         assertEquals(MuscleGroup.BACK, alone.primaryGroup); assertEquals("1", alone.factors[MuscleGroup.BACK])
         assertEquals(MuscleParticipations.NONE, alone.toggleGroup(MuscleGroup.BACK).toDraft().muscles)
+    }
+
+    /** UX-FB-34: grupo ou subgrupos, nunca os dois; trocar de nível mantém principal e fator. */
+    @Test fun `subgrupo assume o lugar do grupo e o ultimo desmarcado o devolve`() {
+        val base = ExerciseEditorState(null).toggleGroup(MuscleGroup.BACK).toggleGroup(MuscleGroup.BICEPS).withFactor(MuscleGroup.BACK, "0,8")
+        val lats = base.toggleGroup(MuscleGroup.LATS)
+        assertEquals(MuscleParticipations(mapOf(MuscleGroup.LATS to 80, MuscleGroup.BICEPS to 50), MuscleGroup.LATS), lats.toDraft().muscles)
+        val two = lats.toggleGroup(MuscleGroup.UPPER_BACK)
+        assertEquals(mapOf(MuscleGroup.LATS to 80, MuscleGroup.BICEPS to 50, MuscleGroup.UPPER_BACK to 50), two.toDraft().muscles.factors)
+        assertEquals(base.toDraft().muscles, two.toggleGroup(MuscleGroup.UPPER_BACK).toggleGroup(MuscleGroup.LATS).toDraft().muscles)
+        // Tocar no grupo desmarca tudo dele.
+        assertEquals(setOf<MuscleGroupId>(MuscleGroup.BICEPS), two.toggleGroup(MuscleGroup.BACK).toDraft().muscles.groups)
+    }
+
+    /** "Gerenciar grupos" abre por cima do formulário: o que for excluído lá sai daqui, sem perder o resto do que foi digitado. */
+    @Test
+    fun `grupo excluido com o formulario aberto passa para o principal`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val groups = com.loggym.data.repository.MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, com.loggym.domain.backup.PersistenceCoordinator())
+        val teres = (groups.create("Redondo", MuscleGroup.BACK) as SaveMuscleGroupResult.Saved).id
+        val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
+        val muscles = MuscleParticipations(mapOf(teres to 90, MuscleGroup.LATS to 40, core to 30), teres)
+        val id = (repository.createCustom(ExerciseDraft("Puxada", muscles)) as SaveExerciseResult.Saved).exerciseId
+        val handle = SavedStateHandle(mapOf("exerciseId" to id))
+        val vm = ExerciseEditorViewModel(handle, repository)
+        vm.load.awaitFirst { it == EditorLoad.READY }
+        vm.onGroupsChanged(groups.observeCustom().first())
+        assertFalse(vm.hasChanges)
+        vm.update { it.copy(description = "Digitado").withFactor(MuscleGroup.LATS, "0,45") }
+        groups.delete(groups.previewDeletion(teres)!!); groups.delete(groups.previewDeletion(core)!!)
+        // Mesmo se o processo morreu na outra tela.
+        val back = ExerciseEditorViewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }), repository)
+        back.load.awaitFirst { it == EditorLoad.READY }
+        for (model in listOf(vm, back)) {
+            model.onGroupsChanged(groups.observeCustom().first())
+            assertEquals(mapOf<MuscleGroupId, String>(MuscleGroup.LATS to "0,45", MuscleGroup.BACK to "0,9"), model.editor.value.factors)
+            assertEquals(MuscleGroup.BACK, model.editor.value.primaryGroup); assertEquals("Digitado", model.editor.value.description)
+        }
+        // Desfeito o que foi digitado, o formulário volta a ser igual ao que está gravado.
+        vm.update { it.copy(description = "").withFactor(MuscleGroup.LATS, "0,4") }
+        assertFalse(vm.hasChanges)
+        back.save(); back.savedId.awaitFirst { it != null }
+        assertEquals(mapOf<MuscleGroupId, Int>(MuscleGroup.BACK to 90, MuscleGroup.LATS to 45), repository.observeAll().first().single { it.id == id }.muscles.factors)
     }
 
     @Test

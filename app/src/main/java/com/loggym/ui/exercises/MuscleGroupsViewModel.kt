@@ -9,7 +9,9 @@ import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.repository.DeleteMuscleGroupResult
+import com.loggym.domain.repository.MuscleGroupDeletion
 import com.loggym.domain.repository.MuscleGroupRepository
 import com.loggym.domain.repository.SaveMuscleGroupResult
 import com.loggym.ui.util.UiOperation
@@ -20,13 +22,23 @@ import java.util.Locale
 import javax.inject.Inject
 
 data class MuscleGroupsUiState(val isLoading: Boolean = true, val failed: Boolean = false,
-    val custom: List<CustomMuscleGroup> = emptyList(), val native: List<String> = emptyList())
+    val custom: List<CustomMuscleGroup> = emptyList(), val native: List<NativeGroupRow> = emptyList()) {
+    fun hasSubgroups(id: CustomMuscleGroupId): Boolean = custom.any { it.parent == id }
+}
+
+/** Grupo principal nativo e os nomes dos seus subgrupos, só para consulta. */
+data class NativeGroupRow(val name: String, val subgroups: List<String>)
 
 enum class GroupNameError { BLANK, TOO_LONG, TAKEN }
 
-/** Formulário de nome; [id] nulo cria um grupo. O erro acompanha a digitação e é nulo antes dela. */
-data class GroupNameForm(val id: CustomMuscleGroupId?, val name: String, val error: GroupNameError?) {
-    val canSave: Boolean get() = error == null && name.isNotBlank()
+/**
+ * Formulário do grupo; [id] nulo cria um. O erro do nome acompanha a digitação e é nulo antes dela. [parents] são os grupos
+ * de que este pode fazer parte (UX-FB-34); vazio quando ele já tem subgrupos.
+ */
+data class GroupNameForm(val id: CustomMuscleGroupId?, val name: String, val error: GroupNameError?, val parent: MuscleGroupId? = null,
+    val parents: List<MuscleGroupId> = emptyList()) {
+    val hasInvalidParent: Boolean get() = parent != null && parent !in parents
+    val canSave: Boolean get() = error == null && name.isNotBlank() && !hasInvalidParent
 }
 
 /** Confirmações; no máximo uma por vez. */
@@ -34,12 +46,17 @@ sealed interface MuscleGroupDialog {
     val group: CustomMuscleGroup
 
     data class Archive(override val group: CustomMuscleGroup) : MuscleGroupDialog
-    data class Delete(override val group: CustomMuscleGroup) : MuscleGroupDialog
-    data class InUse(override val group: CustomMuscleGroup) : MuscleGroupDialog
+
+
+    /** Com todos os impactos. [isUpdated]: eles mudaram depois do primeiro aviso, e a pessoa precisa conferir de novo. */
+    data class Delete(val deletion: MuscleGroupDeletion, val isUpdated: Boolean = false) : MuscleGroupDialog {
+        override val group get() = deletion.group
+    }
 }
 
 private const val KEY_ID = "groupId"
 private const val KEY_NAME = "groupName"
+private const val KEY_PARENT = "groupParent"
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -61,31 +78,39 @@ class MuscleGroupsViewModel @Inject constructor(
             MuscleGroupsUiState(isLoading = false,
                 // Arquivados por último; dentro de cada parte, ordem alfabética.
                 custom = groups.sortedWith(compareBy<CustomMuscleGroup> { it.isArchived }.then { a, b -> collator.compare(a.name, b.name) }),
-                native = MuscleGroup.entries.map(nativeNames::nameOf).sortedWith { a, b -> collator.compare(a, b) })
+                native = MuscleGroup.roots.map { root ->
+                    NativeGroupRow(nativeNames.nameOf(root), MuscleGroup.entries.filter { it.parent == root }.map(nativeNames::nameOf).sortedWith(collator::compare))
+                }.sortedWith { a, b -> collator.compare(a.name, b.name) })
         }.onStart { emit(MuscleGroupsUiState()) }.catch { emit(MuscleGroupsUiState(isLoading = false, failed = true)) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MuscleGroupsUiState())
     fun retry() { refresh.update { it + 1 } }
 
+    private val nativeNameKeys = MuscleGroup.entries.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
+
     /** O nome digitado sobrevive à recriação; o id vazio é de um grupo novo. */
     val form: StateFlow<GroupNameForm?> = combine(savedState.getStateFlow<String?>(KEY_ID, null),
-        savedState.getStateFlow(KEY_NAME, ""), uiState) { key, name, state ->
-        key?.let { CustomMuscleGroupId.parse(it).let { id -> GroupNameForm(id, name, errorIn(name, id, state)) } }
+        savedState.getStateFlow(KEY_NAME, ""), savedState.getStateFlow<String?>(KEY_PARENT, null), uiState) { key, name, parent, state ->
+        key?.let { CustomMuscleGroupId.parse(it).let { id ->
+            GroupNameForm(id, name, errorIn(name, id, state), parent?.let(MuscleGroupId::parse), parentsFor(id, state))
+        } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _dialog = MutableStateFlow<MuscleGroupDialog?>(null)
     val dialog = _dialog.asStateFlow()
 
-    fun openCreate() = open("", "")
-    fun openRename(group: CustomMuscleGroup) = open(group.id.key, group.name)
-    private fun open(key: String, name: String) { savedState[KEY_NAME] = name; savedState[KEY_ID] = key }
+    fun openCreate() = open("", "", null)
+    fun openEdit(group: CustomMuscleGroup) = open(group.id.key, group.name, group.parent)
+    private fun open(key: String, name: String, parent: MuscleGroupId?) { savedState[KEY_NAME] = name; savedState[KEY_PARENT] = parent?.key; savedState[KEY_ID] = key }
     fun onNameChange(name: String) { savedState[KEY_NAME] = name }
+    fun onParentChange(parent: MuscleGroupId?) { savedState[KEY_PARENT] = parent?.key }
     fun closeForm() { if (!busy.value) savedState[KEY_ID] = null }
 
     fun save() {
         val current = form.value?.takeIf { it.canSave } ?: return
         operations.launch {
-            val result = if (current.id == null) repository.create(current.name) else repository.rename(current.id, current.name)
-            // Nome ocupado entre a digitação e o salvamento: a lista observada já traz o erro para o campo.
+            val result = if (current.id == null) repository.create(current.name, current.parent)
+                else repository.update(current.id, current.name, current.parent)
+            // Nome ou principal perdido entre a digitação e o salvamento: a lista observada já traz o erro para o campo.
             if (result is SaveMuscleGroupResult.Saved || result == SaveMuscleGroupResult.NotFound) savedState[KEY_ID] = null
         }
     }
@@ -93,9 +118,7 @@ class MuscleGroupsViewModel @Inject constructor(
     fun requestArchive(group: CustomMuscleGroup) { _dialog.value = MuscleGroupDialog.Archive(group) }
     fun reactivate(group: CustomMuscleGroup) { operations.launch { repository.setArchived(group.id, false) } }
     fun requestDelete(group: CustomMuscleGroup) {
-        operations.launch {
-            _dialog.value = if (repository.isInUse(group.id)) MuscleGroupDialog.InUse(group) else MuscleGroupDialog.Delete(group)
-        }
+        operations.launch { _dialog.value = repository.previewDeletion(group.id)?.let { MuscleGroupDialog.Delete(it) } }
     }
 
     fun confirmArchive() {
@@ -104,14 +127,24 @@ class MuscleGroupsViewModel @Inject constructor(
     }
 
     fun confirmDelete() {
-        val group = (_dialog.value as? MuscleGroupDialog.Delete)?.group ?: return
-        // Se algo passou a usar o grupo enquanto a confirmação estava aberta, nada é excluído.
+        val confirmed = (_dialog.value as? MuscleGroupDialog.Delete)?.deletion ?: return
         operations.launch {
-            _dialog.value = if (repository.delete(group.id) == DeleteMuscleGroupResult.IN_USE) MuscleGroupDialog.InUse(group) else null
+            _dialog.value = when (repository.delete(confirmed)) {
+                // Uso, subgrupos ou nomes mudaram com o aviso aberto: nada foi alterado, e o aviso é refeito.
+                DeleteMuscleGroupResult.CHANGED -> repository.previewDeletion(confirmed.group.id)?.let { MuscleGroupDialog.Delete(it, isUpdated = true) }
+                DeleteMuscleGroupResult.DELETED, DeleteMuscleGroupResult.NOT_FOUND -> null
+            }
         }
     }
 
     fun dismissDialog() { if (!busy.value) _dialog.value = null }
+
+    /** Só grupos principais disponíveis, sem o próprio; quem tem subgrupos continua no primeiro nível. */
+    private fun parentsFor(id: CustomMuscleGroupId?, state: MuscleGroupsUiState): List<MuscleGroupId> {
+        if (id != null && state.hasSubgroups(id)) return emptyList()
+        val current = state.custom.firstOrNull { it.id == id }?.parent
+        return MuscleGroup.roots + state.custom.filter { it.parent == null && it.id != id && (!it.isArchived || it.id == current) }.map { it.id }
+    }
 
     private fun errorIn(name: String, id: CustomMuscleGroupId?, state: MuscleGroupsUiState): GroupNameError? {
         val clean = MuscleGroupNames.clean(name)
@@ -119,7 +152,9 @@ class MuscleGroupsViewModel @Inject constructor(
         return when {
             clean.isEmpty() -> GroupNameError.BLANK.takeIf { name.isNotEmpty() || id != null }
             clean.length > MuscleGroupNames.MAX_LENGTH -> GroupNameError.TOO_LONG
-            state.native.any { MuscleGroupNames.key(it) == key } || state.custom.any { it.id != id && MuscleGroupNames.key(it.name) == key } -> GroupNameError.TAKEN
+            // Nome que já era deste grupo antes de um subgrupo nativo passar a usá-lo.
+            state.custom.any { it.id == id && MuscleGroupNames.key(it.name) == key } -> null
+            key in nativeNameKeys || state.custom.any { it.id != id && MuscleGroupNames.key(it.name) == key } -> GroupNameError.TAKEN
             else -> null
         }
     }

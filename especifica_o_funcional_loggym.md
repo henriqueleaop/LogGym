@@ -549,7 +549,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-222 | Trocar o tipo do backup automático grava um novo arquivo sem apagar o atual antes da conferência. Em arquivo único, a troca exige escolher o novo arquivo, e cancelar mantém tudo. |
 | RF-223 | Exercícios nativos podem ser editados: nome, descrição, equipamento, execução, grupos e participação. O tipo de registro não muda e nativos continuam sem exclusão. Os campos alterados deixam de acompanhar o catálogo; os demais continuam. |
 | RF-224 | O usuário pode restaurar o padrão original de um nativo editado. Observação e pré-preenchimento ficam, e a restauração é recusada se o nome original estiver em uso. |
-| RF-225 | Além dos grupos nativos, o usuário pode criar, renomear, arquivar, reativar e excluir grupos musculares. O nome é único, sem diferenciar maiúsculas e acentos. Um grupo em uso não é excluído, só arquivado. |
+| RF-225 | Além dos grupos nativos, o usuário pode criar, renomear, arquivar, reativar e excluir grupos musculares. O nome é único, sem diferenciar maiúsculas e acentos. A exclusão de um grupo em uso segue a RF-252. |
 | RF-226 | Cada exercício pode ter nenhum, um ou mais grupos, nativos ou personalizados. Havendo grupos, um deles é o principal. |
 | RF-227 | Cada grupo do exercício tem uma participação de 0 a 1, com até duas casas. O padrão é 1 para o principal e 0,5 para os demais. |
 | RF-228 | O filtro de grupo do histórico inclui os exercícios em que o grupo participa e mostra séries equivalentes e volume atribuído (valores × participação), junto com as séries feitas. Vale para treinos já feitos, sem mudar o que foi registrado. |
@@ -568,3 +568,36 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-234 | "Descartar treino", no menu do treino em andamento, tem ícone de lixeira. |
 
 [Decisão](docs/decisoes/reordenacao-exercicios.md).
+
+## Início da semana e exercícios entre divisões
+
+| RF | Requisito |
+| --- | --- |
+| RF-235 | O usuário escolhe nas Configurações se a semana começa no domingo, na segunda-feira ou no sábado. O padrão é segunda-feira, também quando não há valor informado. |
+| RF-236 | O dia escolhido vale para o calendário do histórico, o filtro "Esta semana", o seletor de período e as estatísticas por semana, sem alterar treinos ou datas. |
+| RF-237 | O backup leva o dia de início da semana. Backups que não o informam são aceitos e deixam a semana na segunda-feira. |
+| RF-238 | No plano, segurar a alça de um exercício mostra, de forma progressiva, que o arraste está prestes a ser liberado. Desistir antes desfaz o efeito sem reordenar. |
+| RF-239 | No plano, um exercício pode ser arrastado para outra divisão, que abre lugar para ele com a mesma animação da reordenação e recebe a meta inteira. Solto fora de uma divisão, volta à origem. |
+| RF-240 | Uma divisão que já tem o exercício não o recebe de novo; o app avisa e o exercício continua onde estava. |
+| RF-241 | O menu do exercício permite movê-lo para o fim de outra divisão sem arrastar, quando o plano tem mais de uma. |
+| RF-242 | Ao mover um exercício da divisão do treino em andamento, ou para ela, o app pergunta se a mudança vale também para o treino. |
+
+Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](docs/decisoes/exercicio-entre-divisoes.md). A RF-239 revê, no plano, o limite da divisão adotado com a RF-232.
+
+## Treino planejado, catálogo e subgrupos
+
+| RF | Requisito |
+| --- | --- |
+| RF-243 | Ao iniciar um treino, o app guarda o que a divisão previa para cada exercício. Essa cópia não muda com alterações no treino ou no plano e é apagada se o treino for descartado. |
+| RF-244 | O treino guarda qual exercício previsto originou cada exercício feito. Trocado mantém o vínculo, acrescentado não tem, e o pulado continua registrado como previsto. |
+| RF-245 | O app guarda a hora em que cada série foi concluída durante o treino. Quando não há essa informação, ela fica ausente. |
+| RF-246 | Um exercício nativo retirado da biblioteca continua funcionando onde já houver uso ou personalização e some para quem nunca o usou. |
+| RF-247 | A busca de exercícios compara pelo começo das palavras, aceita nomes usuais em português e inglês e mostra primeiro as correspondências exatas. |
+| RF-248 | Costas, Ombros e Peito têm subgrupos nativos. Um exercício marca o grupo ou os subgrupos dele. |
+| RF-249 | No total de um grupo vale a maior participação entre os subgrupos, para uma série não contar mais de uma vez. |
+| RF-250 | O usuário pode criar subgrupos próprios dentro de um grupo principal, em no máximo dois níveis. |
+| RF-251 | O backup leva o planejado, a hora das séries e os subgrupos. Backups anteriores são aceitos, com essas informações ausentes. |
+| RF-252 | Um grupo próprio pode ser excluído mesmo em uso. Antes de confirmar, o app lista os subgrupos que saem junto e os exercícios afetados, com os planos, os treinos e a classificação que cada um terá. Se algo mudar até a confirmação, nada é excluído, e o aviso é refeito. |
+| RF-253 | Ao excluir um grupo próprio, os exercícios continuam cadastrados. O fator de um subgrupo excluído passa para o grupo principal sem alterar o total dele. Ao excluir um grupo principal, a participação nele sai, sem alterar as demais. A mudança vale também para os treinos já feitos. |
+
+Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e busca](docs/decisoes/catalogo-e-busca.md) e [subgrupos](docs/decisoes/subgrupos-musculares.md).

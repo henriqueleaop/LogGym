@@ -7,6 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
+import com.loggym.domain.model.WeekStart
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -40,6 +41,16 @@ class HistoryFilterTest {
         val all = apply(filter.copy(includePartials = true))
         assertEquals(12, all.setCount)
         assertEquals(0, all.hiddenPartials)
+    }
+
+    /** UX-FB-34: Costas reúne os subgrupos pela maior participação; o subgrupo mostra só quem o marca. */
+    @Test fun `grupo principal inclui os subgrupos sem somar participacoes`() {
+        fun row(exercise: Long, vararg factors: Pair<MuscleGroup, Int>) = HistoryExerciseTotals(3, exercise, "E$exercise",
+            MuscleParticipations(mapOf(*factors), factors.first().first), 2, 100.0)
+        val rows = listOf(row(1, MuscleGroup.LATS to 100, MuscleGroup.UPPER_BACK to 50), row(2, MuscleGroup.BACK to 100), row(3, MuscleGroup.QUADS to 100, MuscleGroup.LOWER_BACK to 50))
+        fun of(group: MuscleGroup) = HistoryFilter(group = group).apply(sessions, rows, today, zone).let { it.equivalentSets.toDouble() to it.volumeKg!!.toDouble() }
+        assertEquals(5.0 to 250.0, of(MuscleGroup.BACK))
+        assertEquals(2.0 to 100.0, of(MuscleGroup.LATS)); assertEquals(1.0 to 50.0, of(MuscleGroup.UPPER_BACK)); assertEquals(1.0 to 50.0, of(MuscleGroup.LOWER_BACK))
     }
 
     @Test fun `periodos usam dia local e incluem as duas pontas`() {
@@ -99,5 +110,19 @@ class HistoryFilterTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(glutes(0.0).volumeKg))
         assertEquals("1,5", SessionMetrics.formatSets(glutes(null).equivalentSets))
         assertEquals("0,33", SessionMetrics.formatSets(BigDecimal("0.33"))); assertEquals("3", SessionMetrics.formatSets(BigDecimal("3.00")))
+    }
+
+    /** UX-FB-31. */
+    @Test fun `esta semana segue o dia de inicio e o padrao e segunda`() {
+        val week = HistoryFilter(period = HistoryPeriod.WEEK)
+        assertEquals(LocalDate.of(2026, 12, 13)..LocalDate.of(2026, 12, 19), week.range(today, WeekStart.SUNDAY))
+        assertEquals(LocalDate.of(2026, 12, 19)..LocalDate.of(2026, 12, 25), week.range(today, WeekStart.SATURDAY))
+        assertEquals(week.range(today, WeekStart.MONDAY), week.range(today))
+        // O treino 2 é de domingo, 13/12, no fuso local.
+        fun ids(start: WeekStart) = week.apply(sessions, rows, today, zone, start).rows.map { it.session.id }
+        assertEquals(listOf(3L, 2L), ids(WeekStart.SUNDAY))
+        assertEquals(listOf(3L), ids(WeekStart.MONDAY))
+        val month = HistoryFilter(period = HistoryPeriod.MONTH)
+        assertEquals(month.range(today), month.range(today, WeekStart.SUNDAY))
     }
 }

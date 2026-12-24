@@ -24,10 +24,11 @@ import com.loggym.data.local.entity.WorkoutExerciseEntity
         WorkoutEntity::class,
         WorkoutExerciseEntity::class,
         SessionEntity::class,
+        com.loggym.data.local.entity.SessionPlannedExerciseEntity::class,
         SessionExerciseEntity::class,
         SessionSetEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

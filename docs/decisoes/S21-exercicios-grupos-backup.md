@@ -34,7 +34,7 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 - Tela "Grupos musculares", aberta pela aba Exercícios ou pelo formulário, sem perder o que foi digitado.
 - Nome de até 60 caracteres, único contra nativos e personalizados, inclusive arquivados, sem diferenciar maiúsculas, acentos e espaços repetidos. Os nativos não são editáveis.
 - Cada grupo tem identidade própria (`custom:<uuid>`). Renomear atualiza todas as telas e não muda registros.
-- **Em uso** (cadastro, treino em andamento ou histórico), o grupo não pode ser excluído, só arquivado. Arquivado, continua onde já está e nos filtros em que tem uso, identificado, e não aparece para novas associações. Pode ser reativado.
+- **Em uso** (cadastro, treino em andamento ou histórico), o grupo não pode ser excluído, só arquivado. Arquivado, continua onde já está e nos filtros em que tem uso, identificado, e não aparece para novas associações. Pode ser reativado. **Substituído em 24/12/2026:** o grupo em uso pode ser excluído depois de ver os impactos ([subgrupos musculares](subgrupos-musculares.md)). As regras de arquivar continuam.
 - A exclusão confere o uso dentro da mesma transação que apaga.
 - Desfazer a exclusão de um treino é recusado se um grupo dele tiver sido excluído nesse intervalo.
 

@@ -1,5 +1,7 @@
 package com.loggym.data.backup
 
+import com.loggym.domain.model.WeekStart
+
 import com.loggym.FAILED_REQUIREMENT
 import com.loggym.assertRejects
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -60,7 +62,7 @@ class BackupFormatTest {
         assertEquals("57c3e014a51bf24e485cdc6116ed80e78544cdf1634bb0a7b82146731fa041f7", BackupFormat.catalogHash(3))
         // Calculado à parte, a partir do código publicado na 0.8.1: os fatores da S21 não podem entrar no hash.
         assertEquals("8ff5e1283db18b9d4e59ff0529322eee3ec0444ca9ee4dafa1e36f1e7296b61e", BackupFormat.catalogHash(4))
-        assertEquals(listOf(1, 2, 3, 4), (1..4).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
+        assertEquals(listOf(1, 2, 3, 4, 5), (1..5).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))
         assertEquals(BackupFormat.catalogHash(1), read(rewriteBackupHeader(legacy.toByteArray()) { it }).catalog)
@@ -130,7 +132,7 @@ class BackupFormatTest {
         read(encode(BackupMode.WITHOUT_HISTORY, sequenceOf(group)))
         val text = "\"version\":${BackupFormat.VERSION}"
         val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(9))) }
-        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups", read(old).floors.keys)
+        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups" - "session_planned_exercises", read(old).floors.keys)
         // Cabeçalho da v10 rotulado como v9, e o contrário.
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), text, "\"version\":9")) }
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(old, "\"version\":9", text)) }
@@ -143,5 +145,23 @@ class BackupFormatTest {
         assertRejects<IllegalArgumentException>("Registros fora de ordem") {
             encode(rows = sequenceOf(BackupRow("plans", buildJsonObject {}), BackupRow("exercises", buildJsonObject {})))
         }
+    }
+
+    /** UX-FB-31: a v11 leva o dia de início; ausente ou nulo não recusa o arquivo e vira segunda ao restaurar. */
+    @Test fun v11CarriesWeekStartAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, weekStart = "sunday")), emptySequence()) }.toByteArray()
+        val field = "\"weekStart\":\"sunday\""
+        assertEquals("sunday", read(bytes).preferences.weekStart)
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"weekStart\":null")))
+            assertEquals(WeekStart.MONDAY, WeekStart.fromKey(read(edited).preferences.weekStart))
+        for (value in listOf("\"friday\"", "1", "true", "\"\"")) assertRejects<IllegalArgumentException>("Início da semana inválido") {
+            read(editBackupText(bytes, field, "\"weekStart\":$value"))
+        }
+        val v10 = rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(10))) }
+        assertEquals(WeekStart.MONDAY, WeekStart.fromKey(read(v10).preferences.weekStart))
+        // Um arquivo v10 com o campo novo não é um v10 válido.
+        val version = "\"version\":${BackupFormat.VERSION}"
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, version, "\"version\":10")) }
     }
 }

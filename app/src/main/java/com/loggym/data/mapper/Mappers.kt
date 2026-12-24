@@ -125,7 +125,21 @@ internal fun SessionExerciseWithSets.toDomain() = SessionExercise(
     equipment = exercise.equipment,
     isAlternating = exercise.isAlternating,
     target = exerciseTarget(exercise.targetSets, exercise.repMin, exercise.repMax, exercise.restSeconds, exercise.targetDurationSeconds, exercise.sideRestSeconds),
+    plannedId = exercise.plannedId,
     sets = sets.map { it.toDomain() }.sortedBy { it.position },
+)
+
+internal fun com.loggym.data.local.entity.SessionPlannedExerciseEntity.toDomain() = com.loggym.domain.model.PlannedExercise(
+    id = id,
+    exerciseId = exerciseId,
+    name = exerciseName,
+    muscles = MuscleParticipations.resolve(muscleGroups, primaryGroup),
+    position = position,
+    trackingType = trackingType,
+    targetSets = targetSets,
+    repMin = repMin,
+    repMax = repMax,
+    targetDurationSeconds = targetDurationSeconds,
 )
 
 private fun SessionSetEntity.toDomain() = SessionSet(
@@ -140,6 +154,7 @@ private fun SessionSetEntity.toDomain() = SessionSet(
     repsRight = repsRight,
     durationSecondsRight = durationSecondsRight,
     confirmedSide = confirmedSide.takeUnless { isCompleted },
+    completedAt = completedAt,
 )
 
 /** Unilateral sem lado definido conta os dois em sequência; com lado definido, só ele. */

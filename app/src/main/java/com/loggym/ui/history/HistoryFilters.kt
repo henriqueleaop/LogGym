@@ -8,8 +8,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,16 +30,20 @@ import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryFilterResult
 import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.SessionMetrics
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.ClearMissingGroup
 import com.loggym.ui.components.label
 import com.loggym.ui.components.optionLabel
-import com.loggym.ui.components.rememberSortedMuscleGroups
+import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.rememberMuscleGroupOptions
 import com.loggym.ui.theme.LogGymSpacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val RangeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
 
@@ -54,7 +61,7 @@ private fun HistoryPeriod.labelRes(): Int = when (this) {
 internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -> Unit, onClear: () -> Unit) {
     val filter = state.filter
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val range = filter.range(state.today)
+    val range = filter.range(state.today, state.weekStart)
     val periodLabel = when {
         filter.period == null -> null
         filter.period == HistoryPeriod.CUSTOM && range != null ->
@@ -87,11 +94,10 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
             if (it == HistoryPeriod.CUSTOM) open = "range"
             else { onChange(filter.copy(period = it, from = null, to = null)); close() }
         }
-        "range" -> RangeDialog(filter, close) { from, to ->
+        "range" -> RangeDialog(filter, state.weekStart, close) { from, to ->
             onChange(filter.copy(period = HistoryPeriod.CUSTOM, from = from, to = to)); close()
         }
-        "group" -> ChoiceDialog(stringResource(R.string.history_filter_group),
-            rememberSortedMuscleGroups(state.usedGroups).map { it to it.optionLabel() }, filter.group, close) { onChange(filter.copy(group = it)); close() }
+        "group" -> GroupDialog(state.usedGroups, filter.group, close) { onChange(filter.copy(group = it)); close() }
         "exercise" -> ChoiceDialog(exerciseTitle, state.exerciseOptions, filter.exerciseId, close) { onChange(filter.copy(exerciseId = it)); close() }
         "workout" -> ChoiceDialog(stringResource(R.string.history_filter_workout), state.workoutOptions.map { it to it },
             filter.workoutName, close) { onChange(filter.copy(workoutName = it)); close() }
@@ -131,9 +137,45 @@ private fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sele
     )
 }
 
+/** UX-FB-34: grupos principais; os subgrupos que aparecem nos treinos abrem na seta do grupo. */
 @Composable
-private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
+private fun GroupDialog(used: Set<MuscleGroupId>, selected: MuscleGroupId?, onDismiss: () -> Unit, onPick: (MuscleGroupId?) -> Unit) {
+    val options = rememberMuscleGroupOptions(used)
+    val hierarchy = LocalMuscleGroups.current.hierarchy
+    var expanded by rememberSaveable { mutableStateOf(selected?.takeIf { hierarchy.parentOf(it) != null }?.let { hierarchy.rootOf(it).key }) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("history-filter-dialog"),
+        title = { Text(stringResource(R.string.history_filter_group)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+                options.forEach { (group, all) ->
+                    val subgroups = all.filter { it in used }
+                    val open = expanded == group.key
+                    item(key = group.key) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ChoiceRow(group.optionLabel(), selected == group, Modifier.weight(1f)) { onPick(group) }
+                            if (subgroups.isNotEmpty()) IconButton(onClick = { expanded = group.key.takeUnless { open } },
+                                modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("history-group-expand-${group.key}")) {
+                                Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                    stringResource(if (open) R.string.muscle_groups_collapse else R.string.muscle_groups_expand, group.label()))
+                            }
+                        }
+                    }
+                    if (open) items(subgroups, key = { it.key }) { subgroup ->
+                        ChoiceRow(subgroup.optionLabel(), selected == subgroup, Modifier.padding(start = LogGymSpacing.screen)) { onPick(subgroup) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
+    )
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         RadioButton(selected, onClick = null)
         Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -142,10 +184,10 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
+internal fun RangeDialog(filter: HistoryFilter, weekStart: WeekStart, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
     fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-    val state = rememberDateRangePickerState(filter.from?.millis(), filter.to?.millis())
+    val state = rememberRangeState(filter.from?.millis(), filter.to?.millis(), weekStart)
     val start = state.selectedStartDateMillis
     // A janela pronta do Material tem 360 dp fixos e perde as bordas em telas mais estreitas.
     BasicAlertDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -168,6 +210,29 @@ internal fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: 
             }
         }
     }
+}
+
+/**
+ * O calendário do Material tira o primeiro dia da semana da região do idioma. O texto continua em português; só a
+ * região muda, para uma em que a semana começa no dia escolhido.
+ */
+internal fun rangeLocale(weekStart: WeekStart): Locale = Locale.Builder().setLanguage("pt").setRegion(when (weekStart) {
+    WeekStart.SUNDAY -> "BR"
+    WeekStart.MONDAY -> "FR"
+    WeekStart.SATURDAY -> "EG"
+}).build()
+
+/** Como `rememberDateRangePickerState`, que não aceita idioma. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberRangeState(from: Long?, to: Long?, weekStart: WeekStart): DateRangePickerState {
+    val locale = rangeLocale(weekStart)
+    val saver = listSaver<DateRangePickerState, Any?>(
+        save = { listOf(it.selectedStartDateMillis, it.selectedEndDateMillis, it.displayedMonthMillis, it.displayMode == DisplayMode.Input) },
+        restore = { DateRangePickerState(locale, it[0] as Long?, it[1] as Long?, it[2] as Long?,
+            initialDisplayMode = if (it[3] == true) DisplayMode.Input else DisplayMode.Picker) },
+    )
+    return rememberSaveable(weekStart, saver = saver) { DateRangePickerState(locale, from, to) }
 }
 
 private val RANGE_WIDTH = 360.dp

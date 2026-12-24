@@ -94,7 +94,7 @@ class ExerciseRepositoryImplTest {
                 database.exerciseDao().update(before)
             }
         }
-        val back = MuscleGroup.BACK; val biceps = MuscleGroup.BICEPS
+        val back = MuscleGroup.LATS; val biceps = MuscleGroup.BICEPS
         val factors = before.muscles.factors
         assertEquals(emptySet<NativeField>(), overridesAfter(draft))
         assertEquals(setOf(NativeField.NAME), overridesAfter(draft.copy(name = "Outra puxada")))
@@ -111,7 +111,7 @@ class ExerciseRepositoryImplTest {
         repository.update(before.id, draftOf(native("puxada_frontal")).copy(name = before.name))
         assertEquals(before.copy(equipment = null, overrides = setOf(NativeField.NAME, NativeField.EQUIPMENT)), native("puxada_frontal"))
         assertEquals(SaveExerciseResult.NotEditable, repository.update(before.id, draft.copy(trackingType = com.loggym.domain.model.TrackingType.TIME)))
-        assertEquals(SaveExerciseResult.DuplicateName, repository.update(before.id, draft.copy(name = "STIFF")))
+        assertEquals(SaveExerciseResult.DuplicateName, repository.update(before.id, draft.copy(name = "STIFF COM BARRA")))
         assertEquals(false, repository.deleteCustom(before.id))
     }
 

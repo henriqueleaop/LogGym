@@ -138,11 +138,40 @@ class BackupValidationTest {
             }
         }
     }
+    /** UX-FB-35: parte de um treino válido com planejado e muda um campo por vez. */
+    @Test fun rejectsInconsistentPlannedWorkout(): Unit = runBlocking {
+        database.withTransaction {
+            completedSession().forEach { BackupData.insert(db, it) }
+            BackupData.insert(db, row("session_planned_exercises", "id" to 7, "session_id" to 1, "exercise_id" to 1, "exercise_name" to "Supino",
+                "muscle_groups" to "chest=100", "primary_group" to "chest", "position" to 0, "tracking_type" to "WEIGHT_REPS", "target_sets" to 3,
+                "rep_min" to 8, "rep_max" to 12, "target_duration_seconds" to null).copy(version = BackupFormat.VERSION))
+            db.execSQL("UPDATE session_exercises SET planned_id=7"); db.execSQL("UPDATE session_sets SET completed_at=1500")
+            isolated { BackupData.validate(db, header(), "test", names) }
+            listOf("UPDATE session_exercises SET planned_id=8" to "Exercício ligado a um planejado de outro treino",
+                "INSERT INTO sessions(id,status,plan_name,workout_name,started_at,finished_at,workout_color) VALUES (2,'DRAFT','A','B',1,NULL,1); UPDATE session_planned_exercises SET session_id=2" to "Exercício ligado a um planejado de outro treino",
+                "UPDATE session_planned_exercises SET muscle_groups='custom:00000000-0000-4000-8000-000000000009=100'" to "Grupo muscular desconhecido",
+                "UPDATE session_planned_exercises SET rep_min=13" to null, "UPDATE session_planned_exercises SET target_duration_seconds=30" to FAILED_REQUIREMENT,
+                "INSERT INTO session_planned_exercises SELECT 9, session_id, exercise_id, exercise_name, muscle_groups, primary_group, position, tracking_type, target_sets, rep_min, rep_max, NULL FROM session_planned_exercises" to "Posições duplicadas",
+                "UPDATE session_exercises SET planned_id=NULL; UPDATE session_planned_exercises SET exercise_id=900000" to null,
+                ).forEach { (mutation, reason) -> isolated {
+                // O piso é o do arquivo original: uma referência acima dele também é recusada.
+                val header = header()
+                mutation.split("; ").forEach(db::execSQL)
+                try { if (reason == null) assertRejects<IllegalArgumentException> { BackupData.validate(db, header, "test", names) }
+                    else assertRejects<IllegalArgumentException>(reason) { BackupData.validate(db, header, "test", names) } }
+                catch (error: AssertionError) { throw AssertionError(mutation, error) }
+            } }
+            isolated {
+                db.execSQL("UPDATE sessions SET status='DRAFT', finished_at=NULL"); db.execSQL("UPDATE session_sets SET is_completed=0")
+                assertRejects<IllegalArgumentException>("Horário em série não concluída") { BackupData.validate(db, header(), "test", names) }
+            }
+        }
+    }
     /** UX-FB-21/22/23: cada caso parte de linhas v10 válidas e muda um único campo; o motivo da recusa é o da regra. */
     @Test fun rejectsInvalidGroupsFactorsPrimaryAndOverrides(): Unit = runBlocking {
         database.withTransaction {
             val key = "custom:00000000-0000-4000-8000-000000000001"
-            val group = BackupRow("custom_muscle_groups", JsonObject(mapOf("id" to json(1), "key" to json(key), "name" to json("Lombar"), "is_archived" to json(0))))
+            val group = BackupRow("custom_muscle_groups", JsonObject(mapOf("id" to json(1), "key" to json(key), "name" to json("Lombar"), "is_archived" to json(0), "parent_key" to json(null))))
             val exercise = row("exercises", "id" to 5000, "name" to "Personalizado", "muscle_groups" to "back=100,$key=50", "description" to null,
                 "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0, "equipment" to null,
                 "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "").copy(version = BackupFormat.VERSION)
@@ -170,6 +199,18 @@ class BackupValidationTest {
             isolated {
                 BackupData.insert(db, exercise)
                 assertRejects<IllegalArgumentException>("Grupo muscular desconhecido") { BackupData.validate(db, header(), "test", names) }
+            }
+            // UX-FB-34: um "Lombar" anterior ao subgrupo nativo continua válido; o principal precisa existir e ter um só nível.
+            val child = group.with("id" to 2).with("key" to key.dropLast(1) + "2").with("name" to "Filho")
+            for (parent in listOf("back", key)) isolated {
+                BackupData.insert(db, group); BackupData.insert(db, child.with("parent_key" to parent))
+                BackupData.validate(db, header(), "test", names)
+            }
+            assertRejects<IllegalArgumentException>("Grupo principal inválido") { BackupData.insert(db, group.with("parent_key" to "costas")) }
+            for ((parent, reason) in listOf("lats" to "Subgrupo dentro de outro subgrupo", key.dropLast(1) + "9" to "Grupo principal desconhecido",
+                key.dropLast(1) + "2" to "Subgrupo dentro de outro subgrupo")) isolated {
+                BackupData.insert(db, child.with("parent_key" to parent))
+                assertRejects<IllegalArgumentException>(reason) { BackupData.validate(db, header(), "test", names) }
             }
             for (name in listOf("COSTAS", "Triceps")) isolated {
                 BackupData.insert(db, group.with("name" to name))

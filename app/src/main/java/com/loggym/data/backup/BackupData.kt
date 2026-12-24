@@ -82,9 +82,10 @@ internal object BackupData {
             if (row.version >= BackupFormat.RGB_COLORS_SINCE) require(color != null && color in 0L..com.loggym.domain.model.WorkoutColors.MAX_RGB.toLong()) { "Cor inválida" }
             else require(color == null || color in 0L until com.loggym.domain.model.LegacyWorkoutColors.COUNT.toLong()) { "Cor inválida" }
         }
-        listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id").forEach { key ->
+        listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id", "planned_id").forEach { key ->
             require(long(key) == null || long(key)!! > 0)
         }
+        require(long("completed_at") == null || long("completed_at")!! >= 0)
         require(long("reps") == null || long("reps")!! in 0..Int.MAX_VALUE.toLong())
         require(long("rest_seconds") == null || long("rest_seconds")!! in 0L..600L)
         for (name in listOf("name", "exercise_name", "plan_name", "workout_name"))
@@ -96,6 +97,7 @@ internal object BackupData {
         }
         if (row.table == "custom_muscle_groups") {
             require(CustomMuscleGroupId.parse(row.values.getValue("key").jsonPrimitive.content) != null) { "Identidade de grupo muscular inválida" }
+            row.values["parent_key"]?.takeIf { it != JsonNull }?.let { require(MuscleGroupId.parse(it.jsonPrimitive.content) != null) { "Grupo principal inválido" } }
             val name = row.values.getValue("name").jsonPrimitive.content
             require(name == MuscleGroupNames.clean(name) && name.length <= MuscleGroupNames.MAX_LENGTH) { "Nome de grupo muscular inválido" }
         }
@@ -139,9 +141,11 @@ internal object BackupData {
         require(count("SELECT COUNT(*) FROM sessions WHERE status NOT IN ('DRAFT','COMPLETED') OR (status='DRAFT' AND (finished_at IS NOT NULL OR is_partial<>0)) OR (status='COMPLETED' AND (finished_at IS NULL OR finished_at<started_at OR rest_started_at IS NOT NULL OR rest_ends_at IS NOT NULL)) OR (rest_started_at IS NULL)!=(rest_ends_at IS NULL) OR rest_ends_at<rest_started_at OR (rest_ends_at-rest_started_at)>600000") == 0L)
         require(count("SELECT COUNT(*) FROM sessions s WHERE s.status='COMPLETED' AND NOT EXISTS (SELECT 1 FROM session_exercises e JOIN session_sets ss ON ss.session_exercise_id=e.id WHERE e.session_id=s.id AND ss.is_completed=1)") == 0L)
         require(count("SELECT COUNT(*) FROM session_sets ss JOIN session_exercises e ON ss.session_exercise_id=e.id JOIN sessions s ON e.session_id=s.id WHERE s.status='COMPLETED' AND ss.is_completed=0") == 0L)
-        for ((table, parent) in listOf("workouts" to "plan_id", "workout_exercises" to "workout_id", "session_exercises" to "session_id", "session_sets" to "session_exercise_id")) {
+        for ((table, parent) in listOf("workouts" to "plan_id", "workout_exercises" to "workout_id", "session_planned_exercises" to "session_id", "session_exercises" to "session_id", "session_sets" to "session_exercise_id")) {
             require(count("SELECT COUNT(*) FROM (SELECT $parent, position FROM $table GROUP BY $parent, position HAVING COUNT(*)>1)") == 0L) { "Posições duplicadas" }
         }
+        require(count("SELECT COUNT(*) FROM session_sets WHERE completed_at IS NOT NULL AND is_completed=0") == 0L) { "Horário em série não concluída" }
+        require(count("SELECT COUNT(*) FROM session_exercises se WHERE se.planned_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM session_planned_exercises p WHERE p.id=se.planned_id AND p.session_id=se.session_id)") == 0L) { "Exercício ligado a um planejado de outro treino" }
         require(count("SELECT COUNT(*) FROM session_sets WHERE confirmed_side IS NOT NULL AND is_completed=1") == 0L) { "Confirmação por lado inválida" }
         require(count("SELECT COUNT(*) FROM sessions s WHERE s.rest_set_id IS NOT NULL AND (s.rest_started_at IS NULL OR NOT EXISTS (SELECT 1 FROM session_sets ss JOIN session_exercises e ON e.id=ss.session_exercise_id WHERE e.session_id=s.id AND ss.id=s.rest_set_id AND (CASE WHEN s.rest_between_sides=1 THEN ss.confirmed_side IS NOT NULL ELSE ss.is_completed=1 END)))") == 0L) { "Origem do descanso inválida" }
         db.execSQL("CREATE TEMP TABLE validation_names (name TEXT PRIMARY KEY NOT NULL)")
@@ -151,19 +155,26 @@ internal object BackupData {
         val catalogVersion = requireNotNull(BackupFormat.catalogVersionOf(header.catalog))
         val required = NativeExercises.all.filter { it.catalogVersion == 1 }.map { it.key }.toSet()
         val groupKeys = HashSet<String>()
-        val groupNames = MuscleGroup.entries.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
-        db.query("SELECT `key`, name FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
-            groupKeys += c.getString(0)
+        val groupParents = HashMap<String, String?>()
+        // Um personalizado pode ter o nome de um subgrupo nativo que ainda não existia quando ele foi criado.
+        val groupNames = MuscleGroup.roots.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
+        db.query("SELECT `key`, name, parent_key FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
+            groupKeys += c.getString(0); groupParents[c.getString(0)] = c.optionalText("parent_key")
             require(groupNames.add(MuscleGroupNames.key(c.getString(1)))) { "Nome de grupo muscular repetido" }
         } }
-        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises").use { c -> while(c.moveToNext())
+        groupParents.values.filterNotNull().forEach { parent ->
+            val native = MuscleGroup.fromKey(parent)
+            require(native != null || parent in groupKeys) { "Grupo principal desconhecido" }
+            require(if (native != null) native.parent == null else groupParents[parent] == null) { "Subgrupo dentro de outro subgrupo" }
+        }
+        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises UNION SELECT muscle_groups FROM session_planned_exercises").use { c -> while(c.moveToNext())
             require(Converters.decodeFactors(c.getString(0)).keys.all { it is MuscleGroup || it.key in groupKeys }) { "Grupo muscular desconhecido" }
         }
         val exerciseNames = db.query("SELECT name FROM exercises").use { c -> buildSet { while(c.moveToNext()) add(ExerciseNames.comparisonKey(c.getString(0))) } }
         db.query("SELECT * FROM exercises").use { c -> while(c.moveToNext()) {
             db.execSQL("INSERT INTO validation_names(name) VALUES (?)", arrayOf(ExerciseNames.comparisonKey(c.text("name"))))
             if(c.number("is_custom") == 0L) {
-                val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }
+                val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }?.asOf(catalogVersion)
                 require(native != null && found.add(native.key)) { "Catálogo nativo incompatível" }
                 // UX-FB-21: só os campos alterados pelo usuário podem diferir do catálogo. Um nome original ocupado por
                 // outro exercício também pode: a sincronização espera ele ficar livre.
@@ -179,12 +190,13 @@ internal object BackupData {
         require(found.containsAll(required)) { "Catálogo nativo incompatível" }
         db.query("SELECT we.*, e.tracking_type FROM workout_exercises we JOIN exercises e ON e.id=we.exercise_id").use { c -> while(c.moveToNext()) target(c) }
         db.query("SELECT * FROM session_exercises").use { c -> while(c.moveToNext()) target(c) }
+        db.query("SELECT *, 0 AS rest_seconds FROM session_planned_exercises").use { c -> while(c.moveToNext()) target(c) }
         db.query("SELECT ss.*, e.tracking_type, e.is_unilateral FROM session_sets ss JOIN session_exercises e ON e.id=ss.session_exercise_id").use { c -> while(c.moveToNext()) {
             SetValues(c.optionalDouble("weight_kg"),c.optionalNumber("reps")?.toInt(),c.optionalNumber("duration_seconds")?.toInt(),
                 c.number("sides_split")==1L,c.optionalDouble("weight_kg_right"),c.optionalNumber("reps_right")?.toInt(),c.optionalNumber("duration_seconds_right")?.toInt())
                 .validate(TrackingType.valueOf(c.text("tracking_type")), c.number("is_unilateral")==1L || c.number("sides_split")==1L)
         } }
-        val references = mapOf("exercises" to "SELECT MAX(exercise_id) FROM session_exercises", "plans" to "SELECT MAX(source_plan_id) FROM sessions", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
+        val references = mapOf("exercises" to "SELECT MAX(id) FROM (SELECT MAX(exercise_id) AS id FROM session_exercises UNION ALL SELECT MAX(exercise_id) FROM session_planned_exercises)", "plans" to "SELECT MAX(source_plan_id) FROM sessions", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
         for(table in BackupFormat.tables) {
             val max=count("SELECT COALESCE(MAX(id),0) FROM $table")
             val weak=references[table]?.let { sql -> db.query(sql).use { it.moveToFirst(); if(it.isNull(0)) 0L else it.getLong(0) } } ?: 0L

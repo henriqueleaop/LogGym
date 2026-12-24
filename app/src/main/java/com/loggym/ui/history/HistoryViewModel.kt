@@ -16,8 +16,10 @@ import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
 import com.loggym.domain.model.SessionSummary
+import com.loggym.domain.model.WeekStart
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.SessionRepository
+import com.loggym.domain.repository.UserPreferencesRepository
 import com.loggym.ui.util.UiOperation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +39,7 @@ data class HistoryUiState(
     val sessions: List<SessionSummary> = emptyList(),
     val failed: Boolean = false,
     val today: LocalDate = LocalDate.of(1970, 1, 1),
+    val weekStart: WeekStart = WeekStart.DEFAULT,
     val month: YearMonth = YearMonth.from(LocalDate.of(1970, 1, 1)),
     val monthRange: ClosedRange<YearMonth> = month..month,
     val days: Map<LocalDate, TrainingDayStatus> = emptyMap(),
@@ -78,6 +81,8 @@ class HistoryViewModel @Inject constructor(
     private val clock: Clock,
     private val zone: ZoneId,
     persistence: PersistenceCoordinator,
+    preferences: UserPreferencesRepository,
+    muscleGroups: com.loggym.domain.repository.MuscleGroupRepository,
 ) : ViewModel() {
     private val operations = UiOperation(viewModelScope, persistence)
     val busy = operations.busy
@@ -96,10 +101,13 @@ class HistoryViewModel @Inject constructor(
     private val filter: StateFlow<HistoryFilter> = savedState.getStateFlow<ArrayList<String?>?>(KEY_FILTER, null)
         .map(::decodeFilter).stateIn(viewModelScope, SharingStarted.Eagerly, decodeFilter(savedState[KEY_FILTER]))
 
-    private class Loaded(val sessions: List<SessionSummary>, val exercises: List<HistoryExerciseTotals>)
+    private class Loaded(val sessions: List<SessionSummary>, val exercises: List<HistoryExerciseTotals>, val weekStart: WeekStart,
+        val hierarchy: com.loggym.domain.model.MuscleHierarchy)
 
     private val history: Flow<Result<Loaded>?> = refresh.flatMapLatest {
-        combine(repository.observeHistory(), repository.observeHistoryExercises(), ::Loaded)
+        combine(repository.observeHistory(), repository.observeHistoryExercises(),
+            preferences.settings.map { it.weekStart }.distinctUntilChanged(),
+            muscleGroups.observeCustom().map { com.loggym.domain.model.MuscleHierarchy(it) }, ::Loaded)
             .map<Loaded, Result<Loaded>?> { Result.success(it) }
             .onStart { emit(null) }
             .catch { emit(Result.failure(it)) }
@@ -129,6 +137,7 @@ class HistoryViewModel @Inject constructor(
             isLoading = false,
             sessions = sessions,
             today = today,
+            weekStart = loaded.weekStart,
             month = visibleMonth,
             monthRange = range,
             days = days,
@@ -137,12 +146,12 @@ class HistoryViewModel @Inject constructor(
             visible = visible,
             latestMonth = sessions.firstOrNull()?.let { YearMonth.from(TrainingDays.dayOf(it.startedAt, zone)) },
             filter = filter,
-            filtered = if (filter.isActive) filter.apply(sessions, loaded.exercises, today, zone) else null,
+            filtered = if (filter.isActive) filter.apply(sessions, loaded.exercises, today, zone, loaded.weekStart, loaded.hierarchy) else null,
             // Do mais recente ao mais antigo: vale o último nome usado.
             exerciseOptions = loaded.exercises.filter { it.exerciseId != null && it.completedSets > 0 }.distinctBy { it.exerciseId }
                 .map { it.exerciseId!! to it.exerciseName }.sortedWith(compareBy(PtBrCollator) { it.second }),
             workoutOptions = sessions.map { it.workoutName }.distinct().sortedWith(PtBrCollator),
-            usedGroups = loaded.exercises.flatMapTo(HashSet()) { row -> row.muscles.groups.filter { row.muscles.contribution(it) != null } },
+            usedGroups = loaded.exercises.flatMapTo(HashSet()) { loaded.hierarchy.contributing(it.muscles) },
         )
     }
 

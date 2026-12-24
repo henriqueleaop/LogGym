@@ -102,7 +102,7 @@ class BackupRestoreNavigationTest {
         // ViewModels novos precisam admitir comandos na geração atual, não só apresentar dados.
         tab("settings")
         val before = runBlocking { preferences.settings.first().prefillEnabled }
-        compose.onNodeWithText("Usar valores do último treino").performClick()
+        compose.onNodeWithText("Usar valores do último treino").performScrollTo().performClick()
         compose.waitUntil(10000) { runBlocking { preferences.settings.first().prefillEnabled != before } }
         tab("home")
         runBlocking { coordinator.capture {} }

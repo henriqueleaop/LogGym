@@ -370,3 +370,24 @@ Pedido do Rhuan em 22/12/2026. Branch `feature/reordenacao-exercicios`, sobre `o
 - **Descanso:** o aviso de fim de descanso não cita mais o exercício, que podia já ter terminado.
 - **Versão:** 0.9.1 (versionCode 13). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 22/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/REORDENACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada](homologacao/HOMOLOGACAO-REORDENACAO.md) em 22/12/2026.
+
+## Início da semana e exercícios entre divisões
+
+UX-FB-31, do Rhuan, e UX-FB-32, do Henrique, com plano aprovado pelo Rhuan em 24/12/2026. Branch `feature/UX-FB-31-32-semana-e-divisoes`, sobre `origin/main` em `6396936` (0.9.1). Decisões: [início da semana](decisoes/inicio-da-semana.md) e [exercício entre divisões](decisoes/exercicio-entre-divisoes.md).
+
+- **Configurações:** semana a partir de domingo, segunda (padrão) ou sábado, no calendário, nos filtros e nas Estatísticas.
+- **Plano:** exercício movido entre divisões por arraste ou pelo menu; efeito progressivo ao segurar a alça.
+- **Dados:** Room continua no **v11**; backup público **v11**. Arquivos v2–v10 continuam importáveis; o app 0.9.1 não abre o v11.
+- **Versão:** 0.9.2 (versionCode 14). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 24/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 24/12/2026](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+
+## Treino planejado, catálogo e subgrupos
+
+UX-FB-33, do Henrique, UX-FB-34, do Rhuan, e etapa 1 do UX-FB-35, dos dois, com plano aprovado pelo Rhuan em 24/12/2026. Branch `feature/UX-FB-33-35-catalogo-subgrupos-planejado`, sobre a branch de semana e divisões, ainda não integrada. Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md).
+
+- **Treino:** o app guarda o que estava previsto e a hora de cada série concluída. Nenhuma tela de estatística nova.
+- **Biblioteca:** de 652 para 421 variações; busca por relevância, com nomes em português e inglês.
+- **Grupos:** subgrupos em Costas, Ombros e Peito, e subgrupos próprios.
+- **Dados:** Room **v12**, backup público **v12** e catálogo **v5**. Arquivos v2–v11 continuam importáveis; o app 0.9.1 não abre o v12.
+- **Versão:** 0.9.2 (versionCode 14). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 24/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 24/12/2026](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).

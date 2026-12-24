@@ -36,6 +36,9 @@ import javax.inject.Inject
 /** UX-FB-26: divisão movida, já gravada na nova [position] (1 = primeira); [serial] distingue movimentos seguidos. */
 data class MovedWorkout(val id: Long, val position: Int, val serial: Long)
 
+/** UX-FB-32: resultado de mover um exercício, mostrado e anunciado uma vez. */
+data class MoveExerciseNotice(val exerciseName: String, val workoutName: String, val moved: Boolean, val serial: Long)
+
 sealed interface PlanEditorUiState {
     data object Failed : PlanEditorUiState
 
@@ -120,6 +123,9 @@ sealed interface PlanEditorDialog {
         /** UX-FB-17: a troca mudou o tipo de registro, então a meta precisa ser refeita. */
         val replacing: Boolean = false,
     ) : PlanEditorDialog
+
+    /** UX-FB-32: escolha da divisão de destino, sem arrastar. */
+    data class MoveExercise(val item: WorkoutExercise, val fromWorkoutId: Long) : PlanEditorDialog
 
     /** UX-FB-05: pergunta se a alteração na mesma divisão do rascunho deve valer também para o treino atual. */
     data class ApplyToDraft(
@@ -394,31 +400,8 @@ class PlanEditorViewModel @Inject constructor(
                     if (dialog.workoutExerciseId == null) {
                         planRepository.addExerciseToWorkout(dialog.workoutId, dialog.exerciseId, result.target)
                         val draft = activeDraftForWorkout(dialog.workoutId)
-                        _dialog.value = draft?.let { activeDraft ->
-                            val matching = activeDraft.exercises.filter {
-                                it.exerciseId == dialog.exerciseId && it.trackingType == result.target.trackingType
-                            }
-                            when {
-                                matching.isEmpty() -> PlanEditorDialog.ApplyToDraft(
-                                    sessionId = activeDraft.id,
-                                    workoutName = workout?.name ?: activeDraft.workoutName,
-                                    change = DraftSyncChange.AddExercise(
-                                        exerciseId = dialog.exerciseId,
-                                        exerciseName = dialog.exerciseName,
-                                        target = result.target,
-                                    ),
-                                )
-                                matching.any { it.target != result.target } -> PlanEditorDialog.ApplyToDraft(
-                                    sessionId = activeDraft.id,
-                                    workoutName = workout?.name ?: activeDraft.workoutName,
-                                    change = DraftSyncChange.UpdateExerciseTarget(
-                                        exerciseId = dialog.exerciseId,
-                                        exerciseName = dialog.exerciseName,
-                                        target = result.target,
-                                    ),
-                                )
-                                else -> null
-                            }
+                        _dialog.value = draft?.let {
+                            additionPrompt(it, workout?.name ?: it.workoutName, dialog.exerciseId, dialog.exerciseName, result.target)
                         }
                     } else {
                         planRepository.updateWorkoutExercise(dialog.workoutExerciseId, result.target)
@@ -459,20 +442,64 @@ class PlanEditorViewModel @Inject constructor(
         operations.launch {
             planRepository.removeExerciseFromWorkout(item.id)
             if (owningWorkout != null) {
-                val draft = activeDraftForWorkout(owningWorkout.id)
-                val matching = draft?.exercises?.filter { it.exerciseId == item.exercise.id }.orEmpty()
-                if (draft != null && matching.isNotEmpty()) {
-                    _dialog.value = PlanEditorDialog.ApplyToDraft(
-                        sessionId = draft.id,
-                        workoutName = owningWorkout.name,
-                        change = DraftSyncChange.RemoveExercise(
-                            exerciseId = item.exercise.id,
-                            exerciseName = item.exercise.name,
-                            completedSetsCount = matching.sumOf { it.completedSetCount },
-                        ),
-                    )
-                }
+                activeDraftForWorkout(owningWorkout.id)?.let { removalPrompt(it, owningWorkout.name, item) }?.let { _dialog.value = it }
             }
+        }
+    }
+
+    /** O exercício entrou na divisão do treino em andamento: oferece incluí-lo ou, se já está lá, atualizar a meta. */
+    private fun additionPrompt(draft: Session, workoutName: String, exerciseId: Long, exerciseName: String, target: ExerciseTarget): PlanEditorDialog.ApplyToDraft? {
+        val matching = draft.exercises.filter { it.exerciseId == exerciseId && it.trackingType == target.trackingType }
+        val change = when {
+            matching.isEmpty() -> DraftSyncChange.AddExercise(exerciseId, exerciseName, target)
+            matching.any { it.target != target } -> DraftSyncChange.UpdateExerciseTarget(exerciseId, exerciseName, target)
+            else -> return null
+        }
+        return PlanEditorDialog.ApplyToDraft(draft.id, workoutName, change)
+    }
+
+    /** O exercício saiu da divisão do treino em andamento: oferece tirá-lo também de lá, informando as séries concluídas. */
+    private fun removalPrompt(draft: Session, workoutName: String, item: WorkoutExercise): PlanEditorDialog.ApplyToDraft? {
+        val matching = draft.exercises.filter { it.exerciseId == item.exercise.id }.ifEmpty { return null }
+        return PlanEditorDialog.ApplyToDraft(draft.id, workoutName,
+            DraftSyncChange.RemoveExercise(item.exercise.id, item.exercise.name, matching.sumOf { it.completedSetCount }))
+    }
+
+    private val moveResult = MutableStateFlow<MoveExerciseNotice?>(null)
+    val moveNotice: StateFlow<MoveExerciseNotice?> = moveResult.asStateFlow()
+    fun moveNoticeShown(serial: Long) { moveResult.update { if (it?.serial == serial) null else it } }
+    private fun notifyMove(item: WorkoutExercise, workout: Workout, moved: Boolean) {
+        moveResult.value = MoveExerciseNotice(item.exercise.name, workout.name, moved, ++moveSerial)
+    }
+
+    fun openMoveExercise(workout: Workout, item: WorkoutExercise) { _dialog.value = PlanEditorDialog.MoveExercise(item, workout.id) }
+
+    /** Escolha pelo menu: entra no fim da divisão. */
+    fun confirmMoveExercise(workoutId: Long) {
+        val dialog = _dialog.value as? PlanEditorDialog.MoveExercise ?: return
+        _dialog.value = null
+        moveExerciseToWorkout(dialog.item.id, workoutId, Int.MAX_VALUE, announce = true)
+    }
+
+    /**
+     * UX-FB-32: retorna false, sem gravar, se a divisão já tem o exercício (com aviso) ou se o plano mudou. Se uma das
+     * divisões é a do treino em andamento, pergunta se a mudança vale também para ele.
+     */
+    fun moveExerciseToWorkout(itemId: Long, workoutId: Long, position: Int, announce: Boolean = false): Boolean {
+        val workouts = plan?.workouts ?: return false
+        val source = workouts.firstOrNull { workout -> workout.exercises.any { it.id == itemId } } ?: return false
+        val destination = workouts.firstOrNull { it.id == workoutId && it.id != source.id } ?: return false
+        val item = source.exercises.first { it.id == itemId }
+        if (destination.exercises.any { it.exercise.id == item.exercise.id }) {
+            notifyMove(item, destination, moved = false)
+            return false
+        }
+        return operations.launch {
+            planRepository.moveExerciseToWorkout(itemId, workoutId, position)
+            if (announce) notifyMove(item, destination, moved = true)
+            val prompt = activeDraftForWorkout(source.id)?.let { removalPrompt(it, source.name, item) }
+                ?: activeDraftForWorkout(destination.id)?.let { additionPrompt(it, destination.name, item.exercise.id, item.exercise.name, item.target) }
+            if (prompt != null) _dialog.value = prompt
         }
     }
 

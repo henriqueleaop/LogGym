@@ -12,7 +12,7 @@ data class MuscleParticipations(val factors: Map<MuscleGroupId, Int>, val primar
 
     val groups: Set<MuscleGroupId> get() = factors.keys
 
-    /** Fator do grupo quando ele contribui; nulo se não participa ou se o fator é zero. */
+    /** Fator deste exato grupo, sem os subgrupos ([MuscleHierarchy.contribution]), quando ele contribui; nulo se não participa ou se o fator é zero. */
     fun contribution(group: MuscleGroupId): Int? = factors[group]?.takeIf { it > 0 }
 
     companion object {

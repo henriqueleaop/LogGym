@@ -1,19 +1,14 @@
 package com.loggym.ui.exercises
 
-import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.logic.ExerciseSearch
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleHierarchy
 
 /**
- * Busca por nome, exercício pai, sinônimos e marcações, ignorando acentos e maiúsculas; todos os termos precisam bater.
+ * Busca de [ExerciseSearch], já em ordem de relevância, dentro do grupo escolhido.
  * O grupo considera só a classificação principal ([Exercise.browseGroup]): um composto não se repete nos grupos coadjuvantes.
  */
-fun filterExercises(exercises: List<Exercise>, query: String, group: MuscleGroupId?): List<Exercise> {
-    val terms = ExerciseNames.searchKey(query).split(' ').filter { it.isNotEmpty() }
-    return exercises.filter { exercise ->
-        (group == null || exercise.browseGroup == group) && (terms.isEmpty() || run {
-            val name = ExerciseNames.searchKey(exercise.name)
-            terms.all { it in name || exercise.catalog?.searchText?.contains(it) == true }
-        })
-    }
-}
+fun filterExercises(exercises: List<Exercise>, query: String, group: MuscleGroupId?,
+    hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): List<Exercise> =
+    ExerciseSearch.search(if (group == null) exercises else exercises.filter { hierarchy.matches(it, group) }, query)

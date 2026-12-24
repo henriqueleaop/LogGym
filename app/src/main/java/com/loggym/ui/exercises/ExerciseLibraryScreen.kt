@@ -93,8 +93,8 @@ internal fun ExerciseLibraryContent(
             com.loggym.ui.components.EmptyState(resources.getString(R.string.ui_nenhum_exercicio_encontrado),
                 Modifier.padding(horizontal = LogGymSpacing.screen))
         }
-        val tree = remember(state.exercises) { exerciseTree(state.exercises) }
         val searching = state.query.isNotBlank()
+        val tree = remember(state.exercises, searching) { exerciseTree(state.exercises, searching) }
         androidx.activity.compose.BackHandler(enabled = !searching && state.expandedFamily != null) {
             state.expandedFamily?.let(viewModel::toggleFamily)
         }

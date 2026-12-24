@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -53,12 +54,12 @@ internal data class ExerciseCatalogTree(val custom: List<Exercise>, val families
         .let { if (it < 0) it else it + if (custom.isEmpty()) 0 else custom.size + 2 }
 }
 
-internal fun exerciseTree(exercises: List<Exercise>): ExerciseCatalogTree {
-    val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
+internal fun exerciseTree(exercises: List<Exercise>, searching: Boolean = false): ExerciseCatalogTree {
     val families = exercises.filter { it.catalog != null }.groupBy { it.catalog!!.parentKey }
         .map { (key, variants) -> ExerciseFamily(key, variants.first().catalog!!.parentName, variants) }
-        .sortedWith { a, b -> collator.compare(a.name, b.name) }
-    return ExerciseCatalogTree(exercises.filter { it.catalog == null }, families)
+    val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
+    return ExerciseCatalogTree(exercises.filter { it.catalog == null },
+        if (searching) families else families.sortedWith { a, b -> collator.compare(a.name, b.name) })
 }
 
 /**
@@ -137,8 +138,14 @@ internal fun ClearMissingGroup(selected: MuscleGroupId?, onClear: () -> Unit) {
 @Composable
 internal fun MuscleGroupFilterRow(selected: MuscleGroupId?, onSelect: (MuscleGroupId?) -> Unit, exercises: List<Exercise>,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-    val sorted = rememberSortedMuscleGroups(remember(exercises) { exercises.mapNotNullTo(HashSet()) { it.browseGroup } })
+    val hierarchy = LocalMuscleGroups.current.hierarchy
+    val used = remember(exercises) { exercises.flatMapTo(HashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } }
+    val sorted = rememberMuscleGroupOptions(used)
+    val root = selected?.let(hierarchy::rootOf)
+    // Só subgrupos com algum exercício: um vazio não teria o que mostrar.
+    val subgroups = sorted.firstOrNull { it.group == root }?.subgroups.orEmpty().filter { it in used }
     ClearMissingGroup(selected) { onSelect(null) }
+    Column {
     LazyRow(
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
@@ -147,12 +154,22 @@ internal fun MuscleGroupFilterRow(selected: MuscleGroupId?, onSelect: (MuscleGro
         item {
             FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.ui_todos)) })
         }
-        items(sorted, key = { it.key }) { group ->
+        items(sorted, key = { it.group.key }) { (group) ->
             FilterChip(
-                selected = selected == group,
-                onClick = { onSelect(if (selected == group) null else group) },
+                selected = root == group,
+                onClick = { onSelect(if (root == group) null else group) },
                 label = { Text(group.optionLabel()) },
+                modifier = Modifier.testTag("muscle-filter-${group.key}"),
             )
         }
+    }
+    // UX-FB-34: os subgrupos aparecem depois de escolher o grupo; tocar de novo no subgrupo volta ao grupo inteiro.
+    if (subgroups.isNotEmpty()) LazyRow(contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
+        modifier = Modifier.testTag("muscle-subfilter-row")) {
+        items(subgroups, key = { it.key }) { group ->
+            FilterChip(selected = selected == group, onClick = { onSelect(if (selected == group) root else group) },
+                label = { Text(group.optionLabel()) }, modifier = Modifier.testTag("muscle-filter-${group.key}"))
+        }
+    }
     }
 }

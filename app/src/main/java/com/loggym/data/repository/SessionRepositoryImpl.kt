@@ -10,6 +10,7 @@ import com.loggym.data.local.entity.PlanEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.data.local.entity.SessionEntity
 import com.loggym.data.local.entity.SessionExerciseEntity
+import com.loggym.data.local.entity.SessionPlannedExerciseEntity
 import com.loggym.data.local.entity.SessionSetEntity
 import com.loggym.data.local.relation.WorkoutWithExercises
 import com.loggym.data.mapper.target
@@ -61,6 +62,9 @@ class SessionRepositoryImpl @Inject constructor(
 
     override fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> =
         sessionDao.observeHistoryExerciseRows().map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun getPlannedExercises(sessionId: Long): List<com.loggym.domain.model.PlannedExercise> =
+        sessionDao.getPlannedExercises(sessionId).map { it.toDomain() }
 
     override suspend fun getExerciseProgress(exerciseId: Long, trackingType: TrackingType): List<com.loggym.domain.logic.ExerciseProgressPoint> {
         require(exerciseId > 0)
@@ -135,7 +139,13 @@ class SessionRepositoryImpl @Inject constructor(
         workout.exercises
             .sortedBy { it.workoutExercise.position }
             .forEachIndexed { position, item ->
-                insertDraftExercise(sessionId, item.exercise, item.workoutExercise.target(), position, prefillEnabled)
+                val target = item.workoutExercise.target()
+                val planned = sessionDao.insertPlannedExercise(SessionPlannedExerciseEntity(sessionId = sessionId,
+                    exerciseId = item.exercise.id, exerciseName = item.exercise.name, muscleGroups = item.exercise.muscleGroups,
+                    primaryGroup = item.exercise.primaryGroup, position = position, trackingType = item.exercise.trackingType,
+                    targetSets = target.targetSets, repMin = target.repMin, repMax = target.repMax,
+                    targetDurationSeconds = target.durationSeconds))
+                insertDraftExercise(sessionId, item.exercise, target, position, prefillEnabled, planned)
             }
         return sessionId
     }
@@ -229,7 +239,7 @@ class SessionRepositoryImpl @Inject constructor(
                 values.validate(exercise.trackingType, exercise.isUnilateral || before.sidesSplit)
                 if (before.isCompleted == completed) return@withTransaction
                 saveValues(setId, values)
-                check(sessionDao.updateSetCompleted(setId, completed) > 0)
+                check(sessionDao.updateSetCompleted(setId, completed, clock.instant().takeIf { completed }) > 0)
                 if (completed) notice = startRestAfter(exercise, setId, betweenSides = false)
                 else if (reconcileTimers(exercise.sessionId)) clearedIn = exercise.sessionId
             }
@@ -269,7 +279,7 @@ class SessionRepositoryImpl @Inject constructor(
             .let { if (copyReps && exercise.trackingType == TrackingType.WEIGHT_REPS) it.copyingReps(side, set.confirmedSide) else it }
         next.validate(exercise.trackingType, unilateral = true)
         saveValues(set.id, next)
-        check(sessionDao.updateSetCompleted(set.id, completes, side.takeUnless { completes }) > 0)
+        check(sessionDao.updateSetCompleted(set.id, completes, clock.instant().takeIf { completes }, side.takeUnless { completes }) > 0)
         return completes
     }
 
@@ -281,7 +291,7 @@ class SessionRepositoryImpl @Inject constructor(
                 if (sessionDao.countDraftExercise(exercise.id) == 0) return@withTransaction false
                 val before = requireNotNull(sessionDao.getSet(setId))
                 if (!before.isCompleted && before.confirmedSide != side) return@withTransaction false
-                check(sessionDao.updateSetCompleted(setId, false, side.other.takeIf { before.isCompleted }) > 0)
+                check(sessionDao.updateSetCompleted(setId, false, null, side.other.takeIf { before.isCompleted }) > 0)
                 if (reconcileTimers(exercise.sessionId)) clearedIn = exercise.sessionId
                 true
             }
@@ -366,13 +376,14 @@ class SessionRepositoryImpl @Inject constructor(
             if (sessionDao.countDraft(sessionId) == 0) return@withTransaction null
             val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
             require(exercise.trackingType == target.trackingType)
-            insertDraftExercise(sessionId, exercise, target, sessionDao.nextSessionExercisePosition(sessionId), prefillEnabled)
+            insertDraftExercise(sessionId, exercise, target, sessionDao.nextSessionExercisePosition(sessionId), prefillEnabled,
+                sessionDao.getMissingPlannedId(sessionId, exercise.id, exercise.trackingType))
         }
     }
 
     /** Snapshot do exercício e séries pré-preenchidas no rascunho. Deve ser chamada dentro de uma transação. */
     private suspend fun insertDraftExercise(sessionId: Long, exercise: ExerciseEntity, target: ExerciseTarget, position: Int,
-        prefillEnabled: Boolean, note: String? = null, skipSets: Int = 0): Long {
+        prefillEnabled: Boolean, plannedId: Long?, note: String? = null, skipSets: Int = 0): Long {
         val setCount = (target.targetSets - skipSets).coerceAtLeast(1)
         val sessionExerciseId = sessionDao.insertSessionExercise(
             SessionExerciseEntity(
@@ -393,6 +404,7 @@ class SessionRepositoryImpl @Inject constructor(
                 isAlternating = exercise.isAlternating,
                 sideRestSeconds = target.sideRestSeconds,
                 primaryGroup = exercise.primaryGroup,
+                plannedId = plannedId,
             ),
         )
         val previous = if (exercise.prefillOverride ?: prefillEnabled) {
@@ -432,7 +444,7 @@ class SessionRepositoryImpl @Inject constructor(
                 // Série com um lado confirmado fica no original: nada executado se perde.
                 val (completed, pending) = item.sets.partition { it.isCompleted || it.confirmedSide != null }
                 // A anotação acompanha o lugar do exercício só quando o original sai do treino.
-                val inserted = insertDraftExercise(sessionId, exercise, target, current.size, prefillEnabled,
+                val inserted = insertDraftExercise(sessionId, exercise, target, current.size, prefillEnabled, item.exercise.plannedId,
                     note = item.exercise.note.takeIf { completed.isEmpty() }, skipSets = completed.size)
                 val order = current.map { it.exercise.id }.toMutableList()
                 val index = order.indexOf(sessionExerciseId)
@@ -640,7 +652,7 @@ class SessionRepositoryImpl @Inject constructor(
                 if (!exercise.isUnilateral) {
                     saveValues(setId, set.values().copy(durationSeconds = durations.first(), sidesSplit = false,
                         weightKgRight = null, durationSecondsRight = null))
-                    check(sessionDao.updateSetCompleted(setId, true) > 0)
+                    check(sessionDao.updateSetCompleted(setId, true, now) > 0)
                     notice = startRestAfter(exercise, setId, betweenSides = false)
                     return@withTransaction true
                 }
@@ -699,24 +711,29 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /** Cópia do último treino excluído, só em memória: some ao descartar ou ao encerrar o app. */
-    @Volatile private var lastDeleted: com.loggym.data.local.relation.SessionWithExercises? = null
+    @Volatile private var lastDeleted: DeletedSession? = null
+
+    private class DeletedSession(val session: com.loggym.data.local.relation.SessionWithExercises, val planned: List<SessionPlannedExerciseEntity>)
 
     override suspend fun deleteCompletedSession(sessionId: Long): Boolean = coordinator.write {
         database.withTransaction {
-            val copy = sessionDao.getCompletedWithExercises(sessionId)
+            val copy = sessionDao.getCompletedWithExercises(sessionId)?.let { DeletedSession(it, sessionDao.getPlannedExercises(sessionId)) }
             (sessionDao.deleteCompleted(sessionId) > 0).also { if (it) lastDeleted = copy }
         }
     }
 
     override suspend fun undoDeleteCompletedSession(): Boolean = coordinator.write {
-        val copy = lastDeleted ?: return@write false
+        val deleted = lastDeleted ?: return@write false
+        val copy = deleted.session
         database.withTransaction {
             if (sessionDao.getSessionEntity(copy.session.id) != null) return@withTransaction false
             // Um grupo personalizado excluído depois do treino não pode voltar como referência sem cadastro.
             val known = database.muscleGroupDao().getAll().mapTo(HashSet()) { it.key }
-            if (copy.exercises.any { item -> item.exercise.muscleGroups.keys.any { it is CustomMuscleGroupId && it.key !in known } })
+            val cited = copy.exercises.flatMap { it.exercise.muscleGroups.keys } + deleted.planned.flatMap { it.muscleGroups.keys }
+            if (cited.any { it is CustomMuscleGroupId && it.key !in known })
                 return@withTransaction false
             sessionDao.insertSession(copy.session)
+            deleted.planned.forEach { sessionDao.insertPlannedExercise(it) }
             copy.exercises.forEach { item ->
                 sessionDao.insertSessionExercise(item.exercise)
                 sessionDao.insertSets(item.sets)
@@ -737,7 +754,8 @@ class SessionRepositoryImpl @Inject constructor(
                 exerciseName = exercise.name, muscleGroups = exercise.muscleGroups, position = sessionDao.nextSessionExercisePosition(sessionId),
                 targetSets = target.targetSets, repMin = target.repMin, repMax = target.repMax, targetDurationSeconds = target.durationSeconds,
                 restSeconds = target.rest.seconds.toInt(), trackingType = exercise.trackingType, isUnilateral = exercise.isUnilateral,
-                equipment = exercise.equipment, isAlternating = exercise.isAlternating, primaryGroup = exercise.primaryGroup))
+                equipment = exercise.equipment, isAlternating = exercise.isAlternating, primaryGroup = exercise.primaryGroup,
+                plannedId = sessionDao.getMissingPlannedId(sessionId, exercise.id, exercise.trackingType)))
             // Valores ausentes (não zero) até a pessoa preencher; nada é inventado a partir de outro treino.
             sessionDao.insertSet(SessionSetEntity(sessionExerciseId = id, position = 0, weightKg = null, reps = null, isCompleted = true))
         }
