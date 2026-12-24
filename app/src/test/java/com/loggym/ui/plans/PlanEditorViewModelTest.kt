@@ -11,6 +11,7 @@ import com.loggym.data.repository.ExerciseRepositoryImpl
 import com.loggym.data.repository.PlanRepositoryImpl
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.Plan
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -493,6 +494,8 @@ class PlanEditorViewModelTest {
             fixedClock, com.loggym.FakeUserPreferences())
         val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), plans,
             ExerciseRepositoryImpl(database, database.exerciseDao()), sessionRepository = sessions)
+        // Como a tela aberta: sem observador, o estado pode recarregar entre duas ações.
+        backgroundScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.uiState.collect {} }
         plans.setActivePlan(planId)
         val push = plans.addWorkout(planId, "Push")
         val pull = plans.addWorkout(planId, "Pull")
