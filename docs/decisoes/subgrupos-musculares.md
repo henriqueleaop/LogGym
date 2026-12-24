@@ -10,7 +10,8 @@ UX-FB-34, com plano aprovado pelo Rhuan em 24/12/2026. Usa o Room v12, o [backup
 | Contagem (RF-249) | No grupo vale a **maior** participação entre os subgrupos, e não a soma. Uma remada com Dorsais 1 e Parte superior 0,5 conta 1 série de Costas |
 | Marcação | Cada exercício marca o grupo ou seus subgrupos, nunca os dois. Quem marca só o grupo conta nele e aparece como "sem subgrupo" no detalhe |
 | Subgrupos próprios (RF-250) | Em "Grupos musculares", o campo "Faz parte de" liga um grupo da pessoa a um nativo ou a outro grupo dela |
-| Níveis | São só dois. Quem tem subgrupos não vira subgrupo e não pode ser excluído. Os personalizados existentes continuam no primeiro nível |
+| Níveis | São só dois. Quem tem subgrupos não vira subgrupo. Os personalizados existentes continuam no primeiro nível |
+| Excluir (RF-252) | O aviso lista os subgrupos, que são excluídos junto com o grupo. Se o grupo ou algum subgrupo estiver em uso por exercício ou treino, nenhum sai: o app mostra quais e oferece arquivar. Pedido do Rhuan em 24/12/2026, no teste da primeira versão, que apenas recusava |
 | Arquivar | Um principal arquivado tira os subgrupos das novas escolhas; quem já usa continua |
 | Telas | Grupos principais por padrão. Cadastro, filtro da biblioteca e filtro do histórico mostram os subgrupos depois de tocar no grupo |
 | Treinos já feitos | A nova classificação vale para eles também, como na [S21](S21-exercicios-grupos-backup.md). Nativos com grupos editados e personalizados mantêm a escolha da pessoa |

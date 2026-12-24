@@ -29,7 +29,8 @@ Instale um APK desta branch por cima do atual. Faça antes um backup manual: o 0
 | E09 | Em "Grupos musculares", crie um grupo e escolha "Faz parte de": Costas | Ele aparece dentro de Costas |
 | E10 | Edite um exercício e marque o seu subgrupo | Fica marcado o subgrupo, e não o grupo |
 | E11 | No Histórico, abra Costas no filtro e escolha um subgrupo | Séries e volume só daquela parte. O total de Costas não passa das séries feitas |
-| E12 | Tente excluir um grupo que tem subgrupos | O app explica por que não pode |
+| E12 | Crie um grupo com dois subgrupos sem uso e exclua o grupo | O aviso lista os subgrupos e informa que também serão excluídos. Ao confirmar, os três somem |
+| E12b | Repita com um dos subgrupos marcado em um exercício | O aviso diz qual está em uso e oferece arquivar. Nada é excluído |
 
 ## Treino e backup
 

@@ -597,5 +597,6 @@ Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](d
 | RF-249 | No total de um grupo vale a maior participação entre os subgrupos, para uma série não contar mais de uma vez. |
 | RF-250 | O usuário pode criar subgrupos próprios dentro de um grupo principal, em no máximo dois níveis. |
 | RF-251 | O backup leva o planejado, a hora das séries e os subgrupos. Backups anteriores são aceitos, com essas informações ausentes. |
+| RF-252 | Ao excluir um grupo próprio com subgrupos, o app lista os subgrupos e, com a confirmação, exclui todos juntos. Se algum estiver em uso, nenhum é excluído, e o app informa quais. |
 
 Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e busca](docs/decisoes/catalogo-e-busca.md) e [subgrupos](docs/decisoes/subgrupos-musculares.md).

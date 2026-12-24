@@ -22,7 +22,6 @@ Windows 11, em 24/12/2026.
 
 A falha foi em `SessionScreenTest.backFlushesAndResumeRestoresDraftThenDiscardRequiresConfirmation`. O toque simulado em "Salvar" às vezes caía fora do botão, que ainda subia com o teclado. A folha continuava aberta com o valor digitado, e o teste saía da tela por trás dela, o que uma pessoa não consegue fazer. Só o teste mudou: passou 20 vezes seguidas, e a classe inteira passou depois. A suíte inteira não foi repetida, porque o código do app não mudou.
 
-`PlanEditorViewModelTest`, no caso de mover exercício repetido, falhou uma vez durante o desenvolvimento e passou nas execuções completas seguintes. A causa não foi confirmada.
 
 ## Backups reais
 
@@ -50,6 +49,14 @@ A do erro de digitação só foi detectada depois de reforçar o teste. Outra, q
 ## Capturas
 
 Busca, cadastro de subgrupo, editor do exercício, lista de grupos e filtros, em 320 dp claro e escuro com fonte 1, em 320 dp com fonte 1,6 e em 411 dp claro e escuro. Nenhum texto cortado nos controles novos. As capturas não são versionadas.
+
+## Exclusão com subgrupos
+
+Ajuste pedido pelo Rhuan no teste da primeira versão (RF-252). `MuscleGroupRepository.delete` recebe os subgrupos confirmados e, em uma transação, exclui todos ou nenhum. Se a lista ou o uso mudar com o aviso aberto, ele é refeito.
+
+- **Verificado:** `testDebugUnitTest` com 600 testes, 0 falhas e 1 ignorado; lint com 0 erros; no emulador API 37 de 320 dp, `ExerciseMusclesFlowTest` e `MuscleGroupRepositoryTest`, 14 testes aprovados, e o fluxo novo também com fonte 1,6. O restante da suíte instrumentada não foi repetido.
+- **Mutações detectadas:** olhar só o uso do grupo principal e ignorar a lista confirmada.
+- **Teste instável corrigido:** `PlanEditorViewModelTest`, no caso de mover exercício repetido, falhava às vezes. O teste não observava o estado da tela, que podia recarregar entre duas ações. Com a CPU carregada, isso ocorreu em 4.935 de 31.950 leituras; com um observador, como na tela aberta, em nenhuma de 371.229. O app não mudou.
 
 ## Pendências
 
