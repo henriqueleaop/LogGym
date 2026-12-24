@@ -21,7 +21,7 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados após a 0.9.1
+## Implementados na 0.9.2
 
 Planos aprovados pelo Rhuan em 24/12/2026. [Semana e divisões](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) foi homologado por ele na mesma data; [planejado, catálogo e subgrupos](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) está pendente. As duas entregas saem juntas na próxima versão.
 

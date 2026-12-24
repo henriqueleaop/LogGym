@@ -76,4 +76,4 @@ Segundo ajuste pedido pelo Rhuan (RF-252 e RF-253). Substitui a recusa descrita 
 - CI com API 35, que depende de push autorizado.
 - TalkBack em aparelho físico.
 - Revisão da classificação muscular por profissional de educação física.
-- [Homologação do responsável](../homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).
+- Homologação item a item: houve [aprovação geral](../homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) do Rhuan em 24/12/2026.

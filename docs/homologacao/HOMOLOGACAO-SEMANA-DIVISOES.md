@@ -1,6 +1,6 @@
 # Homologação: início da semana e exercícios entre divisões
 
-Situação: **aprovada pelo responsável (Rhuan) em 24/12/2026**, em aprovação geral, sem marcação item a item. Ele pediu que só saia na próxima versão, junto com as estatísticas. Decisões sobre a [semana](../decisoes/inicio-da-semana.md) e as [divisões](../decisoes/exercicio-entre-divisoes.md); [resultados automatizados](../implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md).
+Situação: **aprovada pelo responsável (Rhuan) em 24/12/2026**, em aprovação geral, sem marcação item a item. Sai na 0.9.2; as telas de estatísticas ficaram para depois, por decisão dele na mesma data. Decisões sobre a [semana](../decisoes/inicio-da-semana.md) e as [divisões](../decisoes/exercicio-entre-divisoes.md); [resultados automatizados](../implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md).
 
 Instale um APK desta branch por cima do atual. Faça antes um backup manual: o 0.9.1 não abre os backups gerados por esta versão. Marque cada item com OK, Falhou ou Não testado.
 

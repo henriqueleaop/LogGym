@@ -8,7 +8,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 0.9.1 / versionCode 13 no código |
+| Aplicativo | 0.9.2 / versionCode 14 no código |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
 | Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 no código atual, com migrações sequenciais de 1 a 12 |
 | Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 no código atual; catálogo nativo v5; backup automático (S19) |
@@ -61,8 +61,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | S20 / 0.8.1 | [Anotações, cores e divisões](decisoes/S20-anotacoes-cores-divisoes.md), [duas polias](decisoes/duas-polias.md) | [S20](implementacao/S20-IMPLEMENTACAO.md) | [Ajustes e duas polias pendentes](homologacao/HOMOLOGACAO-S20.md) |
 | S21 / 0.9.0 | [Nativos, grupos, participação e backup](decisoes/S21-exercicios-grupos-backup.md) | [S21](implementacao/S21-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-S21.md) |
 | 0.9.1 | [Reordenação de exercícios](decisoes/reordenacao-exercicios.md) | [Reordenação](implementacao/REORDENACAO-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-REORDENACAO.md) |
-| Após a 0.9.1 | [Início da semana](decisoes/inicio-da-semana.md), [exercício entre divisões](decisoes/exercicio-entre-divisoes.md) | [Semana e divisões](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) |
-| Após a 0.9.1 | [Treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md), [subgrupos](decisoes/subgrupos-musculares.md) | [Planejado, catálogo e subgrupos](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) |
+| 0.9.2 | [Início da semana](decisoes/inicio-da-semana.md), [exercício entre divisões](decisoes/exercicio-entre-divisoes.md) | [Semana e divisões](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) |
+| 0.9.2 | [Treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md), [subgrupos](decisoes/subgrupos-musculares.md) | [Planejado, catálogo e subgrupos](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) |
 
 ## Manutenção
 

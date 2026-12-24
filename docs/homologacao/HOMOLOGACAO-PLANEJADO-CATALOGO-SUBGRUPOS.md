@@ -1,6 +1,6 @@
 # Homologação: treino planejado, catálogo e subgrupos
 
-Situação: **pendente**. Decisões sobre o [treino planejado](../decisoes/treino-planejado.md), o [catálogo e a busca](../decisoes/catalogo-e-busca.md) e os [subgrupos](../decisoes/subgrupos-musculares.md); [resultados automatizados](../implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md).
+Situação: **aprovada pelo responsável (Rhuan) em 24/12/2026**, em aprovação geral, sem marcação item a item. Decisões sobre o [treino planejado](../decisoes/treino-planejado.md), o [catálogo e a busca](../decisoes/catalogo-e-busca.md) e os [subgrupos](../decisoes/subgrupos-musculares.md); [resultados automatizados](../implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md).
 
 Instale um APK desta branch por cima do atual. Faça antes um backup manual: o 0.9.1 não abre os backups gerados por esta versão. Marque cada item com OK, Falhou ou Não testado.
 

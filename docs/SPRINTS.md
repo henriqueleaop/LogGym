@@ -378,7 +378,7 @@ UX-FB-31, do Rhuan, e UX-FB-32, do Henrique, com plano aprovado pelo Rhuan em 24
 - **Configurações:** semana a partir de domingo, segunda (padrão) ou sábado, no calendário, nos filtros e nas Estatísticas.
 - **Plano:** exercício movido entre divisões por arraste ou pelo menu; efeito progressivo ao segurar a alça.
 - **Dados:** Room continua no **v11**; backup público **v11**. Arquivos v2–v10 continuam importáveis; o app 0.9.1 não abre o v11.
-- **Versão:** 0.9.1, sem mudança. Versão, push, PR, merge e release dependem de autorização.
+- **Versão:** 0.9.2 (versionCode 14). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 24/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 24/12/2026](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
 
 ## Treino planejado, catálogo e subgrupos
@@ -389,5 +389,5 @@ UX-FB-33, do Henrique, UX-FB-34, do Rhuan, e etapa 1 do UX-FB-35, dos dois, com 
 - **Biblioteca:** de 652 para 421 variações; busca por relevância, com nomes em português e inglês.
 - **Grupos:** subgrupos em Costas, Ombros e Peito, e subgrupos próprios.
 - **Dados:** Room **v12**, backup público **v12** e catálogo **v5**. Arquivos v2–v11 continuam importáveis; o app 0.9.1 não abre o v12.
-- **Versão:** 0.9.1, sem mudança. Versão, push, PR, merge e release dependem de autorização.
-- **Verificação:** [registro de implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).
+- **Versão:** 0.9.2 (versionCode 14). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 24/12/2026; a release é publicada por ele.
+- **Verificação:** [registro de implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 24/12/2026](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).
