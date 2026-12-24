@@ -254,7 +254,7 @@ class BackupEngineTest {
 
         assertEquals(500.0, sessions.observeHistory().first().single().volumeKg!!, 0.0)
         val after = sessions.observeSession(done.id).first()!!
-        assertEquals(before.exercises.map { it.copy(equipment = Equipment.CABLES) }, after.exercises)
+        assertEquals(before.withoutPlannedData().exercises.map { it.copy(equipment = Equipment.CABLES) }, after.exercises)
         assertEquals(before.copy(exercises = emptyList()), after.copy(exercises = emptyList()))
         // Personalizado: a escolha é da pessoa.
         assertEquals(Equipment.CABLE, db.exerciseDao().getById(custom)!!.equipment)
@@ -337,6 +337,26 @@ class BackupEngineTest {
         assertEquals(before[0], db.exerciseDao().getAll())
         assertNull(sessions.observeDraft().first())
         assertEquals(listOf(lombar.key), db.muscleGroupDao().getAll().map { it.key })
+    }
+
+    /** UX-FB-35: o planejado, os vínculos e as horas voltam iguais; um arquivo v11 abre sem o dado, e não com zero. */
+    @Test fun v12KeepsThePlannedWorkoutAndV11OpensWithoutIt() = runBlocking {
+        fixture()
+        val ids = listOf(sessions.observeHistory().first().single().id, sessions.observeDraft().first()!!.id)
+        suspend fun state() = ids.map { sessions.observeSession(it).first() ?: sessions.observeDraft().first() to sessions.getPlannedExercises(it) }
+        val before = state()
+        assertEquals(listOf(2, 2), ids.map { sessions.getPlannedExercises(it).size })
+        assertEquals(clock.instant(), sessions.observeSession(ids[0]).first()!!.exercises[0].sets[0].completedAt)
+        val t = exported(BackupMode.FULL)
+        val old = rewriteBackupHeader(engine.file(t, "import").readBytes()) { JsonObject(it + ("version" to JsonPrimitive(11))) }
+        assertTrue(engine.restore(t))
+        assertEquals(before, state())
+
+        val legacy = token(); engine.file(legacy, "import").writeBytes(old)
+        assertTrue(engine.restore(legacy))
+        assertEquals(listOf(0, 0), ids.map { sessions.getPlannedExercises(it).size })
+        val opened = sessions.observeSession(ids[0]).first()!!
+        assertTrue(opened.exercises.all { e -> e.plannedId == null && e.sets.all { it.isCompleted && it.completedAt == null } })
     }
 
     /** S21: arquivo v9 recebe fatores padrão pelo principal gravado, no cadastro e nos treinos. */
@@ -550,7 +570,7 @@ class BackupEngineTest {
         restart()
         assertEquals("Destino anterior", plans.observePlan(plan).first()!!.name)
         assertEquals(!settings.settings.prefillEnabled, preferences.snapshot().settings.prefillEnabled)
-        assertEquals(original, sessions.observeDraft().first())
+        assertEquals(original!!.withoutPlannedData(), sessions.observeDraft().first())
     }
 
     /** UX-FB-25: backup v8 guarda índice ou automática; a importação grava o RGB que era exibido, como a migração 9→10. */

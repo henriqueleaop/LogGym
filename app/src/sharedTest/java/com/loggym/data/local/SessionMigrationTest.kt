@@ -28,6 +28,7 @@ class SessionMigrationTest {
     @Test fun migrationPreservesV7DraftHistoryAndForeignKeys() = migrate(7)
     @Test fun migrationPreservesV8DraftHistoryAndForeignKeys() = migrate(8)
     @Test fun migrationPreservesV9DraftHistoryAndForeignKeys() = migrate(9)
+    @Test fun migrationPreservesV11DraftHistoryAndForeignKeys() = migrate(11)
     @Test fun migrationPreservesV10DraftHistoryAndForeignKeys() = migrate(10)
 
     /** UX-FB-25: 9→10 troca índice e "automática" pela cor exata que cada divisão e treino exibia. */
@@ -45,7 +46,7 @@ class SessionMigrationTest {
                     "VALUES ($id,'COMPLETED',1,'Plano',$source,$workout,1000,2000,$color)")
             }
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10, MIGRATION_10_11).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12).build()
         try {
             val workouts = db.planDao().getWorkoutWithExercises(1)!!.workout.color to (2L..4L).map { db.planDao().getWorkoutWithExercises(it)!!.workout.color }
             assertEquals(LegacyWorkoutColors.light[5], workouts.first)
@@ -74,7 +75,7 @@ class SessionMigrationTest {
         fun columns(db: SupportSQLiteDatabase, sql: String) = db.query(sql).use { c ->
             buildList { while (c.moveToNext()) add(List(c.columnCount) { if (c.isNull(it)) null else c.getString(it) }) }
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_10_11).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_10_11, MIGRATION_11_12).build()
         try {
             val sql = db.openHelper.writableDatabase
             assertEquals(listOf(listOf("back=100,biceps=50", "back"), listOf("biceps=50,forearms=100", "forearms"), listOf("chest=100,triceps=50", "chest"),
@@ -134,7 +135,7 @@ class SessionMigrationTest {
                 // A v10 já gravava a cor em RGB.
                 if (version >= 10) for ((table, column) in listOf("workouts" to "color", "sessions" to "workout_color")) execSQL("UPDATE $table SET $column = ${0x3F51B5}")
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).addCallback(BackupRevisionCallback()).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12).addCallback(BackupRevisionCallback()).build()
         try {
             val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences())
             val draft = repository.observeDraft().first()!!
@@ -169,6 +170,10 @@ class SessionMigrationTest {
             assertNull(exercise.equipment); assertFalse(exercise.isAlternating); assertNull(exercise.primaryGroup); assertNull(exercise.prefillOverride)
             assertEquals(250.0, repository.observeHistory().first().single().volumeKg!!, 0.0)
             // v8: série já concluída vale como os dois lados confirmados; nada é preenchido retroativamente.
+            // UX-FB-35: o que já existia, inclusive o rascunho aberto, fica sem o dado, e não como "nada previsto".
+            assertTrue(repository.getPlannedExercises(1).isEmpty() && repository.getPlannedExercises(2).isEmpty())
+            assertNull(draft.exercises.single().plannedId); assertNull(item.plannedId)
+            assertNull(set.completedAt); assertNull(draft.exercises.single().sets.single().completedAt)
             assertNull(set.confirmedSide); assertTrue(SetSide.entries.all(set::isConfirmed))
             assertNull(draft.restSetId); assertEquals(0, draft.halfDoneSetCount)
             // S19: os contadores começam em zero e só contam o que mudar depois.

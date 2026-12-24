@@ -26,6 +26,12 @@ interface SessionRepository {
 
     fun observeSession(sessionId: Long): Flow<Session?>
 
+    /**
+     * UX-FB-35: o que estava previsto quando o treino começou, na ordem da divisão. Vazio quer dizer sem o dado (treino
+     * anterior a esta gravação), nunca "nada previsto": uma divisão vazia não inicia treino.
+     */
+    suspend fun getPlannedExercises(sessionId: Long): List<com.loggym.domain.model.PlannedExercise> = emptyList()
+
     suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType,
         cursor: com.loggym.domain.model.ExerciseHistoryCursor?): com.loggym.domain.model.ExerciseHistoryPage
 

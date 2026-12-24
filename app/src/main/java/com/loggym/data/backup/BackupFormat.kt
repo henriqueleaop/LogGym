@@ -48,22 +48,25 @@ object BackupFormat {
      * S21: v10 acrescenta os grupos personalizados, o fator de cada grupo (`back=100,biceps=50`), o principal também nos
      * treinos e os campos alterados dos nativos.
      * UX-FB-31: v11 acrescenta o dia de início da semana às preferências.
+     * UX-FB-34/35: v12 acrescenta o planejado de cada treino, a hora de conclusão das séries e os subgrupos.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 11
+    const val VERSION = 12
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
     const val WEEK_START_SINCE = 11
+    const val PLANNED_SINCE = 12
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
     const val MAX_ROWS = 500_000
     val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false }
     /** Na ordem de gravação: um grupo personalizado vem antes de quem o cita. */
-    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "sessions", "session_exercises", "session_sets")
+    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "sessions", "session_planned_exercises", "session_exercises", "session_sets")
     /** Cadastro, presente também no backup sem histórico. As demais são do histórico. */
     val catalogTables = setOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises")
-    fun tablesOf(version: Int): List<String> = if (version >= MUSCLE_FACTORS_SINCE) tables else tables - "custom_muscle_groups"
+    fun tablesOf(version: Int): List<String> = tables - setOfNotNull("custom_muscle_groups".takeIf { version < MUSCLE_FACTORS_SINCE },
+        "session_planned_exercises".takeIf { version < PLANNED_SINCE })
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos

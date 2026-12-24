@@ -23,10 +23,11 @@ interface MuscleGroupDao {
     @Query("UPDATE custom_muscle_groups SET is_archived = :archived WHERE `key` = :key")
     suspend fun setArchived(key: String, archived: Boolean): Int
 
-    /** Cadastro, treino em andamento e histórico: os três guardam `chave=fator` na mesma coluna. */
+    /** Cadastro, treino em andamento, histórico e planejado: todos guardam `chave=fator` na mesma coluna. */
     @Query("""
         SELECT EXISTS (SELECT 1 FROM exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
             OR EXISTS (SELECT 1 FROM session_exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
+            OR EXISTS (SELECT 1 FROM session_planned_exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
     """)
     suspend fun isReferenced(key: String): Boolean
 

@@ -48,4 +48,9 @@ data class SessionExerciseEntity(
     @ColumnInfo(name = "side_rest_seconds") val sideRestSeconds: Int? = null,
     /** UX-FB-23: com [muscleGroups], a classificação usada quando o exercício não existe mais no cadastro. */
     @ColumnInfo(name = "primary_group") val primaryGroup: MuscleGroupId? = null,
+    /**
+     * UX-FB-35: item de [SessionPlannedExerciseEntity] que originou este exercício, inclusive quando é um substituto.
+     * Nulo se foi acrescentado ou se o treino não tem o planejado. Referência fraca, do mesmo treino.
+     */
+    @ColumnInfo(name = "planned_id") val plannedId: Long? = null,
 )

@@ -54,11 +54,30 @@ data class SessionExercise(
     val note: String? = null,
     val equipment: Equipment? = null,
     val isAlternating: Boolean = false,
+    /** UX-FB-35: [PlannedExercise] que originou este exercício, inclusive como substituto; nulo se acrescentado ou sem o dado. */
+    val plannedId: Long? = null,
 ) {
     val isPerSide: Boolean get() = isUnilateral || isAlternating
     val completedSetCount: Int get() = sets.count { it.isCompleted }
     val isCompleted: Boolean get() = sets.isNotEmpty() && sets.all { it.isCompleted }
 }
+
+/** UX-FB-35: o que a divisão previa quando o treino começou. Trocas, remoções e metas mudadas depois não o alteram. */
+data class PlannedExercise(
+    val id: Long,
+    /** Referência fraca ao exercício previsto. */
+    val exerciseId: Long,
+    val name: String,
+    val muscles: MuscleParticipations,
+    val position: Int,
+    val trackingType: TrackingType,
+    val targetSets: Int,
+    /** Nulas em exercício de tempo. */
+    val repMin: Int?,
+    val repMax: Int?,
+    /** Nula em carga e repetições. */
+    val targetDurationSeconds: Int?,
+)
 
 data class SessionSet(
     val id: Long,
@@ -74,6 +93,8 @@ data class SessionSet(
     val durationSecondsRight: Int? = null,
     /** S18: único lado confirmado de uma série unilateral pendente; a série concluída tem os dois. */
     val confirmedSide: SetSide? = null,
+    /** UX-FB-35: hora em que a série foi marcada como concluída; nula sem o dado. */
+    val completedAt: Instant? = null,
 ) {
     fun isConfirmed(side: SetSide): Boolean = isCompleted || confirmedSide == side
 }

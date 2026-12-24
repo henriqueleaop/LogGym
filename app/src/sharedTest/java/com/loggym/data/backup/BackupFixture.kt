@@ -10,6 +10,13 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val legacyGroups = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.MUSCLE_FACTORS_SINCE } == true
     if (legacyGroups) (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "custom_muscle_groups"))) }
     lines[0] = JsonObject(first + ("data" to header)).toString()
+    val withoutPlanned = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.PLANNED_SINCE } == true
+    if (withoutPlanned) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "session_planned_exercises"))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        val kept = lines.subList(1, lines.size - 1).filterNot { it.contains("\"recordType\":\"session_planned_exercises\"") }.map(::withoutPlanned)
+        val end = lines.last()
+        lines.subList(1, lines.size).clear(); lines += kept; lines += end
+    }
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -17,10 +24,19 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
     val data = end.getValue("data").jsonObject.let { data ->
-        if (legacyGroups) JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - "custom_muscle_groups"))) else data
+        val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned })
+        if (missing.isEmpty()) data else JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - missing)))
     }
     val footer = JsonObject(end + ("data" to JsonObject(data + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
     return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
+}
+
+/** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */
+private fun withoutPlanned(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val data = row.getValue("data").jsonObject
+    val old = data - setOf("planned_id", "completed_at", "parent_key")
+    return if (old.size == data.size) line else JsonObject(row + ("data" to JsonObject(old))).toString()
 }
 
 /** Antes da v9 a cor era índice da paleta antiga ou nula (automática): RGB de outra paleta vira automática. */
@@ -53,6 +69,11 @@ private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE })
     return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
+
+/** O treino como um arquivo anterior à v12 o traz: sem planejado nem hora das séries. */
+internal fun com.loggym.domain.model.Session.withoutPlannedData() = copy(exercises = exercises.map { e ->
+    e.copy(plannedId = null, sets = e.sets.map { it.copy(completedAt = null) })
+})
 
 internal fun s5Header(header: JsonObject): JsonObject = JsonObject(header + ("version" to JsonPrimitive(1)) +
     ("preferences" to JsonObject(header.getValue("preferences").jsonObject - "autoCompleteEnabled")))

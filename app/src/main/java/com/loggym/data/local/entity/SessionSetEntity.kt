@@ -40,4 +40,9 @@ data class SessionSetEntity(
      * concluída ([isCompleted] já significa os dois lados). Nunca é deduzido dos valores digitados.
      */
     @ColumnInfo(name = "confirmed_side") val confirmedSide: com.loggym.domain.model.SetSide? = null,
+    /**
+     * UX-FB-35: quando a série foi marcada como concluída no treino. É a hora do toque, não o fim exato da execução.
+     * Nulo se pendente, acrescentada pelo histórico ou anterior à v12.
+     */
+    @ColumnInfo(name = "completed_at") val completedAt: java.time.Instant? = null,
 )

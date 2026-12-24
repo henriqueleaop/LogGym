@@ -128,6 +128,7 @@ class ExerciseRepositoryImpl @Inject constructor(
     override suspend fun deleteCustom(exerciseId: Long): Boolean = coordinator.write {
         database.withTransaction {
             exerciseDao.freezeSessionsMuscles(exerciseId)
+            exerciseDao.freezePlannedMuscles(exerciseId)
             exerciseDao.deleteCustom(exerciseId) > 0
         }
     }

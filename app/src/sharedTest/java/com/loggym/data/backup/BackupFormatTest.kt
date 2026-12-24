@@ -132,7 +132,7 @@ class BackupFormatTest {
         read(encode(BackupMode.WITHOUT_HISTORY, sequenceOf(group)))
         val text = "\"version\":${BackupFormat.VERSION}"
         val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(9))) }
-        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups", read(old).floors.keys)
+        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups" - "session_planned_exercises", read(old).floors.keys)
         // Cabeçalho da v10 rotulado como v9, e o contrário.
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), text, "\"version\":9")) }
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(old, "\"version\":9", text)) }

@@ -15,4 +15,6 @@ data class CustomMuscleGroupEntity(
     val key: String,
     val name: String,
     @ColumnInfo(name = "is_archived", defaultValue = "0") val isArchived: Boolean = false,
+    /** UX-FB-34: grupo principal de que este é subgrupo, nativo ou personalizado; nulo = é um grupo principal. */
+    @ColumnInfo(name = "parent_key") val parentKey: String? = null,
 )
