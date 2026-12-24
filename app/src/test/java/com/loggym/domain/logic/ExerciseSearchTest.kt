@@ -91,6 +91,9 @@ class ExerciseSearchTest {
         assertTrue(find("crucifxo").first().startsWith("Crucifixo"))
         // Com resultado exato, nada parecido entra junto.
         assertTrue(find("crucifixo").all { "Crucifixo" in it || "Crossover" in it })
+        val similar = Exercise(9_001, "Remata livre", MuscleParticipations.NONE, null, null, true)
+        assertFalse(similar in ExerciseSearch.search(library + similar, "remada"))
+        assertEquals(listOf(similar), ExerciseSearch.search(listOf(similar), "remada"))
         assertEquals(emptyList<String>(), find("xyz"))
         assertTrue(ExerciseSearch.oneTypo("remda", "remada"))
         assertFalse(ExerciseSearch.oneTypo("remada", "puxada"))

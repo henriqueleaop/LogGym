@@ -58,7 +58,7 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithText("Exercício nativo: o que você mudar aqui deixa de acompanhar o catálogo.").assertExists()
         assertTrue(compose.onAllNodesWithTag("exercise-restore").fetchSemanticsNodes().isEmpty())
         capture("01-editor-nativo")
-        compose.onNodeWithTag("exercise-primary-back").performScrollTo().assertIsSelected().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("exercise-primary-lats").performScrollTo().assertIsSelected().assertHeightIsAtLeast(48.dp)
         capture("02-participacao")
         val factor = compose.onNodeWithTag("exercise-factor-biceps").performScrollTo()
         factor.assertTextContains("0,5")
@@ -83,6 +83,9 @@ class ExerciseMusclesFlowTest {
         // 3 × 0,25 séries e 1.500 × 0,25 kg.
         history("Bíceps", "0,75", "375 kg"); capture("05-historico-biceps")
         history("Costas", "3", "1500 kg", "1.500 kg")
+        // UX-FB-34: o detalhe por subgrupo; 3 × 0,5 séries na parte superior.
+        history("Dorsais", "3", "1500 kg", "1.500 kg", parent = "back")
+        history("Parte superior das costas", "1,5", "750 kg", parent = "back"); capture("05b-historico-subgrupo")
 
         library(); find(PULLDOWN); openEditor()
         compose.onNodeWithTag("exercise-restore").performScrollTo().performClick()
@@ -101,12 +104,12 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithTag("group-name").performTextReplacement("COSTAS")
         compose.onNodeWithText("Já existe um grupo com esse nome.").assertExists()
         compose.onNodeWithText("Salvar").assertIsNotEnabled(); capture("08-nome-repetido")
-        compose.onNodeWithTag("group-name").performTextReplacement(" Lombar ")
+        compose.onNodeWithTag("group-name").performTextReplacement(" Core ")
         compose.activityRule.scenario.recreate()
         compose.awaitTag("group-name")
         compose.onNodeWithText("Salvar").performClick()
-        compose.awaitTag("group-menu-Lombar"); capture("09-grupo-criado")
-        val id = runBlocking { groups.observeCustom().first().single() }.also { assertEquals("Lombar", it.name) }.id
+        compose.awaitTag("group-menu-Core"); capture("09-grupo-criado")
+        val id = runBlocking { groups.observeCustom().first().single() }.also { assertEquals("Core", it.name) }.id
         leaveGroups()
 
         // Associa ao nativo pelo editor; o formulário não se perde ao visitar a tela de grupos.
@@ -114,39 +117,84 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("exercise-factor-${id.key}").performScrollTo().assertTextContains("0,5")
         compose.onNodeWithTag("exercise-manage-groups").performScrollTo().performClick()
-        compose.awaitTag("group-menu-Lombar")
-        menu("Lombar", "Renomear")
-        compose.onNodeWithTag("group-name").performTextReplacement("Lombar baixa"); compose.onNodeWithText("Salvar").performClick()
-        compose.awaitTag("group-menu-Lombar baixa")
+        compose.awaitTag("group-menu-Core")
+        menu("Core", "Editar")
+        compose.onNodeWithTag("group-name").performTextReplacement("Core baixa"); compose.onNodeWithText("Salvar").performClick()
+        compose.awaitTag("group-menu-Core baixa")
         leaveGroups()
         compose.awaitTag("exercise-group-${id.key}")
-        compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().assertIsSelected().assertTextContains("Lombar baixa")
+        compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().assertIsSelected().assertTextContains("Core baixa")
         capture("10-editor-com-grupo")
         compose.onNodeWithText("Salvar").performClick()
         compose.waitUntil(10_000) { exercise().muscles.contribution(id) == 50 }
-        history("Lombar baixa", "1,5", "750 kg")
+        history("Core baixa", "1,5", "750 kg")
 
         // Em uso não pode ser excluído; arquivado continua valendo para o que já o usa.
         library()
         compose.onNodeWithTag("muscle-groups-open").performClick()
-        compose.awaitTag("group-menu-Lombar baixa")
-        menu("Lombar baixa", "Excluir")
-        compose.waitForNode("Lombar baixa está em uso"); capture("11-em-uso")
+        compose.awaitTag("group-menu-Core baixa")
+        menu("Core baixa", "Excluir")
+        compose.waitForNode("Core baixa está em uso"); capture("11-em-uso")
         compose.onNodeWithText("Arquivar").performClick()
         compose.waitForNode("Arquivado")
         assertTrue(runBlocking { groups.observeCustom().first().single().isArchived })
         leaveGroups()
-        history("Lombar baixa (arquivado)", "1,5", "750 kg"); capture("12-historico-arquivado")
+        history("Core baixa (arquivado)", "1,5", "750 kg"); capture("12-historico-arquivado")
 
         runBlocking { exercises.restoreNative(pulldown) }
         library()
         compose.onNodeWithTag("muscle-groups-open").performClick()
-        compose.awaitTag("group-menu-Lombar baixa")
-        menu("Lombar baixa", "Excluir")
+        compose.awaitTag("group-menu-Core baixa")
+        menu("Core baixa", "Excluir")
         // O treino guarda a classificação do dia em que foi feito, então só o cadastro citava o grupo.
-        compose.waitForNode("Excluir \"Lombar baixa\"?")
+        compose.waitForNode("Excluir \"Core baixa\"?")
         compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
         compose.waitUntil(10_000) { runBlocking { groups.observeCustom().first() }.isEmpty() }
+    }
+
+    /** UX-FB-34: subgrupo próprio dentro de Costas, usado no exercício, no filtro da biblioteca e no histórico. */
+    @Test fun customSubgroupCountsInItsGroupAndFiltersOnItsOwn() {
+        library()
+        compose.onNodeWithTag("muscle-groups-open").performClick()
+        compose.awaitTag("muscle-groups-list")
+        compose.onNodeWithContentDescription("Novo grupo").performClick()
+        compose.onNodeWithTag("group-name").performTextReplacement("Redondo maior")
+        compose.hideKeyboard()
+        compose.onNodeWithTag("group-parent").performScrollTo().performClick()
+        compose.onNodeWithTag("group-parent-back").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("group-parent") and hasText("Costas")).fetchSemanticsNodes().isNotEmpty() }
+        capture("13-novo-subgrupo")
+        compose.onNodeWithText("Salvar").performClick()
+        compose.awaitTag("group-menu-Redondo maior"); capture("14-lista-com-subgrupo")
+        val created = runBlocking { groups.observeCustom().first().single() }
+        assertEquals(MuscleGroup.BACK, created.parent)
+        leaveGroups()
+
+        // No cadastro, o subgrupo fica com os outros de Costas e entra ao lado deles.
+        compose.awaitTag("exercise-library-list"); find(PULLDOWN); openEditor()
+        compose.onNodeWithTag("exercise-group-lats").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("exercise-group-upper_back").performScrollTo().assertIsSelected().performClick().assertIsNotSelected()
+        compose.onNodeWithTag("exercise-group-${created.id.key}").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("exercise-factor-${created.id.key}").performScrollTo().performTextReplacement("0,8")
+        compose.hideKeyboard(); capture("15-editor-subgrupos")
+        compose.onNodeWithText("Salvar").performClick()
+        compose.waitUntil(10_000) { exercise().muscles.contribution(created.id) == 80 }
+
+        // Costas continua com 3 séries: vale a maior participação, não a soma.
+        history("Costas", "3", "1500 kg", "1.500 kg")
+        history("Redondo maior", "2,4", "1200 kg", "1.200 kg", parent = "back"); capture("16-historico-subgrupo-proprio")
+
+        library()
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(PULLDOWN); compose.hideKeyboard()
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasTestTag("muscle-filter-back"))
+        compose.onNodeWithTag("muscle-filter-back").performClick()
+        compose.awaitTag("muscle-subfilter-row"); capture("17-filtro-subgrupos")
+        compose.onNodeWithTag("muscle-subfilter-row").performScrollToNode(hasTestTag("muscle-filter-lats"))
+        compose.onNodeWithTag("muscle-filter-lats").performClick().assertIsSelected()
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("exercise-row-$pulldown"))
+        compose.onNodeWithTag("muscle-subfilter-row").performScrollToNode(hasTestTag("muscle-filter-upper_back"))
+        compose.onNodeWithTag("muscle-filter-upper_back").performClick().assertIsSelected()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-row-$pulldown").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun exercise() = runBlocking { exercises.observeAll().first().single { it.id == pulldown } }
@@ -183,12 +231,20 @@ class ExerciseMusclesFlowTest {
     }
 
     /** Filtra o histórico por [group] e confere séries equivalentes e volume atribuído. */
-    private fun history(group: String, sets: String, vararg volume: String) {
+    private fun history(group: String, sets: String, vararg volume: String, parent: String? = null) {
         tab("history")
         compose.awaitTag("history-filter-group")
         compose.onNodeWithTag("history-filter-group").performScrollTo().performClick()
         compose.awaitTag("history-filter-dialog")
         val inside = hasAnyAncestor(hasTestTag("history-filter-dialog"))
+        parent?.let { key ->
+            val expand = hasTestTag("history-group-expand-$key")
+            compose.onNode(hasScrollToNodeAction() and inside).performScrollToNode(expand)
+            // Com um subgrupo já escolhido, o diálogo abre com o grupo dele expandido.
+            val closed = compose.onAllNodes(expand and hasContentDescription("Mostrar", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            if (closed) compose.onNode(expand).assertHeightIsAtLeast(48.dp).performClick()
+            compose.waitForIdle()
+        }
         compose.onNode(hasScrollToNodeAction() and inside).performScrollToNode(hasText(group))
         compose.onNode(hasText(group) and inside).performClick()
         compose.awaitTag("history-filter-summary")

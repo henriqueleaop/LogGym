@@ -70,7 +70,7 @@ class OnboardingPlanCreationFlowTest {
         }
         composeRule.onNodeWithTag("plans-subtab-exercises").performClick().assertIsSelected()
         typeInto("stiff")
-        click("Stiff")
+        click("Stiff com barra")
         waitFor("Exercício nativo")
         waitFor("Minha observação")
         waitFor("Editar")

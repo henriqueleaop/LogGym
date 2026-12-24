@@ -216,6 +216,32 @@ class UnilateralAndCatalogFlowTest {
         waitName("Serrote S18")
     }
 
+    /** UX-FB-33: a mesma busca na biblioteca, no plano e no treino, sem tradução literal e com o exato primeiro. */
+    @Test fun searchFindsRealNamesAndPutsTheExactOneFirst() {
+        fun top(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
+        fun type(text: String) { compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(text); compose.hideKeyboard() }
+        val (bug, weighted) = runBlocking { exercises.observeAll().first().let { all -> listOf("Dead bug", "Dead bug com halter").map { name -> all.single { it.name == name }.id } } }
+        library()
+        for (text in listOf("Dead Bug", "deadbug")) {
+            type(text); waitTag("exercise-row-$bug"); waitTag("exercise-row-$weighted")
+            assertTrue(text, top("exercise-row-$bug") < top("exercise-row-$weighted"))
+        }
+        capture("15-busca-dead-bug")
+        type("inseto"); compose.waitForNode("Nenhum exercício encontrado."); capture("16-busca-sem-traducao")
+        type(""); compose.waitForNode("Serrote S18")
+
+        tab("plans"); compose.onNodeWithTag("plans-subtab-plans").performClick()
+        compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        type("inseto"); compose.waitForNode("Nenhum exercício encontrado.")
+        type("puxada alta neutra"); compose.waitForNode("Puxada frontal com pegada neutra média"); capture("17-busca-no-plano")
+        compose.clickNode("Cancelar"); androidx.test.espresso.Espresso.pressBack()
+
+        startWorkout()
+        compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        type("deadbug"); compose.waitForNode("Dead bug")
+        type("inseto"); compose.waitForNode("Nenhum exercício encontrado.")
+    }
+
     /** RF-220: o crossover aparece como "Duas polias", e um personalizado pode ser marcado assim, com a dica da carga. */
     @Test fun pairedCablesAreShownAndCanBeChosenForCustomExercises() {
         val custom = runBlocking { create(ExerciseDraft("Puxador S20", MuscleParticipations.of(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
