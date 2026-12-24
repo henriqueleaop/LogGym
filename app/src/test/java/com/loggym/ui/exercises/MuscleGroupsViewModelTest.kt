@@ -74,8 +74,34 @@ class MuscleGroupsViewModelTest {
         assertTrue(restored.form.awaitFirst { it?.id == core }!!.parents.isEmpty())
         restored.closeForm()
         restored.requestDelete(listed.custom.single { it.id == core })
-        assertTrue(restored.dialog.awaitFirst { it != null } is MuscleGroupDialog.HasSubgroups)
+        assertEquals(MuscleGroupDialog.Delete(listed.custom.single { it.id == core }, listOf(listed.custom.single { it.name == "Oblíquos" })),
+            restored.dialog.awaitFirst { it != null })
         assertEquals(listOf("Lombar", "Parte superior das costas"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
+    }
+
+    @Test fun `exclusao com subgrupos refaz o aviso quando a lista ou o uso muda`() = runTest {
+        val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
+        groups.create("Oblíquos", core)
+        val vm = model()
+        suspend fun names() = (vm.dialog.value as? MuscleGroupDialog.Delete)?.subgroups?.map { it.name }
+        vm.requestDelete(vm.uiState.awaitFirst { it.custom.size == 2 }.custom.single { it.id == core })
+        vm.dialog.awaitFirst { it != null }; vm.busy.awaitFirst { !it }
+        assertEquals(listOf("Oblíquos"), names())
+        val deep = (groups.create("Abdômen profundo", core) as SaveMuscleGroupResult.Saved).id
+        vm.confirmDelete()
+        vm.dialog.awaitFirst { (it as? MuscleGroupDialog.Delete)?.subgroups?.size == 2 }; vm.busy.awaitFirst { !it }
+        assertEquals(listOf("Abdômen profundo", "Oblíquos"), names())
+        val exercises = ExerciseRepositoryImpl(db, db.exerciseDao(), coordinator)
+        val used = (exercises.createCustom(ExerciseDraft("Vácuo", MuscleParticipations.of(deep))) as SaveExerciseResult.Saved).exerciseId
+        vm.confirmDelete()
+        assertEquals(listOf(deep), (vm.dialog.awaitFirst { it is MuscleGroupDialog.InUse } as MuscleGroupDialog.InUse).used.map { it.id })
+        vm.busy.awaitFirst { !it }
+        vm.dismissDialog(); exercises.deleteCustom(used)
+        vm.requestDelete(vm.uiState.value.custom.single { it.id == core })
+        vm.dialog.awaitFirst { it is MuscleGroupDialog.Delete }; vm.busy.awaitFirst { !it }
+        vm.confirmDelete()
+        assertTrue(vm.uiState.awaitFirst { it.custom.isEmpty() }.custom.isEmpty())
+        assertNull(vm.dialog.awaitFirst { it == null })
     }
 
     @Test fun `grupo em uso oferece arquivar, e quem passa a ser usado durante a confirmacao nao e excluido`() = runTest {

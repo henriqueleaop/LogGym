@@ -45,9 +45,12 @@ sealed interface MuscleGroupDialog {
     val group: CustomMuscleGroup
 
     data class Archive(override val group: CustomMuscleGroup) : MuscleGroupDialog
-    data class Delete(override val group: CustomMuscleGroup) : MuscleGroupDialog
-    data class InUse(override val group: CustomMuscleGroup) : MuscleGroupDialog
-    data class HasSubgroups(override val group: CustomMuscleGroup) : MuscleGroupDialog
+
+    /** Os [subgroups] são excluídos junto. */
+    data class Delete(override val group: CustomMuscleGroup, val subgroups: List<CustomMuscleGroup> = emptyList()) : MuscleGroupDialog
+
+    /** [used] são os que impedem a exclusão: o próprio grupo, subgrupos dele ou ambos. */
+    data class InUse(override val group: CustomMuscleGroup, val used: List<CustomMuscleGroup> = listOf(group)) : MuscleGroupDialog
 }
 
 private const val KEY_ID = "groupId"
@@ -114,13 +117,15 @@ class MuscleGroupsViewModel @Inject constructor(
     fun requestArchive(group: CustomMuscleGroup) { _dialog.value = MuscleGroupDialog.Archive(group) }
     fun reactivate(group: CustomMuscleGroup) { operations.launch { repository.setArchived(group.id, false) } }
     fun requestDelete(group: CustomMuscleGroup) {
-        operations.launch {
-            _dialog.value = when {
-                uiState.value.hasSubgroups(group.id) -> MuscleGroupDialog.HasSubgroups(group)
-                repository.isInUse(group.id) -> MuscleGroupDialog.InUse(group)
-                else -> MuscleGroupDialog.Delete(group)
-            }
-        }
+        operations.launch { _dialog.value = deletionOf(group) }
+    }
+
+    /** Lê o estado gravado, e não o da tela, para a lista mostrada ser a que será excluída. */
+    private suspend fun deletionOf(group: CustomMuscleGroup): MuscleGroupDialog {
+        val subgroups = repository.observeCustom().first().filter { it.parent == group.id }.sortedWith { a, b -> collator.compare(a.name, b.name) }
+        val family = listOf(group) + subgroups
+        val used = repository.inUse(family.mapTo(LinkedHashSet()) { it.id })
+        return if (used.isEmpty()) MuscleGroupDialog.Delete(group, subgroups) else MuscleGroupDialog.InUse(group, family.filter { it.id in used })
     }
 
     fun confirmArchive() {
@@ -129,12 +134,11 @@ class MuscleGroupsViewModel @Inject constructor(
     }
 
     fun confirmDelete() {
-        val group = (_dialog.value as? MuscleGroupDialog.Delete)?.group ?: return
-        // Se algo passou a usar o grupo enquanto a confirmação estava aberta, nada é excluído.
+        val (group, subgroups) = _dialog.value as? MuscleGroupDialog.Delete ?: return
+        // Se o uso ou os subgrupos mudaram com a confirmação aberta, nada é excluído e o aviso é refeito.
         operations.launch {
-            _dialog.value = when (repository.delete(group.id)) {
-                DeleteMuscleGroupResult.IN_USE -> MuscleGroupDialog.InUse(group)
-                DeleteMuscleGroupResult.HAS_SUBGROUPS -> MuscleGroupDialog.HasSubgroups(group)
+            _dialog.value = when (repository.delete(group.id, subgroups.mapTo(LinkedHashSet()) { it.id })) {
+                DeleteMuscleGroupResult.IN_USE, DeleteMuscleGroupResult.SUBGROUPS_CHANGED -> deletionOf(group)
                 DeleteMuscleGroupResult.DELETED, DeleteMuscleGroupResult.NOT_FOUND -> null
             }
         }

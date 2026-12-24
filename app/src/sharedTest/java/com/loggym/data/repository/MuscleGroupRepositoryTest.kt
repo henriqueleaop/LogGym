@@ -90,12 +90,11 @@ class MuscleGroupRepositoryTest {
     @Test fun groupIsDeletedOnlyWithoutAnyReference() = runBlocking {
         val id = group("Core"); val unused = group("Sem uso")
         val exercise = exercise("Extensão", MuscleParticipations(mapOf(id to 0), id)) // fator zero também é referência
-        assertTrue(groups.isInUse(id)); assertEquals(DeleteMuscleGroupResult.IN_USE, groups.delete(id))
+        assertEquals(setOf(id), groups.inUse(setOf(id, unused))); assertEquals(DeleteMuscleGroupResult.IN_USE, groups.delete(id))
         val session = train(exercise)
         exercises.deleteCustom(exercise)
         // Só o histórico cita o grupo agora.
         assertEquals(DeleteMuscleGroupResult.IN_USE, groups.delete(id))
-        assertFalse(groups.isInUse(unused))
         assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(unused)); assertEquals(DeleteMuscleGroupResult.NOT_FOUND, groups.delete(unused))
         sessions.deleteCompletedSession(session)
         assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(id))
@@ -117,7 +116,7 @@ class MuscleGroupRepositoryTest {
         assertEquals("inexistente", invalid, groups.create("X", CustomMuscleGroupId.new()))
         assertEquals("de si mesmo", invalid, groups.update(other, "Outro", other))
         assertEquals("tem subgrupos", invalid, groups.update(core, "Core", other))
-        assertEquals(DeleteMuscleGroupResult.HAS_SUBGROUPS, groups.delete(core))
+        assertEquals(DeleteMuscleGroupResult.SUBGROUPS_CHANGED, groups.delete(core))
         groups.setArchived(other, true)
         assertEquals("arquivado", invalid, groups.create("X", other))
         // Arquivar o principal tira os subgrupos das novas escolhas, mas não de quem já usa.
@@ -128,6 +127,23 @@ class MuscleGroupRepositoryTest {
         assertEquals(SaveMuscleGroupResult.Saved(deep), groups.update(deep, "Abdômen profundo", core))
         exercises.deleteCustom(used)
         assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(deep)); assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(core))
+    }
+
+    /** Grupo e subgrupos saem juntos ou nenhum sai, e só os que a pessoa confirmou. */
+    @Test fun deletingAGroupTakesExactlyTheConfirmedSubgroupsOrNothing() = runBlocking {
+        val core = group("Core"); val other = group("Outro")
+        suspend fun child(name: String, parent: MuscleGroupId) = (groups.create(name, parent) as SaveMuscleGroupResult.Saved).id
+        val deep = child("Profundos", core); val side = child("Oblíquos", core); val foreign = child("De fora", other)
+        val before = stored()
+        assertEquals("falta um", DeleteMuscleGroupResult.SUBGROUPS_CHANGED, groups.delete(core, setOf(deep)))
+        assertEquals("de outro grupo", DeleteMuscleGroupResult.SUBGROUPS_CHANGED, groups.delete(core, setOf(deep, side, foreign)))
+        val used = exercise("Giro próprio", MuscleParticipations.of(side))
+        assertEquals("subgrupo em uso", DeleteMuscleGroupResult.IN_USE, groups.delete(core, setOf(deep, side)))
+        assertEquals(before, stored())
+        exercises.deleteCustom(used); groups.setArchived(side, true)
+        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(core, setOf(deep, side)))
+        assertEquals(listOf(other, foreign), stored().map { it.id })
+        assertEquals(DeleteMuscleGroupResult.NOT_FOUND, groups.delete(core, setOf(deep, side)))
     }
 
     /** Um "Lombar" da pessoa, anterior ao subgrupo nativo, continua editável; um novo com esse nome é recusado. */

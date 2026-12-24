@@ -165,6 +165,12 @@ private fun ParentField(form: GroupNameForm, onChange: (MuscleGroupId?) -> Unit)
 }
 
 @Composable
+private fun GroupNames(groups: List<CustomMuscleGroup>) = Column {
+    groups.forEach { Text("• " + if (it.isArchived) stringResource(R.string.muscle_group_archived_label, it.name) else it.name,
+        color = MaterialTheme.colorScheme.onSurface) }
+}
+
+@Composable
 private fun ConfirmDialog(dialog: MuscleGroupDialog, busy: Boolean, viewModel: MuscleGroupsViewModel) {
     val name = dialog.group.name
     val canArchive = dialog is MuscleGroupDialog.Archive || (dialog is MuscleGroupDialog.InUse && !dialog.group.isArchived)
@@ -173,15 +179,26 @@ private fun ConfirmDialog(dialog: MuscleGroupDialog, busy: Boolean, viewModel: M
         title = { Text(when (dialog) {
             is MuscleGroupDialog.Archive -> stringResource(R.string.muscle_groups_archive_title, name)
             is MuscleGroupDialog.Delete -> stringResource(R.string.ui_excluir_1_s, name)
-            is MuscleGroupDialog.InUse -> stringResource(R.string.muscle_groups_in_use_title, name)
-            is MuscleGroupDialog.HasSubgroups -> stringResource(R.string.muscle_groups_has_subgroups_title, name)
+            is MuscleGroupDialog.InUse -> stringResource(if (dialog.used == listOf(dialog.group)) R.string.muscle_groups_in_use_title
+                else R.string.muscle_groups_family_in_use_title, name)
         }) },
-        text = { Text(stringResource(when (dialog) {
-            is MuscleGroupDialog.Archive -> R.string.muscle_groups_archive_text
-            is MuscleGroupDialog.Delete -> R.string.muscle_groups_delete_text
-            is MuscleGroupDialog.InUse -> if (canArchive) R.string.muscle_groups_in_use_text else R.string.muscle_groups_in_use_archived_text
-            is MuscleGroupDialog.HasSubgroups -> R.string.muscle_groups_has_subgroups_text
-        })) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            when (dialog) {
+                is MuscleGroupDialog.Archive -> Text(stringResource(R.string.muscle_groups_archive_text))
+                is MuscleGroupDialog.Delete -> if (dialog.subgroups.isEmpty()) Text(stringResource(R.string.muscle_groups_delete_text)) else {
+                    Text(stringResource(R.string.muscle_groups_delete_family_text))
+                    GroupNames(dialog.subgroups)
+                    Text(stringResource(R.string.muscle_groups_delete_family_note))
+                }
+                is MuscleGroupDialog.InUse -> if (dialog.used == listOf(dialog.group)) {
+                    Text(stringResource(if (canArchive) R.string.muscle_groups_in_use_text else R.string.muscle_groups_in_use_archived_text))
+                } else {
+                    Text(stringResource(R.string.muscle_groups_family_in_use_text))
+                    GroupNames(dialog.used)
+                    Text(stringResource(if (canArchive) R.string.muscle_groups_family_in_use_archive else R.string.muscle_groups_family_in_use_archived))
+                }
+            }
+        } },
         confirmButton = {
             if (canArchive) TextButton(viewModel::confirmArchive, enabled = !busy) { Text(stringResource(R.string.muscle_groups_archive)) }
             if (dialog is MuscleGroupDialog.Delete) TextButton(viewModel::confirmDelete, enabled = !busy) { Text(stringResource(R.string.ui_excluir)) }

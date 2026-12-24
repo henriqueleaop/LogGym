@@ -13,6 +13,6 @@ class FakeMuscleGroups(groups: List<CustomMuscleGroup> = emptyList()) : MuscleGr
     override suspend fun create(name: String, parent: MuscleGroupId?) = error("Escrita inesperada")
     override suspend fun update(id: CustomMuscleGroupId, name: String, parent: MuscleGroupId?) = error("Escrita inesperada")
     override suspend fun setArchived(id: CustomMuscleGroupId, archived: Boolean) = error("Escrita inesperada")
-    override suspend fun isInUse(id: CustomMuscleGroupId) = error("Escrita inesperada")
-    override suspend fun delete(id: CustomMuscleGroupId) = error("Escrita inesperada")
+    override suspend fun inUse(ids: Set<CustomMuscleGroupId>) = error("Escrita inesperada")
+    override suspend fun delete(id: CustomMuscleGroupId, subgroups: Set<CustomMuscleGroupId>) = error("Escrita inesperada")
 }

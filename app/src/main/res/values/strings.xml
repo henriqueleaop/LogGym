@@ -755,8 +755,12 @@
     <string name="muscle_groups_parent_invalid">Escolha outro grupo principal: este foi arquivado, excluído ou virou subgrupo.</string>
     <string name="muscle_groups_subgroup_of">Subgrupo de %1$s</string>
     <string name="muscle_groups_with_subgroups">Subgrupos: %1$s</string>
-    <string name="muscle_groups_has_subgroups_title">%1$s tem subgrupos</string>
-    <string name="muscle_groups_has_subgroups_text">Exclua os subgrupos ou escolha outro grupo para eles antes de excluir este.</string>
+    <string name="muscle_groups_delete_family_text">Os subgrupos deste grupo também serão excluídos:</string>
+    <string name="muscle_groups_delete_family_note">Nenhum exercício ou treino usa estes grupos. A exclusão não pode ser desfeita.</string>
+    <string name="muscle_groups_family_in_use_title">%1$s não pode ser excluído</string>
+    <string name="muscle_groups_family_in_use_text">A exclusão incluiria os subgrupos, e há exercícios ou treinos com:</string>
+    <string name="muscle_groups_family_in_use_archive">Arquive o grupo para que ele e os subgrupos não apareçam em novas escolhas.</string>
+    <string name="muscle_groups_family_in_use_archived">O grupo já está arquivado. Ele e os subgrupos não aparecem em novas escolhas.</string>
     <string name="muscle_groups_expand">Mostrar subgrupos de %1$s</string>
     <string name="muscle_groups_collapse">Ocultar subgrupos de %1$s</string>
     <string name="exercise_subgroups_of">Subgrupos de %1$s (opcional)</string>

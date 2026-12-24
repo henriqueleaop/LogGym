@@ -18,7 +18,13 @@ sealed interface SaveMuscleGroupResult {
     data object NotFound : SaveMuscleGroupResult
 }
 
-enum class DeleteMuscleGroupResult { DELETED, IN_USE, HAS_SUBGROUPS, NOT_FOUND }
+enum class DeleteMuscleGroupResult {
+    DELETED, IN_USE,
+
+    /** Os subgrupos não são os que a pessoa confirmou: nada foi excluído. */
+    SUBGROUPS_CHANGED,
+    NOT_FOUND,
+}
 
 /** UX-FB-22: grupos musculares criados pelo usuário. Os nativos são fixos e não passam por aqui. */
 interface MuscleGroupRepository {
@@ -33,9 +39,12 @@ interface MuscleGroupRepository {
 
     suspend fun setArchived(id: CustomMuscleGroupId, archived: Boolean): Boolean
 
-    /** Há exercício ou treino (em andamento ou no histórico) que cita o grupo. */
-    suspend fun isInUse(id: CustomMuscleGroupId): Boolean
+    /** Quais de [ids] são citados por exercício ou treino, em andamento ou no histórico. */
+    suspend fun inUse(ids: Set<CustomMuscleGroupId>): Set<CustomMuscleGroupId>
 
-    /** Só exclui sem subgrupos e sem nenhuma referência, conferida na mesma transação. */
-    suspend fun delete(id: CustomMuscleGroupId): DeleteMuscleGroupResult
+    /**
+     * Exclui o grupo e os [subgroups] dele, que precisam ser exatamente os atuais. É tudo ou nada: uma referência a
+     * qualquer um deles, conferida na mesma transação, impede a exclusão de todos.
+     */
+    suspend fun delete(id: CustomMuscleGroupId, subgroups: Set<CustomMuscleGroupId> = emptySet()): DeleteMuscleGroupResult
 }

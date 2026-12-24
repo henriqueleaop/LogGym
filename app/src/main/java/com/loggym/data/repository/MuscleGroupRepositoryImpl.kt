@@ -45,14 +45,20 @@ class MuscleGroupRepositoryImpl @Inject constructor(
     override suspend fun setArchived(id: CustomMuscleGroupId, archived: Boolean): Boolean =
         write { dao.setArchived(id.key, archived) > 0 }
 
-    override suspend fun isInUse(id: CustomMuscleGroupId): Boolean = write { dao.isReferenced(id.key) }
+    override suspend fun inUse(ids: Set<CustomMuscleGroupId>): Set<CustomMuscleGroupId> =
+        write { ids.filterTo(LinkedHashSet()) { dao.isReferenced(it.key) } }
 
-    override suspend fun delete(id: CustomMuscleGroupId): DeleteMuscleGroupResult = write {
+    override suspend fun delete(id: CustomMuscleGroupId, subgroups: Set<CustomMuscleGroupId>): DeleteMuscleGroupResult = write {
+        val rows = dao.getAll()
+        val children = rows.filter { it.parentKey == id.key }.map { it.key }
         when {
-            dao.hasSubgroups(id.key) -> DeleteMuscleGroupResult.HAS_SUBGROUPS
-            dao.isReferenced(id.key) -> DeleteMuscleGroupResult.IN_USE
-            dao.delete(id.key) > 0 -> DeleteMuscleGroupResult.DELETED
-            else -> DeleteMuscleGroupResult.NOT_FOUND
+            rows.none { it.key == id.key } -> DeleteMuscleGroupResult.NOT_FOUND
+            children.toSet() != subgroups.mapTo(HashSet()) { it.key } -> DeleteMuscleGroupResult.SUBGROUPS_CHANGED
+            (children + id.key).any { dao.isReferenced(it) } -> DeleteMuscleGroupResult.IN_USE
+            else -> {
+                (children + id.key).forEach { check(dao.delete(it) > 0) }
+                DeleteMuscleGroupResult.DELETED
+            }
         }
     }
 

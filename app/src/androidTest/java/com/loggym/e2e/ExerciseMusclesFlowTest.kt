@@ -197,6 +197,35 @@ class ExerciseMusclesFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-row-$pulldown").fetchSemanticsNodes().isEmpty() }
     }
 
+    /** Excluir um grupo mostra os subgrupos que saem junto; um deles em uso impede a exclusão de todos. */
+    @Test fun deletingAGroupListsItsSubgroupsAndTakesThemTogether() {
+        val deep = runBlocking {
+            val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
+            groups.create("Oblíquos", core)
+            (groups.create("Abdômen profundo", core) as SaveMuscleGroupResult.Saved).id
+        }
+        val used = runBlocking { (exercises.createCustom(ExerciseDraft("Vácuo", MuscleParticipations.of(deep))) as SaveExerciseResult.Saved).exerciseId }
+        library()
+        compose.onNodeWithTag("muscle-groups-open").performClick()
+        compose.awaitTag("group-menu-Core")
+        menu("Core", "Excluir")
+        compose.waitForNode("Core não pode ser excluído")
+        compose.onNodeWithText("• Abdômen profundo").assertExists(); compose.onNodeWithText("• Oblíquos").assertDoesNotExist()
+        compose.onNodeWithText("Arquivar").assertExists(); capture("18-subgrupo-em-uso")
+        compose.onNodeWithText("Cancelar").performClick()
+        assertEquals(3, runBlocking { groups.observeCustom().first() }.size)
+
+        runBlocking { exercises.deleteCustom(used) }
+        menu("Core", "Excluir")
+        compose.waitForNode("Excluir \"Core\"?")
+        listOf("Os subgrupos deste grupo também serão excluídos:", "• Abdômen profundo", "• Oblíquos").forEach { compose.onNodeWithText(it).assertExists() }
+        capture("19-excluir-com-subgrupos")
+        compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { runBlocking { groups.observeCustom().first() }.isEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("group-menu-Oblíquos").assertDoesNotExist()
+    }
+
     private fun exercise() = runBlocking { exercises.observeAll().first().single { it.id == pulldown } }
 
     /** O grupo aparece na lista antes de o diálogo e o teclado saírem: um Voltar nesse intervalo só fecharia o teclado. */
