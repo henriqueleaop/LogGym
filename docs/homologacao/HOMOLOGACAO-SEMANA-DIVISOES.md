@@ -24,7 +24,7 @@ Use um plano com três divisões, uma delas vazia.
 | --- | --- | --- |
 | D08 | Segure a alça de um exercício | Ele ganha cor e cresce aos poucos; o celular vibra e o arraste começa sem salto |
 | D09 | Segure e solte antes da vibração; depois segure e role a lista | O efeito some e nada é reordenado |
-| D10 | Arraste até o meio de outra divisão | A divisão fica destacada, a linha mostra o lugar e o exercício entra ali, com a mesma meta |
+| D10 | Arraste até o meio de outra divisão | A divisão fica destacada, os exercícios abrem lugar com a mesma animação da reordenação e ele entra ali, com a mesma meta |
 | D11 | Arraste até a divisão vazia | O exercício entra nela |
 | D12 | Arraste até uma divisão fora da tela, com o dedo perto da borda | A lista rola sozinha e o exercício continua na mão |
 | D13 | Solte fora de qualquer divisão | Ele volta à origem e a ordem não muda |

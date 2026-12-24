@@ -577,7 +577,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-236 | O dia escolhido vale para o calendário do histórico, o filtro "Esta semana", o seletor de período e as estatísticas por semana, sem alterar treinos ou datas. |
 | RF-237 | O backup leva o dia de início da semana. Backups que não o informam são aceitos e deixam a semana na segunda-feira. |
 | RF-238 | No plano, segurar a alça de um exercício mostra, de forma progressiva, que o arraste está prestes a ser liberado. Desistir antes desfaz o efeito sem reordenar. |
-| RF-239 | No plano, um exercício pode ser arrastado para outra divisão, na posição indicada por uma linha, levando a meta inteira. Solto fora de uma divisão, volta à origem. |
+| RF-239 | No plano, um exercício pode ser arrastado para outra divisão, que abre lugar para ele com a mesma animação da reordenação e recebe a meta inteira. Solto fora de uma divisão, volta à origem. |
 | RF-240 | Uma divisão que já tem o exercício não o recebe de novo; o app avisa e o exercício continua onde estava. |
 | RF-241 | O menu do exercício permite movê-lo para o fim de outra divisão sem arrastar, quando o plano tem mais de uma. |
 | RF-242 | Ao mover um exercício da divisão do treino em andamento, ou para ela, o app pergunta se a mudança vale também para o treino. |
