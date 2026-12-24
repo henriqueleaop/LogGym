@@ -58,6 +58,19 @@ Ajuste pedido pelo Rhuan no teste da primeira versão (RF-252). `MuscleGroupRepo
 - **Mutações detectadas:** olhar só o uso do grupo principal e ignorar a lista confirmada.
 - **Teste instável corrigido:** `PlanEditorViewModelTest`, no caso de mover exercício repetido, falhava às vezes. O teste não observava o estado da tela, que podia recarregar entre duas ações. Com a CPU carregada, isso ocorreu em 4.935 de 31.950 leituras; com um observador, como na tela aberta, em nenhuma de 371.229. O app não mudou.
 
+## Exclusão de grupos em uso
+
+Segundo ajuste pedido pelo Rhuan (RF-252 e RF-253). Substitui a recusa descrita acima: a exclusão passa a ser sempre possível, com os impactos na tela antes.
+
+- **Regra:** `MuscleHierarchy.without`, usada pelo aviso, pela gravação e pelo formulário do exercício. Detalhes em [subgrupos musculares](../decisoes/subgrupos-musculares.md).
+- **Gravação:** `previewDeletion` monta os impactos, e `delete` os recalcula na mesma transação. Se forem diferentes dos confirmados, nada é alterado. Depois reclassifica `exercises`, `session_exercises` e `session_planned_exercises` e confere se não sobrou referência antes de apagar.
+- **Formulário aberto:** um grupo excluído em "Gerenciar grupos" sai do formulário pela mesma regra, sem perder o que foi digitado.
+- **Sem impacto em:** esquema do Room (v12), formato do backup (v12), catálogo, metas, séries e volume dos treinos.
+- **Verificado:** `testDebugUnitTest` com 607 testes, 0 falhas e 1 ignorado (gerador de demonstração); lint com 0 erros e 24 avisos; suíte instrumentada completa no emulador API 37 de 320 dp, em duas partes, com 296 testes (158 + 138) aprovados. Os fluxos novos também passaram com tema escuro e fonte 1,6.
+- **Pesos:** 2.160 combinações de fatores conferidas; excluir o subgrupo não muda a contagem de nenhum grupo ou subgrupo que continua existindo.
+- **Dois backups reais:** em banco temporário, um subgrupo e um grupo foram criados, marcados nos exercícios e excluídos. Os totais por grupo, treinos, séries, planos e metas ficaram iguais, e o backup gerado depois reabriu.
+- **Mutações:** 11 de 11 detectadas, na regra dos pesos, na revalidação, na reclassificação do planejado, na conferência final, no aviso e no formulário.
+
 ## Pendências
 
 - CI com API 35, que depende de push autorizado.

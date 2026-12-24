@@ -12,6 +12,7 @@ UX-FB-35, etapa 1, com plano aprovado pelo Rhuan em 24/12/2026. Só guarda dados
 | Exercício acrescentado (RF-244) | Sem vínculo: não estava no plano. Se for um previsto que tinha sido retirado do treino, o vínculo volta |
 | Treino descartado | A cópia é apagada junto, sem deixar registro |
 | Excluir e desfazer | A cópia volta com o treino |
+| Excluir um grupo muscular próprio | Só a classificação da cópia é ajustada, para não citar um grupo que não existe ([regra](subgrupos-musculares.md)). Exercício e metas não mudam |
 | Treinos antigos e rascunho aberto ao atualizar | Sem dado. Nunca é zero nem 100% |
 | Hora da série (RF-245) | Gravada ao concluir a série; no unilateral, ao concluir os dois lados. Desmarcar apaga; corrigir valores mantém. Séries acrescentadas ou editadas pelo histórico ficam sem hora |
 

@@ -75,7 +75,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - `MuscleGroupId` é uma chave nativa (`MuscleGroup`) ou personalizada (`custom:<uuid>`, tabela `custom_muscle_groups`). `MuscleParticipations` reúne grupos, fatores em centésimos e o principal; a coluna `muscle_groups` guarda `back=100,biceps=50`.
 - O histórico lê a classificação atual do exercício. A cópia em `session_exercises` só vale quando o exercício não existe mais e é atualizada na exclusão de um personalizado.
 - O fator é aplicado só em `HistoryFilter`, sobre séries e volume já calculados. Não há fórmula de fator em SQL.
-- Os rótulos vêm de `LocalMuscleGroups`, alimentado na raiz do app. Grupo em uso não é excluído: `MuscleGroupRepository` confere cadastro e treinos na mesma transação.
+- Os rótulos vêm de `LocalMuscleGroups`, alimentado na raiz do app. Excluir um grupo reclassifica quem o usa, no cadastro, nos treinos e no planejado, com a regra de `MuscleHierarchy.without`. `MuscleGroupRepository` só exclui se os impactos confirmados ainda forem os atuais, na mesma transação.
 
 ### Séries, pré-preenchimento e volume
 

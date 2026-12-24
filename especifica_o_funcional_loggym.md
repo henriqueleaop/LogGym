@@ -549,7 +549,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-222 | Trocar o tipo do backup automático grava um novo arquivo sem apagar o atual antes da conferência. Em arquivo único, a troca exige escolher o novo arquivo, e cancelar mantém tudo. |
 | RF-223 | Exercícios nativos podem ser editados: nome, descrição, equipamento, execução, grupos e participação. O tipo de registro não muda e nativos continuam sem exclusão. Os campos alterados deixam de acompanhar o catálogo; os demais continuam. |
 | RF-224 | O usuário pode restaurar o padrão original de um nativo editado. Observação e pré-preenchimento ficam, e a restauração é recusada se o nome original estiver em uso. |
-| RF-225 | Além dos grupos nativos, o usuário pode criar, renomear, arquivar, reativar e excluir grupos musculares. O nome é único, sem diferenciar maiúsculas e acentos. Um grupo em uso não é excluído, só arquivado. |
+| RF-225 | Além dos grupos nativos, o usuário pode criar, renomear, arquivar, reativar e excluir grupos musculares. O nome é único, sem diferenciar maiúsculas e acentos. A exclusão de um grupo em uso segue a RF-252. |
 | RF-226 | Cada exercício pode ter nenhum, um ou mais grupos, nativos ou personalizados. Havendo grupos, um deles é o principal. |
 | RF-227 | Cada grupo do exercício tem uma participação de 0 a 1, com até duas casas. O padrão é 1 para o principal e 0,5 para os demais. |
 | RF-228 | O filtro de grupo do histórico inclui os exercícios em que o grupo participa e mostra séries equivalentes e volume atribuído (valores × participação), junto com as séries feitas. Vale para treinos já feitos, sem mudar o que foi registrado. |
@@ -597,6 +597,7 @@ Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](d
 | RF-249 | No total de um grupo vale a maior participação entre os subgrupos, para uma série não contar mais de uma vez. |
 | RF-250 | O usuário pode criar subgrupos próprios dentro de um grupo principal, em no máximo dois níveis. |
 | RF-251 | O backup leva o planejado, a hora das séries e os subgrupos. Backups anteriores são aceitos, com essas informações ausentes. |
-| RF-252 | Ao excluir um grupo próprio com subgrupos, o app lista os subgrupos e, com a confirmação, exclui todos juntos. Se algum estiver em uso, nenhum é excluído, e o app informa quais. |
+| RF-252 | Um grupo próprio pode ser excluído mesmo em uso. Antes de confirmar, o app lista os subgrupos que saem junto e os exercícios afetados, com os planos, os treinos e a classificação que cada um terá. Se algo mudar até a confirmação, nada é excluído, e o aviso é refeito. |
+| RF-253 | Ao excluir um grupo próprio, os exercícios continuam cadastrados. O fator de um subgrupo excluído passa para o grupo principal sem alterar o total dele. Ao excluir um grupo principal, a participação nele sai, sem alterar as demais. A mudança vale também para os treinos já feitos. |
 
 Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e busca](docs/decisoes/catalogo-e-busca.md) e [subgrupos](docs/decisoes/subgrupos-musculares.md).

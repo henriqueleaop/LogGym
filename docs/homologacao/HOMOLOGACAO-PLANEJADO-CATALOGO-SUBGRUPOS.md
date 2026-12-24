@@ -30,7 +30,10 @@ Instale um APK desta branch por cima do atual. Faça antes um backup manual: o 0
 | E10 | Edite um exercício e marque o seu subgrupo | Fica marcado o subgrupo, e não o grupo |
 | E11 | No Histórico, abra Costas no filtro e escolha um subgrupo | Séries e volume só daquela parte. O total de Costas não passa das séries feitas |
 | E12 | Crie um grupo com dois subgrupos sem uso e exclua o grupo | O aviso lista os subgrupos e informa que também serão excluídos. Ao confirmar, os três somem |
-| E12b | Repita com um dos subgrupos marcado em um exercício | O aviso diz qual está em uso e oferece arquivar. Nada é excluído |
+| E12b | Crie um subgrupo de Costas, marque-o em um exercício que já tenha treino feito e exclua o subgrupo | O aviso mostra o exercício, os planos, os treinos e como ele fica. Depois, ele conta em Costas (sem subgrupo), e o total de Costas no histórico não muda |
+| E12c | Crie um grupo principal, marque-o em um exercício junto com outro grupo e exclua-o | O exercício continua no plano, com as mesmas metas e só com o outro grupo, de fator igual. Marcado apenas no grupo excluído, fica sem grupo |
+| E12d | No aviso, toque em Cancelar | Nada muda |
+| E12e | Ao editar um exercício, abra "Gerenciar grupos", exclua um grupo marcado nele e volte | O formulário mostra a nova classificação e mantém o que foi digitado |
 
 ## Treino e backup
 
