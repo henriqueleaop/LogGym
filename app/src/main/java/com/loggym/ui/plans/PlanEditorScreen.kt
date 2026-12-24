@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.animateColorAsState
@@ -432,6 +433,8 @@ private fun PlanContent(
     }
 }
 
+private const val FLOATING_SCALE = 0.91f
+
 /** UX-FB-32: o exercício fora da própria divisão, por cima da lista. */
 @Composable
 private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewportTop: () -> Float) {
@@ -446,7 +449,9 @@ private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewpo
             .padding(horizontal = LogGymSpacing.screen + 4.dp)
             .graphicsLayer {
                 translationY = transfer.floatingTop - viewportTop()
-                val scale = 1f + (ExerciseReorderDefaults.DRAG_SCALE - 1f) * (1f - rest)
+                // Encolhe para as pontas da linha de inserção, que fica atrás dele, aparecerem dos dois lados.
+                val lifted = ExerciseReorderDefaults.DRAG_SCALE + (FLOATING_SCALE - ExerciseReorderDefaults.DRAG_SCALE) * transfer.escapeProgress
+                val scale = lifted + (1f - lifted) * rest
                 scaleX = scale
                 scaleY = scale
             }
@@ -718,6 +723,7 @@ private fun WorkoutCard(
 /** UX-FB-32: onde o exercício vai entrar. Não ocupa espaço, para o card não mudar de tamanho durante o arraste. */
 @Composable
 private fun DropLine(workoutId: Long, offsetY: () -> Float) {
+    val color = MaterialTheme.colorScheme.primary
     Box(
         Modifier
             .zIndex(3f)
@@ -726,9 +732,14 @@ private fun DropLine(workoutId: Long, offsetY: () -> Float) {
                 val line = measurable.measure(constraints)
                 layout(line.width, 0) { line.place(0, offsetY().roundToInt() - line.height / 2) }
             }
-            .padding(horizontal = 12.dp)
-            .height(4.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .padding(horizontal = 3.dp)
+            .height(10.dp)
+            .drawBehind {
+                val radius = size.height / 2
+                drawLine(color, center.copy(x = radius), center.copy(x = size.width - radius), strokeWidth = 4.dp.toPx())
+                drawCircle(color, radius, center.copy(x = radius))
+                drawCircle(color, radius, center.copy(x = size.width - radius))
+            }
             .testTag("plan-exercise-drop-line-$workoutId"),
     )
 }

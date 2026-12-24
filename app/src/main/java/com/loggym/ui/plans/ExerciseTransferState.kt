@@ -84,6 +84,7 @@ internal class ExerciseTransferState(
     private val escape = Animatable(0f)
     private val flight = Animatable(0f)
     val landingProgress: Float get() = flight.value
+    val escapeProgress: Float get() = escape.value
 
     /** O exercício é desenhado na camada acima da lista, e não na linha dele. */
     val floating by derivedStateOf { item != null && (detached || landing || escape.value > 0f) }

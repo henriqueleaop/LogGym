@@ -102,6 +102,9 @@ class PlanExerciseTransferTest {
         drag(row.top + row.height * 0.75f - bounds("plan-exercise-$item").center.y)
         assertTrue(exists("plan-exercise-floating")); assertTrue(exists("plan-exercise-drop-line-$b"))
         assertEquals(row.bottom, bounds("plan-exercise-drop-line-$b").center.y, 6f)
+        // O exercício fica por cima da linha: as pontas dela aparecem dos dois lados.
+        val line = bounds("plan-exercise-drop-line-$b"); val floating = bounds("plan-exercise-floating")
+        assertTrue("$line $floating", floating.left - line.left >= line.height * 0.8f && line.right - floating.right >= line.height * 0.8f)
         assertEquals("o card de destino não muda de tamanho", before, bounds("plan-editor-workout-$b"))
         assertEquals("o card de origem não muda de tamanho", source, bounds("plan-editor-workout-$a"))
         capture("arraste-destino")
