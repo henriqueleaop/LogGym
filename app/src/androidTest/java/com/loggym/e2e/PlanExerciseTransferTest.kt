@@ -81,10 +81,12 @@ class PlanExerciseTransferTest {
     private fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     private fun touch(block: TouchInjectionScope.() -> Unit) = compose.onAllNodes(isRoot()).onFirst().performTouchInput(block)
 
+    /** Distâncias em dp: em pixels, a rolagem dobraria na tela de densidade 1 da CI. */
+    private fun dp(value: Int) = value * compose.density.density
     /** Em tela pequena o destino ficaria na faixa que rola a lista: começa com o cabeçalho da primeira divisão já acima. */
     private fun awayFromTheEdge() {
         compose.onNode(hasScrollAction()).performScrollToIndex(1)
-        compose.onNode(hasScrollAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 170f) }
+        compose.onNode(hasScrollAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, dp(76)) }
         compose.waitForIdle()
     }
     private fun grab(item: Long) {
@@ -177,7 +179,7 @@ class PlanExerciseTransferTest {
         awayFromTheEdge()
         val item = id("Remada"); val row = place("plan-exercise-$item"); val source = place("plan-editor-workout-$b")
         grab(item)
-        val up = row.center.y - (place("plan-editor-workout-$a").bottom - 20f)
+        val up = row.center.y - (place("plan-editor-workout-$a").bottom - dp(9))
         drag(-up)
         assertTrue(exists("plan-exercise-drop-slot-$a"))
         assertEquals("a origem desce", source.top + row.height, place("plan-editor-workout-$b").top, 3f)
@@ -220,7 +222,7 @@ class PlanExerciseTransferTest {
         val item = id("Crucifixo")
         grab(item)
         // Acima da primeira divisão fica só o estado do plano; no caminho a ordem chega a trocar.
-        drag(bounds("plan-editor-workout-$a").top - 12f - bounds("plan-exercise-$item").center.y, steps = 14)
+        drag(bounds("plan-editor-workout-$a").top - dp(5) - bounds("plan-exercise-$item").center.y, steps = 14)
         assertTrue(exists("plan-exercise-floating"))
         drop(); assertNothingFloats()
         assertEquals(listOf("Supino", "Crucifixo"), names(a)); assertEquals(listOf("Remada"), names(b))
@@ -238,7 +240,7 @@ class PlanExerciseTransferTest {
         grab(item)
         val bottom = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot.bottom
         // Para perto da borda inferior: a lista segue sozinha, com o card de origem já fora da tela.
-        drag(bottom - 40f - bounds("plan-exercise-$item").center.y, steps = 12)
+        drag(bottom - dp(18) - bounds("plan-exercise-$item").center.y, steps = 12)
         compose.waitUntil(20_000) { exists("plan-editor-workout-$c") }
         // O card de origem saiu da tela, mas continua recebendo o gesto; a divisão que chega abre lugar.
         assertFalse(compose.onNodeWithTag("plan-exercise-$item").isDisplayed())
