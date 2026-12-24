@@ -165,7 +165,7 @@ class BackupEngineTest {
         val t = exported(BackupMode.FULL)
         val file = engine.file(t, "import")
         val v4Columns = BackupColumns.all.values.flatten().filter { it.since == 4 }.map { it.name }.toSet()
-        val newNatives = com.loggym.data.seed.NativeExercises.all.filter { it.catalogVersion > 1 }.map { it.key }.toSet()
+        val newNatives = com.loggym.data.seed.NativeExercises.available.filter { it.catalogVersion > 1 }.map { it.key }.toSet()
         val lines = file.readText().trimEnd('\n').split('\n').mapNotNull { line ->
             val obj = BackupFormat.json.parseToJsonElement(line).jsonObject
             val type = obj.getValue("recordType").jsonPrimitive.content
@@ -187,7 +187,7 @@ class BackupEngineTest {
         val natives = db.openHelper.readableDatabase.query("SELECT native_key, is_unilateral, tracking_type FROM exercises WHERE is_custom = 0").use { c ->
             buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1) to c.getString(2)) }
         }
-        com.loggym.data.seed.NativeExercises.all.forEach { native ->
+        com.loggym.data.seed.NativeExercises.available.forEach { native ->
             assertEquals(native.key, (if (native.isUnilateral) 1 else 0) to native.trackingType.key, natives[native.key])
         }
         assertNotNull(sessions.observeDraft().first())
@@ -309,7 +309,7 @@ class BackupEngineTest {
     @Test fun v10KeepsGroupsFactorsAndEditedNativesThroughRestoreAndRollback() = runBlocking {
         fixture()
         val groups = MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, coordinator)
-        val lombar = (groups.create("Lombar") as SaveMuscleGroupResult.Saved).id
+        val lombar = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
         val pulldown = db.exerciseDao().getAll().single { it.nativeKey == "puxada_frontal" }
         val muscles = MuscleParticipations(mapOf(MuscleGroup.BACK to 100, MuscleGroup.BICEPS to 35, lombar to 0), MuscleGroup.BACK)
         exercises.update(pulldown.id, ExerciseDraft("Puxada do meu jeito", muscles, null, equipment = pulldown.equipment))
@@ -323,7 +323,7 @@ class BackupEngineTest {
             db.exerciseDao().getById(pulldown.id)!!.overrides)
         val full = exported(BackupMode.FULL); val interrupted = exported(BackupMode.FULL)
 
-        exercises.restoreNative(pulldown.id); groups.rename(lombar, "Outro nome"); groups.setArchived(lombar, false)
+        exercises.restoreNative(pulldown.id); groups.update(lombar, "Outro nome", null); groups.setArchived(lombar, false)
         val changed = state(); assertNotEquals(before, changed)
         engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
         assertFalse(engine.restore(interrupted)); assertEquals(changed, state())

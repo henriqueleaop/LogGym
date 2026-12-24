@@ -59,10 +59,12 @@ class BackupRevisionTest {
         expect(Counts.NOTHING, "mesma observação") { exercises.updateUserNote(exercise, "Banco 3") }
         expect(Counts.CATALOG, "pré-preenchimento por exercício") { exercises.updatePrefillOverride(exercise, true) }
         val groups = MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, com.loggym.domain.backup.PersistenceCoordinator())
-        val group = (expect(Counts.CATALOG, "criar grupo") { groups.create("Lombar") } as SaveMuscleGroupResult.Saved).id
-        expect(Counts.NOTHING, "grupo repetido é recusado") { groups.create("lombar") }
-        expect(Counts.CATALOG, "renomear grupo") { groups.rename(group, "Core") }
-        expect(Counts.NOTHING, "mesmo nome de grupo") { groups.rename(group, "Core") }
+        val group = (expect(Counts.CATALOG, "criar grupo") { groups.create("Serrátil") } as SaveMuscleGroupResult.Saved).id
+        expect(Counts.NOTHING, "grupo repetido é recusado") { groups.create("serratil") }
+        expect(Counts.CATALOG, "renomear grupo") { groups.update(group, "Core") }
+        expect(Counts.NOTHING, "mesmo nome de grupo") { groups.update(group, "Core") }
+        expect(Counts.CATALOG, "tornar subgrupo") { groups.update(group, "Core", MuscleGroup.ABS) }
+        expect(Counts.CATALOG, "voltar a grupo principal") { groups.update(group, "Core") }
         expect(Counts.CATALOG, "arquivar grupo") { groups.setArchived(group, true) }
         expect(Counts.NOTHING, "arquivar de novo") { groups.setArchived(group, true) }
         expect(Counts.CATALOG, "reativar grupo") { groups.setArchived(group, false) }

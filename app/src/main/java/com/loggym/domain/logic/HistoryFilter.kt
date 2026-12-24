@@ -1,6 +1,7 @@
 package com.loggym.domain.logic
 
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.SessionSummary
 import com.loggym.domain.model.WeekStart
@@ -47,14 +48,17 @@ data class HistoryFilter(
     /**
      * Com grupo ou exercício, cada treino conta só as ocorrências que atendem a todos os filtros. Um grupo entra quando
      * participa com fator acima de zero, e então as séries e o volume já calculados são multiplicados pelo fator
-     * (UX-FB-23). Sem grupo, valem os números reais.
+     * (UX-FB-23). Um grupo principal inclui os subgrupos, conforme a [hierarchy]. Sem grupo, valem os números reais.
      */
     fun apply(sessions: List<SessionSummary>, totals: List<HistoryExerciseTotals>, today: LocalDate, zone: ZoneId,
-        weekStart: WeekStart = WeekStart.DEFAULT): HistoryFilterResult {
+        weekStart: WeekStart = WeekStart.DEFAULT, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): HistoryFilterResult {
         val range = range(today, weekStart)
+        fun contribution(row: HistoryExerciseTotals) = group?.let { hierarchy.contribution(row.muscles, it) }
+        fun factor(row: HistoryExerciseTotals): BigDecimal =
+            if (group == null) BigDecimal.ONE else BigDecimal.valueOf(contribution(row)!!.toLong(), 2)
         val byExercise = group != null || exerciseId != null
         val matching = if (!byExercise) emptyMap() else totals.filter {
-            it.completedSets > 0 && (group == null || it.muscles.contribution(group) != null) && (exerciseId == null || it.exerciseId == exerciseId)
+            it.completedSets > 0 && (group == null || contribution(it) != null) && (exerciseId == null || it.exerciseId == exerciseId)
         }.groupBy { it.sessionId }
         val candidates = sessions.mapNotNull { session ->
             when {
@@ -71,9 +75,6 @@ data class HistoryFilter(
         val included = candidates.filter { includePartials || !it.session.isPartial }
         return HistoryFilterResult(included, hiddenPartials = candidates.size - included.size)
     }
-
-    private fun factor(row: HistoryExerciseTotals): BigDecimal =
-        if (group == null) BigDecimal.ONE else BigDecimal.valueOf(row.muscles.contribution(group)!!.toLong(), 2)
 }
 
 /** Nulo quando nada contribuiu (distinto de zero). */

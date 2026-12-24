@@ -7,6 +7,7 @@ import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.repository.*
@@ -44,7 +45,24 @@ data class ExerciseEditorState(
         description, trackingType, isUnilateral, equipment, isAlternating)
 
     /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
-    fun toggleGroup(group: MuscleGroupId): ExerciseEditorState =
+    fun toggleGroup(group: MuscleGroupId, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): ExerciseEditorState {
+        val root = hierarchy.rootOf(group)
+        val subgroups = factors.keys.filter { it != root && hierarchy.rootOf(it) == root }
+        return when {
+            // UX-FB-34: marca-se o grupo ou os subgrupos dele, nunca os dois. O primeiro subgrupo assume o lugar do grupo
+            // e desmarcar o último devolve o lugar a ele; desmarcar o grupo leva tudo.
+            group == root -> if (subgroups.isEmpty()) toggled(root) else (subgroups + root).filter { it in factors }.fold(this) { state, id -> state.toggled(id) }
+            group in factors -> if (subgroups.size == 1 && root !in factors) replaced(group, root) else toggled(group)
+            root in factors -> replaced(root, group)
+            else -> toggled(group)
+        }
+    }
+
+    private fun replaced(old: MuscleGroupId, new: MuscleGroupId) = copy(
+        factors = factors.entries.associate { (id, factor) -> (if (id == old) new else id) to factor },
+        primaryGroup = if (primaryGroup == old) new else primaryGroup, chosen = chosen.mapTo(LinkedHashSet()) { if (it == old) new else it })
+
+    private fun toggled(group: MuscleGroupId): ExerciseEditorState =
         if (group !in factors) copy(factors = factors + (group to suggestedFactor(factors.isEmpty())), primaryGroup = primaryGroup ?: group)
         else copy(factors = factors - group, chosen = chosen - group).let { rest ->
             if (primaryGroup != group) rest else rest.copy(primaryGroup = null).withPrimary(rest.factors.keys.firstOrNull())

@@ -37,7 +37,7 @@ class HistoryViewModelTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-18T15:00:00Z"), ZoneOffset.UTC)
     @After fun close() { models.clear() }
 
-    private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator(), preferences))
+    private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
     private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, library, PersistenceCoordinator()))
     private fun summary(id: Long, start: String, partial: Boolean = false) =
         SessionSummary(id, "Plano", "Divisão $id", Instant.parse(start), Instant.parse(start).plusSeconds(3_000), isPartial = partial)
@@ -80,7 +80,7 @@ class HistoryViewModelTest {
             com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "Nome novo", MuscleParticipations.of(MuscleGroup.CALVES), 3, 10.0),
             com.loggym.domain.logic.HistoryExerciseTotals(1, 7, "Nome antigo", MuscleParticipations.of(MuscleGroup.CALVES), 4, null))
         val saved = SavedStateHandle()
-        fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator(), preferences))
+        fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
         val vm = model()
         assertNull(vm.uiState.awaitFirst { !it.isLoading }.filtered)
         val filter = com.loggym.domain.logic.HistoryFilter(com.loggym.domain.logic.HistoryPeriod.CUSTOM, LocalDate.of(2026, 12, 16),

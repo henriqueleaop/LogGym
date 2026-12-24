@@ -42,6 +42,7 @@ class ExerciseLibraryViewModel @Inject constructor(
     private val repository: ExerciseRepository,
     private val persistence: com.loggym.domain.backup.PersistenceCoordinator = com.loggym.domain.backup.PersistenceCoordinator(),
     private val savedState: SavedStateHandle,
+    muscleGroups: com.loggym.domain.repository.MuscleGroupRepository,
 ) : ViewModel() {
     private val operations = UiOperation(viewModelScope, persistence)
     val busy = operations.busy
@@ -63,8 +64,10 @@ class ExerciseLibraryViewModel @Inject constructor(
     val allExercises = source.map { it.exercises }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter, expandedFamily) { source, query, group, family ->
-        source.copy(expandedFamily = family, query = query, groupFilter = group?.let(MuscleGroupId::parse), exercises = filterExercises(source.exercises, query, group?.let(MuscleGroupId::parse)))
+    val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter, expandedFamily,
+        muscleGroups.observeCustom().map { com.loggym.domain.model.MuscleHierarchy(it) }.catch { emit(com.loggym.domain.model.MuscleHierarchy.NATIVE) }) { source, query, group, family, hierarchy ->
+        source.copy(expandedFamily = family, query = query, groupFilter = group?.let(MuscleGroupId::parse), 
+            exercises = filterExercises(source.exercises, query, group?.let(MuscleGroupId::parse), hierarchy))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibraryUiState())
     fun retry() { refresh.update { it + 1 } }
 

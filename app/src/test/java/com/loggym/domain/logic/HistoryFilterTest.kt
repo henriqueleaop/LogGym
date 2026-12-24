@@ -43,6 +43,16 @@ class HistoryFilterTest {
         assertEquals(0, all.hiddenPartials)
     }
 
+    /** UX-FB-34: Costas reúne os subgrupos pela maior participação; o subgrupo mostra só quem o marca. */
+    @Test fun `grupo principal inclui os subgrupos sem somar participacoes`() {
+        fun row(exercise: Long, vararg factors: Pair<MuscleGroup, Int>) = HistoryExerciseTotals(3, exercise, "E$exercise",
+            MuscleParticipations(mapOf(*factors), factors.first().first), 2, 100.0)
+        val rows = listOf(row(1, MuscleGroup.LATS to 100, MuscleGroup.UPPER_BACK to 50), row(2, MuscleGroup.BACK to 100), row(3, MuscleGroup.QUADS to 100, MuscleGroup.LOWER_BACK to 50))
+        fun of(group: MuscleGroup) = HistoryFilter(group = group).apply(sessions, rows, today, zone).let { it.equivalentSets.toDouble() to it.volumeKg!!.toDouble() }
+        assertEquals(5.0 to 250.0, of(MuscleGroup.BACK))
+        assertEquals(2.0 to 100.0, of(MuscleGroup.LATS)); assertEquals(1.0 to 50.0, of(MuscleGroup.UPPER_BACK)); assertEquals(1.0 to 50.0, of(MuscleGroup.LOWER_BACK))
+    }
+
     @Test fun `periodos usam dia local e incluem as duas pontas`() {
         assertEquals(LocalDate.of(2026, 12, 14)..LocalDate.of(2026, 12, 20), HistoryFilter(period = HistoryPeriod.WEEK).range(today))
         assertEquals(LocalDate.of(2026, 12, 1)..LocalDate.of(2026, 12, 31), HistoryFilter(period = HistoryPeriod.MONTH).range(today))

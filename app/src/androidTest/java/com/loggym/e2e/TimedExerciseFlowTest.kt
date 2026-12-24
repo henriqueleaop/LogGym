@@ -47,7 +47,7 @@ class TimedExerciseFlowTest {
             id to plans.addWorkout(id, "Tempo A")
         }
         val plansVm = models.retain(PlansViewModel(plans))
-        val libraryVm = models.retain(ExerciseLibraryViewModel(exercises, savedState = androidx.lifecycle.SavedStateHandle()))
+        val libraryVm = models.retain(ExerciseLibraryViewModel(exercises, savedState = androidx.lifecycle.SavedStateHandle(), muscleGroups = com.loggym.FakeMuscleGroups()))
         val createVm = models.retain(ExerciseEditorViewModel(SavedStateHandle(), exercises))
         val editorVm = models.retain(PlanEditorViewModel(SavedStateHandle(mapOf("planId" to plan)), plans, exercises))
         var sessionVm: SessionViewModel? = null

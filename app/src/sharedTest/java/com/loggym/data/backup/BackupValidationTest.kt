@@ -200,6 +200,18 @@ class BackupValidationTest {
                 BackupData.insert(db, exercise)
                 assertRejects<IllegalArgumentException>("Grupo muscular desconhecido") { BackupData.validate(db, header(), "test", names) }
             }
+            // UX-FB-34: um "Lombar" anterior ao subgrupo nativo continua válido; o principal precisa existir e ter um só nível.
+            val child = group.with("id" to 2).with("key" to key.dropLast(1) + "2").with("name" to "Filho")
+            for (parent in listOf("back", key)) isolated {
+                BackupData.insert(db, group); BackupData.insert(db, child.with("parent_key" to parent))
+                BackupData.validate(db, header(), "test", names)
+            }
+            assertRejects<IllegalArgumentException>("Grupo principal inválido") { BackupData.insert(db, group.with("parent_key" to "costas")) }
+            for ((parent, reason) in listOf("lats" to "Subgrupo dentro de outro subgrupo", key.dropLast(1) + "9" to "Grupo principal desconhecido",
+                key.dropLast(1) + "2" to "Subgrupo dentro de outro subgrupo")) isolated {
+                BackupData.insert(db, child.with("parent_key" to parent))
+                assertRejects<IllegalArgumentException>(reason) { BackupData.validate(db, header(), "test", names) }
+            }
             for (name in listOf("COSTAS", "Triceps")) isolated {
                 BackupData.insert(db, group.with("name" to name))
                 assertRejects<IllegalArgumentException>("Nome de grupo muscular repetido") { BackupData.validate(db, header(), "test", names) }

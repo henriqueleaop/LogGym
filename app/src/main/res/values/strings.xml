@@ -182,9 +182,18 @@
 
     <!-- Grupos musculares (RF-130) -->
     <string name="muscle_group_chest">Peito</string>
+    <string name="muscle_group_chest_upper">Peito superior</string>
+    <string name="muscle_group_chest_mid_lower">Peito médio e inferior</string>
     <string name="muscle_group_back">Costas</string>
+    <string name="muscle_group_lats">Dorsais</string>
+    <string name="muscle_group_upper_back">Parte superior das costas</string>
+    <string name="muscle_group_lower_back">Lombar</string>
     <string name="muscle_group_traps">Trapézio</string>
     <string name="muscle_group_shoulders">Ombros</string>
+    <string name="muscle_group_front_delts">Ombro anterior</string>
+    <string name="muscle_group_side_delts">Ombro lateral</string>
+    <string name="muscle_group_rear_delts">Ombro posterior</string>
+    <string name="muscle_group_no_subgroup">%1$s (sem subgrupo)</string>
     <string name="muscle_group_biceps">Bíceps</string>
     <string name="muscle_group_triceps">Tríceps</string>
     <string name="muscle_group_forearms">Antebraços</string>
@@ -732,14 +741,25 @@
     <string name="muscle_groups_manage">Gerenciar grupos</string>
     <string name="muscle_groups_custom">Personalizados</string>
     <string name="muscle_groups_native">Nativos</string>
-    <string name="muscle_groups_empty">Crie grupos para separar melhor seus treinos, como \"Lombar\" ou \"Core\".</string>
+    <string name="muscle_groups_empty">Crie grupos para separar melhor seus treinos, como \"Core\", ou subgrupos, como \"Oblíquos\" em Abdômen.</string>
     <string name="muscle_groups_new">Novo grupo</string>
-    <string name="muscle_groups_rename">Renomear grupo</string>
+    <string name="muscle_groups_edit">Editar grupo</string>
     <string name="muscle_groups_name">Nome do grupo</string>
     <string name="muscle_groups_archived">Arquivado</string>
     <string name="muscle_group_archived_label">%1$s (arquivado)</string>
     <string name="muscle_groups_options">Opções de %1$s</string>
-    <string name="muscle_groups_rename_action">Renomear</string>
+    <string name="muscle_groups_parent">Faz parte de</string>
+    <string name="muscle_groups_parent_none">Nenhum (grupo principal)</string>
+    <string name="muscle_groups_parent_hint">Como subgrupo, conta também no grupo principal.</string>
+    <string name="muscle_groups_parent_locked">Este grupo tem subgrupos, então não pode fazer parte de outro.</string>
+    <string name="muscle_groups_parent_invalid">Escolha outro grupo principal: este foi arquivado, excluído ou virou subgrupo.</string>
+    <string name="muscle_groups_subgroup_of">Subgrupo de %1$s</string>
+    <string name="muscle_groups_with_subgroups">Subgrupos: %1$s</string>
+    <string name="muscle_groups_has_subgroups_title">%1$s tem subgrupos</string>
+    <string name="muscle_groups_has_subgroups_text">Exclua os subgrupos ou escolha outro grupo para eles antes de excluir este.</string>
+    <string name="muscle_groups_expand">Mostrar subgrupos de %1$s</string>
+    <string name="muscle_groups_collapse">Ocultar subgrupos de %1$s</string>
+    <string name="exercise_subgroups_of">Subgrupos de %1$s (opcional)</string>
     <string name="muscle_groups_archive">Arquivar</string>
     <string name="muscle_groups_reactivate">Reativar</string>
     <string name="muscle_groups_archive_title">Arquivar %1$s?</string>

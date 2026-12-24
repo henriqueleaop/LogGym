@@ -66,14 +66,14 @@ class MuscleGroupRepositoryTest {
         groups.setArchived(id, true)
         assertEquals(SaveMuscleGroupResult.DuplicateName, groups.create("Lombar baixa"))
         // Renomear para uma variação do próprio nome é permitido e mantém a identidade.
-        assertEquals(SaveMuscleGroupResult.Saved(id), groups.rename(id, "LOMBAR BAIXA"))
-        assertEquals(SaveMuscleGroupResult.DuplicateName, groups.rename(id, "Peito"))
+        assertEquals(SaveMuscleGroupResult.Saved(id), groups.update(id, "LOMBAR BAIXA"))
+        assertEquals(SaveMuscleGroupResult.DuplicateName, groups.update(id, "Peito"))
         assertEquals(CustomMuscleGroup(id, "LOMBAR BAIXA", isArchived = true), stored().first())
-        assertEquals(SaveMuscleGroupResult.NotFound, groups.rename(CustomMuscleGroupId.new(), "Outro"))
+        assertEquals(SaveMuscleGroupResult.NotFound, groups.update(CustomMuscleGroupId.new(), "Outro"))
     }
 
     @Test fun archivedGroupStaysWhereItIsUsedAndRefusesNewAssociations() = runBlocking {
-        val id = group("Lombar")
+        val id = group("Core")
         val used = exercise("Extensão", MuscleParticipations.of(id))
         groups.setArchived(id, true)
         assertEquals(SaveExerciseResult.InvalidGroup, exercises.createCustom(ExerciseDraft("Novo", MuscleParticipations.of(id))))
@@ -88,7 +88,7 @@ class MuscleGroupRepositoryTest {
     }
 
     @Test fun groupIsDeletedOnlyWithoutAnyReference() = runBlocking {
-        val id = group("Lombar"); val unused = group("Sem uso")
+        val id = group("Core"); val unused = group("Sem uso")
         val exercise = exercise("Extensão", MuscleParticipations(mapOf(id to 0), id)) // fator zero também é referência
         assertTrue(groups.isInUse(id)); assertEquals(DeleteMuscleGroupResult.IN_USE, groups.delete(id))
         val session = train(exercise)
@@ -102,6 +102,42 @@ class MuscleGroupRepositoryTest {
         // Desfazer a exclusão do treino traria de volta uma referência sem cadastro.
         assertFalse(sessions.undoDeleteCompletedSession())
         assertTrue(sessions.observeHistory().first().isEmpty())
+    }
+
+    /** UX-FB-34: dois níveis, com principal nativo ou personalizado existente e ativo. */
+    @Test fun subgroupsHaveOnlyTwoLevelsAndProtectTheirParent() = runBlocking {
+        val core = group("Core"); val other = group("Outro")
+        val deep = (groups.create("Profundos", core) as SaveMuscleGroupResult.Saved).id
+        assertEquals(SaveMuscleGroupResult.Saved(deep), groups.update(deep, "Profundos", MuscleGroup.ABS))
+        assertEquals(SaveMuscleGroupResult.Saved(deep), groups.update(deep, "Profundos", core))
+        assertEquals(core, stored().single { it.id == deep }.parent)
+        val invalid = SaveMuscleGroupResult.InvalidParent
+        assertEquals("subgrupo de subgrupo", invalid, groups.create("X", deep))
+        assertEquals("subgrupo nativo", invalid, groups.create("X", MuscleGroup.LATS))
+        assertEquals("inexistente", invalid, groups.create("X", CustomMuscleGroupId.new()))
+        assertEquals("de si mesmo", invalid, groups.update(other, "Outro", other))
+        assertEquals("tem subgrupos", invalid, groups.update(core, "Core", other))
+        assertEquals(DeleteMuscleGroupResult.HAS_SUBGROUPS, groups.delete(core))
+        groups.setArchived(other, true)
+        assertEquals("arquivado", invalid, groups.create("X", other))
+        // Arquivar o principal tira os subgrupos das novas escolhas, mas não de quem já usa.
+        val used = exercise("Vácuo", MuscleParticipations.of(deep))
+        groups.setArchived(core, true)
+        assertEquals(SaveExerciseResult.InvalidGroup, exercises.createCustom(ExerciseDraft("Nova", MuscleParticipations.of(deep))))
+        assertEquals(SaveExerciseResult.Saved(used), exercises.update(used, ExerciseDraft("Vácuo em pé", MuscleParticipations.of(deep))))
+        assertEquals(SaveMuscleGroupResult.Saved(deep), groups.update(deep, "Abdômen profundo", core))
+        exercises.deleteCustom(used)
+        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(deep)); assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(core))
+    }
+
+    /** Um "Lombar" da pessoa, anterior ao subgrupo nativo, continua editável; um novo com esse nome é recusado. */
+    @Test fun nameTakenByANewNativeSubgroupStaysWithItsOwner() = runBlocking {
+        assertEquals(SaveMuscleGroupResult.DuplicateName, groups.create("Lombar"))
+        val id = CustomMuscleGroupId.new()
+        db.muscleGroupDao().insert(com.loggym.data.local.entity.CustomMuscleGroupEntity(key = id.key, name = "Lombar"))
+        assertEquals(SaveMuscleGroupResult.Saved(id), groups.update(id, "Lombar", MuscleGroup.BACK))
+        assertEquals(CustomMuscleGroup(id, "Lombar", parent = MuscleGroup.BACK), stored().single())
+        assertEquals(SaveMuscleGroupResult.DuplicateName, groups.update(id, "Dorsais", MuscleGroup.BACK))
     }
 
     @Test fun deletingAndAssociatingAtTheSameTimeNeverLeavesAnUnknownGroup() = runBlocking {
@@ -119,7 +155,7 @@ class MuscleGroupRepositoryTest {
 
     /** Fator, grupo e principal atuais valem para treinos já feitos, sem regravar nada neles; excluir congela o último estado. */
     @Test fun currentClassificationAppliesToPastSessionsAndIsFrozenOnDelete() = runBlocking {
-        val lombar = group("Lombar")
+        val lombar = group("Core")
         val id = exercise("Remada", MuscleParticipations.of(MuscleGroup.BACK, MuscleGroup.BICEPS))
         val session = train(id)
         val raw = sessions.observeSession(session).first()!!

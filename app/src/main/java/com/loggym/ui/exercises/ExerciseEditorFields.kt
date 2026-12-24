@@ -26,7 +26,8 @@ import com.loggym.domain.model.*
 import com.loggym.domain.repository.SaveExerciseResult
 import com.loggym.ui.components.label
 import com.loggym.ui.components.optionLabel
-import com.loggym.ui.components.rememberSortedMuscleGroups
+import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.rememberMuscleGroupOptions
 import com.loggym.ui.components.labelRes
 
 internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
@@ -131,16 +132,28 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
 @Composable
 private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
     onManageGroups: () -> Unit) {
-    val groups = rememberSortedMuscleGroups(editor.factors.keys)
+    val options = rememberMuscleGroupOptions(editor.factors.keys)
+    val hierarchy = LocalMuscleGroups.current.hierarchy
+    val marked = editor.factors.keys.mapTo(HashSet(), hierarchy::rootOf)
     Text(stringResource(R.string.ui_grupos_musculares_opcional), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        groups.forEach { group ->
+        options.forEach { (group) ->
             FilterChip(
-                selected = group in editor.factors,
-                onClick = { onChange { it.toggleGroup(group) } },
+                selected = group in marked,
+                onClick = { onChange { it.toggleGroup(group, hierarchy) } },
                 label = { Text(group.optionLabel()) },
                 modifier = Modifier.testTag("exercise-group-${group.key}"),
             )
+        }
+    }
+    // UX-FB-34: subgrupos só dos grupos marcados. Sem escolher nenhum, o exercício conta no grupo inteiro.
+    options.filter { it.group in marked && it.subgroups.isNotEmpty() }.forEach { (group, subgroups) ->
+        Text(stringResource(R.string.exercise_subgroups_of, group.label()), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            subgroups.forEach { subgroup ->
+                FilterChip(selected = subgroup in editor.factors, onClick = { onChange { it.toggleGroup(subgroup, hierarchy) } },
+                    label = { Text(subgroup.optionLabel()) }, modifier = Modifier.testTag("exercise-group-${subgroup.key}"))
+            }
         }
     }
     if (editor.error == EditorError.INVALID_GROUP) ErrorText(R.string.exercise_group_invalid)
@@ -149,7 +162,7 @@ private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditor
     Text(stringResource(R.string.exercise_factors_title), style = MaterialTheme.typography.labelLarge)
     Hint(R.string.exercise_factors_hint)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        groups.filter { it in editor.factors }.forEach { group ->
+        options.flatMap { listOf(it.group) + it.subgroups }.filter { it in editor.factors }.forEach { group ->
             val text = editor.factors.getValue(group)
             val invalid = MuscleFactors.parse(text) == null
             val isPrimary = editor.primaryGroup == group

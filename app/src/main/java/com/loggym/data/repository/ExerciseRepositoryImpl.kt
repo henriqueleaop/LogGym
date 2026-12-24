@@ -90,7 +90,10 @@ class ExerciseRepositoryImpl @Inject constructor(
         val custom = muscles.groups.filterIsInstance<CustomMuscleGroupId>()
         if (custom.isEmpty()) return null
         val groups = database.muscleGroupDao().getAll().associateBy { it.key }
-        val allowed = custom.all { id -> groups[id.key]?.let { !it.isArchived || id in existing?.muscleGroups.orEmpty() } == true }
+        // Um principal arquivado leva os subgrupos junto: saem das novas escolhas e continuam onde já são usados.
+        val allowed = custom.all { id -> groups[id.key]?.let { group ->
+            (!group.isArchived && groups[group.parentKey]?.isArchived != true) || id in existing?.muscleGroups.orEmpty()
+        } == true }
         return SaveExerciseResult.InvalidGroup.takeUnless { allowed }
     }
 

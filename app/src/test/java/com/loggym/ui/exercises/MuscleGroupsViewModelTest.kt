@@ -30,7 +30,7 @@ class MuscleGroupsViewModelTest {
     @Test fun `nome e conferido ao digitar, sobrevive a recriacao e falha nao perde o texto`() = runTest {
         var fail = true
         val flaky = object : MuscleGroupRepository by groups {
-            override suspend fun create(name: String) = if (fail) throw java.io.IOException() else groups.create(name)
+            override suspend fun create(name: String, parent: MuscleGroupId?) = if (fail) throw java.io.IOException() else groups.create(name, parent)
         }
         val state = SavedStateHandle()
         val vm = model(state, flaky)
@@ -42,18 +42,44 @@ class MuscleGroupsViewModelTest {
             assertEquals(error, vm.form.awaitFirst { it?.name == name && it.error != null }!!.error)
             vm.save(); assertFalse(vm.busy.value)
         }
-        vm.onNameChange("Lombar")
+        vm.onNameChange("Core")
         val restored = model(state, flaky)
-        restored.form.awaitFirst { it?.name == "Lombar" && it.canSave }
+        restored.form.awaitFirst { it?.name == "Core" && it.canSave }
         restored.save(); restored.operationFailed.awaitFirst { it }; restored.busy.awaitFirst { !it }
-        assertEquals("Lombar", restored.form.value!!.name)
+        assertEquals("Core", restored.form.value!!.name)
         fail = false
         restored.save(); restored.form.awaitFirst { it == null }
-        assertEquals(listOf("Lombar"), restored.uiState.awaitFirst { it.custom.isNotEmpty() }.custom.map { it.name })
+        assertEquals(listOf("Core"), restored.uiState.awaitFirst { it.custom.isNotEmpty() }.custom.map { it.name })
+    }
+
+    @Test fun `faz parte de oferece so grupos principais, sobrevive a recriacao e trava quem tem subgrupos`() = runTest {
+        val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
+        val state = SavedStateHandle()
+        val vm = model(state)
+        vm.uiState.awaitFirst { it.custom.size == 1 }
+        vm.openCreate()
+        assertEquals(MuscleGroup.roots + core, vm.form.awaitFirst { it != null }!!.parents)
+        vm.onNameChange("Oblíquos"); vm.onParentChange(core)
+        val restored = model(state)
+        assertEquals(core, restored.form.awaitFirst { it?.name == "Oblíquos" && it.canSave }!!.parent)
+        // O principal escolhido deixa de valer: não salva até a pessoa escolher outro.
+        groups.setArchived(core, true)
+        assertFalse(restored.form.awaitFirst { it?.hasInvalidParent == true }!!.canSave)
+        groups.setArchived(core, false)
+        restored.form.awaitFirst { it?.canSave == true }
+        restored.save(); restored.form.awaitFirst { it == null }; restored.busy.awaitFirst { !it }
+        val listed = restored.uiState.awaitFirst { it.custom.size == 2 }
+        assertEquals(core, listed.custom.single { it.name == "Oblíquos" }.parent)
+        restored.openEdit(listed.custom.single { it.id == core })
+        assertTrue(restored.form.awaitFirst { it?.id == core }!!.parents.isEmpty())
+        restored.closeForm()
+        restored.requestDelete(listed.custom.single { it.id == core })
+        assertTrue(restored.dialog.awaitFirst { it != null } is MuscleGroupDialog.HasSubgroups)
+        assertEquals(listOf("Lombar", "Parte superior das costas"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
     }
 
     @Test fun `grupo em uso oferece arquivar, e quem passa a ser usado durante a confirmacao nao e excluido`() = runTest {
-        val id = (groups.create("Lombar") as SaveMuscleGroupResult.Saved).id
+        val id = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
         val vm = model()
         val group = vm.uiState.awaitFirst { it.custom.isNotEmpty() }.custom.single()
         vm.requestDelete(group)

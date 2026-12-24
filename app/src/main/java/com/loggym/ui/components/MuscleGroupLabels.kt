@@ -12,6 +12,7 @@ import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import java.text.Collator
 import java.util.Locale
@@ -19,9 +20,17 @@ import java.util.Locale
 @StringRes
 fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.CHEST -> R.string.muscle_group_chest
+    MuscleGroup.CHEST_UPPER -> R.string.muscle_group_chest_upper
+    MuscleGroup.CHEST_MID_LOWER -> R.string.muscle_group_chest_mid_lower
     MuscleGroup.BACK -> R.string.muscle_group_back
+    MuscleGroup.LATS -> R.string.muscle_group_lats
+    MuscleGroup.UPPER_BACK -> R.string.muscle_group_upper_back
+    MuscleGroup.LOWER_BACK -> R.string.muscle_group_lower_back
     MuscleGroup.TRAPS -> R.string.muscle_group_traps
     MuscleGroup.SHOULDERS -> R.string.muscle_group_shoulders
+    MuscleGroup.FRONT_DELTS -> R.string.muscle_group_front_delts
+    MuscleGroup.SIDE_DELTS -> R.string.muscle_group_side_delts
+    MuscleGroup.REAR_DELTS -> R.string.muscle_group_rear_delts
     MuscleGroup.BICEPS -> R.string.muscle_group_biceps
     MuscleGroup.TRICEPS -> R.string.muscle_group_triceps
     MuscleGroup.FOREARMS -> R.string.muscle_group_forearms
@@ -38,14 +47,17 @@ fun MuscleGroup.labelRes(): Int = when (this) {
 class MuscleGroupCatalog(val custom: List<CustomMuscleGroup> = emptyList(), val loaded: Boolean = false) {
     private val byId = custom.associateBy { it.id }
     operator fun get(id: MuscleGroupId): CustomMuscleGroup? = byId[id]
-    fun isArchived(id: MuscleGroupId): Boolean = byId[id]?.isArchived == true
+    val hierarchy = MuscleHierarchy(custom)
+
+    /** Um principal arquivado leva os subgrupos junto. */
+    fun isArchived(id: MuscleGroupId): Boolean = byId[id]?.let { it.isArchived || it.parent?.let(::isArchived) == true } == true
     fun exists(id: MuscleGroupId): Boolean = id is MuscleGroup || id in byId
 }
 
 /** UX-FB-22: preenchido na raiz do app; renomear ou arquivar um grupo atualiza todas as telas de uma vez. */
 val LocalMuscleGroups = compositionLocalOf { MuscleGroupCatalog() }
 
-private fun MuscleGroupId.name(resources: Resources, catalog: MuscleGroupCatalog): String =
+internal fun MuscleGroupId.name(resources: Resources, catalog: MuscleGroupCatalog): String =
     if (this is MuscleGroup) resources.getString(labelRes()) else catalog[this]?.name.orEmpty()
 
 @Composable
@@ -57,30 +69,45 @@ fun MuscleGroupId.optionLabel(): String =
     if (LocalMuscleGroups.current.isArchived(this)) stringResource(R.string.muscle_group_archived_label, label()) else label()
 
 /** Ordem alfabética do rótulo em português (acentos não mudam a posição), para filtros e seletores. */
-fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.entries, label: (MuscleGroupId) -> String): List<MuscleGroupId> {
+fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.roots, label: (MuscleGroupId) -> String): List<MuscleGroupId> {
     val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
     return groups.sortedWith { a, b -> collator.compare(label(a), label(b)) }
 }
 
-/** Nativos, personalizados ativos e os arquivados que estejam em [used]. */
+/** Grupo principal com os subgrupos disponíveis para escolha. */
+data class MuscleGroupOption(val group: MuscleGroupId, val subgroups: List<MuscleGroupId>)
+
+/** Nativos, personalizados ativos e os arquivados que estejam em [used], em dois níveis e em ordem alfabética. */
 @Composable
-fun rememberSortedMuscleGroups(used: Set<MuscleGroupId> = emptySet()): List<MuscleGroupId> {
+fun rememberMuscleGroupOptions(used: Set<MuscleGroupId> = emptySet()): List<MuscleGroupOption> {
     val resources = LocalResources.current
     val catalog = LocalMuscleGroups.current
     return remember(resources, catalog, used) {
-        val groups = MuscleGroup.entries + catalog.custom.filter { !it.isArchived || it.id in used }.map { it.id }
-        sortedMuscleGroups(groups) { it.name(resources, catalog) }
+        val groups = MuscleGroup.entries + catalog.custom.map { it.id }.filter { !catalog.isArchived(it) || it in used }
+        val children = groups.filter { catalog.hierarchy.parentOf(it) != null }.groupBy { catalog.hierarchy.rootOf(it) }
+        val roots = groups.filter { catalog.hierarchy.parentOf(it) == null } + children.keys
+        sortedMuscleGroups(roots.distinct()) { it.name(resources, catalog) }.map { root ->
+            MuscleGroupOption(root, sortedMuscleGroups(children[root].orEmpty()) { it.name(resources, catalog) })
+        }
     }
 }
 
 private fun MuscleParticipations.ordered() =
     groups.sortedWith(compareBy<MuscleGroupId> { it != primary }.then(MuscleGroupId.order))
 
-/** Rótulos separados por vírgula, com o principal primeiro. */
+/** Grupos principais separados por vírgula, com o do exercício primeiro; os subgrupos ficam nos detalhes. */
 @Composable
-fun MuscleParticipations.labels(): String = ordered().map { it.label() }.joinToString(", ")
+fun MuscleParticipations.labels(): String {
+    val hierarchy = LocalMuscleGroups.current.hierarchy
+    return ordered().map(hierarchy::rootOf).distinct().map { it.label() }.joinToString(", ")
+}
 
-/** "Costas 1 · Bíceps 0,5", com o principal primeiro. */
+/** "Dorsais 1 · Bíceps 0,5", com o principal primeiro. Só o grupo, onde há subgrupos, aparece como "Costas (sem subgrupo)". */
 @Composable
-fun MuscleParticipations.factorLabels(): String =
-    ordered().map { "${it.label()} ${MuscleFactors.format(factors.getValue(it))}" }.joinToString(" · ")
+fun MuscleParticipations.factorLabels(): String {
+    val withSubgroups = rememberMuscleGroupOptions(groups).filter { it.subgroups.isNotEmpty() }.map { it.group }
+    return ordered().map { group ->
+        val label = if (group in withSubgroups) stringResource(R.string.muscle_group_no_subgroup, group.label()) else group.label()
+        "$label ${MuscleFactors.format(factors.getValue(group))}"
+    }.joinToString(" · ")
+}

@@ -9,6 +9,7 @@ import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.repository.DeleteMuscleGroupResult
 import com.loggym.domain.repository.MuscleGroupRepository
 import com.loggym.domain.repository.SaveMuscleGroupResult
@@ -24,21 +25,21 @@ class MuscleGroupRepositoryImpl @Inject constructor(
     private val dao = database.muscleGroupDao()
 
     override fun observeCustom(): Flow<List<CustomMuscleGroup>> = dao.observeAll().map { rows ->
-        rows.mapNotNull { row -> CustomMuscleGroupId.parse(row.key)?.let { CustomMuscleGroup(it, row.name, row.isArchived) } }
+        rows.mapNotNull { row -> CustomMuscleGroupId.parse(row.key)?.let { CustomMuscleGroup(it, row.name, row.isArchived, row.parentKey?.let(MuscleGroupId::parse)) } }
     }
 
-    override suspend fun create(name: String): SaveMuscleGroupResult = write {
+    override suspend fun create(name: String, parent: MuscleGroupId?): SaveMuscleGroupResult = write {
         val clean = MuscleGroupNames.clean(name)
-        problemWith(clean, except = null) ?: CustomMuscleGroupId.new().let { id ->
-            dao.insert(CustomMuscleGroupEntity(key = id.key, name = clean))
+        problemWith(clean, parent, existing = null) ?: CustomMuscleGroupId.new().let { id ->
+            dao.insert(CustomMuscleGroupEntity(key = id.key, name = clean, parentKey = parent?.key))
             SaveMuscleGroupResult.Saved(id)
         }
     }
 
-    override suspend fun rename(id: CustomMuscleGroupId, name: String): SaveMuscleGroupResult = write {
+    override suspend fun update(id: CustomMuscleGroupId, name: String, parent: MuscleGroupId?): SaveMuscleGroupResult = write {
         val clean = MuscleGroupNames.clean(name)
-        problemWith(clean, except = id)
-            ?: if (dao.rename(id.key, clean) > 0) SaveMuscleGroupResult.Saved(id) else SaveMuscleGroupResult.NotFound
+        val existing = dao.getAll().firstOrNull { it.key == id.key } ?: return@write SaveMuscleGroupResult.NotFound
+        problemWith(clean, parent, existing) ?: SaveMuscleGroupResult.Saved(id).also { check(dao.update(id.key, clean, parent?.key) > 0) }
     }
 
     override suspend fun setArchived(id: CustomMuscleGroupId, archived: Boolean): Boolean =
@@ -48,19 +49,29 @@ class MuscleGroupRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: CustomMuscleGroupId): DeleteMuscleGroupResult = write {
         when {
+            dao.hasSubgroups(id.key) -> DeleteMuscleGroupResult.HAS_SUBGROUPS
             dao.isReferenced(id.key) -> DeleteMuscleGroupResult.IN_USE
             dao.delete(id.key) > 0 -> DeleteMuscleGroupResult.DELETED
             else -> DeleteMuscleGroupResult.NOT_FOUND
         }
     }
 
-    private suspend fun problemWith(name: String, except: CustomMuscleGroupId?): SaveMuscleGroupResult? {
+    private suspend fun problemWith(name: String, parent: MuscleGroupId?, existing: CustomMuscleGroupEntity?): SaveMuscleGroupResult? {
         if (name.isEmpty()) return SaveMuscleGroupResult.BlankName
         if (name.length > MuscleGroupNames.MAX_LENGTH) return SaveMuscleGroupResult.NameTooLong
         val key = MuscleGroupNames.key(name)
+        val groups = dao.getAll()
+        // Um grupo "Lombar" criado antes de existir o subgrupo nativo mantém o nome ao ser editado.
+        val keepsName = existing != null && MuscleGroupNames.key(existing.name) == key
         val taken = MuscleGroup.entries.any { MuscleGroupNames.key(nativeNames.nameOf(it)) == key } ||
-            dao.getAll().any { it.key != except?.key && MuscleGroupNames.key(it.name) == key }
-        return SaveMuscleGroupResult.DuplicateName.takeIf { taken }
+            groups.any { it.key != existing?.key && MuscleGroupNames.key(it.name) == key }
+        if (taken && !keepsName) return SaveMuscleGroupResult.DuplicateName
+        if (parent == null) return null
+        val validParent = when (parent) {
+            is MuscleGroup -> parent.parent == null
+            else -> groups.any { it.key == parent.key && it.key != existing?.key && it.parentKey == null && (!it.isArchived || it.key == existing?.parentKey) }
+        }
+        return SaveMuscleGroupResult.InvalidParent.takeUnless { validParent && (existing == null || !dao.hasSubgroups(existing.key)) }
     }
 
     private suspend fun <T> write(block: suspend () -> T): T = coordinator.write { database.withTransaction { block() } }

@@ -28,13 +28,13 @@ class ExerciseLibraryViewModelTest {
     @Test
     fun `busca e filtro sobrevivem a um novo ViewModel sem serializar exercicios`() = runTest {
         val handle = androidx.lifecycle.SavedStateHandle()
-        val first = ExerciseLibraryViewModel(repository, savedState = handle)
+        val first = ExerciseLibraryViewModel(repository, savedState = handle, muscleGroups = com.loggym.FakeMuscleGroups())
         first.onQueryChange("supino")
         first.onGroupFilterChange(MuscleGroup.CHEST)
         first.toggleFamily("supino")
         val expected = first.uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST && it.expandedFamily == "supino" }
         val restoredHandle = androidx.lifecycle.SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
-        val restored = ExerciseLibraryViewModel(repository, savedState = restoredHandle)
+        val restored = ExerciseLibraryViewModel(repository, savedState = restoredHandle, muscleGroups = com.loggym.FakeMuscleGroups())
             .uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST }
         assertEquals("supino", restored.expandedFamily)
         assertEquals(expected.exercises.map { it.id }, restored.exercises.map { it.id })
@@ -52,7 +52,7 @@ class ExerciseLibraryViewModelTest {
     fun setUp() {
         database = inMemoryDatabase()
         repository = ExerciseRepositoryImpl(database, database.exerciseDao())
-        viewModel = ExerciseLibraryViewModel(repository, savedState = androidx.lifecycle.SavedStateHandle())
+        viewModel = ExerciseLibraryViewModel(repository, savedState = androidx.lifecycle.SavedStateHandle(), muscleGroups = com.loggym.FakeMuscleGroups())
     }
 
     @After

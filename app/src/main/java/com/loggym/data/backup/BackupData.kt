@@ -155,11 +155,18 @@ internal object BackupData {
         val catalogVersion = requireNotNull(BackupFormat.catalogVersionOf(header.catalog))
         val required = NativeExercises.all.filter { it.catalogVersion == 1 }.map { it.key }.toSet()
         val groupKeys = HashSet<String>()
-        val groupNames = MuscleGroup.entries.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
-        db.query("SELECT `key`, name FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
-            groupKeys += c.getString(0)
+        val groupParents = HashMap<String, String?>()
+        // Um personalizado pode ter o nome de um subgrupo nativo que ainda não existia quando ele foi criado.
+        val groupNames = MuscleGroup.roots.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
+        db.query("SELECT `key`, name, parent_key FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
+            groupKeys += c.getString(0); groupParents[c.getString(0)] = c.optionalText("parent_key")
             require(groupNames.add(MuscleGroupNames.key(c.getString(1)))) { "Nome de grupo muscular repetido" }
         } }
+        groupParents.values.filterNotNull().forEach { parent ->
+            val native = MuscleGroup.fromKey(parent)
+            require(native != null || parent in groupKeys) { "Grupo principal desconhecido" }
+            require(if (native != null) native.parent == null else groupParents[parent] == null) { "Subgrupo dentro de outro subgrupo" }
+        }
         db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises UNION SELECT muscle_groups FROM session_planned_exercises").use { c -> while(c.moveToNext())
             require(Converters.decodeFactors(c.getString(0)).keys.all { it is MuscleGroup || it.key in groupKeys }) { "Grupo muscular desconhecido" }
         }
