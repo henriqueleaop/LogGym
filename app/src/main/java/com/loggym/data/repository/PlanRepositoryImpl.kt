@@ -149,6 +149,21 @@ class PlanRepositoryImpl @Inject constructor(
     }
     }
 
+    override suspend fun moveExerciseToWorkout(workoutExerciseId: Long, workoutId: Long, position: Int) = coordinator.write {
+        database.withTransaction {
+            val item = requireNotNull(planDao.getWorkoutExercise(workoutExerciseId)) { "Exercício fora do plano" }
+            require(item.workoutId != workoutId) { "O exercício já está nesta divisão" }
+            val planId = requireNotNull(planDao.getPlanIdOfWorkout(workoutId)) { "Divisão inexistente" }
+            require(planDao.getPlanIdOfWorkout(item.workoutId) == planId) { "Divisão de outro plano" }
+            val destination = planDao.getWorkoutExercises(workoutId)
+            require(destination.none { it.exerciseId == item.exerciseId }) { "A divisão já tem este exercício" }
+            val reordered = destination.toMutableList().apply { add(position.coerceIn(0, size), item) }
+            planDao.getWorkoutExercises(item.workoutId).filter { it.id != item.id }
+                .forEachIndexed { index, row -> planDao.updateWorkoutExercisePosition(row.id, index) }
+            reordered.forEachIndexed { index, row -> check(planDao.placeWorkoutExercise(row.id, workoutId, index) == 1) }
+        }
+    }
+
     /** RF-145: "Nome", "Nome (2)", "Nome (3)"… para distinguir instâncias do mesmo template. */
     private suspend fun uniquePlanName(baseName: String): String {
         val taken = planDao.getPlanNames().toSet()

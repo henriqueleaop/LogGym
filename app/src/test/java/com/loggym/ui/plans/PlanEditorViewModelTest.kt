@@ -14,6 +14,7 @@ import com.loggym.domain.model.Plan
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -483,5 +484,83 @@ class PlanEditorViewModelTest {
         plans.addWorkout(planId, name)
         viewModel.library.awaitFirst { it.isNotEmpty() }
         awaitPlan { it.workouts.isNotEmpty() }.workouts.single()
+    }
+
+    /** UX-FB-32. */
+    @Test
+    fun `mover entre divisoes recusa repetido com aviso e pergunta sobre o treino em andamento`() = runTest {
+        val sessions = com.loggym.data.repository.SessionRepositoryImpl(database, database.sessionDao(), database.planDao(),
+            fixedClock, com.loggym.FakeUserPreferences())
+        val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), plans,
+            ExerciseRepositoryImpl(database, database.exerciseDao()), sessionRepository = sessions)
+        plans.setActivePlan(planId)
+        val push = plans.addWorkout(planId, "Push")
+        val pull = plans.addWorkout(planId, "Pull")
+        val (first, second, third) = vm.library.awaitFirst { it.size > 10 }.filter { it.trackingType == com.loggym.domain.model.TrackingType.WEIGHT_REPS }
+        listOf(first, second).forEach { plans.addExerciseToWorkout(push, it.id, InputRules.DEFAULT_TARGET) }
+        listOf(second, third).forEach { plans.addExerciseToWorkout(pull, it.id, InputRules.DEFAULT_TARGET) }
+        sessions.startSession(push)
+        val draft = sessions.observeDraft().awaitFirst { it != null }!!
+        sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, com.loggym.domain.logic.SetValues(40.0, 10), true)
+        suspend fun await(pushIds: List<Long>, pullIds: List<Long>) = (vm.uiState.awaitFirst { state ->
+            (state as? PlanEditorUiState.Loaded)?.plan?.workouts?.map { w -> w.exercises.map { it.exercise.id } } == listOf(pushIds, pullIds)
+        } as PlanEditorUiState.Loaded).plan.workouts
+
+        val before = await(listOf(first.id, second.id), listOf(second.id, third.id))
+        assertFalse(vm.moveExerciseToWorkout(before[0].exercises[1].id, pull, 0))
+        val refused = vm.moveNotice.value!!
+        assertEquals(listOf(second.name, "Pull", false), listOf(refused.exerciseName, refused.workoutName, refused.moved))
+        vm.moveNoticeShown(refused.serial); assertNull(vm.moveNotice.value)
+        assertFalse(vm.moveExerciseToWorkout(before[0].exercises[0].id, push, 1))
+        assertFalse(vm.moveExerciseToWorkout(99_999, pull, 0))
+        await(listOf(first.id, second.id), listOf(second.id, third.id))
+
+        // Sai da divisão do treino: oferece tirar de lá, informando a série concluída. Recusar muda só o plano.
+        assertTrue(vm.moveExerciseToWorkout(before[0].exercises[0].id, pull, 1))
+        val removal = vm.dialog.awaitFirst { it is PlanEditorDialog.ApplyToDraft } as PlanEditorDialog.ApplyToDraft
+        vm.busy.awaitFirst { !it }
+        assertEquals("Push" to DraftSyncChange.RemoveExercise(first.id, first.name, 1), removal.workoutName to removal.change)
+        assertNull("o arraste já mostra o resultado", vm.moveNotice.value)
+        val moved = await(listOf(second.id), listOf(second.id, first.id, third.id))
+        vm.dismissDialog()
+        assertEquals(2, sessions.observeDraft().awaitFirst { it != null }!!.exercises.size)
+
+        // Entra na divisão do treino pelo menu: oferece incluir e avisa onde ficou.
+        val entering = moved[1].exercises[2]
+        vm.openMoveExercise(moved[1], entering)
+        assertEquals(PlanEditorDialog.MoveExercise(entering, pull), vm.dialog.value)
+        vm.confirmMoveExercise(push)
+        val addition = vm.dialog.awaitFirst { it is PlanEditorDialog.ApplyToDraft } as PlanEditorDialog.ApplyToDraft
+        vm.busy.awaitFirst { !it }
+        assertEquals(DraftSyncChange.AddExercise(third.id, third.name, InputRules.DEFAULT_TARGET), addition.change)
+        assertEquals(listOf(third.name, "Push", true), vm.moveNotice.value!!.let { listOf(it.exerciseName, it.workoutName, it.moved) })
+        vm.confirmApplyToDraft()
+        assertEquals(listOf(first.id, second.id, third.id),
+            sessions.observeDraft().awaitFirst { it?.exercises?.size == 3 }!!.exercises.map { it.exerciseId })
+        val back = await(listOf(second.id, third.id), listOf(second.id, first.id))
+
+        // Já está no treino com a mesma meta: não há o que perguntar.
+        vm.busy.awaitFirst { !it }
+        assertTrue(vm.moveExerciseToWorkout(back[1].exercises[1].id, push, 0))
+        await(listOf(first.id, second.id, third.id), listOf(second.id))
+        vm.busy.awaitFirst { !it }
+        assertNull(vm.dialog.value)
+    }
+
+    @Test
+    fun `falha ao mover mostra o erro e mantem o plano`() = runTest {
+        val broken = object : com.loggym.domain.repository.PlanRepository by plans {
+            override suspend fun moveExerciseToWorkout(workoutExerciseId: Long, workoutId: Long, position: Int): Unit = throw java.io.IOException("disco")
+        }
+        val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), broken, ExerciseRepositoryImpl(database, database.exerciseDao()))
+        val push = plans.addWorkout(planId, "Push"); val pull = plans.addWorkout(planId, "Pull")
+        val exercise = vm.library.awaitFirst { it.isNotEmpty() }.first()
+        plans.addExerciseToWorkout(push, exercise.id, InputRules.DEFAULT_TARGET)
+        val state = vm.uiState.awaitFirst { (it as? PlanEditorUiState.Loaded)?.plan?.workouts?.firstOrNull()?.exercises?.size == 1 } as PlanEditorUiState.Loaded
+        vm.openMoveExercise(state.plan.workouts[0], state.plan.workouts[0].exercises[0])
+        vm.confirmMoveExercise(pull)
+        vm.operationFailed.awaitFirst { it }
+        assertNull(vm.moveNotice.value)
+        assertEquals(state, vm.uiState.value)
     }
 }

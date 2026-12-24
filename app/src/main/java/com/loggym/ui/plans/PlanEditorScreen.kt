@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -59,6 +60,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,7 +83,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.Role
@@ -94,7 +99,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -110,6 +117,8 @@ import com.loggym.domain.model.summary
 import com.loggym.ui.components.ExerciseDragPlaceholder
 import com.loggym.ui.components.ExerciseReorderDefaults
 import com.loggym.ui.components.exerciseDragHandle
+import com.loggym.ui.components.rememberAnimationsDisabled
+import com.loggym.ui.components.rememberHoldProgress
 import com.loggym.ui.components.rememberNeighborSlide
 import com.loggym.ui.components.ExerciseTargetDialog
 import com.loggym.ui.components.LoadError
@@ -122,6 +131,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,8 +156,17 @@ fun PlanEditorScreen(
         if (state == PlanEditorUiState.NotFound) onBack()
     }
     val plan = (state as? PlanEditorUiState.Loaded)?.plan
+    val snackbar = remember { SnackbarHostState() }
+    val moveNotice by viewModel.moveNotice.collectAsStateWithLifecycle()
+    LaunchedEffect(moveNotice) {
+        val notice = moveNotice ?: return@LaunchedEffect
+        snackbar.showSnackbar(resources.getString(if (notice.moved) R.string.move_exercise_done else R.string.move_exercise_duplicate,
+            notice.exerciseName, notice.workoutName))
+        viewModel.moveNoticeShown(notice.serial)
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(plan?.name.orEmpty()) },
@@ -249,6 +268,12 @@ fun PlanEditorScreen(
             onSave = viewModel::saveTarget,
             onDismiss = viewModel::dismissDialog,
         )
+        is PlanEditorDialog.MoveExercise -> MoveExerciseDialog(
+            dialog = current,
+            workouts = plan?.workouts.orEmpty().filter { it.id != current.fromWorkoutId },
+            onPick = viewModel::confirmMoveExercise,
+            onDismiss = viewModel::dismissDialog,
+        )
         is PlanEditorDialog.ApplyToDraft -> ApplyToDraftDialog(
             dialog = current,
             enabled = !busy,
@@ -275,6 +300,29 @@ private fun PlanContent(
     var highlightedWorkoutId by rememberSaveable(focusWorkoutId) { mutableStateOf<Long?>(null) }
     var viewportBounds by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var activeDragWorkoutId by remember { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val currentPlan by rememberUpdatedState(plan)
+    val transfer = remember(listState, scope, haptic, density) {
+        ExerciseTransferState(
+            scope = scope,
+            haptic = haptic,
+            reattachMargin = with(density) { 8.dp.toPx() },
+            isVisible = { id -> listState.layoutInfo.visibleItemsInfo.any { it.key == id } },
+            viewport = { viewportBounds },
+            hasExercise = { workoutId, exerciseId ->
+                currentPlan.workouts.any { workout -> workout.id == workoutId && workout.exercises.any { it.exercise.id == exerciseId } }
+            },
+        )
+    }
+    // O exercício só deixa a camada quando a linha gravada já está no destino; sem ela, a gravação falhou.
+    val arrived = transfer.landingOn?.let { on -> plan.workouts.any { w -> w.id == on.workoutId && w.exercises.any { it.id == transfer.item?.id } } } == true
+    LaunchedEffect(transfer.landed, arrived, busy) {
+        if (!transfer.landed) return@LaunchedEffect
+        if (!arrived) { if (busy) return@LaunchedEffect; delay(500.milliseconds) }
+        transfer.clear()
+    }
 
     LaunchedEffect(focusWorkoutId, plan.workouts) {
         if (focusWorkoutId != null && !focusHandled) {
@@ -322,60 +370,119 @@ private fun PlanContent(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.onGloballyPositioned { coordinates ->
-            val rect = coordinates.boundsInRoot()
-            viewportBounds = rect.top to rect.bottom
-        },
-        contentPadding = PaddingValues(LogGymSpacing.screen),
-        verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
-    ) {
-        item(key = "status") {
-            if (plan.isActive) {
-                Text(resources.getString(R.string.ui_plano_ativo), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            } else {
-                OutlinedButton(onClick = viewModel::activatePlan) { Text(resources.getString(R.string.ui_ativar_este_plano)) }
+    Box(modifier) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+                val rect = coordinates.boundsInRoot()
+                viewportBounds = rect.top to rect.bottom
+            },
+            contentPadding = PaddingValues(LogGymSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
+        ) {
+            item(key = "status") {
+                if (plan.isActive) {
+                    Text(resources.getString(R.string.ui_plano_ativo), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                } else {
+                    OutlinedButton(onClick = viewModel::activatePlan) { Text(resources.getString(R.string.ui_ativar_este_plano)) }
+                }
             }
-        }
-        if (plan.workouts.isEmpty()) {
-            item(key = "empty") {
-                Text(
-                    resources.getString(R.string.ui_este_plano_ainda_nao_tem_divisoes_adicione_a_primeira_como_push_ou_treino_a),
-                    style = MaterialTheme.typography.bodyMedium,
+            if (plan.workouts.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        resources.getString(R.string.ui_este_plano_ainda_nao_tem_divisoes_adicione_a_primeira_como_push_ou_treino_a),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            items(plan.workouts, key = { it.id }) { workout ->
+                WorkoutCard(
+                    modifier = Modifier.animateItem(),
+                    movedPosition = movedPosition?.takeIf { it.first == workout.id }?.second,
+                    workout = workout,
+                    isFirst = workout.id == plan.workouts.first().id,
+                    isLast = workout.id == plan.workouts.last().id,
+                    highlighted = workout.id == highlightedWorkoutId,
+                    listState = listState,
+                    viewportBoundsProvider = { viewportBounds },
+                    busy = busy,
+                    hasOpenDialog = hasOpenDialog,
+                    onEditExercise = onEditExercise,
+                    otherDivisionDragging = activeDragWorkoutId != null && activeDragWorkoutId != workout.id,
+                    onDragActiveChange = { active ->
+                        if (active) {
+                            activeDragWorkoutId = workout.id
+                        } else if (activeDragWorkoutId == workout.id) {
+                            activeDragWorkoutId = null
+                        }
+                    },
+                    canTransfer = plan.workouts.size > 1,
+                    transfer = transfer,
+                    viewModel = viewModel,
                 )
             }
-        }
-        items(plan.workouts, key = { it.id }) { workout ->
-            WorkoutCard(
-                modifier = Modifier.animateItem(),
-                movedPosition = movedPosition?.takeIf { it.first == workout.id }?.second,
-                workout = workout,
-                isFirst = workout.id == plan.workouts.first().id,
-                isLast = workout.id == plan.workouts.last().id,
-                highlighted = workout.id == highlightedWorkoutId,
-                listState = listState,
-                viewportBoundsProvider = { viewportBounds },
-                busy = busy,
-                hasOpenDialog = hasOpenDialog,
-                onEditExercise = onEditExercise,
-                otherDivisionDragging = activeDragWorkoutId != null && activeDragWorkoutId != workout.id,
-                onDragActiveChange = { active ->
-                    if (active) {
-                        activeDragWorkoutId = workout.id
-                    } else if (activeDragWorkoutId == workout.id) {
-                        activeDragWorkoutId = null
-                    }
-                },
-                viewModel = viewModel,
-            )
-        }
-        item(key = "add-workout") {
-            OutlinedButton(onClick = viewModel::openAddWorkout, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text(resources.getString(R.string.ui_adicionar_divisao), modifier = Modifier.padding(start = 8.dp))
+            item(key = "add-workout") {
+                OutlinedButton(onClick = viewModel::openAddWorkout, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text(resources.getString(R.string.ui_adicionar_divisao), modifier = Modifier.padding(start = 8.dp))
+                }
             }
         }
+        FloatingExercise(transfer, plan) { viewportBounds?.first ?: 0f }
+    }
+}
+
+/** UX-FB-32: o exercício fora da própria divisão, por cima da lista. */
+@Composable
+private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewportTop: () -> Float) {
+    val item = transfer.item ?: return
+    if (!transfer.floating) return
+    val resources = LocalResources.current
+    val blockedName = transfer.target?.takeIf { it.blocked }?.let { target -> plan.workouts.firstOrNull { it.id == target.workoutId }?.name }
+    val rest = if (transfer.landing) transfer.landingProgress.coerceIn(0f, 1f) else 0f
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LogGymSpacing.screen + 4.dp)
+            .graphicsLayer {
+                translationY = transfer.floatingTop - viewportTop()
+                val scale = 1f + (ExerciseReorderDefaults.DRAG_SCALE - 1f) * (1f - rest)
+                scaleX = scale
+                scaleY = scale
+            }
+            .clearAndSetSemantics { testTag = "plan-exercise-floating" },
+        shape = ExerciseReorderDefaults.DragShape,
+        color = lerp(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface, rest),
+        shadowElevation = ExerciseReorderDefaults.DragElevation * (1f - rest),
+        border = when {
+            transfer.landing -> null
+            blockedName != null -> BorderStroke(2.dp, MaterialTheme.colorScheme.error)
+            else -> ExerciseReorderDefaults.draggedBorder()
+        },
+    ) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_drag_handle), contentDescription = null,
+                    tint = lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurfaceVariant, rest))
+            }
+            ExerciseRowText(item, Modifier.weight(1f).padding(vertical = 4.dp),
+                blocked = blockedName?.let { resources.getString(R.string.move_exercise_blocked, it) })
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.MoreVert, contentDescription = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseRowText(item: WorkoutExercise, modifier: Modifier, blocked: String? = null) {
+    Column(modifier) {
+        Text(item.exercise.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(
+            blocked ?: "${item.target.summary(item.exercise.isPerSide)} · ${restLabel(item.target.rest.seconds)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (blocked != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -394,21 +501,32 @@ private fun WorkoutCard(
     onEditExercise: (Long) -> Unit,
     otherDivisionDragging: Boolean,
     onDragActiveChange: (Boolean) -> Unit,
+    canTransfer: Boolean,
+    transfer: ExerciseTransferState,
     viewModel: PlanEditorViewModel,
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val targetBorder = if (highlighted) MaterialTheme.colorScheme.primary else Color.Transparent
-    val borderColor by animateColorAsState(targetBorder, tween(350), label = "workoutFocusBorder")
-    val targetContainer = if (highlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    // UX-FB-32: divisão sob o exercício arrastado; a que já o tem aparece como indisponível.
+    val dropTarget = transfer.target?.takeIf { it.workoutId == workout.id }
+    val receiving = dropTarget != null && !dropTarget.blocked
+    val targetBorder = when {
+        dropTarget?.blocked == true -> MaterialTheme.colorScheme.error
+        highlighted || receiving -> MaterialTheme.colorScheme.primary
+        else -> Color.Transparent
+    }
+    val focusMillis = if (transfer.detached || dropTarget != null) 120 else 350
+    val borderColor by animateColorAsState(targetBorder, tween(focusMillis), label = "workoutFocusBorder")
+    val targetContainer = if (highlighted || receiving) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
         else MaterialTheme.colorScheme.surface
-    val containerColor by animateColorAsState(targetContainer, tween(350), label = "workoutFocusContainer")
+    val containerColor by animateColorAsState(targetContainer, tween(focusMillis), label = "workoutFocusContainer")
 
     var containerTop by remember { mutableStateOf<Float?>(null) }
     val currentViewportBoundsProvider by rememberUpdatedState(viewportBoundsProvider)
     val currentOnDragActiveChange by rememberUpdatedState(onDragActiveChange)
+    val currentCanTransfer by rememberUpdatedState(canTransfer)
 
     val reorder = remember(workout.id, listState, scope, haptic, density) {
         lateinit var state: com.loggym.ui.components.ExerciseReorderState
@@ -424,21 +542,47 @@ private fun WorkoutCard(
             density = density,
             viewportBoundsProvider = { currentViewportBoundsProvider() },
             containerTopProvider = { containerTop },
+            canLeave = { currentCanTransfer },
+            onMoved = { if (currentCanTransfer) transfer.refresh() },
         )
         state
+    }
+    val currentIds by rememberUpdatedState(reorder.displayed(workout.exercises) { it.id }.map { it.id })
+    val geometry = remember(workout.id, transfer, reorder) { DivisionGeometry(workout.id) { currentIds.map(reorder::heightOf) } }
+    fun cancelDrag() {
+        if (reorder.draggedId == null) return
+        if (transfer.detached) { transfer.land(null); reorder.release() } else { transfer.clear(); reorder.cancel() }
+    }
+    fun drop(persistedIds: List<Long>) {
+        val id = reorder.draggedId ?: return
+        transfer.refresh()
+        if (!transfer.detached) { transfer.clear(); reorder.end(persistedIds); return }
+        val target = transfer.target
+        // Na divisão que já tem o exercício, o ViewModel recusa e avisa.
+        val accepted = target != null && viewModel.moveExerciseToWorkout(id, target.workoutId, target.index)
+        transfer.land(target.takeIf { accepted })
+        reorder.release()
+    }
+    // Fora da tela, o card de origem precisa continuar composto: é ele que recebe o gesto.
+    val pinnable = LocalPinnableContainer.current
+    val holdsDrag = reorder.draggedId != null || transfer.sourceId == workout.id
+    DisposableEffect(pinnable, holdsDrag) {
+        val pinned = if (holdsDrag) pinnable?.pin() else null
+        onDispose { pinned?.release() }
     }
     val operationFailed by viewModel.operationFailed.collectAsStateWithLifecycle()
     LaunchedEffect(operationFailed) { if (operationFailed) reorder.clearPending() }
     LaunchedEffect(busy, hasOpenDialog, otherDivisionDragging) {
-        if ((busy || hasOpenDialog || otherDivisionDragging) && reorder.draggedId != null) {
-            reorder.cancel()
-        }
+        if (busy || hasOpenDialog || otherDivisionDragging) cancelDrag()
     }
     LaunchedEffect(reorder.draggedId != null) {
         currentOnDragActiveChange(reorder.draggedId != null)
     }
-    DisposableEffect(reorder) {
+    DisposableEffect(reorder, geometry) {
+        transfer.register(geometry)
         onDispose {
+            transfer.unregister(geometry)
+            if (reorder.draggedId != null) transfer.clear()
             currentOnDragActiveChange(false)
             reorder.dispose()
         }
@@ -449,6 +593,11 @@ private fun WorkoutCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("plan-editor-workout-${workout.id}")
+            .onGloballyPositioned {
+                geometry.top = it.positionInRoot().y
+                geometry.bottom = geometry.top + it.size.height
+                transfer.refresh()
+            }
             // UX-FB-26: o leitor de tela anuncia a nova posição da divisão movida.
             .semantics { if (movedDescription != null) { liveRegion = LiveRegionMode.Polite; stateDescription = movedDescription } },
         colors = CardDefaults.cardColors(
@@ -507,13 +656,14 @@ private fun WorkoutCard(
             val persistedIds = workout.exercises.map { it.id }
             val displayed = reorder.displayed(workout.exercises) { it.id }
             val displayedIds = displayed.map { it.id }
-            val canReorderDivision = displayed.size > 1 && !busy && !hasOpenDialog && !otherDivisionDragging
+            val canReorderDivision = (displayed.size > 1 || canTransfer) && !transfer.landing && !busy && !hasOpenDialog && !otherDivisionDragging
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("plan-editor-workout-exercises-${workout.id}")
-                    .onGloballyPositioned { containerTop = it.positionInRoot().y },
+                    .onGloballyPositioned { it.positionInRoot().y.let { top -> containerTop = top; geometry.rowsTop = top } },
             ) {
+                if (receiving) DropLine(workout.id) { geometry.slotTop(dropTarget.index) - geometry.rowsTop }
                 var cumulativeSlotTop = 0
                 displayed.forEachIndexed { index, item ->
                     val slotTopY = cumulativeSlotTop
@@ -525,6 +675,7 @@ private fun WorkoutCard(
                             isLast = index == displayed.lastIndex,
                             canReorder = canReorderDivision,
                             isDragging = reorder.draggedId == item.id,
+                            isFloating = transfer.floating && transfer.item?.id == item.id,
                             isSettling = reorder.settlingId == item.id,
                             isAnyDragging = reorder.draggedId != null,
                             isReordering = reorder.isActive,
@@ -533,15 +684,19 @@ private fun WorkoutCard(
                             dragOffsetY = { if (reorder.draggedId == item.id) reorder.dragOffsetIn(displayedIds) else 0f },
                             settlingOffsetY = { if (reorder.settlingId == item.id) reorder.settlingOffsetY else 0f },
                             onMeasured = { reorder.onMeasured(item.id, it) },
-                            onDragStart = { reorder.start(item.id, displayedIds, HapticFeedbackType.LongPress) },
+                            onDragStart = {
+                                reorder.start(item.id, displayedIds, HapticFeedbackType.LongPress)
+                                if (canTransfer && reorder.draggedId == item.id) transfer.start(item, workout.id, reorder)
+                            },
                             onDrag = reorder::dragBy,
-                            onDragEnd = { reorder.end(persistedIds) },
-                            onDragCancel = reorder::cancel,
+                            onDragEnd = { drop(persistedIds) },
+                            onDragCancel = ::cancelDrag,
                             onEdit = { viewModel.openEditTarget(workout, item) },
                             onMoveUp = { viewModel.moveExercise(workout, item, -1) },
                             onMoveDown = { viewModel.moveExercise(workout, item, +1) },
                             onRemove = { viewModel.removeExercise(item) },
                             onReplace = { viewModel.openReplaceExercise(workout, item) },
+                            onMoveToWorkout = if (canTransfer) ({ viewModel.openMoveExercise(workout, item) }) else null,
                             onEditExercise = { onEditExercise(item.exercise.id) },
                             enabled = !busy,
                         )
@@ -560,6 +715,24 @@ private fun WorkoutCard(
     }
 }
 
+/** UX-FB-32: onde o exercício vai entrar. Não ocupa espaço, para o card não mudar de tamanho durante o arraste. */
+@Composable
+private fun DropLine(workoutId: Long, offsetY: () -> Float) {
+    Box(
+        Modifier
+            .zIndex(3f)
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val line = measurable.measure(constraints)
+                layout(line.width, 0) { line.place(0, offsetY().roundToInt() - line.height / 2) }
+            }
+            .padding(horizontal = 12.dp)
+            .height(4.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .testTag("plan-exercise-drop-line-$workoutId"),
+    )
+}
+
 @Composable
 private fun WorkoutExerciseRow(
     item: WorkoutExercise,
@@ -567,6 +740,8 @@ private fun WorkoutExerciseRow(
     isLast: Boolean,
     canReorder: Boolean,
     isDragging: Boolean,
+    /** Desenhado na camada acima da lista: a linha guarda só o lugar. */
+    isFloating: Boolean,
     isSettling: Boolean,
     isAnyDragging: Boolean,
     isReordering: Boolean,
@@ -584,13 +759,16 @@ private fun WorkoutExerciseRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
     onReplace: () -> Unit,
+    onMoveToWorkout: (() -> Unit)?,
     onEditExercise: () -> Unit,
     enabled: Boolean,
 ) {
     val resources = LocalResources.current
     var menu by remember { mutableStateOf(false) }
-    val target = item.target
     val name = item.exercise.name
+    var held by remember { mutableStateOf(false) }
+    val hold by rememberHoldProgress(held, isDragging)
+    val holdGrows = !rememberAnimationsDisabled()
 
     val neighborSlideOffset = rememberNeighborSlide(index, slotTopY, isDragging || isSettling, isReordering)
 
@@ -620,7 +798,7 @@ private fun WorkoutExerciseRow(
             })
             .onSizeChanged { onMeasured(it.height) },
     ) {
-        if (isDragging) {
+        if (isDragging || isFloating) {
             ExerciseDragPlaceholder(
                 Modifier
                     .matchParentSize()
@@ -638,13 +816,17 @@ private fun WorkoutExerciseRow(
                         isSettling -> settlingOffsetY()
                         else -> neighborSlideOffset.value
                     }
-                    scaleX = itemScale
-                    scaleY = itemScale
-                    alpha = dim
+                    val scale = maxOf(itemScale, if (holdGrows) 1f + (ExerciseReorderDefaults.DRAG_SCALE - 1f) * hold else 1f)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = if (isFloating) 0f else dim
                 }
                 .testTag("plan-exercise-${item.id}"),
             shape = ExerciseReorderDefaults.DragShape,
-            color = ExerciseReorderDefaults.containerColor(isDragging || isSettling),
+            // Segurando a alça, a cor do arraste entra aos poucos e chega completa quando ele é liberado.
+            color = ExerciseReorderDefaults.containerColor(isDragging || isSettling).let { base ->
+                if (base.alpha >= hold) base else MaterialTheme.colorScheme.primaryContainer.copy(alpha = hold)
+            },
             shadowElevation = elevation,
             border = if (isDragging) ExerciseReorderDefaults.draggedBorder() else null,
         ) {
@@ -660,28 +842,23 @@ private fun WorkoutExerciseRow(
                             contentDescription = resources.getString(R.string.plan_exercise_drag_handle, name)
                             if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
                         }
-                        .exerciseDragHandle(item.id, canReorder, longPress = true, onDragStart, onDrag, onDragEnd, onDragCancel),
+                        .exerciseDragHandle(item.id, canReorder, longPress = true, onDragStart, onDrag, onDragEnd, onDragCancel,
+                            onHoldChange = { held = it }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_drag_handle),
                         contentDescription = null,
-                        tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging),
+                        tint = lerp(ExerciseReorderDefaults.handleColor(canReorder, isDragging), MaterialTheme.colorScheme.primary, hold),
                     )
                 }
-                Column(
+                ExerciseRowText(
+                    item,
                     Modifier
                         .weight(1f)
                         .clickable(enabled = !isAnyDragging, onClickLabel = resources.getString(R.string.plan_exercise_open_target, name), onClick = onEdit)
                         .padding(vertical = 4.dp),
-                ) {
-                    Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    Text(
-                        "${target.summary(item.exercise.isPerSide)} · ${restLabel(target.rest.seconds)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                )
                 Box {
                     IconButton(onClick = { menu = true }, enabled = enabled && !isAnyDragging,
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("plan-exercise-menu-${item.id}")) {
@@ -697,12 +874,54 @@ private fun WorkoutExerciseRow(
                         // Cadastro global; a meta desta ocorrência abre pelo toque na linha.
                         option(R.string.ui_editar_exercicio, Icons.Filled.Edit, action = onEditExercise)
                         option(R.string.replace_exercise_menu, Icons.Filled.Refresh, action = onReplace)
+                        if (onMoveToWorkout != null) option(R.string.move_exercise_menu, Icons.AutoMirrored.Filled.ArrowForward, action = onMoveToWorkout)
                         option(R.string.remove_exercise_menu, Icons.Filled.Delete, action = onRemove)
                     }
                 }
             }
         }
     }
+}
+
+/** UX-FB-32: alternativa ao arraste; o exercício entra no fim da divisão escolhida. */
+@Composable
+private fun MoveExerciseDialog(
+    dialog: PlanEditorDialog.MoveExercise,
+    workouts: List<Workout>,
+    onPick: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val resources = LocalResources.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(resources.getString(R.string.move_exercise_title, dialog.item.exercise.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                workouts.forEach { workout ->
+                    val unavailable = workout.exercises.any { it.exercise.id == dialog.item.exercise.id }
+                    val alpha = if (unavailable) 0.38f else 1f
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .clip(ExerciseReorderDefaults.DragShape)
+                            .clickable(enabled = !unavailable, role = Role.Button) { onPick(workout.id) }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .testTag("move-exercise-to-${workout.id}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(Modifier.size(16.dp).background(com.loggym.ui.theme.WorkoutPalette.color(workout.color).copy(alpha = alpha), CircleShape))
+                        Column {
+                            Text(workout.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+                            if (unavailable) Text(resources.getString(R.string.move_exercise_unavailable),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
+    )
 }
 
 @Composable

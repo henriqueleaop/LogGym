@@ -396,6 +396,12 @@
     <string name="session_summary_volume_unavailable_cd">Volume Load: não disponível</string>
     <string name="session_save_retry">Falha ao salvar · Tentar de novo</string>
     <string name="clear_exercise_menu">Limpar exercício</string>
+    <string name="move_exercise_menu">Mover para outra divisão</string>
+    <string name="move_exercise_title">Mover %1$s para</string>
+    <string name="move_exercise_unavailable">Já tem este exercício</string>
+    <string name="move_exercise_done">%1$s movido para %2$s.</string>
+    <string name="move_exercise_duplicate">%2$s já tem %1$s. O exercício continua onde estava.</string>
+    <string name="move_exercise_blocked">Já está em %1$s</string>
     <string name="remove_exercise_menu">Remover exercício</string>
     <string name="remove_exercise_named">Remover %1$s?</string>
     <string name="remove_exercise_help">Este exercício será removido apenas do treino em andamento. O plano original não será alterado.</string>

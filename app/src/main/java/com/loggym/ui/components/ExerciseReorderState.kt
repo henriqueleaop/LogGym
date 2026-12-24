@@ -44,6 +44,12 @@ internal class ExerciseReorderState(
     private val viewportBoundsProvider: () -> Pair<Float, Float>? = { null },
     private val containerTopProvider: () -> Float? = { null },
     private val maxAutoscrollDpPerSec: Float = ExerciseReorderDefaults.MAX_AUTOSCROLL_DP_PER_SEC,
+    /**
+     * UX-FB-32: o item pode ser levado para outro contêiner. Um item sozinho também pode ser pego, a rolagem automática
+     * segue além do próprio contêiner e [onMoved] avisa cada mudança de posição.
+     */
+    private val canLeave: () -> Boolean = { false },
+    private val onMoved: () -> Unit = {},
 ) {
     var draggedId by mutableStateOf<Long?>(null)
         private set
@@ -75,6 +81,29 @@ internal class ExerciseReorderState(
     private var localOrder by mutableStateOf<List<Long>?>(null)
     private var startOrder by mutableStateOf<List<Long>>(emptyList())
     private var travel by mutableFloatStateOf(0f)
+    /** Só o que o dedo andou: situa o item na tela mesmo com o contêiner de origem fora dela. */
+    private var fingerTravel by mutableFloatStateOf(0f)
+    private var startContainerTop by mutableStateOf<Float?>(null)
+    /** O item está fora do contêiner: a ordem daqui não muda até ele voltar. */
+    private var detached = false
+
+    /** Topo do item sob o dedo, sem o limite do contêiner, em coordenadas da raiz. */
+    val freeTop: Float?
+        get() {
+            val id = draggedId ?: return null
+            return startContainerTop?.let { it + topOf(id, startOrder) + fingerTravel }
+        }
+    /** Topo do item preso ao contêiner, a partir do topo dele. */
+    val boundedTop: Float get() = draggedId?.let { topOf(it, currentOrder) + dragOffsetY } ?: startTop
+    /** Topo do lugar de onde o último item saiu. */
+    var startTop = 0f
+        private set
+
+    fun setDetached(value: Boolean) {
+        if (draggedId == null || detached == value) return
+        detached = value
+        if (value) localOrder = startOrder else evaluateSwaps()
+    }
     /** Ordem enviada para gravação e ainda não confirmada pelo repositório. */
     var pendingOrder by mutableStateOf<List<Long>?>(null)
         private set
@@ -107,7 +136,7 @@ internal class ExerciseReorderState(
     }
 
     fun start(id: Long, currentIds: List<Long>, feedback: HapticFeedbackType = HapticFeedbackType.TextHandleMove) {
-        if (currentIds.size < 2 || id !in currentIds) return
+        if ((currentIds.size < 2 && !canLeave()) || id !in currentIds) return
         // Pegar de novo um item que ainda se acomoda continua de onde ele está.
         val grabbedAt = if (settlingId == id) settlingOffset.value else 0f
         stopAutoscroll()
@@ -116,7 +145,11 @@ internal class ExerciseReorderState(
         settlingId = null
         draggedId = id
         travel = grabbedAt
+        fingerTravel = grabbedAt
+        startContainerTop = containerTopProvider()
         startOrder = currentIds
+        startTop = topOf(id, currentIds).toFloat()
+        detached = false
         localOrder = currentIds
         pendingOrder = null
         lastDragDirection = 0
@@ -128,7 +161,9 @@ internal class ExerciseReorderState(
         if (draggedId == null || localOrder == null) return
         updateDirection(delta)
         travel += delta
+        fingerTravel += delta
         evaluateSwaps()
+        onMoved()
         updateAutoscrollState()
     }
 
@@ -185,6 +220,12 @@ internal class ExerciseReorderState(
         }
     }
 
+    /** O item foi entregue a outro contêiner ou volta por outra animação: encerra sem gravar nem acomodar. */
+    fun release() {
+        stopAutoscroll()
+        resetDragState()
+    }
+
     fun dispose() {
         stopAutoscroll()
         settleJob?.cancel()
@@ -201,6 +242,8 @@ internal class ExerciseReorderState(
     private fun resetDragState() {
         draggedId = null
         travel = 0f
+        fingerTravel = 0f
+        detached = false
         localOrder = null
         lastDragDirection = 0
         reverseTravel = 0f
@@ -213,6 +256,7 @@ internal class ExerciseReorderState(
 
     private fun evaluateSwaps() {
         val id = draggedId ?: return
+        if (detached) return
         var current = localOrder ?: return
         val baseHysteresis = with(density) { ExerciseReorderDefaults.SWAP_HYSTERESIS_DP.dp.toPx() }
         fun threshold(height: Float) = height / 2f + ExerciseReorderDefaults.swapHysteresisPx(height, baseHysteresis)
@@ -286,6 +330,7 @@ internal class ExerciseReorderState(
                     if (consumed == 0f) break
                     travel += consumed
                     evaluateSwaps()
+                    onMoved()
                 }
             } finally {
                 autoscrollJob = null
@@ -311,7 +356,8 @@ internal class ExerciseReorderState(
         val slotTopOffset = topOf(activeId, order).toFloat()
         val totalDivisionHeight = order.sumOf(::heightOf).toFloat()
         val divisionBottom = containerTop + totalDivisionHeight
-        val draggedTop = containerTop + slotTopOffset + dragOffsetY
+        val free = canLeave()
+        val draggedTop = freeTop.takeIf { free } ?: (containerTop + slotTopOffset + dragOffsetY)
         val draggedBottom = draggedTop + draggedHeight
         val handleCenterY = draggedTop + with(density) { ExerciseReorderDefaults.HANDLE_CENTER_OFFSET_DP.dp.toPx() }
         val bottomProbeY = minOf(
@@ -326,9 +372,9 @@ internal class ExerciseReorderState(
         val allowUp = lastDragDirection < 0
         // Só rola enquanto ainda houver itens ou extensão da própria divisão na direção do arraste.
         val canScrollWithinDivisionDown = targetListState.canScrollForward &&
-            (index < order.lastIndex || divisionBottom > viewportEnd)
+            (free || index < order.lastIndex || divisionBottom > viewportEnd)
         val canScrollWithinDivisionUp = targetListState.canScrollBackward &&
-            (index > 0 || containerTop < viewportStart)
+            (free || index > 0 || containerTop < viewportStart)
 
         return ExerciseReorderDefaults.computeEdgeAutoscrollSpeed(
             draggedTop = draggedTop,

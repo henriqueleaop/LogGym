@@ -191,9 +191,11 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         assertEquals(itemIdsA, runBlocking { plans.observePlan(planId).first()!!.workouts.first { it.id == workoutAId }.exercises.map { it.id } })
         var hold = 0L
         firstHandle.performTouchInput { hold = viewConfiguration.longPressTimeoutMillis; down(center) }
+        compose.mainClock.autoAdvance = false // O efeito do toque longo é uma animação: esperar a tela parar o completaria.
         compose.mainClock.advanceTimeBy(hold / 2)
         compose.onNodeWithTag("plan-exercise-drag-placeholder-${itemIdsA[0]}").assertDoesNotExist()
         compose.mainClock.advanceTimeBy(hold)
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onNodeWithTag("plan-exercise-drag-placeholder-${itemIdsA[0]}").assertExists()
         firstHandle.performTouchInput { up() }
@@ -219,7 +221,8 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // sem perder o gesto e verificando placeholder + contenção estrita dentro da divisão A.
         compose.onNodeWithTag("plan-exercise-drag-${itemIdsA[0]}").performTouchInput {
             holdHandle()
-            repeat(18) {
+            // Até a última linha, ainda dentro do card: além dele o exercício iria para a divisão seguinte (UX-FB-32).
+            repeat(9) {
                 moveBy(Offset(0f, rowHeight * 0.35f))
             }
         }

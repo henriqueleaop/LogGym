@@ -6,9 +6,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.loggym.MainActivity
-import com.loggym.domain.model.ThemeMode
-import com.loggym.domain.model.WeekStart
-import com.loggym.domain.repository.UserPreferencesRepository
+import com.loggym.domain.logic.SetValues
+import com.loggym.domain.model.*
+import com.loggym.domain.repository.*
 import dagger.hilt.android.testing.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -26,10 +26,23 @@ class WeekStartFlowTest {
     @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
     @Inject lateinit var preferences: UserPreferencesRepository
+    @Inject lateinit var plans: PlanRepository
+    @Inject lateinit var exercises: ExerciseRepository
+    @Inject lateinit var sessions: SessionRepository
 
     @Before fun setup() {
         hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
-        runBlocking { if (InstrumentationRegistry.getArguments().getString("evidenceTheme") == "dark") preferences.setThemeMode(ThemeMode.DARK) }
+        runBlocking {
+            // Sem treinos o Histórico mostra só o estado vazio, sem calendário.
+            val plan = plans.createPlan("Plano"); plans.setActivePlan(plan)
+            val workout = plans.addWorkout(plan, "A")
+            plans.addExerciseToWorkout(workout, exercises.observeAll().first().first { it.trackingType == TrackingType.WEIGHT_REPS }.id, InputRules.DEFAULT_TARGET)
+            sessions.startSession(workout)
+            val draft = sessions.observeDraft().first()!!
+            sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, SetValues(20.0, 10), true)
+            sessions.finishSession(draft.id)
+            if (InstrumentationRegistry.getArguments().getString("evidenceTheme") == "dark") preferences.setThemeMode(ThemeMode.DARK)
+        }
         compose.clickNode("Pular por enquanto")
         waitTag("tab-settings")
     }

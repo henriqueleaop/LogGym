@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -15,14 +16,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -117,6 +124,39 @@ internal object ExerciseReorderDefaults {
         if (lifted) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f),
         tween(LIFT_MILLIS), label = "drag-handle").value
+}
+
+/**
+ * UX-FB-32: progresso, de 0 a 1, do toque longo que habilita o arraste. Conta o tempo real do toque, e não o das
+ * animações do sistema, para terminar junto com ele; cresce devagar no começo, para um toque rápido quase não aparecer.
+ */
+@Composable
+internal fun rememberHoldProgress(held: Boolean, dragging: Boolean): State<Float> {
+    val timeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    val progress = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(held, dragging) {
+        when {
+            dragging -> progress.floatValue = 1f
+            held -> {
+                val start = withFrameNanos { it }
+                do {
+                    val elapsed = withFrameNanos { it - start } / 1_000_000f / timeout
+                    progress.floatValue = maxOf(progress.floatValue, (elapsed * elapsed).coerceAtMost(1f))
+                } while (elapsed < 1f)
+            }
+            progress.floatValue > 0f -> animate(progress.floatValue, 0f, animationSpec = tween(HOLD_RELEASE_MILLIS)) { value, _ -> progress.floatValue = value }
+        }
+    }
+    return progress
+}
+
+private const val HOLD_RELEASE_MILLIS = 150
+
+/** As animações do sistema estão desligadas: o toque longo só muda a cor. */
+@Composable
+internal fun rememberAnimationsDisabled(): Boolean {
+    val scope = rememberCoroutineScope()
+    return scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f
 }
 
 /** Indicador discreto da posição de destino onde o exercício será acomodado ao soltar. */
