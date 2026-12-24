@@ -2,15 +2,23 @@ package com.loggym.data.repository
 
 import androidx.room.withTransaction
 import com.loggym.data.local.LogGymDatabase
+import com.loggym.data.local.dao.MusclesRow
+import com.loggym.data.local.dao.SessionUsageRow
 import com.loggym.data.local.entity.CustomMuscleGroupEntity
 import com.loggym.domain.backup.PersistenceCoordinator
+import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.logic.MuscleGroupNames
 import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleHierarchy
+import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.SessionStatus
+import com.loggym.domain.repository.AffectedExercise
 import com.loggym.domain.repository.DeleteMuscleGroupResult
+import com.loggym.domain.repository.MuscleGroupDeletion
 import com.loggym.domain.repository.MuscleGroupRepository
 import com.loggym.domain.repository.SaveMuscleGroupResult
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +33,7 @@ class MuscleGroupRepositoryImpl @Inject constructor(
     private val dao = database.muscleGroupDao()
 
     override fun observeCustom(): Flow<List<CustomMuscleGroup>> = dao.observeAll().map { rows ->
-        rows.mapNotNull { row -> CustomMuscleGroupId.parse(row.key)?.let { CustomMuscleGroup(it, row.name, row.isArchived, row.parentKey?.let(MuscleGroupId::parse)) } }
+        rows.mapNotNull(::toDomain)
     }
 
     override suspend fun create(name: String, parent: MuscleGroupId?): SaveMuscleGroupResult = write {
@@ -45,22 +53,53 @@ class MuscleGroupRepositoryImpl @Inject constructor(
     override suspend fun setArchived(id: CustomMuscleGroupId, archived: Boolean): Boolean =
         write { dao.setArchived(id.key, archived) > 0 }
 
-    override suspend fun inUse(ids: Set<CustomMuscleGroupId>): Set<CustomMuscleGroupId> =
-        write { ids.filterTo(LinkedHashSet()) { dao.isReferenced(it.key) } }
+    override suspend fun previewDeletion(id: CustomMuscleGroupId): MuscleGroupDeletion? = write { deletionOf(id) }
 
-    override suspend fun delete(id: CustomMuscleGroupId, subgroups: Set<CustomMuscleGroupId>): DeleteMuscleGroupResult = write {
-        val rows = dao.getAll()
-        val children = rows.filter { it.parentKey == id.key }.map { it.key }
-        when {
-            rows.none { it.key == id.key } -> DeleteMuscleGroupResult.NOT_FOUND
-            children.toSet() != subgroups.mapTo(HashSet()) { it.key } -> DeleteMuscleGroupResult.SUBGROUPS_CHANGED
-            (children + id.key).any { dao.isReferenced(it) } -> DeleteMuscleGroupResult.IN_USE
-            else -> {
-                (children + id.key).forEach { check(dao.delete(it) > 0) }
-                DeleteMuscleGroupResult.DELETED
-            }
-        }
+    override suspend fun delete(confirmed: MuscleGroupDeletion): DeleteMuscleGroupResult = write {
+        val current = deletionOf(confirmed.group.id) ?: return@write DeleteMuscleGroupResult.NOT_FOUND
+        if (current != confirmed) return@write DeleteMuscleGroupResult.CHANGED
+        val hierarchy = MuscleHierarchy(customGroups())
+        val removed = current.removed()
+        fun changed(rows: List<MusclesRow>) = rows.filter { row -> row.groups.keys.any { it in removed } }
+            .map { it to hierarchy.without(it.muscles, removed) }
+        changed(dao.exerciseMuscles()).forEach { (old, new) -> dao.setExerciseMuscles(old.groups, old.primary, new.factors, new.primary) }
+        changed(dao.sessionMuscles()).forEach { (old, new) -> dao.setSessionMuscles(old.groups, old.primary, new.factors, new.primary) }
+        changed(dao.plannedMuscles()).forEach { (old, new) -> dao.setPlannedMuscles(old.groups, old.primary, new.factors, new.primary) }
+        // Uma referência que sobrasse invalidaria os backups: desfaz a transação inteira.
+        removed.keys.forEach { check(!dao.isReferenced(it.key) && dao.delete(it.key) > 0) { "Grupo ainda citado: ${it.key}" } }
+        DeleteMuscleGroupResult.DELETED
     }
+
+    private fun MuscleGroupDeletion.removed(): Map<CustomMuscleGroupId, MuscleGroupId?> =
+        (subgroups + group).associate { it.id to it.parent }
+
+    private suspend fun deletionOf(id: CustomMuscleGroupId): MuscleGroupDeletion? {
+        val groups = customGroups()
+        val group = groups.firstOrNull { it.id == id } ?: return null
+        val base = MuscleGroupDeletion(group, groups.filter { it.parent == id }.sortedBy { MuscleGroupNames.key(it.name) })
+        val removed = base.removed()
+        val hierarchy = MuscleHierarchy(groups)
+        val exercises = database.exerciseDao().getAll()
+        val registered = exercises.mapTo(HashSet()) { it.id }
+        val plans = dao.planUsages().groupBy({ it.exerciseId }, { it.planName })
+        val sessions = dao.sessionUsages()
+        fun affected(exerciseId: Long?, name: String, muscles: MuscleParticipations, usages: List<SessionUsageRow>, isDeleted: Boolean) =
+            AffectedExercise(exerciseId, name, isDeleted, plans[exerciseId].orEmpty(),
+                usages.filter { it.status == SessionStatus.COMPLETED }.distinctBy { it.sessionId }.size,
+                usages.any { it.status == SessionStatus.DRAFT }, hierarchy.without(muscles, removed))
+        val current = exercises.filter { exercise -> exercise.muscleGroups.keys.any { it in removed } }
+            .map { exercise -> affected(exercise.id, exercise.name, exercise.muscles, sessions.filter { it.exerciseId == exercise.id }, isDeleted = false) }
+        // Quem ainda existe vale pelo cadastro; dos excluídos, a classificação que conta é a do treino.
+        val deleted = sessions.filter { row -> row.exerciseId !in registered && row.muscles.groups.keys.any { it in removed } }
+            .groupBy { it.exerciseId to it.name }
+            .map { (key, rows) -> affected(key.first, key.second, rows.first().muscles.muscles, rows, isDeleted = true) }
+        return base.copy(exercises = (current + deleted).sortedBy { ExerciseNames.searchKey(it.name) })
+    }
+
+    private suspend fun customGroups() = dao.getAll().mapNotNull(::toDomain)
+
+    private fun toDomain(row: CustomMuscleGroupEntity) = CustomMuscleGroupId.parse(row.key)
+        ?.let { CustomMuscleGroup(it, row.name, row.isArchived, row.parentKey?.let(MuscleGroupId::parse)) }
 
     private suspend fun problemWith(name: String, parent: MuscleGroupId?, existing: CustomMuscleGroupEntity?): SaveMuscleGroupResult? {
         if (name.isEmpty()) return SaveMuscleGroupResult.BlankName

@@ -42,6 +42,7 @@ class MuscleGroupRepositoryTest {
     private suspend fun group(name: String) = (groups.create(name) as SaveMuscleGroupResult.Saved).id
     private suspend fun exercise(name: String, muscles: MuscleParticipations) =
         (exercises.createCustom(ExerciseDraft(name, muscles)) as SaveExerciseResult.Saved).exerciseId
+    private suspend fun delete(id: CustomMuscleGroupId) = groups.previewDeletion(id)?.let { groups.delete(it) } ?: DeleteMuscleGroupResult.NOT_FOUND
     private suspend fun stored() = groups.observeCustom().first()
 
     /** Treino concluído com [sets] séries de 50 kg × 10 no exercício. */
@@ -87,20 +88,89 @@ class MuscleGroupRepositoryTest {
         assertEquals(SaveExerciseResult.InvalidGroup, exercises.createCustom(ExerciseDraft("Inexistente", MuscleParticipations.of(CustomMuscleGroupId.new()))))
     }
 
-    @Test fun groupIsDeletedOnlyWithoutAnyReference() = runBlocking {
-        val id = group("Core"); val unused = group("Sem uso")
-        val exercise = exercise("Extensão", MuscleParticipations(mapOf(id to 0), id)) // fator zero também é referência
-        assertEquals(setOf(id), groups.inUse(setOf(id, unused))); assertEquals(DeleteMuscleGroupResult.IN_USE, groups.delete(id))
-        val session = train(exercise)
-        exercises.deleteCustom(exercise)
-        // Só o histórico cita o grupo agora.
-        assertEquals(DeleteMuscleGroupResult.IN_USE, groups.delete(id))
-        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(unused)); assertEquals(DeleteMuscleGroupResult.NOT_FOUND, groups.delete(unused))
+    /** Excluir reclassifica em todo lugar que cita o grupo e não mexe em mais nada. */
+    @Test fun deletingASubgroupMovesItsShareToTheParentEverywhere() = runBlocking {
+        val teres = (groups.create("Redondo", MuscleGroup.BACK) as SaveMuscleGroupResult.Saved).id
+        val muscles = MuscleParticipations(mapOf(teres to 90, MuscleGroup.LATS to 40, MuscleGroup.BICEPS to 50), teres)
+        val expected = MuscleParticipations(mapOf(MuscleGroup.BACK to 90, MuscleGroup.LATS to 40, MuscleGroup.BICEPS to 50), MuscleGroup.BACK)
+        val pull = exercise("Puxada minha", muscles); val gone = exercise("Antigo", muscles); val loose = exercise("Avulso", MuscleParticipations.of(teres))
+        exercises.updateUserNote(pull, "Banco 3")
+        val old = train(gone); exercises.deleteCustom(gone)
+        val done = train(pull)
+        val plan = db.planDao().getActivePlan()!!.id
+        sessions.startSession(plans.observePlan(plan).first()!!.workouts.single().id)
+        val draft = sessions.observeDraft().first()!!
+        val before = db.exerciseDao().getById(pull)!!; val planBefore = plans.observePlan(plan).first()!!
+        val totals = sessions.observeHistoryExercises().first(); val summaries = sessions.observeHistory().first()
+        val hierarchy = MuscleHierarchy(stored())
+        fun counted(rows: List<com.loggym.domain.logic.HistoryExerciseTotals>, by: MuscleHierarchy) =
+            rows.map { row -> MuscleGroup.entries.map { by.contribution(row.muscles, it) } to (row.completedSets to row.volumeKg) }
+
+        val preview = groups.previewDeletion(teres)!!
+        assertEquals(listOf(
+            AffectedExercise(gone, "Antigo", isDeleted = true, emptyList(), 1, inDraft = false, expected),
+            AffectedExercise(loose, "Avulso", isDeleted = false, emptyList(), 0, inDraft = false, MuscleParticipations.of(MuscleGroup.BACK)),
+            AffectedExercise(pull, "Puxada minha", isDeleted = false, listOf("Plano"), 1, inDraft = true, expected)), preview.exercises)
+        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(preview))
+
+        assertTrue(stored().isEmpty()); assertFalse(db.muscleGroupDao().isReferenced(teres.key))
+        assertEquals(before.copy(muscleGroups = expected.factors, primaryGroup = expected.primary), db.exerciseDao().getById(pull))
+        assertEquals(planBefore.workouts.single().exercises.map { it.target }, plans.observePlan(plan).first()!!.workouts.single().exercises.map { it.target })
+        val after = sessions.observeHistoryExercises().first()
+        assertEquals(counted(totals, hierarchy), counted(after, MuscleHierarchy.NATIVE))
+        assertEquals(summaries, sessions.observeHistory().first())
+        assertEquals(draft.exercises.map { it.copy(muscles = expected) }, sessions.observeDraft().first()!!.exercises)
+        listOf(old, done, draft.id).forEach { assertEquals(listOf(expected), sessions.getPlannedExercises(it).map { planned -> planned.muscles }) }
+    }
+
+    @Test fun deletingAGroupLeavesExercisesWithoutItAndKeepsTheRest() = runBlocking {
+        val core = group("Core"); val deep = (groups.create("Profundos", core) as SaveMuscleGroupResult.Saved).id
+        val only = exercise("Vácuo", MuscleParticipations.of(deep))
+        val native = exercises.observeAll().first().first { !it.isCustom && it.mainGroup == MuscleGroup.QUADS }
+        val mixed = MuscleParticipations(mapOf(core to 100, MuscleGroup.QUADS to 60), core)
+        exercises.update(native.id, ExerciseDraft(native.name, mixed, native.description, native.trackingType, native.isUnilateral, native.equipment, native.isAlternating))
+        val session = train(only)
+        val volume = sessions.observeHistory().first().single().volumeKg
+        assertEquals(setOf(only, native.id), groups.previewDeletion(core)!!.exercises.map { it.exerciseId }.toSet())
+        assertEquals(DeleteMuscleGroupResult.DELETED, delete(core))
+        assertEquals(MuscleParticipations.NONE, db.exerciseDao().getById(only)!!.muscles)
+        assertEquals(1_500.0, volume!!, 0.0); assertEquals(volume, sessions.observeHistory().first().single().volumeKg)
+        assertEquals(MuscleParticipations.NONE, sessions.observeSession(session).first()!!.exercises.single().muscles)
+        val edited = db.exerciseDao().getById(native.id)!!
+        assertEquals(MuscleParticipations(mapOf(MuscleGroup.QUADS to 60), MuscleGroup.QUADS), edited.muscles)
+        // Continua uma edição da pessoa: abrir o app não devolve a classificação do catálogo.
+        assertTrue(NativeField.MUSCLES in edited.overrides)
+        NativeCatalogSync.sync(db.openHelper.writableDatabase)
+        assertEquals(edited, db.exerciseDao().getById(native.id))
+    }
+
+    /** O treino guarda a classificação do dia: sem impacto a mostrar, mas a referência antiga também sai. */
+    @Test fun referencesLeftOnlyInPastSnapshotsAreCleanedToo() = runBlocking {
+        val id = group("Core"); val used = exercise("Extensão", MuscleParticipations.of(id)); train(used)
+        exercises.update(used, ExerciseDraft("Extensão", MuscleParticipations.of(MuscleGroup.ABS)))
+        assertTrue(db.muscleGroupDao().isReferenced(id.key))
+        assertTrue(groups.previewDeletion(id)!!.exercises.isEmpty())
+        assertEquals(DeleteMuscleGroupResult.DELETED, delete(id)); assertEquals(DeleteMuscleGroupResult.NOT_FOUND, delete(id))
+        assertFalse(db.muscleGroupDao().isReferenced(id.key))
+        assertEquals(MuscleParticipations.of(MuscleGroup.ABS), sessions.observeHistoryExercises().first().single().muscles)
+    }
+
+    @Test fun undoingASessionNeverBringsBackADeletedGroup() = runBlocking {
+        val id = group("Core"); val used = exercise("Extensão", MuscleParticipations.of(id)); val session = train(used)
         sessions.deleteCompletedSession(session)
-        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(id))
-        // Desfazer a exclusão do treino traria de volta uma referência sem cadastro.
+        assertEquals(DeleteMuscleGroupResult.DELETED, delete(id))
         assertFalse(sessions.undoDeleteCompletedSession())
         assertTrue(sessions.observeHistory().first().isEmpty())
+    }
+
+    /** Uma falha no meio desfaz tudo: nem o exercício já reclassificado fica alterado. */
+    @Test fun failureWhileReclassifyingChangesNothing() = runBlocking {
+        val id = group("Core"); val used = exercise("Extensão", MuscleParticipations.of(id)); train(used)
+        // Texto fora da forma de gravação: a reclassificação não o alcança.
+        db.openHelper.writableDatabase.execSQL("UPDATE session_exercises SET muscle_groups = '${id.key}=100,back=50'")
+        val before = db.exerciseDao().getById(used)
+        try { delete(id); fail("Deveria falhar") } catch (error: IllegalStateException) { assertTrue(error.message!!.startsWith("Grupo ainda citado")) }
+        assertEquals(before, db.exerciseDao().getById(used)); assertEquals(listOf(id), stored().map { it.id })
     }
 
     /** UX-FB-34: dois níveis, com principal nativo ou personalizado existente e ativo. */
@@ -116,7 +186,6 @@ class MuscleGroupRepositoryTest {
         assertEquals("inexistente", invalid, groups.create("X", CustomMuscleGroupId.new()))
         assertEquals("de si mesmo", invalid, groups.update(other, "Outro", other))
         assertEquals("tem subgrupos", invalid, groups.update(core, "Core", other))
-        assertEquals(DeleteMuscleGroupResult.SUBGROUPS_CHANGED, groups.delete(core))
         groups.setArchived(other, true)
         assertEquals("arquivado", invalid, groups.create("X", other))
         // Arquivar o principal tira os subgrupos das novas escolhas, mas não de quem já usa.
@@ -126,24 +195,30 @@ class MuscleGroupRepositoryTest {
         assertEquals(SaveExerciseResult.Saved(used), exercises.update(used, ExerciseDraft("Vácuo em pé", MuscleParticipations.of(deep))))
         assertEquals(SaveMuscleGroupResult.Saved(deep), groups.update(deep, "Abdômen profundo", core))
         exercises.deleteCustom(used)
-        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(deep)); assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(core))
+        assertEquals(DeleteMuscleGroupResult.DELETED, delete(deep)); assertEquals(DeleteMuscleGroupResult.DELETED, delete(core))
     }
 
-    /** Grupo e subgrupos saem juntos ou nenhum sai, e só os que a pessoa confirmou. */
-    @Test fun deletingAGroupTakesExactlyTheConfirmedSubgroupsOrNothing() = runBlocking {
+    /** Só exclui o que a pessoa viu: cada mudança depois do aviso impede a exclusão e não altera nada. */
+    @Test fun deletionIsRefusedWhenAnyImpactChangedAfterThePreview() = runBlocking {
         val core = group("Core"); val other = group("Outro")
-        suspend fun child(name: String, parent: MuscleGroupId) = (groups.create(name, parent) as SaveMuscleGroupResult.Saved).id
-        val deep = child("Profundos", core); val side = child("Oblíquos", core); val foreign = child("De fora", other)
-        val before = stored()
-        assertEquals("falta um", DeleteMuscleGroupResult.SUBGROUPS_CHANGED, groups.delete(core, setOf(deep)))
-        assertEquals("de outro grupo", DeleteMuscleGroupResult.SUBGROUPS_CHANGED, groups.delete(core, setOf(deep, side, foreign)))
-        val used = exercise("Giro próprio", MuscleParticipations.of(side))
-        assertEquals("subgrupo em uso", DeleteMuscleGroupResult.IN_USE, groups.delete(core, setOf(deep, side)))
-        assertEquals(before, stored())
-        exercises.deleteCustom(used); groups.setArchived(side, true)
-        assertEquals(DeleteMuscleGroupResult.DELETED, groups.delete(core, setOf(deep, side)))
+        val deep = (groups.create("Profundos", core) as SaveMuscleGroupResult.Saved).id; val foreign = (groups.create("De fora", other) as SaveMuscleGroupResult.Saved).id
+        val used = exercise("Giro próprio", MuscleParticipations.of(deep)); val plan = plans.createPlan("Plano"); val workout = plans.addWorkout(plan, "A")
+        plans.setActivePlan(plan)
+        val changes: List<Pair<String, suspend () -> Unit>> = listOf(
+            "novo subgrupo" to { groups.create("Oblíquos", core) },
+            "novo exercício" to { exercise("Outro giro", MuscleParticipations.of(core)) },
+            "outro fator" to { exercises.update(used, ExerciseDraft("Giro próprio", MuscleParticipations(mapOf(deep to 70, MuscleGroup.ABS to 20), deep))) },
+            "entrou em um plano" to { plans.addExerciseToWorkout(workout, used, ExerciseTarget.Repetitions(1, 8, 12, Duration.ZERO)) },
+            "treino iniciado" to { sessions.startSession(workout) })
+        for ((reason, change) in changes) {
+            val seen = groups.previewDeletion(core)!!
+            change()
+            val before = stored() to db.exerciseDao().getAll()
+            assertEquals(reason, DeleteMuscleGroupResult.CHANGED, groups.delete(seen))
+            assertEquals(reason, before, stored() to db.exerciseDao().getAll())
+        }
+        assertEquals(DeleteMuscleGroupResult.DELETED, delete(core))
         assertEquals(listOf(other, foreign), stored().map { it.id })
-        assertEquals(DeleteMuscleGroupResult.NOT_FOUND, groups.delete(core, setOf(deep, side)))
     }
 
     /** Um "Lombar" da pessoa, anterior ao subgrupo nativo, continua editável; um novo com esse nome é recusado. */
@@ -161,11 +236,11 @@ class MuscleGroupRepositoryTest {
             val id = group("Grupo $round")
             val (saved, deleted) = withContext(Dispatchers.IO) {
                 val save = async { exercises.createCustom(ExerciseDraft("Exercício $round", MuscleParticipations.of(id))) }
-                val delete = async { groups.delete(id) }
+                val delete = async { delete(id) }
                 save.await() to delete.await()
             }
-            if (deleted == DeleteMuscleGroupResult.DELETED) assertEquals(SaveExerciseResult.InvalidGroup, saved)
-            else { assertEquals(DeleteMuscleGroupResult.IN_USE, deleted); assertTrue(saved is SaveExerciseResult.Saved) }
+            if (deleted == DeleteMuscleGroupResult.CHANGED) assertTrue(saved is SaveExerciseResult.Saved)
+            else { assertEquals(DeleteMuscleGroupResult.DELETED, deleted); assertFalse(db.muscleGroupDao().isReferenced(id.key)) }
         }
     }
 

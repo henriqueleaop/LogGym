@@ -757,10 +757,28 @@
     <string name="muscle_groups_with_subgroups">Subgrupos: %1$s</string>
     <string name="muscle_groups_delete_family_text">Os subgrupos deste grupo também serão excluídos:</string>
     <string name="muscle_groups_delete_family_note">Nenhum exercício ou treino usa estes grupos. A exclusão não pode ser desfeita.</string>
-    <string name="muscle_groups_family_in_use_title">%1$s não pode ser excluído</string>
-    <string name="muscle_groups_family_in_use_text">A exclusão incluiria os subgrupos, e há exercícios ou treinos com:</string>
-    <string name="muscle_groups_family_in_use_archive">Arquive o grupo para que ele e os subgrupos não apareçam em novas escolhas.</string>
-    <string name="muscle_groups_family_in_use_archived">O grupo já está arquivado. Ele e os subgrupos não aparecem em novas escolhas.</string>
+    <string name="muscle_groups_delete_updated">Os dados mudaram com este aviso aberto, e nada foi excluído. Confira de novo.</string>
+    <plurals name="muscle_groups_delete_affected">
+        <item quantity="one">%1$d exercício afetado</item>
+        <item quantity="other">%1$d exercícios afetados</item>
+    </plurals>
+    <string name="muscle_groups_delete_to_parent">Os exercícios continuam cadastrados, com metas, cargas e histórico. O que contava em %1$s continua contando em %2$s.</string>
+    <string name="muscle_groups_delete_to_none">Os exercícios continuam cadastrados, com metas, cargas e histórico. Só deixam de contar em %1$s; os outros grupos não mudam.</string>
+    <plurals name="muscle_groups_affected_plans">
+        <item quantity="one">Plano: %1$s</item>
+        <item quantity="other">Planos: %1$s</item>
+    </plurals>
+    <plurals name="muscle_groups_affected_sessions">
+        <item quantity="one">%1$d treino feito</item>
+        <item quantity="other">%1$d treinos feitos</item>
+    </plurals>
+    <string name="muscle_groups_affected_draft">Treino em andamento</string>
+    <string name="muscle_groups_affected_unused">Sem uso em planos ou treinos</string>
+    <string name="muscle_groups_affected_deleted">%1$s (já excluído)</string>
+    <string name="muscle_groups_affected_after">Fica com: %1$s</string>
+    <string name="muscle_groups_affected_none">Fica sem grupo</string>
+    <string name="muscle_groups_delete_note">Vale também para os treinos já feitos. A exclusão não pode ser desfeita.</string>
+    <string name="muscle_groups_delete_archive_hint">Para manter a classificação, cancele e use Arquivar.</string>
     <string name="muscle_groups_expand">Mostrar subgrupos de %1$s</string>
     <string name="muscle_groups_collapse">Ocultar subgrupos de %1$s</string>
     <string name="exercise_subgroups_of">Subgrupos de %1$s (opcional)</string>
@@ -768,9 +786,6 @@
     <string name="muscle_groups_reactivate">Reativar</string>
     <string name="muscle_groups_archive_title">Arquivar %1$s?</string>
     <string name="muscle_groups_archive_text">O grupo deixa de aparecer para novas escolhas. Exercícios e treinos que já o usam não mudam, e você pode reativá-lo.</string>
-    <string name="muscle_groups_in_use_title">%1$s está em uso</string>
-    <string name="muscle_groups_in_use_text">Há exercícios ou treinos com este grupo, então ele não pode ser excluído. Arquive-o para que não apareça em novas escolhas.</string>
-    <string name="muscle_groups_in_use_archived_text">Há exercícios ou treinos com este grupo, então ele não pode ser excluído. Ele já está arquivado e não aparece em novas escolhas.</string>
     <string name="muscle_groups_delete_text">Nenhum exercício ou treino usa este grupo. A exclusão não pode ser desfeita.</string>
     <string name="muscle_groups_name_too_long">Use até %1$d caracteres.</string>
     <string name="muscle_groups_name_taken">Já existe um grupo com esse nome.</string>

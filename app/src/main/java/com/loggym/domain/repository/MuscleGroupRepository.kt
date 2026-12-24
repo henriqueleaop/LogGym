@@ -3,6 +3,7 @@ package com.loggym.domain.repository
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.MuscleParticipations
 import kotlinx.coroutines.flow.Flow
 
 sealed interface SaveMuscleGroupResult {
@@ -19,12 +20,30 @@ sealed interface SaveMuscleGroupResult {
 }
 
 enum class DeleteMuscleGroupResult {
-    DELETED, IN_USE,
+    DELETED,
 
-    /** Os subgrupos não são os que a pessoa confirmou: nada foi excluído. */
-    SUBGROUPS_CHANGED,
+    /** Os impactos não são mais os que a pessoa confirmou: nada foi alterado. */
+    CHANGED,
     NOT_FOUND,
 }
+
+/** Tudo o que excluir [group] muda, para a pessoa ver antes de confirmar. */
+data class MuscleGroupDeletion(val group: CustomMuscleGroup, val subgroups: List<CustomMuscleGroup> = emptyList(),
+    val exercises: List<AffectedExercise> = emptyList())
+
+/** Exercício classificado em um grupo que será excluído. */
+data class AffectedExercise(
+    /** Nulo só em registros de treino cujo exercício não foi identificado. */
+    val exerciseId: Long?,
+    val name: String,
+    /** Já excluído do cadastro; a classificação está só nos treinos feitos. */
+    val isDeleted: Boolean,
+    val plans: List<String>,
+    val completedSessions: Int,
+    val inDraft: Boolean,
+    /** Como fica depois da exclusão; sem grupos, fica sem classificação. */
+    val after: MuscleParticipations,
+)
 
 /** UX-FB-22: grupos musculares criados pelo usuário. Os nativos são fixos e não passam por aqui. */
 interface MuscleGroupRepository {
@@ -39,12 +58,13 @@ interface MuscleGroupRepository {
 
     suspend fun setArchived(id: CustomMuscleGroupId, archived: Boolean): Boolean
 
-    /** Quais de [ids] são citados por exercício ou treino, em andamento ou no histórico. */
-    suspend fun inUse(ids: Set<CustomMuscleGroupId>): Set<CustomMuscleGroupId>
+    /** O que excluir o grupo muda agora; nulo se ele não existe. */
+    suspend fun previewDeletion(id: CustomMuscleGroupId): MuscleGroupDeletion?
 
     /**
-     * Exclui o grupo e os [subgroups] dele, que precisam ser exatamente os atuais. É tudo ou nada: uma referência a
-     * qualquer um deles, conferida na mesma transação, impede a exclusão de todos.
+     * Exclui o grupo com os subgrupos e reclassifica quem os usa, no cadastro, no treino em andamento, no histórico e no
+     * planejado ([com.loggym.domain.model.MuscleHierarchy.without]). É tudo ou nada, e só se [confirmed] ainda for o que
+     * a exclusão muda.
      */
-    suspend fun delete(id: CustomMuscleGroupId, subgroups: Set<CustomMuscleGroupId> = emptySet()): DeleteMuscleGroupResult
+    suspend fun delete(confirmed: MuscleGroupDeletion): DeleteMuscleGroupResult
 }

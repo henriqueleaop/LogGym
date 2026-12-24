@@ -129,13 +129,13 @@ class ExerciseMusclesFlowTest {
         compose.waitUntil(10_000) { exercise().muscles.contribution(id) == 50 }
         history("Core baixa", "1,5", "750 kg")
 
-        // Em uso não pode ser excluído; arquivado continua valendo para o que já o usa.
+        // Arquivado continua valendo para o que já o usa.
         library()
         compose.onNodeWithTag("muscle-groups-open").performClick()
         compose.awaitTag("group-menu-Core baixa")
-        menu("Core baixa", "Excluir")
-        compose.waitForNode("Core baixa está em uso"); capture("11-em-uso")
-        compose.onNodeWithText("Arquivar").performClick()
+        menu("Core baixa", "Arquivar")
+        compose.waitForNode("Arquivar Core baixa?")
+        compose.onNode(hasText("Arquivar") and hasClickAction()).performClick()
         compose.waitForNode("Arquivado")
         assertTrue(runBlocking { groups.observeCustom().first().single().isArchived })
         leaveGroups()
@@ -197,33 +197,73 @@ class ExerciseMusclesFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-row-$pulldown").fetchSemanticsNodes().isEmpty() }
     }
 
-    /** Excluir um grupo mostra os subgrupos que saem junto; um deles em uso impede a exclusão de todos. */
-    @Test fun deletingAGroupListsItsSubgroupsAndTakesThemTogether() {
-        val deep = runBlocking {
-            val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
-            groups.create("Oblíquos", core)
-            (groups.create("Abdômen profundo", core) as SaveMuscleGroupResult.Saved).id
+    /** Excluir um subgrupo em uso, a partir do formulário do exercício: o aviso mostra o impacto e o total de Costas não muda. */
+    @Test fun deletingASubgroupInUseShowsTheImpactAndKeepsTheGroupTotal() {
+        val teres = runBlocking {
+            val id = (groups.create("Redondo maior", MuscleGroup.BACK) as SaveMuscleGroupResult.Saved).id
+            val row = exercise()
+            exercises.update(row.id, ExerciseDraft(row.name, MuscleParticipations(mapOf(id to 100, MuscleGroup.LATS to 40, MuscleGroup.BICEPS to 50), id),
+                row.description, row.trackingType, row.isUnilateral, row.equipment, row.isAlternating))
+            id
         }
-        val used = runBlocking { (exercises.createCustom(ExerciseDraft("Vácuo", MuscleParticipations.of(deep))) as SaveExerciseResult.Saved).exerciseId }
+        history("Costas", "3", "1500 kg", "1.500 kg")
+        library(); find(PULLDOWN); openEditor()
+        compose.onNodeWithTag("exercise-factor-${teres.key}").performScrollTo().assertTextContains("1")
+        compose.onNodeWithTag("exercise-manage-groups").performScrollTo().performClick()
+        compose.awaitTag("group-menu-Redondo maior")
+        menu("Redondo maior", "Excluir")
+        compose.waitForNode("Excluir \"Redondo maior\"?"); capture("18-excluir-subgrupo-em-uso")
+        impact("1 exercício afetado"); impact(PULLDOWN); impact("Plano: Plano S21 · 1 treino feito")
+        impact("Fica com: Costas (sem subgrupo) 1 · Dorsais 0,4 · Bíceps 0,5")
+        compose.onNodeWithText("Cancelar").performClick()
+        assertEquals(100, exercise().muscles.contribution(teres))
+        menu("Redondo maior", "Excluir")
+        compose.waitForNode("Excluir \"Redondo maior\"?")
+        compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { runBlocking { groups.observeCustom().first() }.isEmpty() }
+        leaveGroups()
+
+        // O formulário que ficou aberto acompanha, e não acusa alteração não salva.
+        compose.awaitTag("exercise-factor-back")
+        compose.onNodeWithTag("exercise-factor-back").performScrollTo().assertTextContains("1"); capture("19-editor-depois")
+        compose.onNodeWithTag("exercise-factor-lats").performScrollTo().assertTextContains("0,4")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.awaitTag("exercise-library-list")
+        history("Costas", "3", "1500 kg", "1.500 kg")
+        history("Dorsais", "1,2", "600 kg", parent = "back")
+    }
+
+    /** Grupo com subgrupos e vários exercícios: a lista rola, muda se algo mudar e nada além do grupo é perdido. */
+    @Test fun deletingAGroupInUseTakesItsSubgroupsAndLeavesExercisesUngrouped() {
+        val names = listOf("Vácuo", "Giro", "Canoa minha", "Prancha minha", "Infra", "Remador")
+        val core = runBlocking {
+            val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
+            val deep = (groups.create("Abdômen profundo", core) as SaveMuscleGroupResult.Saved).id
+            names.forEach { exercises.createCustom(ExerciseDraft(it, MuscleParticipations.of(deep))) }
+            core
+        }
         library()
         compose.onNodeWithTag("muscle-groups-open").performClick()
         compose.awaitTag("group-menu-Core")
         menu("Core", "Excluir")
-        compose.waitForNode("Core não pode ser excluído")
-        compose.onNodeWithText("• Abdômen profundo").assertExists(); compose.onNodeWithText("• Oblíquos").assertDoesNotExist()
-        compose.onNodeWithText("Arquivar").assertExists(); capture("18-subgrupo-em-uso")
-        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForNode("6 exercícios afetados"); capture("20-excluir-grupo-em-uso")
+        impact("Os subgrupos deste grupo também serão excluídos:"); impact("• Abdômen profundo")
+        names.forEach { impact(it) }
+        impact("Vale também para os treinos já feitos. A exclusão não pode ser desfeita."); capture("21-fim-da-lista")
+        runBlocking { groups.create("Oblíquos", core) }
+        compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
+        compose.waitForNode("Os dados mudaram com este aviso aberto, e nada foi excluído. Confira de novo."); capture("22-aviso-refeito")
+        impact("• Oblíquos")
         assertEquals(3, runBlocking { groups.observeCustom().first() }.size)
-
-        runBlocking { exercises.deleteCustom(used) }
-        menu("Core", "Excluir")
-        compose.waitForNode("Excluir \"Core\"?")
-        listOf("Os subgrupos deste grupo também serão excluídos:", "• Abdômen profundo", "• Oblíquos").forEach { compose.onNodeWithText(it).assertExists() }
-        capture("19-excluir-com-subgrupos")
         compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
         compose.waitUntil(10_000) { runBlocking { groups.observeCustom().first() }.isEmpty() }
-        compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("group-menu-Oblíquos").assertDoesNotExist()
+        val left = runBlocking { exercises.observeAll().first() }.filter { it.name in names }
+        assertEquals(6, left.size); assertTrue(left.all { it.muscles == MuscleParticipations.NONE })
+    }
+
+    private fun impact(text: String) {
+        compose.onNodeWithTag("group-deletion").performScrollToNode(hasText(text, substring = false))
+        compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag("group-deletion"))).assertIsDisplayed()
     }
 
     private fun exercise() = runBlocking { exercises.observeAll().first().single { it.id == pulldown } }

@@ -197,6 +197,37 @@ class ExerciseEditorViewModelTest {
         assertEquals(setOf<MuscleGroupId>(MuscleGroup.BICEPS), two.toggleGroup(MuscleGroup.BACK).toDraft().muscles.groups)
     }
 
+    /** "Gerenciar grupos" abre por cima do formulário: o que for excluído lá sai daqui, sem perder o resto do que foi digitado. */
+    @Test
+    fun `grupo excluido com o formulario aberto passa para o principal`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val groups = com.loggym.data.repository.MuscleGroupRepositoryImpl(db, com.loggym.nativeGroupNames, com.loggym.domain.backup.PersistenceCoordinator())
+        val teres = (groups.create("Redondo", MuscleGroup.BACK) as SaveMuscleGroupResult.Saved).id
+        val core = (groups.create("Core") as SaveMuscleGroupResult.Saved).id
+        val muscles = MuscleParticipations(mapOf(teres to 90, MuscleGroup.LATS to 40, core to 30), teres)
+        val id = (repository.createCustom(ExerciseDraft("Puxada", muscles)) as SaveExerciseResult.Saved).exerciseId
+        val handle = SavedStateHandle(mapOf("exerciseId" to id))
+        val vm = ExerciseEditorViewModel(handle, repository)
+        vm.load.awaitFirst { it == EditorLoad.READY }
+        vm.onGroupsChanged(groups.observeCustom().first())
+        assertFalse(vm.hasChanges)
+        vm.update { it.copy(description = "Digitado").withFactor(MuscleGroup.LATS, "0,45") }
+        groups.delete(groups.previewDeletion(teres)!!); groups.delete(groups.previewDeletion(core)!!)
+        // Mesmo se o processo morreu na outra tela.
+        val back = ExerciseEditorViewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }), repository)
+        back.load.awaitFirst { it == EditorLoad.READY }
+        for (model in listOf(vm, back)) {
+            model.onGroupsChanged(groups.observeCustom().first())
+            assertEquals(mapOf<MuscleGroupId, String>(MuscleGroup.LATS to "0,45", MuscleGroup.BACK to "0,9"), model.editor.value.factors)
+            assertEquals(MuscleGroup.BACK, model.editor.value.primaryGroup); assertEquals("Digitado", model.editor.value.description)
+        }
+        // Desfeito o que foi digitado, o formulário volta a ser igual ao que está gravado.
+        vm.update { it.copy(description = "").withFactor(MuscleGroup.LATS, "0,4") }
+        assertFalse(vm.hasChanges)
+        back.save(); back.savedId.awaitFirst { it != null }
+        assertEquals(mapOf<MuscleGroupId, Int>(MuscleGroup.BACK to 90, MuscleGroup.LATS to 45), repository.observeAll().first().single { it.id == id }.muscles.factors)
+    }
+
     @Test
     fun `fator invalido impede salvar e sobrevive a recriacao`() = runTest {
         val repository = ExerciseRepositoryImpl(db, db.exerciseDao())

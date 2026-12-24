@@ -33,6 +33,8 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
     val leave = { if (viewModel.hasChanges) confirmLeave = true else onBack() }
     LaunchedEffect(saved) { saved?.let(onSaved) }
     LaunchedEffect(load) { if (load == EditorLoad.NOT_FOUND) onBack() }
+    val groups = com.loggym.ui.components.LocalMuscleGroups.current
+    LaunchedEffect(load, groups) { if (groups.loaded) viewModel.onGroupsChanged(groups.custom) }
     BackHandler { if (!busy) leave() }
     val title = stringResource(if (viewModel.editingId == null) R.string.create_exercise else R.string.ui_editar_exercicio)
     Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = {

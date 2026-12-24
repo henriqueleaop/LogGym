@@ -15,9 +15,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -26,7 +29,10 @@ import com.loggym.R
 import com.loggym.domain.logic.MuscleGroupNames
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.repository.AffectedExercise
+import com.loggym.domain.repository.MuscleGroupDeletion
 import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.factorLabels
 import com.loggym.ui.components.label
 import com.loggym.ui.components.name
 import com.loggym.ui.components.sortedMuscleGroups
@@ -165,46 +171,62 @@ private fun ParentField(form: GroupNameForm, onChange: (MuscleGroupId?) -> Unit)
 }
 
 @Composable
-private fun GroupNames(groups: List<CustomMuscleGroup>) = Column {
-    groups.forEach { Text("• " + if (it.isArchived) stringResource(R.string.muscle_group_archived_label, it.name) else it.name,
-        color = MaterialTheme.colorScheme.onSurface) }
+private fun ConfirmDialog(dialog: MuscleGroupDialog, busy: Boolean, viewModel: MuscleGroupsViewModel) = when (dialog) {
+    is MuscleGroupDialog.Archive -> AlertDialog(
+        onDismissRequest = viewModel::dismissDialog,
+        title = { Text(stringResource(R.string.muscle_groups_archive_title, dialog.group.name)) },
+        text = { Text(stringResource(R.string.muscle_groups_archive_text)) },
+        confirmButton = { TextButton(viewModel::confirmArchive, enabled = !busy) { Text(stringResource(R.string.muscle_groups_archive)) } },
+        dismissButton = { TextButton(viewModel::dismissDialog, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
+    )
+    is MuscleGroupDialog.Delete -> AlertDialog(
+        onDismissRequest = viewModel::dismissDialog,
+        title = { Text(stringResource(R.string.ui_excluir_1_s, dialog.group.name)) },
+        text = { DeletionImpact(dialog.deletion, dialog.isUpdated) },
+        confirmButton = { TextButton(viewModel::confirmDelete, enabled = !busy) { Text(stringResource(R.string.ui_excluir)) } },
+        dismissButton = { TextButton(viewModel::dismissDialog, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
+    )
+}
+
+/** Subgrupos que saem junto e cada exercício afetado: onde está e como fica classificado. Tudo rola, com os botões fixos. */
+@Composable
+private fun DeletionImpact(deletion: MuscleGroupDeletion, isUpdated: Boolean) {
+    val exercises = deletion.exercises
+    LazyColumn(Modifier.testTag("group-deletion"), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        if (isUpdated) item { Text(stringResource(R.string.muscle_groups_delete_updated), color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        if (deletion.subgroups.isNotEmpty()) item {
+            Column {
+                Text(stringResource(R.string.muscle_groups_delete_family_text))
+                deletion.subgroups.forEach { Text("• " + it.name, color = MaterialTheme.colorScheme.onSurface) }
+            }
+        }
+        if (exercises.isEmpty()) item {
+            Text(stringResource(if (deletion.subgroups.isEmpty()) R.string.muscle_groups_delete_text else R.string.muscle_groups_delete_family_note))
+        } else {
+            item { Text(pluralStringResource(R.plurals.muscle_groups_delete_affected, exercises.size, exercises.size),
+                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() }) }
+            item {
+                val parent = deletion.group.parent
+                Text(if (parent != null) stringResource(R.string.muscle_groups_delete_to_parent, deletion.group.name, parent.label())
+                    else stringResource(R.string.muscle_groups_delete_to_none, deletion.group.name))
+            }
+            items(exercises) { AffectedExerciseRow(it) }
+            item { Text(stringResource(R.string.muscle_groups_delete_note)) }
+            if (!deletion.group.isArchived) item { Text(stringResource(R.string.muscle_groups_delete_archive_hint)) }
+        }
+    }
 }
 
 @Composable
-private fun ConfirmDialog(dialog: MuscleGroupDialog, busy: Boolean, viewModel: MuscleGroupsViewModel) {
-    val name = dialog.group.name
-    val canArchive = dialog is MuscleGroupDialog.Archive || (dialog is MuscleGroupDialog.InUse && !dialog.group.isArchived)
-    AlertDialog(
-        onDismissRequest = viewModel::dismissDialog,
-        title = { Text(when (dialog) {
-            is MuscleGroupDialog.Archive -> stringResource(R.string.muscle_groups_archive_title, name)
-            is MuscleGroupDialog.Delete -> stringResource(R.string.ui_excluir_1_s, name)
-            is MuscleGroupDialog.InUse -> stringResource(if (dialog.used == listOf(dialog.group)) R.string.muscle_groups_in_use_title
-                else R.string.muscle_groups_family_in_use_title, name)
-        }) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            when (dialog) {
-                is MuscleGroupDialog.Archive -> Text(stringResource(R.string.muscle_groups_archive_text))
-                is MuscleGroupDialog.Delete -> if (dialog.subgroups.isEmpty()) Text(stringResource(R.string.muscle_groups_delete_text)) else {
-                    Text(stringResource(R.string.muscle_groups_delete_family_text))
-                    GroupNames(dialog.subgroups)
-                    Text(stringResource(R.string.muscle_groups_delete_family_note))
-                }
-                is MuscleGroupDialog.InUse -> if (dialog.used == listOf(dialog.group)) {
-                    Text(stringResource(if (canArchive) R.string.muscle_groups_in_use_text else R.string.muscle_groups_in_use_archived_text))
-                } else {
-                    Text(stringResource(R.string.muscle_groups_family_in_use_text))
-                    GroupNames(dialog.used)
-                    Text(stringResource(if (canArchive) R.string.muscle_groups_family_in_use_archive else R.string.muscle_groups_family_in_use_archived))
-                }
-            }
-        } },
-        confirmButton = {
-            if (canArchive) TextButton(viewModel::confirmArchive, enabled = !busy) { Text(stringResource(R.string.muscle_groups_archive)) }
-            if (dialog is MuscleGroupDialog.Delete) TextButton(viewModel::confirmDelete, enabled = !busy) { Text(stringResource(R.string.ui_excluir)) }
-        },
-        dismissButton = { TextButton(viewModel::dismissDialog, enabled = !busy) {
-            Text(stringResource(if (canArchive || dialog is MuscleGroupDialog.Delete) R.string.ui_cancelar else R.string.ui_fechar))
-        } },
-    )
+private fun AffectedExerciseRow(exercise: AffectedExercise) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+    Text(if (exercise.isDeleted) stringResource(R.string.muscle_groups_affected_deleted, exercise.name) else exercise.name,
+        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    val where = listOfNotNull(
+        exercise.plans.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.muscle_groups_affected_plans, it.size, it.joinToString(", ")) },
+        exercise.completedSessions.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.muscle_groups_affected_sessions, it, it) },
+        if (exercise.inDraft) stringResource(R.string.muscle_groups_affected_draft) else null)
+    Text(if (where.isEmpty()) stringResource(R.string.muscle_groups_affected_unused) else where.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+    Text(if (exercise.after.groups.isEmpty()) stringResource(R.string.muscle_groups_affected_none)
+        else stringResource(R.string.muscle_groups_affected_after, exercise.after.factorLabels()), style = MaterialTheme.typography.bodySmall)
 }

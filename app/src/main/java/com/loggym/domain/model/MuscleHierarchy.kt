@@ -24,6 +24,29 @@ class MuscleHierarchy(custom: List<CustomMuscleGroup> = emptyList()) {
     fun matches(exercise: Exercise, group: MuscleGroupId): Boolean =
         if (parentOf(group) == null) exercise.browseGroup?.let(::rootOf) == group else exercise.mainGroup == group
 
+    /**
+     * Classificação depois de excluir os grupos de [removed], cada um com o principal que herda o lugar dele (nulo = nenhum).
+     * O que continua existindo conta exatamente o mesmo: o principal só assume o fator quando nenhuma outra parte dele já
+     * alcança esse valor, e por isso pode ficar marcado junto com subgrupos. Os fatores não somam 1, então não há sobra a
+     * repartir: sem herdeiro, a participação sai e as dos outros grupos não mudam.
+     */
+    fun without(muscles: MuscleParticipations, removed: Map<out MuscleGroupId, MuscleGroupId?>): MuscleParticipations {
+        val factors = LinkedHashMap(muscles.factors - removed.keys)
+        fun family(root: MuscleGroupId) = factors.filterKeys { it == root || parentOf(it) == root }
+        fun heirOf(group: MuscleGroupId) = removed[group]?.takeUnless { it in removed }
+        muscles.factors.filterKeys { it in removed }.forEach { (group, factor) ->
+            val heir = heirOf(group) ?: return@forEach
+            val reached = family(heir).values.maxOrNull()
+            if (reached == null || factor > reached) factors[heir] = factor
+        }
+        // Sem o principal, assume a maior participação do mesmo grupo; sem ele, a maior que restou.
+        val primary = muscles.primary?.takeIf { it in factors } ?: muscles.primary?.let { old ->
+            (heirOf(old)?.let(::family) ?: factors).entries
+                .minWithOrNull(compareByDescending<Map.Entry<MuscleGroupId, Int>> { it.value }.thenBy(MuscleGroupId.order) { it.key })?.key
+        }
+        return MuscleParticipations(factors, primary)
+    }
+
     companion object {
         /** Só os grupos nativos. */
         val NATIVE = MuscleHierarchy()

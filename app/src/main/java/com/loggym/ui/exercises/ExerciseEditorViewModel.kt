@@ -4,8 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.logic.MuscleFactors
+import com.loggym.domain.model.CustomMuscleGroup
+import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
@@ -74,6 +77,16 @@ data class ExerciseEditorState(
     })
 
     fun withFactor(group: MuscleGroupId, text: String) = copy(factors = factors + (group to text), chosen = chosen + group)
+
+    /** Grupos excluídos com o formulário aberto: a mesma regra dos exercícios já gravados ([MuscleHierarchy.without]). */
+    fun withoutGroups(removed: Map<out MuscleGroupId, MuscleGroupId?>, hierarchy: MuscleHierarchy): ExerciseEditorState {
+        if (factors.keys.none { it in removed }) return this
+        val before = MuscleParticipations(factors.mapValues { MuscleFactors.parse(it.value) ?: 0 }, primaryGroup)
+        val after = hierarchy.without(before, removed)
+        return copy(factors = after.factors.mapValues { (id, factor) -> factors[id]?.takeIf { before.factors[id] == factor } ?: MuscleFactors.format(factor) },
+            primaryGroup = after.primary, error = error.takeUnless { it == EditorError.INVALID_GROUP },
+            chosen = chosen - removed.keys + after.factors.filter { (id, factor) -> before.factors[id] != factor }.keys)
+    }
 
     private fun suggestedFactor(primary: Boolean) =
         MuscleFactors.format(if (primary) MuscleParticipations.FULL else MuscleParticipations.SECONDARY)
@@ -161,7 +174,10 @@ class ExerciseEditorViewModel @Inject constructor(
 
     fun update(transform: (ExerciseEditorState) -> ExerciseEditorState) {
         if (busy.value || savedId.value != null || _load.value != EditorLoad.READY) return
-        val next = transform(state.value).copy(error = null)
+        persist(transform(state.value).copy(error = null))
+    }
+
+    private fun persist(next: ExerciseEditorState) {
         state.value = next
         savedState["name"] = next.name
         savedState["description"] = next.description
@@ -174,6 +190,25 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["factors"] = ArrayList(next.factors.values)
         savedState["chosen"] = ArrayList(next.chosen.map { it.key })
     }
+
+    /**
+     * Acompanha os grupos cadastrados: "Gerenciar grupos" abre por cima do formulário e pode excluir um que está marcado
+     * nele. O principal de cada um é lembrado porque, depois da exclusão, não há mais onde consultar.
+     */
+    fun onGroupsChanged(custom: List<CustomMuscleGroup>) {
+        if (_load.value != EditorLoad.READY || savedId.value != null) return
+        val known = savedState.get<ArrayList<String>>("groupParents").orEmpty().associate { it.substringBefore('|') to it.substringAfter('|') }
+        val ids = custom.mapTo(HashSet<MuscleGroupId>()) { it.id }
+        val removed = (state.value.factors.keys + original.value.factors.keys).filter { it is CustomMuscleGroupId && it !in ids }
+            .associateWith { id -> known[id.key]?.let(MuscleGroupId::parse)?.takeIf { it is MuscleGroup || it in ids } }
+        if (removed.isNotEmpty()) {
+            val hierarchy = MuscleHierarchy(custom)
+            original.value = original.value.withoutGroups(removed, hierarchy)
+            persist(state.value.withoutGroups(removed, hierarchy))
+        }
+        savedState["groupParents"] = ArrayList(custom.mapNotNull { group -> group.parent?.let { "${group.id.key}|${it.key}" } })
+    }
+
     fun save() {
         if (savedId.value != null || _load.value != EditorLoad.READY) return
         val form = state.value
