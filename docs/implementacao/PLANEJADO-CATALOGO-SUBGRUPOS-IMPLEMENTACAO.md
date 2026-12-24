@@ -71,6 +71,10 @@ Segundo ajuste pedido pelo Rhuan (RF-252 e RF-253). Substitui a recusa descrita 
 - **Dois backups reais:** em banco temporário, um subgrupo e um grupo foram criados, marcados nos exercícios e excluídos. Os totais por grupo, treinos, séries, planos e metas ficaram iguais, e o backup gerado depois reabriu.
 - **Mutações:** 11 de 11 detectadas, na regra dos pesos, na revalidação, na reclassificação do planejado, na conferência final, no aviso e no formulário.
 
+## Integração da 0.9.2
+
+A primeira CI do [PR #10](https://github.com/henriqueleaop/LogGym/pull/10) falhou nos instrumentados. A suíte repetida com a tela dela (320×640, densidade 1) teve uma falha em 296 testes: `PlanExerciseTransferTest` rolava a lista em pixels fixos e tirava o destino da área visível. As distâncias passaram para dp, e a classe foi aprovada nas densidades 1 e 2,25. O app não mudou.
+
 ## Pendências
 
 - CI com API 35, que depende de push autorizado.
