@@ -1,9 +1,8 @@
 package com.loggym.domain.logic
 
-import java.time.DayOfWeek
+import com.loggym.domain.model.WeekStart
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 
 /** Célula do mapa de frequência; [status] nulo = sem treino, [future] = dia ainda não chegou. */
 data class ActivityCell(val date: LocalDate, val status: TrainingDayStatus?, val future: Boolean,
@@ -12,7 +11,7 @@ data class ActivityCell(val date: LocalDate, val status: TrainingDayStatus?, val
 
 /** Resumo de frequência exibido nas Estatísticas. */
 data class ActivitySummary(
-    /** Colunas = semanas (segunda a domingo), da mais antiga à atual. */
+    /** Colunas = semanas, desde o dia de início escolhido, da mais antiga à atual. */
     val weeks: List<List<ActivityCell>>,
     val thisWeekDays: Int,
     /** Semanas consecutivas com ao menos um dia treinado; a semana atual vazia não quebra a sequência. */
@@ -32,15 +31,14 @@ object ActivityStatistics {
     const val GRID_WEEKS = 17
     const val AVERAGE_WEEKS = 4
 
-    fun weekStart(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-
-    /** Primeiro dia exibido no mapa (segunda-feira da semana mais antiga). */
-    fun gridStart(today: LocalDate, gridWeeks: Int = GRID_WEEKS): LocalDate = weekStart(today).minusWeeks((gridWeeks - 1).toLong())
+    /** Primeiro dia exibido no mapa (início da semana mais antiga). */
+    fun gridStart(today: LocalDate, gridWeeks: Int = GRID_WEEKS, weekStart: WeekStart = WeekStart.DEFAULT): LocalDate =
+        weekStart.weekOf(today).minusWeeks((gridWeeks - 1).toLong())
 
     fun summary(days: Map<LocalDate, TrainingDayStatus>, today: LocalDate, gridWeeks: Int = GRID_WEEKS,
-        details: Map<LocalDate, TrainingDay> = emptyMap()): ActivitySummary {
-        val currentWeek = weekStart(today)
-        val firstWeek = gridStart(today, gridWeeks)
+        details: Map<LocalDate, TrainingDay> = emptyMap(), weekStart: WeekStart = WeekStart.DEFAULT): ActivitySummary {
+        val currentWeek = weekStart.weekOf(today)
+        val firstWeek = gridStart(today, gridWeeks, weekStart)
         val weeks = (0 until gridWeeks).map { w ->
             val start = firstWeek.plusWeeks(w.toLong())
             (0 until 7).map { d ->
@@ -48,7 +46,7 @@ object ActivityStatistics {
                 ActivityCell(date, days[date], date.isAfter(today), details[date]?.takeIf { days[date] != null })
             }
         }
-        val trainedWeeks = days.keys.filter { !it.isAfter(today) }.map(::weekStart).toSet()
+        val trainedWeeks = days.keys.filter { !it.isAfter(today) }.map(weekStart::weekOf).toSet()
         var cursor = if (currentWeek in trainedWeeks) currentWeek else currentWeek.minusWeeks(1)
         var streak = 0
         while (cursor in trainedWeeks) { streak++; cursor = cursor.minusWeeks(1) }

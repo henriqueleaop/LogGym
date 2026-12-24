@@ -46,11 +46,12 @@ private fun groupsWithoutFactors(line: String): String {
     return JsonObject(row + ("data" to JsonObject(if (type == "session_exercises") old - "primary_group" else old))).toString()
 }
 
-/** O som do descanso só existe a partir da v8; um cabeçalho reescrito para versão anterior não pode trazê-lo. */
+/** O som do descanso só existe a partir da v8 e o início da semana, da v11; um cabeçalho reescrito não pode trazê-los antes. */
 private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val version = header["version"]?.jsonPrimitive?.intOrNull ?: return header
     val preferences = header["preferences"] as? JsonObject ?: return header
-    return if (version >= 8) header else JsonObject(header + ("preferences" to JsonObject(preferences - "restSoundEnabled")))
+    val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE })
+    return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
 
 internal fun s5Header(header: JsonObject): JsonObject = JsonObject(header + ("version" to JsonPrimitive(1)) +

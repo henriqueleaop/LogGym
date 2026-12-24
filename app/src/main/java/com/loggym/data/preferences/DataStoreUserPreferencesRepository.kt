@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.UserSettings
+import com.loggym.domain.model.WeekStart
 import androidx.datastore.preferences.preferencesDataStore
 import com.loggym.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,6 +31,7 @@ class DataStoreUserPreferencesRepository(
     private val themeKey = stringPreferencesKey("theme_mode")
     private val prefillKey = booleanPreferencesKey("prefill_enabled")
     private val restSoundKey = booleanPreferencesKey("rest_sound_enabled")
+    private val weekStartKey = stringPreferencesKey("week_start")
 
     override suspend fun snapshot(): PersistedPreferences {
         val data = store.data.first()
@@ -38,6 +40,7 @@ class DataStoreUserPreferencesRepository(
                 themeMode = ThemeMode.fromKey(data[themeKey]),
                 prefillEnabled = data[prefillKey] ?: true,
                 restSoundEnabled = data[restSoundKey] ?: true,
+                weekStart = WeekStart.fromKey(data[weekStartKey]),
             ),
             data[onboardingCompletedKey] ?: false,
         )
@@ -48,6 +51,7 @@ class DataStoreUserPreferencesRepository(
             it[themeKey] = snapshot.settings.themeMode.key
             it[prefillKey] = snapshot.settings.prefillEnabled
             it[restSoundKey] = snapshot.settings.restSoundEnabled
+            it[weekStartKey] = snapshot.settings.weekStart.key
             it[onboardingCompletedKey] = snapshot.onboardingCompleted
         }
         Unit
@@ -57,6 +61,7 @@ class DataStoreUserPreferencesRepository(
             themeMode = ThemeMode.fromKey(it[themeKey]),
             prefillEnabled = it[prefillKey] ?: true,
             restSoundEnabled = it[restSoundKey] ?: true,
+            weekStart = WeekStart.fromKey(it[weekStartKey]),
         )
     }
     override suspend fun setThemeMode(mode: ThemeMode) = coordinator.write {
@@ -67,6 +72,9 @@ class DataStoreUserPreferencesRepository(
     }
     override suspend fun setRestSoundEnabled(enabled: Boolean) = coordinator.write {
         store.edit { it[restSoundKey] = enabled }; Unit
+    }
+    override suspend fun setWeekStart(weekStart: WeekStart) = coordinator.write {
+        store.edit { it[weekStartKey] = weekStart.key }; Unit
     }
 
     override val onboardingCompleted: Flow<Boolean> =

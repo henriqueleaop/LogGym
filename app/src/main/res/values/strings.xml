@@ -332,6 +332,11 @@
     <string name="invalid_reps_prescription">Informe repetições fixas positivas, ou mínimo ≥ 0 e máximo positivo.</string>
     <string name="settings_title">Configurações</string>
     <string name="settings_appearance">Aparência</string>
+    <string name="settings_week_start">Início da semana</string>
+    <string name="settings_week_start_help">Vale para o calendário e os filtros do histórico e para as estatísticas.</string>
+    <string name="week_start_sunday">Domingo</string>
+    <string name="week_start_monday">Segunda-feira</string>
+    <string name="week_start_saturday">Sábado</string>
     <string name="settings_training">Preferências de treino</string>
     <string name="theme_system">Automático (sistema)</string>
     <string name="theme_light">Claro</string>

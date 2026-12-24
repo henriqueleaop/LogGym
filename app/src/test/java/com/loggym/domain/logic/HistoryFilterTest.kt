@@ -7,6 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
+import com.loggym.domain.model.WeekStart
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -99,5 +100,19 @@ class HistoryFilterTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(glutes(0.0).volumeKg))
         assertEquals("1,5", SessionMetrics.formatSets(glutes(null).equivalentSets))
         assertEquals("0,33", SessionMetrics.formatSets(BigDecimal("0.33"))); assertEquals("3", SessionMetrics.formatSets(BigDecimal("3.00")))
+    }
+
+    /** UX-FB-31. */
+    @Test fun `esta semana segue o dia de inicio e o padrao e segunda`() {
+        val week = HistoryFilter(period = HistoryPeriod.WEEK)
+        assertEquals(LocalDate.of(2026, 12, 13)..LocalDate.of(2026, 12, 19), week.range(today, WeekStart.SUNDAY))
+        assertEquals(LocalDate.of(2026, 12, 19)..LocalDate.of(2026, 12, 25), week.range(today, WeekStart.SATURDAY))
+        assertEquals(week.range(today, WeekStart.MONDAY), week.range(today))
+        // O treino 2 é de domingo, 13/12, no fuso local.
+        fun ids(start: WeekStart) = week.apply(sessions, rows, today, zone, start).rows.map { it.session.id }
+        assertEquals(listOf(3L, 2L), ids(WeekStart.SUNDAY))
+        assertEquals(listOf(3L), ids(WeekStart.MONDAY))
+        val month = HistoryFilter(period = HistoryPeriod.MONTH)
+        assertEquals(month.range(today), month.range(today, WeekStart.SUNDAY))
     }
 }

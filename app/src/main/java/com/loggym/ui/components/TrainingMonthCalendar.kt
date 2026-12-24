@@ -26,8 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.logic.TrainingDayStatus
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.theme.LogGymSpacing
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -45,7 +45,7 @@ fun YearMonth.monthTitle(): String =
     month.getDisplayName(TextStyle.FULL_STANDALONE, PtBr).replaceFirstChar { it.titlecase(PtBr) } + " " + year
 
 /**
- * S15: calendário mensal compacto do histórico. Semana começa na segunda (pt-BR). Dias com treino
+ * S15: calendário mensal compacto do histórico. A semana começa em [weekStart]. Dias com treino
  * completo ficam preenchidos; dias só com registro parcial ficam contornados (o estado também é anunciado
  * em texto ao TalkBack). Apenas dias com treino são tocáveis. Arrastar na horizontal troca o mês.
  */
@@ -64,6 +64,7 @@ fun TrainingMonthCalendar(
     modifier: Modifier = Modifier,
     /** S16: cor (índice) da divisão principal de cada dia treinado. */
     dayColors: Map<LocalDate, Int> = emptyMap(),
+    weekStart: WeekStart = WeekStart.DEFAULT,
 ) {
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     var dragged by remember { mutableFloatStateOf(0f) }
@@ -83,8 +84,8 @@ fun TrainingMonthCalendar(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.calendar_next_month))
             }
         }
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
-            DayOfWeek.entries.forEach { weekday ->
+        Row(Modifier.fillMaxWidth().testTag("calendar-weekdays").clearAndSetSemantics {}) {
+            weekStart.days.forEach { weekday ->
                 Text(weekday.getDisplayName(TextStyle.NARROW_STANDALONE, PtBr).uppercase(PtBr),
                     Modifier.weight(1f).padding(vertical = LogGymSpacing.extraSmall),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -99,7 +100,7 @@ fun TrainingMonthCalendar(
                     dragged = 0f
                 }),
         ) {
-            val leading = month.atDay(1).dayOfWeek.value - 1
+            val leading = weekStart.days.indexOf(month.atDay(1).dayOfWeek)
             val cells = List(leading) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
             cells.chunked(7).forEach { week ->
                 Row(Modifier.fillMaxWidth()) {

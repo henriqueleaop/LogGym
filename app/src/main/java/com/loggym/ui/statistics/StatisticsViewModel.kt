@@ -8,6 +8,7 @@ import com.loggym.domain.logic.HistoryStatistics
 import com.loggym.domain.logic.TrainingDays
 import com.loggym.domain.model.HistoryOverview
 import com.loggym.domain.repository.SessionRepository
+import com.loggym.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -30,19 +31,20 @@ class StatisticsViewModel @Inject constructor(
     private val repository: SessionRepository,
     private val clock: Clock,
     private val zone: ZoneId,
+    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
     private val refresh = MutableStateFlow(0)
 
     val uiState: StateFlow<StatisticsUiState> = refresh.flatMapLatest {
-        repository.observeHistory().map { sessions ->
+        combine(repository.observeHistory(), preferences.settings.map { it.weekStart }.distinctUntilChanged()) { sessions, weekStart ->
             StatisticsUiState(
                 isLoading = false,
                 overview = sessions.takeIf { it.isNotEmpty() }?.let { HistoryStatistics.overview(it, clock.instant()) },
                 activity = sessions.takeIf { it.isNotEmpty() }?.let {
                     val today = TrainingDays.dayOf(clock.instant(), zone)
-                    val start = ActivityStatistics.gridStart(today)
+                    val start = ActivityStatistics.gridStart(today, weekStart = weekStart)
                     val inGrid = it.filter { session -> !TrainingDays.dayOf(session.startedAt, zone).isBefore(start) }
-                    ActivityStatistics.summary(TrainingDays.statuses(it, zone), today, details = TrainingDays.details(inGrid, zone))
+                    ActivityStatistics.summary(TrainingDays.statuses(it, zone), today, details = TrainingDays.details(inGrid, zone), weekStart = weekStart)
                 },
             )
         }

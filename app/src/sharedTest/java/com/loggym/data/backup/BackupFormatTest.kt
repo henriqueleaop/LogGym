@@ -1,5 +1,7 @@
 package com.loggym.data.backup
 
+import com.loggym.domain.model.WeekStart
+
 import com.loggym.FAILED_REQUIREMENT
 import com.loggym.assertRejects
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -143,5 +145,23 @@ class BackupFormatTest {
         assertRejects<IllegalArgumentException>("Registros fora de ordem") {
             encode(rows = sequenceOf(BackupRow("plans", buildJsonObject {}), BackupRow("exercises", buildJsonObject {})))
         }
+    }
+
+    /** UX-FB-31: a v11 leva o dia de início; ausente ou nulo não recusa o arquivo e vira segunda ao restaurar. */
+    @Test fun v11CarriesWeekStartAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, weekStart = "sunday")), emptySequence()) }.toByteArray()
+        val field = "\"weekStart\":\"sunday\""
+        assertEquals("sunday", read(bytes).preferences.weekStart)
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"weekStart\":null")))
+            assertEquals(WeekStart.MONDAY, WeekStart.fromKey(read(edited).preferences.weekStart))
+        for (value in listOf("\"friday\"", "1", "true", "\"\"")) assertRejects<IllegalArgumentException>("Início da semana inválido") {
+            read(editBackupText(bytes, field, "\"weekStart\":$value"))
+        }
+        val v10 = rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(10))) }
+        assertEquals(WeekStart.MONDAY, WeekStart.fromKey(read(v10).preferences.weekStart))
+        // Um arquivo v10 com o campo novo não é um v10 válido.
+        val version = "\"version\":${BackupFormat.VERSION}"
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, version, "\"version\":10")) }
     }
 }

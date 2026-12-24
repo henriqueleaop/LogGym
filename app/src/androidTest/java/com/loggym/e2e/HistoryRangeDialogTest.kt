@@ -17,7 +17,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryPeriod
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.history.RangeDialog
+import com.loggym.ui.history.rangeLocale
 import com.loggym.ui.history.RangeHeadline
 import com.loggym.ui.theme.LogGymTheme
 import org.junit.*
@@ -62,9 +64,9 @@ class HistoryRangeDialogTest {
         return results.single().lineCount
     }
 
-    private fun show(filter: HistoryFilter): StateRestorationTester = StateRestorationTester(compose).also { tester ->
+    private fun show(filter: HistoryFilter, weekStart: WeekStart = WeekStart.DEFAULT): StateRestorationTester = StateRestorationTester(compose).also { tester ->
         val dark = InstrumentationRegistry.getArguments().getString("evidenceTheme") == "dark"
-        tester.setContent { LogGymTheme(darkTheme = dark) { RangeDialog(filter, { dismissed++ }) { a, b -> applied = a to b } } }
+        tester.setContent { LogGymTheme(darkTheme = dark) { RangeDialog(filter, weekStart, { dismissed++ }) { a, b -> applied = a to b } } }
     }
 
     @Test fun opensWithTheCurrentRangeKeepsItAndApplies() {
@@ -95,6 +97,17 @@ class HistoryRangeDialogTest {
         compose.onNodeWithText("Aplicar").assertIsNotEnabled()
         compose.onNodeWithText("Cancelar").assertIsDisplayed().performClick()
         assertEquals(1, dismissed); assertNull(applied)
+    }
+
+    /** UX-FB-31: o Material tira o primeiro dia da região do idioma; conferido no aparelho, que usa as próprias tabelas. */
+    @Test fun localeOfThePickerStartsOnTheChosenDayAndStaysInPortuguese() {
+        WeekStart.entries.forEach { start ->
+            val locale = rangeLocale(start)
+            assertEquals(start.day, java.time.temporal.WeekFields.of(locale).firstDayOfWeek)
+            assertEquals("pt", locale.language)
+            assertEquals("dezembro", java.time.Month.DECEMBER.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale).lowercase())
+            assertEquals("dd/MM/y", android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMdd"))
+        }
     }
 
     private fun assertHeadline(start: String, end: String) {

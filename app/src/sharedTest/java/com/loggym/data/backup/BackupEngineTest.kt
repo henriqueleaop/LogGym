@@ -1,5 +1,7 @@
 package com.loggym.data.backup
 
+import com.loggym.domain.model.WeekStart
+
 import com.loggym.FAILED_REQUIREMENT
 import com.loggym.assertRejects
 import android.content.Context
@@ -634,5 +636,24 @@ class BackupEngineTest {
         sessions.saveSetAndSetCompleted(second.exercises.first().sets.first().id, SetValues(40.0, 10), true)
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(second.id))
         assertNull(draftTimerStore.read())
+    }
+
+    /** UX-FB-31: o dia de início volta pelo v11; arquivo anterior não informa e deixa segunda; a reversão repõe o anterior. */
+    @Test fun weekStartSurvivesRestoreRollbackAndLegacyFilesUseMonday() = runBlocking {
+        fixture()
+        suspend fun start() = preferences.snapshot().settings.weekStart
+        preferences.setWeekStart(WeekStart.SUNDAY)
+        val current = exported(BackupMode.FULL); val light = exported(BackupMode.WITHOUT_HISTORY); val v10 = exported(BackupMode.FULL)
+        engine.file(v10, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(10))) }) }
+        preferences.setWeekStart(WeekStart.SATURDAY)
+        assertTrue(engine.restore(v10)); assertEquals(WeekStart.MONDAY, start())
+        assertTrue(engine.restore(current)); assertEquals(WeekStart.SUNDAY, start())
+        preferences.setWeekStart(WeekStart.SATURDAY)
+        assertTrue(engine.restore(light)); assertEquals(WeekStart.SUNDAY, start())
+
+        val sunday = exported(BackupMode.FULL)
+        preferences.setWeekStart(WeekStart.SATURDAY)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(sunday)); assertEquals(WeekStart.SATURDAY, start())
     }
 }

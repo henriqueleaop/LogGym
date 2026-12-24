@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.UserSettings
+import com.loggym.domain.model.WeekStart
 
 interface UserPreferencesRepository {
     suspend fun snapshot(): PersistedPreferences = PersistedPreferences(settings.first(), onboardingCompleted.first())
@@ -12,6 +13,7 @@ interface UserPreferencesRepository {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setPrefillEnabled(enabled: Boolean)
     suspend fun setRestSoundEnabled(enabled: Boolean) = Unit
+    suspend fun setWeekStart(weekStart: WeekStart) = Unit
     /** RF-08: o onboarding só aparece até ser concluído. */
     val onboardingCompleted: Flow<Boolean>
 

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryFilterResult
 import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.logic.SessionMetrics
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.ClearMissingGroup
 import com.loggym.ui.components.label
@@ -37,6 +39,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val RangeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
 
@@ -54,7 +57,7 @@ private fun HistoryPeriod.labelRes(): Int = when (this) {
 internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -> Unit, onClear: () -> Unit) {
     val filter = state.filter
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val range = filter.range(state.today)
+    val range = filter.range(state.today, state.weekStart)
     val periodLabel = when {
         filter.period == null -> null
         filter.period == HistoryPeriod.CUSTOM && range != null ->
@@ -87,7 +90,7 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
             if (it == HistoryPeriod.CUSTOM) open = "range"
             else { onChange(filter.copy(period = it, from = null, to = null)); close() }
         }
-        "range" -> RangeDialog(filter, close) { from, to ->
+        "range" -> RangeDialog(filter, state.weekStart, close) { from, to ->
             onChange(filter.copy(period = HistoryPeriod.CUSTOM, from = from, to = to)); close()
         }
         "group" -> ChoiceDialog(stringResource(R.string.history_filter_group),
@@ -142,10 +145,10 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
+internal fun RangeDialog(filter: HistoryFilter, weekStart: WeekStart, onDismiss: () -> Unit, onApply: (LocalDate, LocalDate) -> Unit) {
     fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun Long.date(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-    val state = rememberDateRangePickerState(filter.from?.millis(), filter.to?.millis())
+    val state = rememberRangeState(filter.from?.millis(), filter.to?.millis(), weekStart)
     val start = state.selectedStartDateMillis
     // A janela pronta do Material tem 360 dp fixos e perde as bordas em telas mais estreitas.
     BasicAlertDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -168,6 +171,29 @@ internal fun RangeDialog(filter: HistoryFilter, onDismiss: () -> Unit, onApply: 
             }
         }
     }
+}
+
+/**
+ * O calendário do Material tira o primeiro dia da semana da região do idioma. O texto continua em português; só a
+ * região muda, para uma em que a semana começa no dia escolhido.
+ */
+internal fun rangeLocale(weekStart: WeekStart): Locale = Locale.Builder().setLanguage("pt").setRegion(when (weekStart) {
+    WeekStart.SUNDAY -> "BR"
+    WeekStart.MONDAY -> "FR"
+    WeekStart.SATURDAY -> "EG"
+}).build()
+
+/** Como `rememberDateRangePickerState`, que não aceita idioma. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberRangeState(from: Long?, to: Long?, weekStart: WeekStart): DateRangePickerState {
+    val locale = rangeLocale(weekStart)
+    val saver = listSaver<DateRangePickerState, Any?>(
+        save = { listOf(it.selectedStartDateMillis, it.selectedEndDateMillis, it.displayedMonthMillis, it.displayMode == DisplayMode.Input) },
+        restore = { DateRangePickerState(locale, it[0] as Long?, it[1] as Long?, it[2] as Long?,
+            initialDisplayMode = if (it[3] == true) DisplayMode.Input else DisplayMode.Picker) },
+    )
+    return rememberSaveable(weekStart, saver = saver) { DateRangePickerState(locale, from, to) }
 }
 
 private val RANGE_WIDTH = 360.dp

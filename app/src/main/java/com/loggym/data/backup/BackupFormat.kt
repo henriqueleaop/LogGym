@@ -6,6 +6,7 @@ import com.loggym.data.seed.NativeExercises
 import com.loggym.data.local.Converters
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.WeekStart
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
@@ -16,12 +17,13 @@ import java.security.MessageDigest
 
 /**
  * [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido.
+ * [weekStart] ausente ou nulo (sempre, em arquivo anterior à v11): vale [WeekStart.DEFAULT].
  * [autoCompleteEnabled]: a conclusão automática foi removida; o campo continua no formato para que v2–v8 sigam
  * compatíveis, é gravado como falso e ignorado na importação.
  */
 @Serializable
 data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false,
-    val restSoundEnabled: Boolean? = null)
+    val restSoundEnabled: Boolean? = null, val weekStart: String? = WeekStart.DEFAULT.key)
 class IncompatibleBackupVersion : IllegalArgumentException("Versão de backup incompatível")
 @Serializable
 data class BackupHeader(val magic: String = "LOGGYM_BACKUP", val version: Int = BackupFormat.VERSION,
@@ -45,11 +47,13 @@ object BackupFormat {
      * 0.8.1: a v9 também aceita o equipamento "cables" (duas polias), que nenhuma versão publicada antes gravava.
      * S21: v10 acrescenta os grupos personalizados, o fator de cada grupo (`back=100,biceps=50`), o principal também nos
      * treinos e os campos alterados dos nativos.
+     * UX-FB-31: v11 acrescenta o dia de início da semana às preferências.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 10
+    const val VERSION = 11
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
+    const val WEEK_START_SINCE = 11
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
@@ -146,7 +150,7 @@ object BackupFormat {
                     val legacyUndo = internal && version == 1
                     if (version !in SUPPORTED_VERSIONS && !legacyUndo) throw IncompatibleBackupVersion()
                     require(data.jsonObject.keys == setOf("magic", "version", "mode", "createdAt", "appVersion", "catalog", "floors", "preferences", "previousOnboarding"))
-                    require(data.jsonObject.getValue("preferences").jsonObject.keys ==
+                    require(data.jsonObject.getValue("preferences").jsonObject.keys.let { if (version >= WEEK_START_SINCE) it - "weekStart" else it } ==
                         setOfNotNull("theme", "prefillEnabled", "autoCompleteEnabled".takeUnless { legacyUndo }, "restSoundEnabled".takeIf { version >= 8 }))
                     val fields = data.jsonObject
                     for (key in listOf("magic", "mode", "appVersion", "catalog")) require(fields.getValue(key).jsonPrimitive.isString)
@@ -157,6 +161,9 @@ object BackupFormat {
                     require(prefs.getValue("prefillEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
                     if (!legacyUndo) require(prefs.getValue("autoCompleteEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
                     if (version >= 8) require(prefs.getValue("restSoundEnabled").let { it != JsonNull && it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } }) { "Preferência de som inválida" }
+                    prefs["weekStart"]?.takeIf { it != JsonNull }?.let {
+                        require(it.jsonPrimitive.isString && WeekStart.entries.any { day -> day.key == it.jsonPrimitive.content }) { "Início da semana inválido" }
+                    }
                     require(fields.getValue("previousOnboarding").let { it == JsonNull || it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } })
                     metadata = json.decodeFromJsonElement<BackupHeader>(data)
                     require(catalogVersionOf(metadata.catalog) != null) { "Catálogo de exercícios mais novo que o deste app: atualize o LogGym" }

@@ -1,5 +1,7 @@
 package com.loggym.data.preferences
 
+import com.loggym.domain.model.WeekStart
+
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -42,5 +44,27 @@ class UserPreferencesTest {
         assertEquals(com.loggym.domain.model.ThemeMode.DARK, reopened.settings.first().themeMode)
         assertFalse(reopened.settings.first().prefillEnabled)
         assertFalse(reopened.settings.first().restSoundEnabled)
+    }
+
+    /** UX-FB-31: sem valor ou com valor desconhecido vale segunda; a escolha volta em outra instância e na substituição. */
+    @Test fun weekStartDefaultsToMondayAndPersists() = runBlocking {
+        val file = java.io.File.createTempFile("week", ".preferences_pb").apply { delete() }
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+        try {
+            val store = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) { file }
+            val repository = DataStoreUserPreferencesRepository(store)
+            val key = androidx.datastore.preferences.core.stringPreferencesKey("week_start")
+            assertEquals(WeekStart.MONDAY, repository.settings.first().weekStart)
+            store.updateData { it.toMutablePreferences().apply { set(key, "friday") } }
+            assertEquals(WeekStart.MONDAY, repository.settings.first().weekStart)
+            assertEquals(WeekStart.MONDAY, repository.snapshot().settings.weekStart)
+            repository.setWeekStart(WeekStart.SATURDAY)
+            assertEquals("saturday", store.data.first()[key])
+            assertEquals(WeekStart.SATURDAY, repository.settings.first().weekStart)
+            val saved = repository.snapshot()
+            repository.setWeekStart(WeekStart.SUNDAY)
+            repository.replace(saved)
+            assertEquals(WeekStart.SATURDAY, repository.settings.first().weekStart)
+        } finally { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel(); file.delete() }
     }
 }

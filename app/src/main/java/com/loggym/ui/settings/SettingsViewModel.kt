@@ -3,6 +3,7 @@ package com.loggym.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.model.ThemeMode
+import com.loggym.domain.model.WeekStart
 import com.loggym.domain.model.UserSettings
 import com.loggym.domain.repository.UserPreferencesRepository
 import com.loggym.ui.util.UiOperation
@@ -36,5 +37,6 @@ class SettingsViewModel @Inject constructor(private val preferences: UserPrefere
     fun retry() { refresh.update { it + 1 } }
     fun setTheme(mode: ThemeMode) = operations.launch { preferences.setThemeMode(mode) }
     fun setPrefill(enabled: Boolean) = operations.launch { preferences.setPrefillEnabled(enabled) }
+    fun setWeekStart(weekStart: WeekStart) = operations.launch { preferences.setWeekStart(weekStart) }
     fun setRestSound(enabled: Boolean) = operations.launch { preferences.setRestSoundEnabled(enabled) }
 }
