@@ -1,8 +1,6 @@
 package com.loggym.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
@@ -18,10 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -33,7 +33,9 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -66,6 +68,10 @@ internal object ExerciseReorderDefaults {
 
     fun swapHysteresisPx(neighborSizePx: Float, baseHysteresisPx: Float): Float =
         minOf(baseHysteresisPx, neighborSizePx * SWAP_HYSTERESIS_FRACTION)
+
+    /** Quanto o item precisa entrar no lugar do vizinho para trocar com ele. */
+    fun swapThresholdPx(neighborSizePx: Float, baseHysteresisPx: Float): Float =
+        neighborSizePx / 2f + swapHysteresisPx(neighborSizePx, baseHysteresisPx)
 
     fun computeEdgeAutoscrollSpeed(
         draggedTop: Float,
@@ -177,13 +183,45 @@ internal fun ExerciseDragPlaceholder(modifier: Modifier = Modifier) {
 }
 
 /**
+ * Deslize até o novo lugar. O valor muda no mesmo instante em que o layout muda, mesmo com um deslize em andamento:
+ * esperar o anterior ser cancelado, como faria um `Animatable`, mostraria um quadro com o item fora do lugar.
+ */
+@Stable
+internal class NeighborSlide(private val scope: CoroutineScope) {
+    var value by mutableFloatStateOf(0f)
+        private set
+    var isRunning by mutableStateOf(false)
+        private set
+    private var velocity = 0f
+    private var job: Job? = null
+
+    fun shift(delta: Float) {
+        job?.cancel()
+        value += delta
+        isRunning = true
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            animate(value, 0f, velocity, ExerciseReorderDefaults.SettleSpring) { current, speed -> value = current; velocity = speed }
+            velocity = 0f
+            isRunning = false
+        }
+    }
+
+    fun stop() {
+        job?.cancel()
+        value = 0f
+        velocity = 0f
+        isRunning = false
+    }
+}
+
+/**
  * Deslocamento dos vizinhos: quando a ordem muda durante a reordenação, cada um desliza até o novo lugar.
  * Só a mudança de [index] dispara o movimento; cards que recolhem ou abrem já são animados pelo próprio layout.
  */
 @Composable
-internal fun rememberNeighborSlide(index: Int, slotTop: Int, lifted: Boolean, reordering: Boolean): Animatable<Float, AnimationVector1D> {
+internal fun rememberNeighborSlide(index: Int, slotTop: Int, lifted: Boolean, reordering: Boolean): NeighborSlide {
     val scope = rememberCoroutineScope()
-    val slide = remember { Animatable(0f) }
+    val slide = remember { NeighborSlide(scope) }
     var lastIndex by remember { mutableIntStateOf(index) }
     var lastTop by remember { mutableIntStateOf(slotTop) }
     SideEffect {
@@ -191,14 +229,7 @@ internal fun rememberNeighborSlide(index: Int, slotTop: Int, lifted: Boolean, re
         val moved = lastIndex != index
         lastIndex = index
         lastTop = slotTop
-        if (moved && !lifted && reordering && abs(delta) > 0.5f) {
-            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                slide.snapTo(slide.value + delta)
-                slide.animateTo(0f, ExerciseReorderDefaults.SettleSpring)
-            }
-        } else if (moved && slide.value != 0f) {
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { slide.snapTo(0f) }
-        }
+        if (moved && !lifted && reordering && abs(delta) > 0.5f) slide.shift(delta) else if (moved && slide.value != 0f) slide.stop()
     }
     return slide
 }

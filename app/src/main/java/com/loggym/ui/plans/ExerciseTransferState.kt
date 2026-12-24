@@ -27,10 +27,21 @@ internal class DivisionGeometry(val workoutId: Long, val rowHeights: () -> List<
     /** Topo da área de exercícios, abaixo do cabeçalho. */
     var rowsTop by mutableFloatStateOf(0f)
 
-    /** Entra antes do primeiro exercício cuja metade está abaixo de [centerY]. */
-    fun indexAt(centerY: Float): Int {
-        var rowTop = rowsTop
-        return rowHeights().takeWhile { height -> (rowTop + height / 2f < centerY).also { rowTop += height } }.size
+    /** O card ainda cresce ou encolhe para abrir ou fechar espaço. */
+    var isResizing: () -> Boolean = { false }
+
+    /**
+     * Posição que um exercício com topo em [itemTop] ocupa entre as linhas, sem contar o espaço aberto para ele. Quando
+     * já ocupa a posição [current], troca com os vizinhos no mesmo ponto da reordenação dentro da divisão.
+     */
+    fun indexAt(itemTop: Float, current: Int?, hysteresis: Float): Int {
+        val rows = rowHeights()
+        var index = (current ?: 0).coerceIn(0, rows.size)
+        fun threshold(height: Int) = if (current == null) height / 2f else ExerciseReorderDefaults.swapThresholdPx(height.toFloat(), hysteresis)
+        var offset = itemTop - slotTop(index)
+        while (index < rows.size && offset > threshold(rows[index])) offset -= rows[index++]
+        while (index > 0 && -offset > threshold(rows[index - 1])) offset += rows[--index]
+        return index
     }
 
     fun slotTop(index: Int): Float = rowsTop + rowHeights().take(index).sum()
@@ -50,7 +61,7 @@ internal data class TransferTarget(val workoutId: Long, val index: Int, val bloc
 internal class ExerciseTransferState(
     private val scope: CoroutineScope,
     private val haptic: HapticFeedback?,
-    private val reattachMargin: Float,
+    private val hysteresis: Float,
     private val isVisible: (Long) -> Boolean,
     private val viewport: () -> Pair<Float, Float>?,
     private val hasExercise: (workoutId: Long, exerciseId: Long) -> Boolean,
@@ -78,13 +89,23 @@ internal class ExerciseTransferState(
     var landed by mutableStateOf(false)
         private set
 
-    private var height = 0
+    /** Altura do exercício, igual à do espaço que se abre para ele. */
+    var height = 0
+        private set
+    /** Voltou à origem, mas o espaço aberto em outra divisão ainda se fecha e pode mover o card. */
+    private var returning = false
     private var landingFrom by mutableFloatStateOf(0f)
     /** 0 no limite do card de origem, 1 sob o dedo. */
     private val escape = Animatable(0f)
     private val flight = Animatable(0f)
     val landingProgress: Float get() = flight.value
-    val escapeProgress: Float get() = escape.value
+
+    /** Algum card muda de tamanho pelo arraste: os seguintes o acompanham sem animação própria. */
+    val movesCards: Boolean get() = item != null || divisions.values.any { it.isResizing() }
+
+    /** Lugar aberto em [workoutId] para o exercício, do arraste até a linha gravada aparecer. */
+    fun openSlot(workoutId: Long): Int? =
+        (landingOn ?: target?.takeIf { !it.blocked })?.takeIf { it.workoutId == workoutId }?.index
 
     /** O exercício é desenhado na camada acima da lista, e não na linha dele. */
     val floating by derivedStateOf { item != null && (detached || landing || escape.value > 0f) }
@@ -119,21 +140,31 @@ internal class ExerciseTransferState(
         val reorder = reorder ?: return
         val exercise = item ?: return
         if (landing) return
-        val center = (reorder.freeTop ?: return) + height / 2f
+        val top = reorder.freeTop ?: return
+        val center = top + height / 2f
         val home = divisions[sourceId]
         // Volta à divisão só depois de entrar um pouco nela, para não alternar na borda.
-        val margin = if (detached) reattachMargin else 0f
+        val margin = if (detached) hysteresis else 0f
         val inside = home != null && isVisible(home.workoutId) && center >= home.top + margin && center <= home.bottom - margin
         if (inside == detached) {
             detached = !inside
+            returning = inside
             reorder.setDetached(detached)
             animation?.cancel()
             animation = scope.launch(start = CoroutineStart.UNDISPATCHED) { escape.animateTo(if (detached) 1f else 0f, tween(ESCAPE_MILLIS)) }
         }
+        if (returning) {
+            reorder.followContainer()
+            returning = divisions.values.any { it.isResizing() }
+        }
         val (start, end) = viewport() ?: (Float.NEGATIVE_INFINITY to Float.POSITIVE_INFINITY)
-        val next = if (!detached || center < start || center > end) null else divisions.values
-            .firstOrNull { it.workoutId != sourceId && isVisible(it.workoutId) && center >= it.top && center <= it.bottom }
-            ?.let { TransferTarget(it.workoutId, it.indexAt(center), hasExercise(it.workoutId, exercise.exercise.id)) }
+        // A divisão que já abriu espaço só o fecha depois de o exercício sair um pouco dela.
+        fun holds(division: DivisionGeometry, slack: Float) = division.workoutId != sourceId && isVisible(division.workoutId) &&
+            center >= division.top - slack && center <= division.bottom + slack
+        val next = if (!detached || center < start || center > end) null else
+            (divisions[target?.workoutId]?.takeIf { holds(it, hysteresis) } ?: divisions.values.firstOrNull { holds(it, 0f) })
+            ?.let { TransferTarget(it.workoutId, it.indexAt(top, target?.takeIf { now -> now.workoutId == it.workoutId }?.index, hysteresis),
+                hasExercise(it.workoutId, exercise.exercise.id)) }
         if (next != target) {
             if (next != null) haptic?.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             target = next
@@ -164,6 +195,7 @@ internal class ExerciseTransferState(
         reorder = null
         sourceId = null
         detached = false
+        returning = false
         target = null
         landing = false
         landingOn = null

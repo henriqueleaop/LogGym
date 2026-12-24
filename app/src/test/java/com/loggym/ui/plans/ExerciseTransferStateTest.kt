@@ -27,10 +27,11 @@ class ExerciseTransferStateTest {
     private val hidden = mutableSetOf<Long>()
     private val duplicates = mutableSetOf<Long>()
     private val committed = mutableListOf<List<Long>>()
-    private val transfer = ExerciseTransferState(scope, null, reattachMargin = 8f, isVisible = { it !in hidden },
+    private val transfer = ExerciseTransferState(scope, null, hysteresis = 8f, isVisible = { it !in hidden },
         viewport = { 0f to 600f }, hasExercise = { workout, _ -> workout in duplicates })
     private val source = listOf(1L, 2L)
-    private val reorder = ExerciseReorderState(onCommit = { committed += it }, containerTopProvider = { 40f },
+    private var sourceRowsTop = 40f
+    private val reorder = ExerciseReorderState(onCommit = { committed += it }, containerTopProvider = { sourceRowsTop },
         canLeave = { true }, onMoved = { transfer.refresh() }).apply { source.forEach { onMeasured(it, 50) } }
     private val item = WorkoutExercise(1, Exercise(10, "Supino", MuscleParticipations.NONE, null, null, false), 0, InputRules.DEFAULT_TARGET)
 
@@ -49,7 +50,7 @@ class ExerciseTransferStateTest {
         assertEquals(listOf(2L, 1L), reorder.currentOrder)
     }
 
-    @Test fun `fora do card a origem volta a ordem inicial e o destino segue a metade das linhas`() {
+    @Test fun `fora do card a origem volta a ordem inicial e o destino troca no mesmo ponto da reordenacao`() {
         grab()
         // Centro inicial em 65; o card de origem termina em 200.
         reorder.dragBy(140f)
@@ -58,9 +59,16 @@ class ExerciseTransferStateTest {
         assertEquals(180f, transfer.floatingTop, 0.01f)
         reorder.dragBy(10f)
         assertEquals(TransferTarget(200, 0, false), transfer.target)
-        reorder.dragBy(65f); assertEquals(1, transfer.target!!.index)
-        reorder.dragBy(50f); assertEquals(2, transfer.target!!.index)
-        reorder.dragBy(110f); assertEquals(TransferTarget(300, 0, false), transfer.target)
+        assertEquals(0, transfer.openSlot(200)); assertNull(transfer.openSlot(300))
+        // Topo em 190; as linhas do destino começam em 250 e 300. Troca ao passar da metade mais a folga (7,5).
+        reorder.dragBy(92f); assertEquals(0, transfer.target!!.index)
+        reorder.dragBy(1f); assertEquals(1, transfer.target!!.index)
+        // Voltar pouco não desfaz a troca: os vizinhos não ficam indo e vindo.
+        reorder.dragBy(-15f); assertEquals(1, transfer.target!!.index)
+        reorder.dragBy(-1f); assertEquals(0, transfer.target!!.index)
+        reorder.dragBy(66f); assertEquals(2, transfer.target!!.index)
+        reorder.dragBy(90f); assertEquals(TransferTarget(300, 0, false), transfer.target)
+        assertNull(transfer.openSlot(200)); assertEquals(0, transfer.openSlot(300))
     }
 
     @Test fun `voltar exige entrar um pouco no card e retoma a reordenacao`() {
@@ -71,10 +79,31 @@ class ExerciseTransferStateTest {
         assertTrue(reorder.end(source)); assertEquals(listOf(listOf(2L, 1L)), committed)
     }
 
+    @Test fun `origem empurrada pelo espaco aberto devolve o exercicio sob o dedo`() {
+        grab(); reorder.dragBy(200f)
+        // Outra divisão abriu espaço acima da origem: ela desceu 50 px sem a lista rolar.
+        sourceRowsTop = 90f
+        transfer.register(DivisionGeometry(100) { listOf(50, 50) }.apply { top = 50f; bottom = 250f; rowsTop = 90f })
+        reorder.dragBy(-140f)
+        assertFalse(transfer.detached)
+        assertEquals(100f, reorder.freeTop!!, 0.01f)
+        assertEquals(100f, sourceRowsTop + reorder.boundedTop, 0.01f)
+    }
+
+    @Test fun `sair da divisao de destino exige passar um pouco da borda`() {
+        grab(); reorder.dragBy(345f)
+        // Centro em 410, a base do card de destino.
+        assertEquals(200L, transfer.target!!.workoutId)
+        reorder.dragBy(8f); assertEquals(200L, transfer.target!!.workoutId)
+        reorder.dragBy(1f); assertNull(transfer.target)
+        reorder.dragBy(-5f); assertNull(transfer.target)
+        reorder.dragBy(-4f); assertEquals(200L, transfer.target!!.workoutId)
+    }
+
     @Test fun `divisao com o exercicio fica bloqueada e a que saiu da tela nao recebe`() {
         duplicates += 200; hidden += 300
         grab(); reorder.dragBy(200f)
-        assertTrue(transfer.target!!.blocked)
+        assertTrue(transfer.target!!.blocked); assertNull("a divisão que já o tem não abre espaço", transfer.openSlot(200))
         reorder.dragBy(250f)
         assertTrue(transfer.detached); assertNull(transfer.target)
         hidden += 100
@@ -83,9 +112,9 @@ class ExerciseTransferStateTest {
     }
 
     @Test fun `soltar leva ao destino e espera a gravacao ou devolve a origem`() {
-        grab(); reorder.dragBy(215f)
+        grab(); reorder.dragBy(250f)
         transfer.land(transfer.target); reorder.release()
-        assertTrue(transfer.landed); assertTrue(transfer.floating)
+        assertTrue(transfer.landed); assertTrue(transfer.floating); assertEquals(1, transfer.openSlot(200))
         assertEquals(300f, transfer.floatingTop, 0.01f)
         assertTrue(committed.isEmpty())
         transfer.clear()

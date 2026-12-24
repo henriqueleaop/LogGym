@@ -102,7 +102,17 @@ internal class ExerciseReorderState(
     fun setDetached(value: Boolean) {
         if (draggedId == null || detached == value) return
         detached = value
-        if (value) localOrder = startOrder else evaluateSwaps()
+        if (value) localOrder = startOrder else { followContainer(); evaluateSwaps() }
+    }
+
+    /**
+     * Recalcula o deslocamento pela posição atual do contêiner: o espaço que se abre ou fecha em outra divisão pode
+     * tê-lo empurrado sem que o dedo ou a lista andassem.
+     */
+    fun followContainer() {
+        val id = draggedId ?: return
+        val top = containerTopProvider() ?: return
+        travel = (freeTop ?: return) - top - topOf(id, startOrder)
     }
     /** Ordem enviada para gravação e ainda não confirmada pelo repositório. */
     var pendingOrder by mutableStateOf<List<Long>?>(null)
@@ -259,7 +269,7 @@ internal class ExerciseReorderState(
         if (detached) return
         var current = localOrder ?: return
         val baseHysteresis = with(density) { ExerciseReorderDefaults.SWAP_HYSTERESIS_DP.dp.toPx() }
-        fun threshold(height: Float) = height / 2f + ExerciseReorderDefaults.swapHysteresisPx(height, baseHysteresis)
+        fun threshold(height: Float) = ExerciseReorderDefaults.swapThresholdPx(height, baseHysteresis)
         var offset = topOf(id, startOrder) + travel - topOf(id, current)
         while (true) {
             val index = current.indexOf(id)

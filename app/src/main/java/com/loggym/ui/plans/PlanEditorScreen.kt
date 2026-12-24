@@ -15,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.animateColorAsState
@@ -309,7 +308,7 @@ private fun PlanContent(
         ExerciseTransferState(
             scope = scope,
             haptic = haptic,
-            reattachMargin = with(density) { 8.dp.toPx() },
+            hysteresis = with(density) { ExerciseReorderDefaults.SWAP_HYSTERESIS_DP.dp.toPx() },
             isVisible = { id -> listState.layoutInfo.visibleItemsInfo.any { it.key == id } },
             viewport = { viewportBounds },
             hasExercise = { workoutId, exerciseId ->
@@ -398,7 +397,8 @@ private fun PlanContent(
             }
             items(plan.workouts, key = { it.id }) { workout ->
                 WorkoutCard(
-                    modifier = Modifier.animateItem(),
+                    // O card que abre espaço já cresce animado; os de baixo só o acompanham.
+                    modifier = if (transfer.movesCards) Modifier.animateItem(placementSpec = null) else Modifier.animateItem(),
                     movedPosition = movedPosition?.takeIf { it.first == workout.id }?.second,
                     workout = workout,
                     isFirst = workout.id == plan.workouts.first().id,
@@ -433,8 +433,6 @@ private fun PlanContent(
     }
 }
 
-private const val FLOATING_SCALE = 0.91f
-
 /** UX-FB-32: o exercício fora da própria divisão, por cima da lista. */
 @Composable
 private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewportTop: () -> Float) {
@@ -449,9 +447,7 @@ private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewpo
             .padding(horizontal = LogGymSpacing.screen + 4.dp)
             .graphicsLayer {
                 translationY = transfer.floatingTop - viewportTop()
-                // Encolhe para as pontas da linha de inserção, que fica atrás dele, aparecerem dos dois lados.
-                val lifted = ExerciseReorderDefaults.DRAG_SCALE + (FLOATING_SCALE - ExerciseReorderDefaults.DRAG_SCALE) * transfer.escapeProgress
-                val scale = lifted + (1f - lifted) * rest
+                val scale = ExerciseReorderDefaults.DRAG_SCALE + (1f - ExerciseReorderDefaults.DRAG_SCALE) * rest
                 scaleX = scale
                 scaleY = scale
             }
@@ -661,16 +657,29 @@ private fun WorkoutCard(
             val persistedIds = workout.exercises.map { it.id }
             val displayed = reorder.displayed(workout.exercises) { it.id }
             val displayedIds = displayed.map { it.id }
+            // UX-FB-32: o exercício que vem de outra divisão ocupa um lugar na lista, como se já fosse dela.
+            val slot = transfer.openSlot(workout.id)?.takeIf { displayed.none { it.id == transfer.item?.id } }?.coerceAtMost(displayed.size)
+            val slotHeight = if (slot != null) transfer.height else 0
+            val isReordering = reorder.isActive || transfer.item != null
+            val isAnyDragging = reorder.draggedId != null || (slot != null && !transfer.landing)
+            // A base da lista desliza como mais um vizinho: o card cresce e encolhe junto com eles.
+            val end = rememberNeighborSlide(displayed.size + if (slot != null) 1 else 0,
+                displayed.sumOf { reorder.heightOf(it.id) } + slotHeight, lifted = false, reordering = isReordering)
+            SideEffect { geometry.isResizing = { end.isRunning } }
             val canReorderDivision = (displayed.size > 1 || canTransfer) && !transfer.landing && !busy && !hasOpenDialog && !otherDivisionDragging
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("plan-editor-workout-exercises-${workout.id}")
-                    .onGloballyPositioned { it.positionInRoot().y.let { top -> containerTop = top; geometry.rowsTop = top } },
+                    .onGloballyPositioned { it.positionInRoot().y.let { top -> containerTop = top; geometry.rowsTop = top }; transfer.refresh() }
+                    .layout { measurable, constraints ->
+                        val rows = measurable.measure(constraints)
+                        layout(rows.width, (rows.height + end.value.roundToInt()).coerceAtLeast(0)) { rows.place(0, 0) }
+                    },
             ) {
-                if (receiving) DropLine(workout.id) { geometry.slotTop(dropTarget.index) - geometry.rowsTop }
                 var cumulativeSlotTop = 0
                 displayed.forEachIndexed { index, item ->
+                    if (index == slot) { DropSlot(workout.id, slotHeight); cumulativeSlotTop += slotHeight }
                     val slotTopY = cumulativeSlotTop
                     cumulativeSlotTop += reorder.heightOf(item.id)
                     key(item.id) {
@@ -682,9 +691,9 @@ private fun WorkoutCard(
                             isDragging = reorder.draggedId == item.id,
                             isFloating = transfer.floating && transfer.item?.id == item.id,
                             isSettling = reorder.settlingId == item.id,
-                            isAnyDragging = reorder.draggedId != null,
-                            isReordering = reorder.isActive,
-                            index = index,
+                            isAnyDragging = isAnyDragging,
+                            isReordering = isReordering,
+                            index = if (slot != null && index >= slot) index + 1 else index,
                             slotTopY = slotTopY,
                             dragOffsetY = { if (reorder.draggedId == item.id) reorder.dragOffsetIn(displayedIds) else 0f },
                             settlingOffsetY = { if (reorder.settlingId == item.id) reorder.settlingOffsetY else 0f },
@@ -707,6 +716,7 @@ private fun WorkoutCard(
                         )
                     }
                 }
+                if (slot == displayed.size) DropSlot(workout.id, slotHeight)
             }
             TextButton(
                 onClick = { viewModel.openPickExercise(workout) },
@@ -720,27 +730,15 @@ private fun WorkoutCard(
     }
 }
 
-/** UX-FB-32: onde o exercício vai entrar. Não ocupa espaço, para o card não mudar de tamanho durante o arraste. */
+/** UX-FB-32: lugar aberto para o exercício que vem de outra divisão, igual ao da reordenação dentro dela. */
 @Composable
-private fun DropLine(workoutId: Long, offsetY: () -> Float) {
-    val color = MaterialTheme.colorScheme.primary
-    Box(
+private fun DropSlot(workoutId: Long, height: Int) {
+    ExerciseDragPlaceholder(
         Modifier
-            .zIndex(3f)
             .fillMaxWidth()
-            .layout { measurable, constraints ->
-                val line = measurable.measure(constraints)
-                layout(line.width, 0) { line.place(0, offsetY().roundToInt() - line.height / 2) }
-            }
-            .padding(horizontal = 3.dp)
-            .height(10.dp)
-            .drawBehind {
-                val radius = size.height / 2
-                drawLine(color, center.copy(x = radius), center.copy(x = size.width - radius), strokeWidth = 4.dp.toPx())
-                drawCircle(color, radius, center.copy(x = radius))
-                drawCircle(color, radius, center.copy(x = size.width - radius))
-            }
-            .testTag("plan-exercise-drop-line-$workoutId"),
+            .height(with(LocalDensity.current) { height.toDp() })
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .testTag("plan-exercise-drop-slot-$workoutId"),
     )
 }
 

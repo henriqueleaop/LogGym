@@ -76,44 +76,117 @@ class PlanExerciseTransferTest {
     private fun id(name: String, workout: Long? = null) =
         workouts().filter { workout == null || it.id == workout }.flatMap { it.exercises }.first { it.exercise.name == name }.id
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+    /** Lugar e tamanho reais, mesmo com parte fora da tela. */
+    private fun place(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().let { Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
     private fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     private fun touch(block: TouchInjectionScope.() -> Unit) = compose.onAllNodes(isRoot()).onFirst().performTouchInput(block)
 
+    /** Em tela pequena o destino ficaria na faixa que rola a lista: começa com o cabeçalho da primeira divisão já acima. */
+    private fun awayFromTheEdge() {
+        compose.onNode(hasScrollAction()).performScrollToIndex(1)
+        compose.onNode(hasScrollAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 170f) }
+        compose.waitForIdle()
+    }
     private fun grab(item: Long) {
         val handle = bounds("plan-exercise-drag-$item").center
         touch { down(handle); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 50L); moveBy(Offset(0f, 1f)) }
         compose.waitForIdle()
         assertTrue(exists("plan-exercise-drag-placeholder-$item"))
     }
+    private fun slot(workout: Long) = place("plan-exercise-drop-slot-$workout")
     private fun drag(dy: Float, steps: Int = 8) { touch { repeat(steps) { moveBy(Offset(0f, dy / steps)) } }; compose.waitForIdle() }
     private fun drop() { touch { up() }; compose.waitForIdle() }
     private fun awaitNames(workout: Long, vararg expected: String) = compose.waitUntil(10_000) { names(workout) == expected.toList() }
     private fun assertNothingFloats() = compose.waitUntil(5_000) { !exists("plan-exercise-floating") }
 
-    @Test fun draggingToAnotherDivisionShowsTheLineAndInsertsThere() {
+    /** Mesma animação da reordenação: os vizinhos deslizam, o card cresce junto e o lugar tem o tamanho do exercício. */
+    @Test fun draggingToAnotherDivisionOpensRoomAndInsertsThere() {
         val (a, b) = open(listOf("Supino"), listOf("Remada", "Puxada"), listOf("Agachamento", "Extensora", "Flexora"))
-        // Em tela pequena o destino ficaria na faixa que rola a lista: começa com a primeira divisão no topo.
-        compose.onNode(hasScrollAction()).performScrollToIndex(1)
+        awayFromTheEdge()
         val item = id("Supino"); val target = workouts()[0].exercises[0].target
-        val before = bounds("plan-editor-workout-$b"); val source = bounds("plan-editor-workout-$a")
+        val before = place("plan-editor-workout-$b"); val source = place("plan-editor-workout-$a")
+        val first = place("plan-exercise-${id("Remada")}"); val second = place("plan-exercise-${id("Puxada")}")
+        val room = first.height
         grab(item)
-        val row = bounds("plan-exercise-${id("Remada")}")
-        // Metade de baixo de Remada: entra depois dela.
-        drag(row.top + row.height * 0.75f - bounds("plan-exercise-$item").center.y)
-        assertTrue(exists("plan-exercise-floating")); assertTrue(exists("plan-exercise-drop-line-$b"))
-        assertEquals(row.bottom, bounds("plan-exercise-drop-line-$b").center.y, 6f)
-        // O exercício fica por cima da linha: as pontas dela aparecem dos dois lados.
-        val line = bounds("plan-exercise-drop-line-$b"); val floating = bounds("plan-exercise-floating")
-        assertTrue("$line $floating", floating.left - line.left >= line.height * 0.8f && line.right - floating.right >= line.height * 0.8f)
-        assertEquals("o card de destino não muda de tamanho", before, bounds("plan-editor-workout-$b"))
-        assertEquals("o card de origem não muda de tamanho", source, bounds("plan-editor-workout-$a"))
+        // Três quartos de Remada: entra depois dela.
+        drag(first.top + room * 0.75f - place("plan-exercise-$item").top)
+        assertTrue(exists("plan-exercise-floating"))
+        assertEquals(first.top, place("plan-exercise-${id("Remada")}").top, 3f)
+        assertEquals(second.top + room, place("plan-exercise-${id("Puxada")}").top, 3f)
+        assertEquals("o lugar fica entre os dois", first.bottom, slot(b).top, 6f)
+        assertEquals("o card abre espaço para o exercício", before.height + room, place("plan-editor-workout-$b").height, 3f)
+        assertEquals("a origem guarda o lugar até soltar", source, place("plan-editor-workout-$a"))
         capture("arraste-destino")
         drop()
         awaitNames(b, "Remada", "Supino", "Puxada"); awaitNames(a)
         assertNothingFloats()
         assertEquals(item, id("Supino")); assertEquals(target, workouts()[1].exercises[1].target)
-        compose.waitUntil(5_000) { bounds("plan-exercise-${id("Remada")}").top < bounds("plan-exercise-$item").top }
-        assertFalse(exists("plan-exercise-drop-line-$b"))
+        assertFalse(exists("plan-exercise-drop-slot-$b"))
+        compose.waitForIdle()
+        assertEquals("a origem se fecha", source.height - room, place("plan-editor-workout-$a").height, 3f)
+        assertEquals("o destino fica do tamanho que já tinha aberto", before.height + room, place("plan-editor-workout-$b").height, 3f)
+    }
+
+    /** Quadro a quadro: nada salta ao abrir, ao trocar de posição nem ao soltar, e o card de baixo não é coberto. */
+    @Test fun roomOpensAndClosesWithoutJumps() {
+        val (a, b, c) = open(listOf("Supino"), listOf("Remada"), listOf("Agachamento", "Extensora", "Flexora"))
+        awayFromTheEdge()
+        val item = id("Supino"); val remada = "plan-exercise-${id("Remada")}"
+        val first = place(remada); val room = first.height
+        grab(item)
+        compose.mainClock.autoAdvance = false
+        var last = listOf(place(remada).top, place("plan-editor-workout-$c").top)
+        var intermediate = 0
+        fun frames(phase: String, count: Int = 60) = repeat(count) {
+            compose.mainClock.advanceTimeByFrame()
+            val now = listOf(place(remada).top, place("plan-editor-workout-$c").top)
+            now.zip(last).forEachIndexed { i, (x, y) ->
+                assertTrue("$phase, quadro $it, elemento $i: $y -> $x", kotlin.math.abs(x - y) <= room * 0.3f)
+                if (kotlin.math.abs(x - y) > 0.5f) intermediate++
+            }
+            assertTrue("$phase: o card de baixo não pode ser coberto", place("plan-editor-workout-$b").bottom <= now[1] + 1f)
+            last = now
+        }
+        val start = place("plan-exercise-$item").top
+        touch { moveBy(Offset(0f, first.top - start)) }; frames("abrir")
+        assertEquals(first.top + room, last[0], 3f)
+        assertTrue("os vizinhos deslizam: $intermediate", intermediate > 6)
+        // Um pouco além da metade: Remada sobe para o lugar que se abriu.
+        touch { moveBy(Offset(0f, room * 0.75f)) }; frames("trocar")
+        assertEquals(first.top, last[0], 3f)
+        // Tremor do dedo no ponto de troca não alterna as posições.
+        repeat(6) { touch { moveBy(Offset(0f, if (it % 2 == 0) -room * 0.1f else room * 0.1f)) }; compose.mainClock.advanceTimeByFrame()
+            assertEquals(first.top, place(remada).top, 3f) }
+        frames("tremor", 5)
+        // Muda de ideia com os vizinhos ainda deslizando: a animação segue de onde está.
+        repeat(4) { touch { moveBy(Offset(0f, if (it % 2 == 0) -room * 0.75f else room * 0.75f)) }; frames("mudar de ideia", 5) }
+        frames("assentar")
+        assertEquals(first.top, last[0], 3f)
+        touch { up() }
+        // A gravação corre em outra thread: os quadros seguem enquanto ela não aparece.
+        var waited = 0
+        while (exists("plan-exercise-floating")) { frames("soltar", 1); SystemClock.sleep(10); assertTrue(waited++ < 500) }
+        frames("fechar")
+        compose.mainClock.autoAdvance = true
+        awaitNames(b, "Remada", "Supino"); awaitNames(a)
+    }
+
+    /** O destino acima empurra a origem para baixo; ao voltar, o exercício continua sob o dedo. */
+    @Test fun comingBackAfterOpeningRoomAboveKeepsTheExerciseUnderTheFinger() {
+        val (a, b) = open(listOf("Supino"), listOf("Remada", "Puxada"), listOf("Agachamento", "Extensora"))
+        awayFromTheEdge()
+        val item = id("Remada"); val row = place("plan-exercise-$item"); val source = place("plan-editor-workout-$b")
+        grab(item)
+        val up = row.center.y - (place("plan-editor-workout-$a").bottom - 20f)
+        drag(-up)
+        assertTrue(exists("plan-exercise-drop-slot-$a"))
+        assertEquals("a origem desce", source.top + row.height, place("plan-editor-workout-$b").top, 3f)
+        // Entra na origem, ainda deslocada, e volta até onde começou.
+        drag(up)
+        assertFalse(exists("plan-exercise-floating")); assertFalse(exists("plan-exercise-drop-slot-$a"))
+        assertEquals(source.top, place("plan-editor-workout-$b").top, 3f)
+        assertEquals(row.center.y, place("plan-exercise-$item").center.y, 4f)
+        drop(); assertEquals(listOf("Remada", "Puxada"), names(b)); assertEquals(listOf("Supino"), names(a))
     }
 
     @Test fun loneExerciseGoesToAnEmptyDivision() {
@@ -121,7 +194,7 @@ class PlanExerciseTransferTest {
         val item = id("Supino")
         grab(item)
         drag(bounds("plan-editor-workout-$b").center.y - bounds("plan-exercise-$item").center.y)
-        assertTrue(exists("plan-exercise-drop-line-$b"))
+        assertTrue(exists("plan-exercise-drop-slot-$b"))
         capture("arraste-vazia")
         drop()
         awaitNames(b, "Supino"); awaitNames(a)
@@ -133,7 +206,7 @@ class PlanExerciseTransferTest {
         val item = id("Supino", a)
         grab(item)
         drag(bounds("plan-editor-workout-$b").center.y - bounds("plan-exercise-$item").center.y)
-        assertTrue(exists("plan-exercise-floating")); assertFalse(exists("plan-exercise-drop-line-$b"))
+        assertTrue(exists("plan-exercise-floating")); assertFalse(exists("plan-exercise-drop-slot-$b"))
         capture("arraste-repetido")
         touch { up() }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Treino B já tem Supino. O exercício continua onde estava.").fetchSemanticsNodes().isNotEmpty() }
@@ -167,11 +240,10 @@ class PlanExerciseTransferTest {
         // Para perto da borda inferior: a lista segue sozinha, com o card de origem já fora da tela.
         drag(bottom - 40f - bounds("plan-exercise-$item").center.y, steps = 12)
         compose.waitUntil(20_000) { exists("plan-editor-workout-$c") }
-        // O card de origem saiu da tela, mas continua recebendo o gesto; no fim da lista o dedo está no botão de nova divisão.
+        // O card de origem saiu da tela, mas continua recebendo o gesto; a divisão que chega abre lugar.
         assertFalse(compose.onNodeWithTag("plan-exercise-$item").isDisplayed())
-        assertFalse(exists("plan-exercise-drop-line-$c"))
         drag(-bottom * 0.35f)
-        assertTrue(exists("plan-exercise-drop-line-$c"))
+        assertTrue(exists("plan-exercise-drop-slot-$c"))
         drop()
         compose.waitUntil(10_000) { "A1" in names(c) }
         assertEquals((2..7).map { "A$it" }, names(a)); assertEquals(seven("B"), names(b)); assertNothingFloats()
