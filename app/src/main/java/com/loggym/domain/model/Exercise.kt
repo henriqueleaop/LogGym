@@ -1,5 +1,7 @@
 package com.loggym.domain.model
 
+import com.loggym.domain.logic.ExerciseSearch
+
 /**
  * Definição reutilizável de um movimento (seção 19, conceito 1).
  * Não carrega metas de séries/repetições: isso pertence a [WorkoutExercise].
@@ -60,10 +62,12 @@ data class ExerciseCatalogInfo(
     val mainGroup: MuscleGroup,
     val tags: Set<String>,
     val aliases: List<String>,
+    /** Outros nomes da família inteira ("Puxada alta" para as puxadas verticais). */
+    val familyAliases: List<String> = emptyList(),
+    /** Ordem de publicação: os primeiros são os mais comuns. */
+    val order: Int = 0,
 ) {
-    /** Texto já normalizado para a busca. */
-    val searchText: String by lazy {
-        (listOf(parentName) + aliases + tags.map { it.replace('_', ' ') })
-            .joinToString("|") { com.loggym.domain.logic.ExerciseNames.searchKey(it) }
-    }
+    /** Já normalizados para a busca. */
+    val aliasPhrases: List<ExerciseSearch.Phrase> by lazy { aliases.map(ExerciseSearch::Phrase) }
+    val familyPhrases: List<ExerciseSearch.Phrase> by lazy { (listOf(parentName) + familyAliases).map(ExerciseSearch::Phrase) }
 }

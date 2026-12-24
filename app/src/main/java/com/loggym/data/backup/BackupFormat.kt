@@ -71,16 +71,17 @@ object BackupFormat {
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
      * originais) e precisa reproduzir exatamente o hash publicado; a v2 acrescenta tipo e unilateral; a v3, as variações e o grupo principal.
+     * A v5 acrescenta os retirados; até a v4 valem o nome e os grupos publicados na época.
      * A v3 foi publicada antes de "duas polias" existir: nela, esses exercícios continuam como "polia".
      */
-    fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.joinToString("\n") {
+    fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.map { it.asOf(version) }.joinToString("\n") {
         val base = "${it.key}|${it.name}|${Converters.encodeMuscleGroups(it.muscleGroups)}|${it.description}"
         when (version) {
             1 -> base
             2 -> "$base|${it.trackingType.key}|${it.isUnilateral}"
             else -> {
                 val equipment = if (version == 3 && it.equipment == Equipment.CABLES) Equipment.CABLE else it.equipment
-                "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}"
+                "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}" + if (version >= 5) "|${it.isRetired}" else ""
             }
         }
     }.toByteArray(Charsets.UTF_8))

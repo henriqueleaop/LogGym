@@ -15,6 +15,7 @@ import com.loggym.domain.model.NativeField
  *   alterou (UX-FB-21) e um nome já usado por outro exercício. O tipo de registro de um nativo existente nunca muda;
  * - nativos de catálogo não publicado (versões de teste) passam para a variação de mesmo nome; sem correspondente, viram
  *   personalizados se estiverem em uso ou saem;
+ * - UX-FB-33: variações retiradas da biblioteca não são inseridas e saem de quem não as usa;
  * - 0.6.1: treinos já feitos acompanham a variação do exercício de origem (volume e histórico).
  */
 object NativeCatalogSync {
@@ -33,8 +34,9 @@ object NativeCatalogSync {
         NativeExercises.all.forEach { native ->
             val row = natives[native.key]
             if (row != null) align(db, native, row, owners)
-            else if (ExerciseNames.comparisonKey(native.name) !in owners) insert(db, native)
+            else if (!native.isRetired && ExerciseNames.comparisonKey(native.name) !in owners) insert(db, native)
         }
+        removeUnusedRetired(db, rows)
         db.execSQL(
             """
             UPDATE session_exercises SET (is_unilateral, is_alternating, equipment) =
@@ -45,6 +47,17 @@ object NativeCatalogSync {
             """.trimIndent(),
         )
     }
+
+    /** O que o usuário nunca usou nem personalizou sai; o resto continua até deixar de ser usado. */
+    private fun removeUnusedRetired(db: SupportSQLiteDatabase, rows: List<Row>) =
+        rows.filter { NativeExercises.byKey[it.key]?.isRetired == true }.forEach { row ->
+            db.execSQL("DELETE FROM exercises WHERE id = ?1 AND $UNUSED", arrayOf<Any?>(row.id))
+        }
+
+    private const val UNUSED = """user_note IS NULL AND overrides = '' AND prefill_override IS NULL
+        AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?1)
+        AND NOT EXISTS (SELECT 1 FROM session_exercises WHERE exercise_id = ?1)
+        AND NOT EXISTS (SELECT 1 FROM session_planned_exercises WHERE exercise_id = ?1)"""
 
     private fun insert(db: SupportSQLiteDatabase, native: NativeExercise) = db.execSQL(
         """
@@ -89,9 +102,7 @@ object NativeCatalogSync {
             val native = byName[ExerciseNames.comparisonKey(name)]?.takeIf { present.add(it.key) }
             if (native != null) db.execSQL("UPDATE exercises SET native_key = ? WHERE id = ?", arrayOf<Any?>(native.key, id))
             else {
-                db.execSQL("""DELETE FROM exercises WHERE id = ?1 AND user_note IS NULL
-                    AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?1)
-                    AND NOT EXISTS (SELECT 1 FROM session_exercises WHERE exercise_id = ?1)""", arrayOf<Any?>(id))
+                db.execSQL("DELETE FROM exercises WHERE id = ?1 AND $UNUSED", arrayOf<Any?>(id))
                 db.execSQL("UPDATE exercises SET is_custom = 1, native_key = NULL, overrides = '' WHERE id = ?", arrayOf<Any?>(id))
             }
         }

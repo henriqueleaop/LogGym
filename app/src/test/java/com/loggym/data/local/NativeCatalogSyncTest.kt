@@ -58,7 +58,7 @@ class NativeCatalogSyncTest {
         NativeCatalogSync.sync(db)
 
         assertEquals(listOf(400.0, 200.0, 200.0), listOf(1L, 2L, 3L).map { volume(it) })
-        assertEquals(com.loggym.domain.model.MuscleGroup.CHEST,
+        assertEquals(com.loggym.domain.model.MuscleGroup.CHEST_MID_LOWER,
             database.exerciseDao().getById(idOf("supino_reto_halteres"))!!.primaryGroup)
         val set = sessions.observeSession(1).first()!!.exercises.single().sets.single()
         assertEquals(20.0 to 10, set.weightKg to set.reps)
@@ -113,10 +113,41 @@ class NativeCatalogSyncTest {
         assertEquals(listOf(known.key, "nota"), first.single { it.id == adopted }.let { listOf(it.nativeKey, it.userNote) })
         assertEquals(listOf(true, null), first.single { it.id == 6000L }.let { listOf(it.isCustom, it.nativeKey) })
         assertEquals(0, first.count { it.id == 6001L })
-        assertEquals(com.loggym.data.seed.NativeExercises.all.size + 1, first.size)
+        assertEquals(com.loggym.data.seed.NativeExercises.available.size + 1, first.size)
         assertEquals(listOf(6000L, adopted), listOf(1L, 2L).map { sessions.observeSession(it).first()!!.exercises.single().exerciseId })
         NativeCatalogSync.sync(db)
         assertEquals(first, database.exerciseDao().observeAll().first())
+    }
+
+    /** UX-FB-33: o que saiu da biblioteca fica onde houver qualquer uso e some de vez quando deixa de ser usado. */
+    @Test fun `variacao retirada so sai do banco sem nenhum uso`() = runTest {
+        val dao = database.exerciseDao()
+        val retired = com.loggym.data.seed.NativeExercises.all.filter { it.isRetired }.take(8)
+        assertEquals(0, dao.observeAll().first().count { row -> com.loggym.data.seed.NativeExercises.byKey[row.nativeKey]!!.isRetired })
+        // Banco de antes da v5: todas presentes.
+        retired.forEachIndexed { i, native ->
+            db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, native_key, tracking_type, is_unilateral) VALUES (?, ?, '', 0, ?, ?, 0)",
+                arrayOf<Any?>(8000 + i, native.name, native.key, native.trackingType.key))
+        }
+        completedSession(1, exerciseId = 8000, unilateral = false)
+        db.execSQL("INSERT INTO session_planned_exercises (session_id, exercise_id, exercise_name, muscle_groups, position, tracking_type, target_sets, rep_min, rep_max) VALUES (1, 8001, 'X', '', 0, 'WEIGHT_REPS', 3, 8, 12)")
+        db.execSQL("INSERT INTO plans (id, name, is_active, created_at) VALUES (1, 'P', 1, 1)")
+        db.execSQL("INSERT INTO workouts (id, plan_id, name, position) VALUES (1, 1, 'A', 0)")
+        db.execSQL("INSERT INTO workout_exercises (workout_id, exercise_id, position, target_sets, rep_min, rep_max, rest_seconds) VALUES (1, 8002, 0, 3, 8, 12, 90)")
+        db.execSQL("UPDATE exercises SET user_note = 'n' WHERE id = 8003")
+        db.execSQL("UPDATE exercises SET overrides = 'name' WHERE id = 8004")
+        db.execSQL("UPDATE exercises SET prefill_override = 0 WHERE id = 8005")
+        suspend fun left() = dao.observeAll().first().map { it.id }.filter { it >= 8000 }.sorted()
+
+        NativeCatalogSync.sync(db)
+        assertEquals((8000L..8005L).toList(), left())
+        assertEquals(retired[0].key, dao.getById(8000)!!.nativeKey)
+        assertEquals(retired[0].muscles, dao.getById(8000)!!.muscles)
+
+        db.execSQL("DELETE FROM sessions")
+        db.execSQL("DELETE FROM workout_exercises")
+        NativeCatalogSync.sync(db)
+        assertEquals(listOf(8003L, 8004L, 8005L), left())
     }
 
     /** RF-18: um personalizado com o nome de um nativo novo continua sendo do usuário, com histórico. */

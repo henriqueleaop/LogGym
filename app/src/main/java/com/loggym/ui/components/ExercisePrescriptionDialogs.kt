@@ -75,8 +75,9 @@ internal fun PickExerciseDialog(
     // A chave (e não o enum) sobrevive à recriação; "Cadastrar exercício" limpa o filtro para o novo aparecer na volta.
     var groupKey by rememberSaveable { mutableStateOf<String?>(null) }
     val group = groupKey?.let(MuscleGroupId::parse)
-    val visible = remember(exercises, group) { if (group == null) exercises else exercises.filter { it.browseGroup == group } }
-    val tree = remember(visible) { exerciseTree(visible) }
+    val hierarchy = LocalMuscleGroups.current.hierarchy
+    val visible = remember(exercises, group, hierarchy) { if (group == null) exercises else exercises.filter { hierarchy.matches(it, group) } }
+    val tree = remember(visible, query.isBlank()) { exerciseTree(visible, searching = query.isNotBlank()) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var previousFilter by remember { mutableStateOf(query to groupKey) }
     LaunchedEffect(query, groupKey) {

@@ -174,7 +174,7 @@ internal object BackupData {
         db.query("SELECT * FROM exercises").use { c -> while(c.moveToNext()) {
             db.execSQL("INSERT INTO validation_names(name) VALUES (?)", arrayOf(ExerciseNames.comparisonKey(c.text("name"))))
             if(c.number("is_custom") == 0L) {
-                val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }
+                val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }?.asOf(catalogVersion)
                 require(native != null && found.add(native.key)) { "Catálogo nativo incompatível" }
                 // UX-FB-21: só os campos alterados pelo usuário podem diferir do catálogo. Um nome original ocupado por
                 // outro exercício também pode: a sincronização espera ele ficar livre.

@@ -18,7 +18,7 @@ class NativeExerciseSeedCallbackTest {
 
         val exercises = database.exerciseDao().observeAll().first()
 
-        assertEquals(NativeExercises.all.map { it.key }.toSet(), exercises.map { it.nativeKey }.toSet())
+        assertEquals(NativeExercises.available.map { it.key }.toSet(), exercises.map { it.nativeKey }.toSet())
         assertTrue(exercises.none { it.isCustom })
         database.close()
     }
@@ -29,7 +29,7 @@ class NativeExerciseSeedCallbackTest {
 
         val byKey = database.exerciseDao().observeAll().first().associateBy { it.nativeKey }
 
-        NativeExercises.all.forEach { native ->
+        NativeExercises.available.forEach { native ->
             val stored = byKey.getValue(native.key)
             assertEquals(native.muscles, stored.muscles)
             assertEquals(native.description, stored.description)
@@ -50,7 +50,7 @@ class NativeExerciseSeedCallbackTest {
         val countAfterReopen = reopened.exerciseDao().observeAll().first().size
         reopened.close()
 
-        assertEquals(NativeExercises.all.size, countAfterCreate)
+        assertEquals(NativeExercises.available.size, countAfterCreate)
         assertEquals(countAfterCreate, countAfterReopen)
         testContext.deleteDatabase(name)
     }
@@ -74,7 +74,7 @@ class NativeExerciseSeedCallbackTest {
             val byKey = all.filter { !it.isCustom }.associateBy { it.nativeKey }
             assertTrue("prancha" !in byKey)
             assertEquals(com.loggym.domain.model.TrackingType.TIME, byKey.getValue("prancha_lateral").trackingType)
-            NativeExercises.all.filter { it.key != "prancha" }.forEach { native ->
+            NativeExercises.available.filter { it.key != "prancha" }.forEach { native ->
                 assertEquals(native.key, native.isUnilateral, byKey.getValue(native.key).isUnilateral)
             }
             assertEquals(1, all.count { it.isCustom })

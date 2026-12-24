@@ -62,7 +62,7 @@ class BackupFormatTest {
         assertEquals("57c3e014a51bf24e485cdc6116ed80e78544cdf1634bb0a7b82146731fa041f7", BackupFormat.catalogHash(3))
         // Calculado à parte, a partir do código publicado na 0.8.1: os fatores da S21 não podem entrar no hash.
         assertEquals("8ff5e1283db18b9d4e59ff0529322eee3ec0444ca9ee4dafa1e36f1e7296b61e", BackupFormat.catalogHash(4))
-        assertEquals(listOf(1, 2, 3, 4), (1..4).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
+        assertEquals(listOf(1, 2, 3, 4, 5), (1..5).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))
         assertEquals(BackupFormat.catalogHash(1), read(rewriteBackupHeader(legacy.toByteArray()) { it }).catalog)

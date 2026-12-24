@@ -34,17 +34,51 @@ class SeedDataTest {
     }
 
     @Test
-    fun `catalogo tem as 652 variacoes de 71 exercicios pai - S18`() {
-        val all = NativeExercises.all
-        assertEquals(652, all.size)
-        assertEquals(67, all.count { it.trackingType == com.loggym.domain.model.TrackingType.TIME })
+    fun `biblioteca oferece 421 variacoes de 65 exercicios pai, e nenhuma chave publicada se perde - UX-FB-33`() {
+        val all = NativeExercises.available
+        assertEquals(421, all.size)
+        assertEquals(655, NativeExercises.all.size)
+        assertEquals(652, NativeExercises.all.count { it.catalogVersion <= 4 })
         val families = all.groupBy { it.catalog.parentKey }
-        assertEquals(71, families.size)
+        assertEquals(65, families.size)
         families.forEach { (key, variations) ->
             assertEquals("Nome do pai $key", 1, variations.map { it.catalog.parentName }.toSet().size)
             assertEquals("Grupo do pai $key", 1, variations.map { it.catalog.mainGroup }.toSet().size)
         }
-        assertEquals("Dois pais com o mesmo nome", 71, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
+        assertEquals("Dois pais com o mesmo nome", 65, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
+        assertTrue(NativeExercises.all.filter { it.catalogVersion == 1 }.none { it.isRetired })
+        assertEquals(emptyList<String>(), usedByPeople.filterNot { key -> all.any { it.key == key } })
+        assertTrue(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.none { NativeExercises.byKey.getValue(it.nativeKey).isRetired })
+    }
+
+    /** Exercícios com uso real nos dois backups analisados na revisão do catálogo. */
+    private val usedByPeople = listOf(
+        "abdominal_na_maquina", "agachamento_bulgaro", "cadeira_abdutora", "cadeira_adutora",
+        "cadeira_extensora", "cadeira_flexora", "crossover", "crossover_na_polia_baixa",
+        "crucifixo_inverso", "crucifixo_inverso_na_maquina", "crucifixo_maquina", "desenvolvimento_alternado_com_halteres",
+        "desenvolvimento_halteres", "elevacao_de_pernas_na_cadeira_romana", "elevacao_lateral", "elevacao_lateral_na_maquina",
+        "elevacao_lateral_sentada_com_halteres", "elevacao_lateral_unilateral_na_polia", "leg_press", "mesa_flexora",
+        "paralelas", "prancha_lateral", "pullover_halter", "puxada_frontal_com_pegada_neutra_media",
+        "puxada_unilateral_na_polia", "remada_alta_unilateral_na_maquina_para_costas", "remada_baixa", "remada_baixa_unilateral_na_polia",
+        "remada_cavalinho_com_apoio_de_peito", "remada_unilateral_na_maquina", "rosca_alternada", "rosca_bayesian_na_polia",
+        "rosca_inclinada_alternada_com_halteres", "rosca_martelo", "rosca_martelo_alternada_com_halteres", "rosca_scott_unilateral_com_halter",
+        "stiff", "supino_inclinado_halteres", "supino_vertical_na_maquina", "triceps_corda",
+        "triceps_frances", "triceps_frances_unilateral_com_halter", "triceps_polia", "triceps_unilateral_na_polia",
+    )
+
+    /** UX-FB-34: a classificação por subgrupo não muda os totais dos grupos principais. */
+    @Test
+    fun `subgrupos somam no grupo o mesmo que a classificacao publicada`() {
+        val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
+        NativeExercises.available.filter { it.published != null }.forEach { native ->
+            val old = native.asOf(4)
+            com.loggym.domain.model.MuscleGroup.roots.forEach { root ->
+                assertEquals("${native.name}/$root", old.muscles.factors[root] ?: 0, hierarchy.contribution(native.muscles, root) ?: 0)
+            }
+            assertEquals(native.name, old.primaryGroup, native.primaryGroup.parent ?: native.primaryGroup)
+            // Grupo ou subgrupos, nunca os dois.
+            assertTrue(native.name, native.muscleGroups.none { it.parent != null && it.parent in native.muscleGroups })
+        }
     }
 
     /** Quem já usava o app não pode perder histórico nem plano: as chaves publicadas continuam no catálogo. */
