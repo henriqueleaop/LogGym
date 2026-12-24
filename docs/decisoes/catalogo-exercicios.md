@@ -1,4 +1,6 @@
-# Catálogo de exercícios v4
+# Catálogo de exercícios
+
+**Vigente: v5**, de 24/12/2026, com 421 variações na biblioteca e 234 retiradas ([regras e lista](catalogo-e-busca.md)). O texto abaixo descreve a v4; o que mudou está na tabela de campos e na decisão da v5.
 
 Documento trazido do commit `128ce96`, de Henrique Leão, e atualizado na [S18](S18-refinamentos-treino-catalogo.md). O catálogo v4, da 0.8.1, não tem exercícios novos: só troca o equipamento de dez variações para "duas polias" ([regra e lista](duas-polias.md)).
 
@@ -19,8 +21,10 @@ O exercício pai representa um movimento ou uma família de movimentos. Por exem
 | `description` | Descrição curta, adequada à família ou à variação |
 | `catalog_version`, `catalog_order` | Versão de inclusão e ordem estável para compatibilidade do backup |
 | `equipment`, `is_alternating` | Acrescentados na S18 para a regra de volume da S17 |
+| `published_name`, `published_groups` | Na v5: nome e grupos até a v4, para conferir backups antigos e manter as assinaturas |
+| `retired` | Na v5: fora da biblioteca, com a chave ainda válida |
 
-O grupo principal de cada família fica em [families.tsv](../../app/src/main/resources/com/loggym/data/seed/families.tsv).
+O grupo principal de cada família fica em [families.tsv](../../app/src/main/resources/com/loggym/data/seed/families.tsv). Na v5, o arquivo também traz os apelidos da família inteira.
 
 Na S18, unilateral e alternado passaram a ser exclusivos, como na S17: as 50 variações v3 marcadas como unilaterais e com a tag `alternado` são registradas como alternadas. Para movimentos legados de classificação ambígua (afundo com halteres e glúteo na máquina), a tag representa o movimento e o valor publicado de registro por lado é preservado. O grupo de filtro Panturrilhas inclui dorsiflexões porque o enum atual reúne a região da perna inferior; a tag `tibial_anterior` identifica o músculo específico.
 

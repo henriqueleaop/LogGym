@@ -1,19 +1,17 @@
 # Backlog de UX e produto
 
-Situação em 23/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e incluídas na versão 0.7.0. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
+Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [S18](decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e incluídas na versão 0.7.0. O [registro original de propostas e feedbacks](historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](TAREFAS.md).
 
 ## Propostas em aberto
 
 | ID / origem | Proposta | Refinamento necessário |
 | --- | --- | --- |
 | UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
-| UX-FB-33 (Henrique) | **Limpeza da base de exercícios**, antes dos subgrupos e das estatísticas: menos itens redundantes ou de pouco uso entre as 652 variações, com classificação revisada | Critério de corte, destino do que já está em uso, revisão humana da lista e divisão de escopo com o UX-FB-30 |
-| UX-FB-34 (Rhuan) | **Grupos musculares em dois níveis**, grupo e subgrupo, com visão geral e detalhada. Dividir só onde o número ajuda a decidir o treino; sugestão inicial em Costas, Ombros e Peito | Validação dos subgrupos, soma no grupo sem contar a série duas vezes, lugar do Trapézio e da Lombar, grupos personalizados, reclassificação dos exercícios, migração e backup |
-| UX-FB-35 (Rhuan e Henrique) | **Novas estatísticas**: volume por músculo, progressão por exercício e aderência ao plano, em uma tela organizada por assunto | Escolha do que entra e em que ordem, definição de cada número, registro do que foi planejado e revisão da seção 18 da especificação |
+| UX-FB-35, etapas 2 a 5 (Rhuan e Henrique) | **Novas estatísticas**: volume por músculo, progressão por exercício e aderência ao plano, em uma tela organizada por assunto. A etapa 1, que guarda os dados, está pronta | Escolha do que entra e em que ordem, definição de cada número e revisão da seção 18 da especificação. [Panorama](decisoes/treino-planejado.md#panorama-das-estatísticas) |
 
 O UX-FB-30, de 21/12/2026, está só registrado ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026)).
 
-Os UX-FB-33, 34 e 35, de 23/12/2026, também estão só registrados e formam uma sequência: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
+As etapas 2 a 5 do UX-FB-35 estão só registradas. Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
 
 Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
@@ -25,12 +23,15 @@ A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a ant
 
 ## Implementados após a 0.9.1
 
-Plano aprovado pelo Rhuan em 24/12/2026. [Homologação](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) pendente.
+Planos aprovados pelo Rhuan em 24/12/2026. [Semana e divisões](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) foi homologado por ele na mesma data; [planejado, catálogo e subgrupos](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) está pendente. As duas entregas saem juntas na próxima versão.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
 | UX-FB-31 | Dia de início da semana no calendário, nos filtros e nas Estatísticas, com backup v11 | [Início da semana](decisoes/inicio-da-semana.md) |
 | UX-FB-32 | Exercício movido entre divisões por arraste ou menu, com aviso ao segurar a alça | [Exercício entre divisões](decisoes/exercicio-entre-divisoes.md) |
+| UX-FB-33 | Biblioteca com 421 variações, nomes completados e busca por relevância | [Catálogo e busca](decisoes/catalogo-e-busca.md) |
+| UX-FB-34 | Subgrupos em Costas, Ombros e Peito, e subgrupos próprios | [Subgrupos](decisoes/subgrupos-musculares.md) |
+| UX-FB-35, etapa 1 | Treino planejado e hora de cada série guardados, com backup v12 | [Treino planejado](decisoes/treino-planejado.md) |
 
 Textos originais: [início da semana](historico/BACKLOG-UX-REGISTROS.md#início-da-semana-nas-configurações-rhuan-21122026) e [exercício entre divisões](historico/BACKLOG-UX-REGISTROS.md#arrastar-exercício-para-outra-divisão-henrique-22122026).
 

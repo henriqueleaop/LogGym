@@ -412,6 +412,8 @@ Critérios de aceite iniciais:
 
 ## Pedidos de 23/12/2026 (Rhuan e Henrique)
 
+**Atualização de 24/12/2026:** o UX-FB-33, o UX-FB-34 e a etapa 1 do UX-FB-35 tiveram plano aprovado e foram implementados. Valem as regras das decisões sobre [catálogo e busca](../decisoes/catalogo-e-busca.md), [subgrupos](../decisoes/subgrupos-musculares.md) e [treino planejado](../decisoes/treino-planejado.md). O texto abaixo é o registro original.
+
 **Backlog registrado, sem implementação autorizada.** Os três itens saíram de uma conversa entre os dois sobre estatísticas. A ordem combinada foi limpar a base (UX-FB-33), dividir os grupos (UX-FB-34) e só depois fazer as estatísticas (UX-FB-35). Assim, os exercícios são reclassificados uma vez só, e os números por músculo já nascem com os subgrupos.
 
 O que aparece como "sugestão" ainda não foi decidido.

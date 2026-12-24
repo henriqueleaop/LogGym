@@ -62,10 +62,16 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - Um único plano ativo e um único rascunho são garantidos pelos repositórios dentro das transações.
 - `sessions.status` vale `DRAFT` ou `COMPLETED`. Finalizar remove séries não concluídas e exercícios sem séries e atualiza o status atomicamente. Descartar remove o rascunho.
 - Desde a S15, sessões concluídas permitem editar horários, editar/adicionar/remover séries, alternar o registro parcial e excluir o treino. A S16 acrescentou anotação por exercício no patch 0.6.1. A S17 acrescentou incluir, trocar e reordenar exercícios e desfazer a exclusão, com a cópia só em memória. As operações respeitam os filtros por status e o coordenador. [Decisão S15](decisoes/S15-historico.md).
-- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v4 tem 652 exercícios em 71 famílias, lidos de arquivos TSV. NativeCatalogSync alinha os nativos a ele na criação, abertura e restauração do banco, de forma idempotente, menos nos campos alterados pelo usuário (`exercises.overrides`, S21) e em um nome já usado por outro exercício.
+- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v5 oferece 421 exercícios em 65 famílias, lidos de arquivos TSV; outros 234 estão retirados e só existem onde já há uso ([regra](decisoes/catalogo-e-busca.md)). NativeCatalogSync alinha os nativos a ele na criação, abertura e restauração do banco, de forma idempotente, menos nos campos alterados pelo usuário (`exercises.overrides`, S21) e em um nome já usado por outro exercício.
+
+### Treino planejado e busca
+
+- `session_planned_exercises` guarda o que a divisão previa ao iniciar o treino e não muda depois. `session_exercises.planned_id` e `session_sets.completed_at` completam o registro; nulo quer dizer sem dado. [Decisão](decisoes/treino-planejado.md).
+- `ExerciseSearch`, no domínio, é a única busca de exercícios do app. A lista já sai em ordem de relevância. [Decisão](decisoes/catalogo-e-busca.md).
 
 ### Grupos musculares e participação (S21)
 
+- `MuscleHierarchy` reúne os dois níveis de grupos e a regra de contagem: no grupo vale a maior participação entre os subgrupos. [Decisão](decisoes/subgrupos-musculares.md).
 - `MuscleGroupId` é uma chave nativa (`MuscleGroup`) ou personalizada (`custom:<uuid>`, tabela `custom_muscle_groups`). `MuscleParticipations` reúne grupos, fatores em centésimos e o principal; a coluna `muscle_groups` guarda `back=100,biceps=50`.
 - O histórico lê a classificação atual do exercício. A cópia em `session_exercises` só vale quando o exercício não existe mais e é atualizada na exclusão de um personalizado.
 - O fator é aplicado só em `HistoryFilter`, sobre séries e volume já calculados. Não há fórmula de fator em SQL.
@@ -102,9 +108,10 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | S20 / 0.8.1 | v10 | v9 | Cor da divisão e do treino em RGB, convertida da paleta antiga e da automática; equipamento "duas polias" (catálogo v4) |
 | S21 / 0.9.0 | v11 | v10 | Grupos musculares personalizados, participação por grupo e campos alterados dos nativos |
 | Após a 0.9.1 | v11 | v11 | Dia de início da semana nas preferências; ausente nos arquivos anteriores, vale segunda-feira |
+| Após a 0.9.1 | v12 | v12 | Treino planejado, hora da série e grupo principal de um personalizado; ausentes nos arquivos anteriores |
 
-- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→11, sem fallback destrutivo.
-- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v11 e importa v2–v11 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
+- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→12, sem fallback destrutivo.
+- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v12 e importa v2–v12 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
 - Backup completo inclui histórico e rascunho. Backup sem histórico omite todas as sessões. Restaurar substitui integralmente os dados após validação, resumo e confirmação.
 - O arquivo JSONL é legível, sem criptografia. SHA-256 detecta corrupção; limites de 64 MiB por arquivo, 1 MiB por registro e 500 mil registros.
 - O [protocolo S5](decisoes/S5-backup.md) continua sendo a base de coordenação: participantes e flush aguardável, geração, staging, journal e undo durável. Room e DataStore são armazenamentos distintos; respeitar o protocolo nas operações que coordenam os dois.

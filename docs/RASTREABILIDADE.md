@@ -337,7 +337,19 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-239 e RF-240 | Arraste entre divisões e recusa de repetido | [ExerciseTransferState](../app/src/main/java/com/loggym/ui/plans/ExerciseTransferState.kt), [PlanRepositoryImpl](../app/src/main/java/com/loggym/data/repository/PlanRepositoryImpl.kt), [ExerciseTransferStateTest](../app/src/test/java/com/loggym/ui/plans/ExerciseTransferStateTest.kt), [MoveExerciseToWorkoutTest](../app/src/sharedTest/java/com/loggym/data/repository/MoveExerciseToWorkoutTest.kt), [PlanExerciseTransferTest](../app/src/androidTest/java/com/loggym/e2e/PlanExerciseTransferTest.kt) |
 | RF-241 e RF-242 | Menu e treino em andamento | [PlanEditorViewModel](../app/src/main/java/com/loggym/ui/plans/PlanEditorViewModel.kt), [PlanEditorViewModelTest](../app/src/test/java/com/loggym/ui/plans/PlanEditorViewModelTest.kt), [PlanExerciseTransferTest](../app/src/androidTest/java/com/loggym/e2e/PlanExerciseTransferTest.kt) |
 
-Decisões sobre a [semana](decisoes/inicio-da-semana.md) e as [divisões](decisoes/exercicio-entre-divisoes.md); [homologação pendente](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+Decisões sobre a [semana](decisoes/inicio-da-semana.md) e as [divisões](decisoes/exercicio-entre-divisoes.md); [homologação aprovada](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+
+## Treino planejado, catálogo e subgrupos
+
+| Referência | Entrega | Código e teste |
+| --- | --- | --- |
+| RF-243 a RF-245 | Planejado, vínculo e hora da série | [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [SessionPlannedExerciseEntity](../app/src/main/java/com/loggym/data/local/entity/SessionPlannedExerciseEntity.kt), [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [PlannedWorkoutTest](../app/src/sharedTest/java/com/loggym/data/repository/PlannedWorkoutTest.kt) |
+| RF-246 | Retirada da biblioteca sem perder uso | [NativeCatalogSync](../app/src/main/java/com/loggym/data/local/NativeCatalogSync.kt), [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt) |
+| RF-247 | Busca | [ExerciseSearch](../app/src/main/java/com/loggym/domain/logic/ExerciseSearch.kt), [ExerciseSearchTest](../app/src/test/java/com/loggym/domain/logic/ExerciseSearchTest.kt), [ExerciseFilterTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseFilterTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-248 a RF-250 | Subgrupos nativos e próprios, contagem | [MuscleHierarchy](../app/src/main/java/com/loggym/domain/model/MuscleHierarchy.kt), [MuscleGroupRepositoryImpl](../app/src/main/java/com/loggym/data/repository/MuscleGroupRepositoryImpl.kt), [MuscleHierarchyTest](../app/src/test/java/com/loggym/domain/model/MuscleHierarchyTest.kt), [MuscleGroupRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/MuscleGroupRepositoryTest.kt), [ExerciseMusclesFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseMusclesFlowTest.kt) |
+| RF-251 | Backup v12 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupData](../app/src/main/java/com/loggym/data/backup/BackupData.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
+
+Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md); [homologação pendente](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).
 
 ## Revisões integradas sem novo número de RF
 

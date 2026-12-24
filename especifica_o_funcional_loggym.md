@@ -583,3 +583,19 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-242 | Ao mover um exercício da divisão do treino em andamento, ou para ela, o app pergunta se a mudança vale também para o treino. |
 
 Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](docs/decisoes/exercicio-entre-divisoes.md). A RF-239 revê, no plano, o limite da divisão adotado com a RF-232.
+
+## Treino planejado, catálogo e subgrupos
+
+| RF | Requisito |
+| --- | --- |
+| RF-243 | Ao iniciar um treino, o app guarda o que a divisão previa para cada exercício. Essa cópia não muda com alterações no treino ou no plano e é apagada se o treino for descartado. |
+| RF-244 | O treino guarda qual exercício previsto originou cada exercício feito. Trocado mantém o vínculo, acrescentado não tem, e o pulado continua registrado como previsto. |
+| RF-245 | O app guarda a hora em que cada série foi concluída durante o treino. Quando não há essa informação, ela fica ausente. |
+| RF-246 | Um exercício nativo retirado da biblioteca continua funcionando onde já houver uso ou personalização e some para quem nunca o usou. |
+| RF-247 | A busca de exercícios compara pelo começo das palavras, aceita nomes usuais em português e inglês e mostra primeiro as correspondências exatas. |
+| RF-248 | Costas, Ombros e Peito têm subgrupos nativos. Um exercício marca o grupo ou os subgrupos dele. |
+| RF-249 | No total de um grupo vale a maior participação entre os subgrupos, para uma série não contar mais de uma vez. |
+| RF-250 | O usuário pode criar subgrupos próprios dentro de um grupo principal, em no máximo dois níveis. |
+| RF-251 | O backup leva o planejado, a hora das séries e os subgrupos. Backups anteriores são aceitos, com essas informações ausentes. |
+
+Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e busca](docs/decisoes/catalogo-e-busca.md) e [subgrupos](docs/decisoes/subgrupos-musculares.md).

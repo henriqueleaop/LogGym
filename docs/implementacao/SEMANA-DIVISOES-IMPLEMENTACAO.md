@@ -60,4 +60,4 @@ Depois do primeiro teste do Rhuan, a linha de inserção deu lugar à animação
 
 - Vibração e leitura pelo TalkBack em aparelho físico.
 - CI com API 35, que depende de push autorizado.
-- [Homologação do responsável](../homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+- [Homologação do responsável](../homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md): aprovada em 24/12/2026.

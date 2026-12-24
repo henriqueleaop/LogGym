@@ -379,4 +379,15 @@ UX-FB-31, do Rhuan, e UX-FB-32, do Henrique, com plano aprovado pelo Rhuan em 24
 - **Plano:** exercício movido entre divisões por arraste ou pelo menu; efeito progressivo ao segurar a alça.
 - **Dados:** Room continua no **v11**; backup público **v11**. Arquivos v2–v10 continuam importáveis; o app 0.9.1 não abre o v11.
 - **Versão:** 0.9.1, sem mudança. Versão, push, PR, merge e release dependem de autorização.
-- **Verificação:** [registro de implementação](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+- **Verificação:** [registro de implementação](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 24/12/2026](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md).
+
+## Treino planejado, catálogo e subgrupos
+
+UX-FB-33, do Henrique, UX-FB-34, do Rhuan, e etapa 1 do UX-FB-35, dos dois, com plano aprovado pelo Rhuan em 24/12/2026. Branch `feature/UX-FB-33-35-catalogo-subgrupos-planejado`, sobre a branch de semana e divisões, ainda não integrada. Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md).
+
+- **Treino:** o app guarda o que estava previsto e a hora de cada série concluída. Nenhuma tela de estatística nova.
+- **Biblioteca:** de 652 para 421 variações; busca por relevância, com nomes em português e inglês.
+- **Grupos:** subgrupos em Costas, Ombros e Peito, e subgrupos próprios.
+- **Dados:** Room **v12**, backup público **v12** e catálogo **v5**. Arquivos v2–v11 continuam importáveis; o app 0.9.1 não abre o v12.
+- **Versão:** 0.9.1, sem mudança. Versão, push, PR, merge e release dependem de autorização.
+- **Verificação:** [registro de implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).
