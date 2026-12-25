@@ -15,11 +15,13 @@ import com.loggym.domain.logic.PlanAdherence
 import com.loggym.domain.logic.PlanPeriod
 import com.loggym.domain.logic.PlannedCount
 import com.loggym.domain.logic.StatisticsPeriod
+import com.loggym.domain.logic.PlanOption
 import com.loggym.domain.logic.TrainingDays
+import com.loggym.domain.logic.TrainingOrigins
+import com.loggym.domain.logic.WorkoutOption
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.HistoryOverview
 import com.loggym.domain.model.MuscleGroupId
-import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.TrainingDurations
 import com.loggym.domain.model.WeekStart
 import com.loggym.domain.repository.ExerciseRepository
@@ -31,6 +33,8 @@ import kotlinx.coroutines.flow.*
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
+import java.text.Collator
+import java.util.Locale
 import javax.inject.Inject
 
 enum class StatisticsTab { GENERAL, MUSCLES, EXERCISES, PLAN }
@@ -38,7 +42,7 @@ enum class StatisticsTab { GENERAL, MUSCLES, EXERCISES, PLAN }
 /** Ordem da lista de músculos; a aplicação fica em [sortMuscles], porque a alfabética depende dos nomes na tela. */
 enum class MuscleOrder { TOTAL, DIRECT, INDIRECT, NAME }
 
-enum class ExerciseOrder { RECENT, LONGEST_WITHOUT_RECORD }
+enum class ExerciseOrder { RECENT, LONGEST_WITHOUT_RECORD, NAME }
 
 /** Números da semana atual, na aba Geral. */
 data class WeekSummary(val sets: Int, val records: Int,
@@ -66,6 +70,11 @@ data class StatisticsUiState(
     val group: MuscleGroupId? = null,
     /** Grupos e subgrupos com algum exercício feito, para oferecer só filtros com resultado. */
     val exerciseGroups: Set<MuscleGroupId> = emptySet(),
+    /** Planos com algum treino, inclusive inativos e excluídos. */
+    val planOptions: List<PlanOption> = emptyList(),
+    /** Nulo mostra todos; a divisão só existe dentro do plano escolhido. */
+    val planFilter: PlanOption? = null,
+    val workoutFilter: WorkoutOption? = null,
     /** Já filtrados e ordenados. */
     val exercises: List<ExerciseStanding>? = null,
     val period: PlanPeriod = PlanPeriod.THIS_WEEK,
@@ -83,14 +92,16 @@ class StatisticsViewModel @Inject constructor(
 ) : ViewModel() {
     private val refresh = MutableStateFlow(0)
 
-    private data class ExerciseSelection(val order: ExerciseOrder, val query: String, val group: MuscleGroupId?)
+    private data class ExerciseSelection(val order: ExerciseOrder, val query: String, val group: MuscleGroupId?,
+        val plan: String?, val workout: String?)
     private data class Selection(val tab: StatisticsTab, val musclePeriod: StatisticsPeriod, val exercises: ExerciseSelection, val period: PlanPeriod)
 
     private inline fun <reified T : Enum<T>> choice(key: String, default: T): Flow<T> =
         saved.getStateFlow<String?>(key, null).map { name -> enumValues<T>().firstOrNull { it.name == name } ?: default }
 
     private val exerciseSelection = combine(choice(KEY_ORDER, ExerciseOrder.RECENT), saved.getStateFlow(KEY_QUERY, ""),
-        saved.getStateFlow<String?>(KEY_GROUP, null).map { it?.let(MuscleGroupId::parse) }, ::ExerciseSelection)
+        saved.getStateFlow<String?>(KEY_GROUP, null).map { it?.let(MuscleGroupId::parse) },
+        saved.getStateFlow<String?>(KEY_PLAN, null), saved.getStateFlow<String?>(KEY_WORKOUT, null), ::ExerciseSelection)
     private val selection = combine(choice(KEY_TAB, StatisticsTab.GENERAL), saved.getStateFlow<String?>(KEY_WINDOW, null).map(StatisticsPeriod::parse),
         exerciseSelection, choice(KEY_PERIOD, PlanPeriod.THIS_WEEK), ::Selection)
 
@@ -131,25 +142,34 @@ class StatisticsViewModel @Inject constructor(
             }
             StatisticsTab.MUSCLES -> base.copy(muscles =
                 MuscleStatistics(data.performed, data.plan, data.hierarchy, today, zone, data.weekStart).overview(selection.musclePeriod))
-            StatisticsTab.EXERCISES -> exercises(base, ExerciseRecords.standings(data.performed), selection.exercises, library, data.hierarchy)
+            StatisticsTab.EXERCISES -> exercises(base, data, selection.exercises, library)
             StatisticsTab.PLAN -> base.copy(adherence = adherence(selection.period))
         }
     }
 
     /**
-     * Pesquisa e grupo são os da biblioteca; a ordem é sempre a escolhida. Um exercício que não existe mais entra com o nome
+     * Pesquisa e grupo são os da biblioteca; a ordem é sempre a escolhida. Plano e divisão são os do treino e só escolhem
+     * quais exercícios aparecem: os números continuam os de todo o histórico. Um exercício que não existe mais entra com o nome
      * e a classificação gravados no treino.
      */
-    private fun exercises(base: StatisticsUiState, standings: List<ExerciseStanding>, selection: ExerciseSelection, library: List<Exercise>,
-        hierarchy: MuscleHierarchy): StatisticsUiState {
+    private fun exercises(base: StatisticsUiState, data: StatisticsData, selection: ExerciseSelection, library: List<Exercise>): StatisticsUiState {
+        val hierarchy = data.hierarchy
+        val standings = ExerciseRecords.standings(data.performed)
+        val plans = TrainingOrigins.options(data.performed, data.plans)
+        // Uma escolha que não existe mais, como a de um treino excluído, deixa de restringir.
+        val plan = plans.firstOrNull { it.key == selection.plan }
+        val workout = plan?.workouts?.firstOrNull { it.key == selection.workout }
+        val inPlan = TrainingOrigins.filter(data.performed, plan?.key, workout?.key).mapTo(HashSet()) { it.exerciseId to it.trackingType }
         val known = library.associateBy { it.id }
         val done = standings.distinctBy { it.exerciseId }.map { known[it.exerciseId] ?: Exercise(it.exerciseId, it.name, it.muscles, null, null, isCustom = true) }
         val found = filterExercises(done, selection.query, selection.group, hierarchy).mapTo(HashSet()) { it.id }
         val ordered = when (selection.order) {
             ExerciseOrder.RECENT -> standings
             ExerciseOrder.LONGEST_WITHOUT_RECORD -> standings.sortedByDescending { it.sessionsSinceRecord ?: (it.sessionCount - 1) }
+            ExerciseOrder.NAME -> standings.sortedWith(compareBy(Collator.getInstance(Locale.forLanguageTag("pt-BR"))) { it.name })
         }
-        return base.copy(exercises = ordered.filter { it.exerciseId in found },
+        return base.copy(exercises = ordered.filter { it.exerciseId in found && (it.exerciseId to it.trackingType) in inPlan },
+            planOptions = plans, planFilter = plan, workoutFilter = workout,
             exerciseGroups = done.flatMapTo(HashSet()) { listOfNotNull(it.browseGroup?.let(hierarchy::rootOf), it.mainGroup) })
     }
 
@@ -160,7 +180,10 @@ class StatisticsViewModel @Inject constructor(
     fun selectOrder(order: ExerciseOrder) { saved[KEY_ORDER] = order.name }
     fun selectPeriod(period: PlanPeriod) { saved[KEY_PERIOD] = period.name }
     fun selectGroup(group: MuscleGroupId?) { saved[KEY_GROUP] = group?.key }
-    fun clearExerciseFilters() { onQueryChange(""); selectGroup(null) }
+    /** Trocar de plano desfaz a divisão, que é de outro. */
+    fun selectPlan(key: String?) { saved[KEY_WORKOUT] = null; saved[KEY_PLAN] = key }
+    fun selectWorkout(key: String?) { saved[KEY_WORKOUT] = key }
+    fun clearExerciseFilters() { onQueryChange(""); selectGroup(null); selectPlan(null) }
     fun onQueryChange(query: String) { saved[KEY_QUERY] = query }
 
     private companion object {
@@ -168,6 +191,8 @@ class StatisticsViewModel @Inject constructor(
         const val KEY_WINDOW = "statisticsWindow"
         const val KEY_MUSCLE_ORDER = "statisticsMuscleOrder"
         const val KEY_GROUP = "statisticsGroup"
+        const val KEY_PLAN = "statisticsPlanFilter"
+        const val KEY_WORKOUT = "statisticsWorkoutFilter"
         const val KEY_ORDER = "statisticsOrder"
         const val KEY_PERIOD = "statisticsPeriod"
         const val KEY_QUERY = "statisticsQuery"

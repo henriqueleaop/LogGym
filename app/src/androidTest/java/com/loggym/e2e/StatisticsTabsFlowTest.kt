@@ -128,11 +128,13 @@ class StatisticsTabsFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("standing-$row").fetchSemanticsNodes().isEmpty() }
         compose.awaitTag("standing-$press"); capture("10-busca")
         compose.onNodeWithTag("standing-$press").assert(hasText("Topo da meta em todas as séries", substring = true)).assert(hasText("50 kg × 10", substring = true)).assert(hasText("Recorde no último treino", substring = true)).performClick()
-        compose.awaitTag("exercise-records"); compose.onNodeWithTag("exercise-history-tab-2").assertIsSelected()
+        // Abre na evolução; Recordes é a segunda aba.
+        compose.awaitTag("exercise-progress"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected()
+        compose.onNodeWithTag("exercise-history-tab-RECORDS").performClick(); compose.awaitTag("exercise-records")
         compose.onNodeWithTag("records-best", useUnmergedTree = true).assert(hasText("50 kg × 10")); compose.onNodeWithTag("records-top").assertExists(); capture("11-recordes")
         compose.activityRule.scenario.recreate()
         compose.awaitTag("exercise-records")
-        compose.onNodeWithTag("exercise-history-tab-1").performClick(); compose.awaitTag("progress-chart")
+        compose.onNodeWithTag("exercise-history-tab-PROGRESS").performClick(); compose.awaitTag("progress-chart")
         compose.clickNode("Repetições na carga"); compose.awaitTag("progress-loads")
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("progress-value") and hasText("10 rep.")).fetchSemanticsNodes().isNotEmpty() }
         capture("12-repeticoes-na-carga")
@@ -190,8 +192,8 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("statistics-order").performClick(); compose.onNodeWithTag("statistics-order-LONGEST_WITHOUT_RECORD").performClick()
         val last = "standing-${extras.last()}"
         scrollTo(last); compose.onNodeWithTag(last).performClick()
-        compose.awaitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-tab-2").assertIsSelected(); capture("43-exercicio")
-        compose.onNodeWithTag("exercise-history-tab-0").performClick(); compose.awaitTag("exercise-sessions"); capture("44-exercicio-treinos")
+        compose.awaitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected(); capture("43-exercicio")
+        compose.onNodeWithTag("exercise-history-tab-SESSIONS").performClick(); compose.awaitTag("exercise-sessions"); capture("44-exercicio-treinos")
         compose.pressBackWhenWindowFocused()
         // A mesma linha continua à vista, com o grupo e a ordem escolhidos.
         compose.awaitTag(last); compose.onNodeWithTag(last).assertIsDisplayed()
@@ -227,7 +229,7 @@ class StatisticsTabsFlowTest {
         compose.pickDates(month.atDay(1), month.atEndOfMonth())
         val label = month.atDay(1).label() + " a " + month.atEndOfMonth().label()
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(label)).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and hasText("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and hasContentDescription("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         capture("53-personalizado")
         compose.onNodeWithTag("muscle-back").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
         compose.onNodeWithTag("statistics-custom-period").assert(hasText(label)).assertIsSelected()
@@ -247,7 +249,7 @@ class StatisticsTabsFlowTest {
         // Do músculo ao exercício e de volta, no mesmo ponto; depois, à lista ordenada e com as datas.
         compose.clickNode("Voltar"); compose.awaitTag("muscle-detail"); compose.waitForNode("Remada S22")
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-contributors"))
-        compose.clickNode("Remada S22"); compose.awaitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-tab-0").assertIsSelected()
+        compose.clickNode("Remada S22"); compose.awaitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected()
         compose.clickNode("Voltar"); compose.awaitTag("muscle-contributors"); compose.onNodeWithText("Remada S22").assertIsDisplayed()
         compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
         compose.onNodeWithTag("muscles-order").assert(hasContentDescription("Ordenar por: Alfabética"))
@@ -261,7 +263,7 @@ class StatisticsTabsFlowTest {
         compose.awaitTag("date-dialog"); compose.onNodeWithTag("date-clear").performClick()
         compose.onNodeWithTag("date-cancel").assert(hasText("Fechar")).performClick(); awaitCustom("Personalizado")
         compose.onNode(hasText("30 dias") and hasClickAction()).assertIsSelected()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and !hasText("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and !hasContentDescription("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun awaitCustom(text: String) =
@@ -283,6 +285,114 @@ class StatisticsTabsFlowTest {
         }
         scrollTo("statistics-search")
     }
+
+    /** RF-272 e RF-273: ícone, legenda e coluna respondem ao toque real, abrem perto do que explicam e fecham no segundo toque. */
+    @Test fun explanationsAndColumnsOpenAndCloseWithTheSameTap() {
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-MUSCLES").performScrollTo().performClick(); compose.awaitTag("muscles-card")
+        val title = "Séries por semana"
+        val info = compose.onNodeWithTag("info-$title", useUnmergedTree = true); info.performScrollTo()
+        info.assert(hasAnyDescendant(hasContentDescription("Explicação: $title")))
+        assertTrue(compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty())
+        val at = info.center(); tap(at); compose.awaitTag("tooltip"); capture("60-explicacao")
+        info.assert(hasAnyDescendant(hasContentDescription("Fechar explicação: $title")))
+        val screen = compose.activity.resources.displayMetrics
+        compose.onNodeWithTag("tooltip").fetchSemanticsNode().let {
+            assertTrue("${it.positionOnScreen} ${it.size}", it.positionOnScreen.x >= 0 && it.positionOnScreen.x + it.size.width <= screen.widthPixels)
+        }
+        tap(at); awaitGone("tooltip"); info.assert(hasAnyDescendant(hasContentDescription("Explicação: $title")))
+        for ((name, text) in listOf("DIRECT" to "é o principal", "INDIRECT" to "não é o principal", "PLAN" to "plano ativo")) {
+            val item = compose.onNodeWithTag("legend-$name").performScrollTo().center()
+            tap(item); compose.awaitTag("tooltip"); compose.onNodeWithTag("tooltip").assert(hasText(text, substring = true) or hasAnyDescendant(hasText(text, substring = true)))
+            capture("61-legenda-$name"); tap(item); awaitGone("tooltip")
+        }
+
+        // Tríceps: 6 séries indiretas de supino, cada uma valendo metade.
+        compose.onNodeWithTag("muscle-triceps").performScrollTo().performClick(); compose.awaitTag("muscle-volume"); capture("62-triceps")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-weeks-chart"))
+        val chart = compose.onNodeWithTag("muscle-weeks-chart").performScrollTo()
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }
+        compose.awaitTag("chart-callout"); capture("63-coluna")
+        compose.onNodeWithTag("chart-callout").assert(hasText("Semana de", substring = true)).assert(hasContentDescription("0 diretas · 3 indiretas"))
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; awaitGone("chart-callout")
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; compose.awaitTag("chart-callout")
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height / 2f)) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("chart-callout") and hasContentDescription("0 diretas · 0 indiretas")).fetchSemanticsNodes().isNotEmpty() }
+        // Fora das colunas também fecha.
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(1f, height / 2f)) }; awaitGone("chart-callout")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-contributors"))
+        compose.waitForNode("Séries indiretas"); capture("64-contribuiram")
+        assertTrue(compose.onAllNodesWithText("Séries diretas").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Supino S22").assert(hasText("6 séries × 0,5 de participação")).assert(hasText("3"))
+    }
+
+    /** RF-274 e RF-275: plano, divisão, ordem por nome e o X de cada filtro. */
+    @Test fun exercisesFollowThePlanAndTheWorkoutTheyWereDoneIn() {
+        val (old, curl) = runBlocking {
+            val active = plans.observeActivePlan().first()!!.id
+            val old = plans.createPlan("Plano antigo"); val arms = plans.addWorkout(old, "Push"); val curl = create("Ábaco S22", MuscleGroup.BICEPS to 100)
+            plans.addExerciseToWorkout(arms, curl, target(2)); plans.setActivePlan(old)
+            train(arms, null) { curl to List(2) { 12.0 to 10 } }; plans.setActivePlan(active); old to curl
+        }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
+        // A puxada só foi feita em treino parcial: aparece, sem marca.
+        awaitRows(press to true, row to true, curl to true, pulldown to true)
+        scrollTo("standing-$pulldown"); compose.onNodeWithTag("standing-$pulldown").assert(hasText("Só em treino parcial", substring = true)); scrollTo("statistics-search")
+        compose.onNodeWithTag("statistics-workout").assertDoesNotExist(); compose.onNodeWithTag("statistics-plan-clear").assertDoesNotExist()
+        compose.onNodeWithTag("statistics-order").performClick(); compose.onNodeWithTag("statistics-order-NAME").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("standing-$curl").fetchSemanticsNodes().isNotEmpty() }; capture("70-nome")
+
+        choose("statistics-plan", "Plano S22 (ativo)"); awaitRows(press to true, row to true, curl to false)
+        choose("statistics-workout", "Push"); awaitRows(press to true, fly to true, row to false, curl to false); capture("71-divisao")
+        // Combina com o grupo; o X do grupo tira só ele.
+        choose("statistics-group", "Costas"); compose.waitForNode("Nenhum exercício feito com estes filtros."); capture("72-vazio")
+        scrollTo("statistics-group"); compose.onNodeWithTag("statistics-group-clear").performClick(); awaitRows(press to true, row to false)
+        compose.onNodeWithTag("history-filter-dialog").assertDoesNotExist()
+        compose.onNodeWithTag("statistics-group").assert(hasText("Grupo muscular"))
+        compose.onNodeWithTag("statistics-workout-clear").performClick(); awaitRows(row to true, curl to false)
+        // O Push do plano inativo não se mistura com o do ativo.
+        choose("statistics-plan", "Plano antigo"); awaitRows(curl to true, press to false)
+        choose("statistics-workout", "Push"); awaitRows(curl to true, press to false)
+        compose.onNodeWithTag("statistics-plan-clear").performClick(); awaitRows(curl to true, press to true); compose.onNodeWithTag("statistics-workout").assertDoesNotExist()
+        runBlocking { plans.deletePlan(old) }
+        choose("statistics-plan", "Plano antigo (excluído)"); awaitRows(curl to true, press to false); capture("73-excluido")
+    }
+
+    /** RF-276 e RF-277: comparação com o primeiro treino e o anterior, sem zero solto, e o treino de cada ponto. */
+    @Test fun progressComparesWorkoutsAndNamesEachPoint() {
+        runBlocking { train(push, null) { press to List(3) { 45.0 to 12 } } }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
+        scrollTo("standing-$press"); compose.onNodeWithTag("standing-$press").performClick(); compose.awaitTag("exercise-progress")
+        compose.onNodeWithTag("progress-since-first").assert(hasText("−5 kg em relação ao primeiro treino do período"))
+        compose.onNodeWithTag("progress-since-previous").assert(hasText("−5 kg em relação ao treino anterior")); capture("80-reducao")
+        compose.onNodeWithTag("progress-legend").performScrollTo().assert(hasAnyDescendant(hasText("Push")))
+        val chart = compose.onNodeWithTag("progress-chart").performScrollTo()
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 10f, height / 2f)) }
+        compose.awaitTag("chart-callout"); capture("81-ponto")
+        compose.onNodeWithTag("chart-callout").assert(hasText("Push · 45 kg")).assert(hasText("Plano S22", substring = true))
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 10f, height / 2f)) }; awaitGone("chart-callout")
+        // Repetições e carga não se misturam; a carga mais usada tem dois treinos, com aumento.
+        compose.clickNode("Repetições na carga"); compose.awaitTag("progress-loads"); compose.clickNode("50 kg")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("progress-since-previous") and hasText("+2 rep. em relação ao treino anterior com esta carga")).fetchSemanticsNodes().isNotEmpty() }
+        capture("82-aumento")
+        compose.clickNode("45 kg")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Dados insuficientes para comparação.").fetchSemanticsNodes().isNotEmpty() }; capture("83-insuficiente")
+        compose.onNodeWithTag("progress-since-first").assertDoesNotExist()
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("statistics-search")
+        scrollTo("standing-$fly"); compose.onNodeWithTag("standing-$fly").performClick(); compose.awaitTag("exercise-progress")
+        compose.onNodeWithTag("progress-since-previous").assert(hasText("Sem alteração em relação ao treino anterior")); capture("84-sem-alteracao")
+    }
+
+    private fun SemanticsNodeInteraction.center() = fetchSemanticsNode().let { it.positionOnScreen + androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f) }
+    /** Toque pelo sistema, que passa pela janela aberta por cima, como o do dedo. */
+    private fun tap(at: androidx.compose.ui.geometry.Offset) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input tap ${at.x.toInt()} ${at.y.toInt()}")
+            .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+        compose.waitForIdle()
+    }
+    private fun awaitGone(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 
     @Test fun calendarLegendFollowsTheVisibleMonth() {
         tab("history")
@@ -319,7 +429,7 @@ class StatisticsTabsFlowTest {
     /** Capturas opcionais para conferência visual; nunca são asserções. */
     private fun capture(name: String) {
         val label = arguments.getString("evidenceTheme") ?: return
-        compose.waitForIdle()
+        compose.waitForIdle(); android.os.SystemClock.sleep(300) // só na evidência: o quadro chega à tela depois do Compose
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val scale = instrumentation.targetContext.resources.configuration.fontScale
         val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "statistics-evidence/$label-$scale").apply { mkdirs() }

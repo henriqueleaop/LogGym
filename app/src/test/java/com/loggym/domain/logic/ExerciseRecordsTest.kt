@@ -72,6 +72,15 @@ class ExerciseRecordsTest {
         assertEquals(2, ExerciseRecords.standings(rows).single().sessionCount)
     }
 
+    /** Feito só em treinos parciais: consta como feito, mas sem marca, recorde ou contagem inventados. */
+    @Test fun exerciseDoneOnlyInPartialWorkoutsIsListedWithoutMarks() {
+        val rows = listOf(done(1, "12-01", 7, listOf(set(20.0, 8)), partial = true), done(2, "12-02", 7, listOf(set(40.0, 8)), partial = true))
+        val standing = ExerciseRecords.standings(rows).single()
+        assertEquals(listOf(7L, 0, rows[1].startedAt), listOf(standing.exerciseId, standing.sessionCount, standing.lastStartedAt))
+        assertTrue(listOf(standing.bestMark, standing.bestDurationSeconds, standing.lastRecord, standing.sessionsSinceRecord).all { it == null })
+        assertFalse(standing.reachedTopOfTarget)
+    }
+
     @Test fun orderOfInputDoesNotMatterAndUnknownExerciseIsSkipped() {
         val rows = outings(listOf(set(20.0, 8)), listOf(set(25.0, 8)), listOf(set(22.5, 8)))
         assertEquals(records(rows), records(rows.reversed()))

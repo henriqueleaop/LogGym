@@ -3,7 +3,6 @@ package com.loggym.ui.statistics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -70,7 +69,7 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier, onDay
                     Spacer(Modifier.weight(1f))
                     // Parcial com contorno (0.6.1: sem a escala menos/mais).
                     LegendItem(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), stringResource(R.string.activity_legend_partial),
-                        RoundedCornerShape(2.dp), outlined = true)
+                        outline = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(LogGymSpacing.small))
                     Text(last.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -41,7 +41,7 @@ fun ExerciseHistorySheet(name: String, state: ExerciseHistoryUiState, onClose: (
 
 /** O mesmo conteúdo em tela própria, aberta pelas Estatísticas. */
 @Composable
-fun ExerciseHistoryScreen(exerciseId: Long, name: String, type: TrackingType, onBack: () -> Unit, initialTab: Int = 0,
+fun ExerciseHistoryScreen(exerciseId: Long, name: String, type: TrackingType, onBack: () -> Unit,
     viewModel: ExerciseHistoryViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(exerciseId, type) { viewModel.open(exerciseId, type) }
@@ -49,31 +49,31 @@ fun ExerciseHistoryScreen(exerciseId: Long, name: String, type: TrackingType, on
     val lines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 1 else 2
     Scaffold(topBar = { HistoryTopBar(name, onBack, titleStyle = MaterialTheme.typography.titleMedium, maxLines = lines) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(top = LogGymSpacing.small).testTag("exercise-screen")) {
-            ExerciseHistoryContent(state, viewModel::more, viewModel::retry, initialTab)
+            ExerciseHistoryContent(state, viewModel::more, viewModel::retry)
         }
     }
 }
 
-/** Resumo e as abas Treinos, Evolução e Recordes. */
+/** Resumo e as abas, na ordem de [ExerciseHistoryTab]; começa sempre pela evolução. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, onMore: () -> Unit, onRetry: () -> Unit, initialTab: Int = 0) {
+private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, onMore: () -> Unit, onRetry: () -> Unit) {
     val type = state.type
     // Só no primeiro quadro, antes de saber qual exercício abrir.
     if (type == null) { LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen)); return }
     ExerciseHistoryStatsLine(state.stats, Modifier.padding(horizontal = 16.dp))
-    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+    var tab by rememberSaveable { mutableStateOf(ExerciseHistoryTab.PROGRESS) }
     val tabs: @Composable () -> Unit = {
-        listOf(R.string.exercise_history_tab_sessions, R.string.exercise_history_tab_progress, R.string.exercise_history_tab_records).forEachIndexed { index, label ->
-            Tab(tab == index, { tab = index }, text = { Text(stringResource(label), maxLines = 1) }, modifier = Modifier.testTag("exercise-history-tab-$index"))
+        ExerciseHistoryTab.entries.forEach { item ->
+            Tab(tab == item, { tab = item }, text = { Text(stringResource(item.label), maxLines = 1) }, modifier = Modifier.testTag("exercise-history-tab-${item.name}"))
         }
     }
     // Com fonte grande os três nomes não cabem em partes iguais: a linha passa a rolar.
     val transparent = androidx.compose.ui.graphics.Color.Transparent
-    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) PrimaryScrollableTabRow(tab, containerColor = transparent, edgePadding = 0.dp, minTabWidth = 72.dp, tabs = tabs)
-    else PrimaryTabRow(tab, containerColor = transparent, tabs = tabs)
-    if (tab == 1) ExerciseProgressPane(state, type, onRetry)
-    else if (tab == EXERCISE_HISTORY_RECORDS) ExerciseRecordsPane(state, type, onRetry)
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) PrimaryScrollableTabRow(tab.ordinal, containerColor = transparent, edgePadding = 0.dp, minTabWidth = 72.dp, tabs = tabs)
+    else PrimaryTabRow(tab.ordinal, containerColor = transparent, tabs = tabs)
+    if (tab == ExerciseHistoryTab.PROGRESS) ExerciseProgressPane(state, type, onRetry)
+    else if (tab == ExerciseHistoryTab.RECORDS) ExerciseRecordsPane(state, type, onRetry)
     else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("exercise-sessions"), contentPadding = PaddingValues(LogGymSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         if (state.entries.isEmpty() && !state.loading && !state.failed) item { EmptyState(stringResource(R.string.exercise_history_empty)) }
@@ -123,8 +123,11 @@ private fun ExerciseHistoryStatsLine(stats: ExerciseHistoryStats?, modifier: Mod
     )
 }
 
-/** Posição da aba Recordes. */
-internal const val EXERCISE_HISTORY_RECORDS = 2
+internal enum class ExerciseHistoryTab(val label: Int) {
+    PROGRESS(R.string.exercise_history_tab_progress),
+    RECORDS(R.string.exercise_history_tab_records),
+    SESSIONS(R.string.exercise_history_tab_sessions),
+}
 
 /** Folha aberta na biblioteca, com seu próprio carregamento. */
 @Composable

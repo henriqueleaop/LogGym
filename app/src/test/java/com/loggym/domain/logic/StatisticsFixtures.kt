@@ -18,8 +18,9 @@ internal object StatisticsFixtures {
     fun sets(count: Int) = List(count) { set(50.0, 10) }
 
     fun done(session: Long, day: String, exercise: Long?, sets: List<SessionSet>, muscles: MuscleParticipations = MuscleParticipations.NONE, partial: Boolean = false,
-        target: Int = 3, repMax: Int? = 12, planned: Long? = null, type: TrackingType = TrackingType.WEIGHT_REPS, name: String = "E$exercise") =
-        PerformedExercise(session, at(day), partial, exercise, name, muscles, type, target, repMax, planned, sets)
+        target: Int = 3, repMax: Int? = 12, planned: Long? = null, type: TrackingType = TrackingType.WEIGHT_REPS, name: String = "E$exercise",
+        origin: WorkoutOrigin = WorkoutOrigin()) =
+        PerformedExercise(session, at(day), partial, exercise, name, muscles, type, target, repMax, planned, sets, origin)
 
     fun planned(id: Long, exercise: Long, sets: Int, muscles: MuscleParticipations = MuscleParticipations.NONE, name: String = "E$exercise") =
         PlannedExercise(id, exercise, name, muscles, id.toInt(), TrackingType.WEIGHT_REPS, sets, 8, 12, null)

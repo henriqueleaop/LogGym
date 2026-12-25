@@ -2,7 +2,6 @@ package com.loggym.ui.statistics
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +26,7 @@ import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.logic.StatisticsWindow
 import com.loggym.domain.model.WeekStart
-import com.loggym.ui.components.LegendItem
+import com.loggym.ui.components.InfoTip
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.DateFilterChip
 import com.loggym.ui.components.DateRangeDialog
@@ -38,11 +37,12 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
+/** [info] explica o cartão em um toque, ao lado do título. */
 @Composable
-internal fun StatisticsCard(title: String?, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun StatisticsCard(title: String?, modifier: Modifier = Modifier, info: String? = null, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     OutlinedCard(modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            if (title != null) TitleWithAction(title, action)
+            if (title != null) TitleWithAction(title, info, action)
             content()
         }
     }
@@ -51,9 +51,12 @@ internal fun StatisticsCard(title: String?, modifier: Modifier = Modifier, actio
 /** Título da seção e, no fim da linha, uma ação sobre ela; a ação desce quando os dois não cabem lado a lado. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TitleWithAction(title: String, action: (@Composable () -> Unit)?) {
+internal fun TitleWithAction(title: String, info: String? = null, action: (@Composable () -> Unit)? = null) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (info != null) InfoTip(title, info)
+        }
         action?.invoke()
     }
 }
@@ -126,26 +129,10 @@ internal fun DrawScope.composedBar(color: Color, direct: Rect, indirect: Rect, r
     val whole = Rect(parts.minOf { it.left }, parts.minOf { it.top }, parts.maxOf { it.right }, parts.maxOf { it.bottom })
     if (direct in parts) clipRect(direct.left, direct.top, direct.right, direct.bottom) { drawRoundRect(color, whole.topLeft, whole.size, radius) }
     if (indirect in parts) clipRect(indirect.left, indirect.top, indirect.right, indirect.bottom) {
-        drawRoundRect(color.copy(alpha = 0.25f), whole.topLeft, whole.size, radius)
+        drawRoundRect(color.copy(alpha = color.alpha * 0.25f), whole.topLeft, whole.size, radius)
         val stroke = 1.dp.toPx()
         if (whole.width > 2 * stroke && whole.height > 2 * stroke) drawRoundRect(color, whole.topLeft + Offset(stroke / 2, stroke / 2),
             Size(whole.width - stroke, whole.height - stroke), CornerRadius(radius.x - stroke / 2), Stroke(stroke))
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun MuscleLegend(withPlan: Boolean) {
-    val color = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(2.dp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-        LegendItem(color, stringResource(R.string.muscles_direct), shape)
-        LegendItem(color.copy(alpha = 0.25f), stringResource(R.string.muscles_indirect), shape, outlined = true, outline = color)
-        if (withPlan) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            val ink = MaterialTheme.colorScheme.onSurface
-            Canvas(Modifier.size(width = 2.dp, height = 12.dp)) { drawRect(ink) }
-            Text(stringResource(R.string.muscles_plan_mark), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 

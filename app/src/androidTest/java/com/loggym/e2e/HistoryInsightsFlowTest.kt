@@ -119,11 +119,13 @@ class HistoryInsightsFlowTest {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard(); compose.clickNode("Panturrilha S17")
         waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()
-        waitTag("exercise-history-tab-1"); compose.onNodeWithTag("exercise-history-tab-1").performClick()
+        waitTag("exercise-history-tab-PROGRESS"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected()
         waitTag("progress-chart"); capture("09-evolucao")
         compose.onNodeWithTag("progress-value").assert(hasText("60 kg"))
-        compose.onNodeWithTag("progress-chart").performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("progress-value") and hasText("60 kg")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("progress-chart").performScrollTo().performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
+        // O valor em destaque continua o do último treino; o ponto tocado mostra divisão, plano e dia.
+        waitTag("chart-callout"); compose.onNodeWithTag("chart-callout").assert(!hasText("60 kg", substring = true)); capture("09b-ponto")
+        compose.onNodeWithTag("progress-value").assert(hasText("60 kg"))
         compose.clickNode("Volume"); capture("10-evolucao-volume")
     }
 

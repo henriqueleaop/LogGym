@@ -26,7 +26,8 @@ private const val SET_VOLUME_SQL = """CASE
 private const val PERFORMED_SETS_SQL = """SELECT ss.*, s.id AS sessionId, s.started_at AS startedAt, s.is_partial AS isPartial,
     se.exercise_id AS exerciseId, se.exercise_name AS exerciseName, se.muscle_groups AS muscleGroups, se.primary_group AS primaryGroup,
     e.muscle_groups AS currentGroups, e.primary_group AS currentPrimary, se.tracking_type AS trackingType,
-    se.target_sets AS targetSets, se.rep_max AS repMax, se.planned_id AS plannedId
+    se.target_sets AS targetSets, se.rep_max AS repMax, se.planned_id AS plannedId, s.source_plan_id AS planId, s.plan_name AS planName,
+    s.source_workout_id AS workoutId, s.workout_name AS workoutName, s.workout_color AS workoutColor
     FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
     INNER JOIN sessions s ON s.id = se.session_id LEFT JOIN exercises e ON e.id = se.exercise_id
     WHERE s.status = 'COMPLETED' AND ss.is_completed = 1"""
@@ -500,6 +501,11 @@ data class PerformedSetRow(
     val targetSets: Int,
     val repMax: Int?,
     val plannedId: Long?,
+    val planId: Long?,
+    val planName: String,
+    val workoutId: Long?,
+    val workoutName: String,
+    val workoutColor: Int?,
 )
 
 data class PlannedExerciseRow(

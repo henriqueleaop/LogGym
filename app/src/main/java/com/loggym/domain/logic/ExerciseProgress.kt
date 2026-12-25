@@ -1,6 +1,8 @@
 package com.loggym.domain.logic
 
 import com.loggym.domain.model.TrackingType
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -41,6 +43,9 @@ enum class ProgressPeriod(val months: Long?) { THREE_MONTHS(3), SIX_MONTHS(6), O
 
 data class ProgressValue(val sessionId: Long, val startedAt: Instant, val value: Double)
 
+/** Diferença do treino mais recente do período para dois outros, na unidade da métrica; nula quando não há com o que comparar. */
+data class ProgressComparison(val sinceFirst: Double?, val sincePrevious: Double?)
+
 object ExerciseProgress {
     /** Do mais antigo ao mais recente; treinos sem valor para a métrica são omitidos, nunca tratados como zero. */
     fun series(points: List<ExerciseProgressPoint>, metric: ProgressMetric, period: ProgressPeriod, today: LocalDate, zone: ZoneId): List<ProgressValue> {
@@ -52,6 +57,18 @@ object ExerciseProgress {
         val from = period.months?.let(today::minusMonths)
         return values.filter { from == null || !TrainingDays.dayOf(it.startedAt, zone).isBefore(from) }
             .sortedWith(compareBy<ProgressValue> { it.startedAt }.thenBy { it.sessionId })
+    }
+
+    /**
+     * [all] tem todo o histórico da métrica; [shown], só o período. O primeiro treino é o do período, e o anterior é o
+     * imediatamente anterior, mesmo que fique fora dele.
+     */
+    fun compare(all: List<ProgressValue>, shown: List<ProgressValue>): ProgressComparison {
+        val latest = shown.lastOrNull() ?: return ProgressComparison(null, null)
+        fun since(other: ProgressValue?) = other?.takeIf { it.sessionId != latest.sessionId }?.let {
+            (BigDecimal.valueOf(latest.value) - BigDecimal.valueOf(it.value)).setScale(2, RoundingMode.HALF_UP).toDouble()
+        }
+        return ProgressComparison(since(shown.first()), since(all.getOrNull(all.indexOfFirst { it.sessionId == latest.sessionId } - 1)))
     }
 
     /** Marcas redondas (1, 2 ou 5 × 10ⁿ) que cobrem os valores; o eixo não começa em zero, mas nunca fica negativo. [minStep] evita frações onde não existem. */

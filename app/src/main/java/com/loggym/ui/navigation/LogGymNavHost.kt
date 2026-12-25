@@ -31,7 +31,6 @@ import com.loggym.R
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.exercises.ExerciseEditorScreen
 import com.loggym.ui.plans.PlanEditorViewModel
-import com.loggym.ui.history.EXERCISE_HISTORY_RECORDS
 import com.loggym.ui.history.ExerciseHistoryScreen
 import com.loggym.ui.history.HistoryDetailScreen
 import com.loggym.ui.history.HistoryScreen
@@ -193,7 +192,7 @@ fun LogGymNavHost(
                 }
             }, onOpenExercise = { exercise ->
                 if (!locked && navController.currentBackStackEntry == entry) {
-                    navController.navigate(ExerciseHistoryRoute(exercise.exerciseId, exercise.name, exercise.trackingType.name, EXERCISE_HISTORY_RECORDS)) { launchSingleTop = true }
+                    navController.navigate(ExerciseHistoryRoute(exercise.exerciseId, exercise.name, exercise.trackingType.name)) { launchSingleTop = true }
                 }
             }, onOpenSession = { id ->
                 if (!locked && navController.currentBackStackEntry == entry) {
@@ -208,7 +207,7 @@ fun LogGymNavHost(
                     navController.navigate(MuscleHistoryRoute(group, range.start.toString(), range.endInclusive.toString())) { launchSingleTop = true }
                 }
             }, onOpenExercise = { id, name, type ->
-                if (navController.currentBackStackEntry == entry) navController.navigate(ExerciseHistoryRoute(id, name, type.name, tab = 0)) { launchSingleTop = true }
+                if (navController.currentBackStackEntry == entry) navController.navigate(ExerciseHistoryRoute(id, name, type.name)) { launchSingleTop = true }
             })
         }
         composable<MuscleHistoryRoute> { entry ->
@@ -221,7 +220,7 @@ fun LogGymNavHost(
         }
         composable<ExerciseHistoryRoute> { entry ->
             val route = entry.toRoute<ExerciseHistoryRoute>()
-            ExerciseHistoryScreen(route.exerciseId, route.name, TrackingType.valueOf(route.type), navigateBack, route.tab)
+            ExerciseHistoryScreen(route.exerciseId, route.name, TrackingType.valueOf(route.type), navigateBack)
         }
         composable<PlanEditorRoute> { entry ->
             val route = entry.toRoute<PlanEditorRoute>()

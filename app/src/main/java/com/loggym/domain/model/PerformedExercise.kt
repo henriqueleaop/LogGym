@@ -24,7 +24,15 @@ data class PerformedExercise(
     /** [PlannedExercise] que originou este exercício, inclusive como substituto. */
     val plannedId: Long?,
     val sets: List<SessionSet>,
+    val origin: WorkoutOrigin = WorkoutOrigin(),
 )
+
+/**
+ * Plano e divisão de um treino, como estavam ao iniciá-lo. Os ids são referências fracas: o plano pode não existir mais.
+ * [color] acompanha a cor da divisão.
+ */
+data class WorkoutOrigin(val planId: Long? = null, val planName: String = "", val workoutId: Long? = null, val workoutName: String = "",
+    val color: Int = LegacyWorkoutColors.toRgb(null, null, workoutName))
 
 /** O que estava previsto em um treino concluído. Um treino sem nenhum destes não tem o dado (anterior à 0.9.2). */
 data class SessionPlannedExercise(val sessionId: Long, val exercise: PlannedExercise)
@@ -32,5 +40,7 @@ data class SessionPlannedExercise(val sessionId: Long, val exercise: PlannedExer
 /** As ocorrências com série concluída, para as mesmas contas em um treino só. */
 fun Session.performedExercises(): List<PerformedExercise> = exercises.map { exercise ->
     PerformedExercise(id, startedAt, isPartial, exercise.exerciseId, exercise.name, exercise.muscles, exercise.trackingType,
-        exercise.target.targetSets, exercise.target.repMax, exercise.plannedId, exercise.sets.filter { it.isCompleted })
+        exercise.target.targetSets, exercise.target.repMax, exercise.plannedId, exercise.sets.filter { it.isCompleted },
+        WorkoutOrigin(sourcePlanId, planName, sourceWorkoutId, workoutName,
+            color = workoutColor ?: LegacyWorkoutColors.toRgb(null, null, workoutName)))
 }.filter { it.sets.isNotEmpty() }

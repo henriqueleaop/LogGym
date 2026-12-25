@@ -44,12 +44,11 @@ internal fun LazyListScope.planItems(state: StatisticsUiState, onPeriod: (PlanPe
     }
     item(key = "plan-total") { TotalCard(total, adherence) }
     item(key = "plan-muscles") {
-        StatisticsCard(stringResource(R.string.plan_by_muscle), Modifier.testTag("plan-muscles")) {
+        StatisticsCard(stringResource(R.string.plan_by_muscle), Modifier.testTag("plan-muscles"), stringResource(R.string.plan_by_muscle_hint)) {
             val max = adherence.muscles.maxOf { it.count.planned }.toFloat()
             adherence.muscles.forEach { row ->
                 CountRow(row.group?.label() ?: stringResource(R.string.statistics_no_group), row.count, max)
             }
-            Hint(stringResource(R.string.plan_by_muscle_hint))
         }
     }
     if (adherence.skipped.isNotEmpty()) item(key = "plan-skipped") {
@@ -64,7 +63,7 @@ internal fun LazyListScope.planItems(state: StatisticsUiState, onPeriod: (PlanPe
         }
     }
     item(key = "plan-sessions") {
-        StatisticsCard(stringResource(R.string.exercise_history_tab_sessions), Modifier.testTag("plan-sessions")) {
+        StatisticsCard(stringResource(R.string.exercise_history_tab_sessions), Modifier.testTag("plan-sessions"), stringResource(R.string.plan_sessions_hint)) {
             adherence.sessions.forEachIndexed { index, (session, result) ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag("plan-session-${session.id}")
@@ -78,14 +77,13 @@ internal fun LazyListScope.planItems(state: StatisticsUiState, onPeriod: (PlanPe
                     Text(stringResource(R.string.plan_count, result.done, result.planned), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            Hint(stringResource(R.string.plan_sessions_hint))
         }
     }
 }
 
 @Composable
 private fun TotalCard(total: PlannedCount, adherence: PeriodAdherence) {
-    StatisticsCard(stringResource(R.string.plan_total_title), Modifier.testTag("plan-total")) {
+    StatisticsCard(stringResource(R.string.plan_total_title), Modifier.testTag("plan-total"), stringResource(R.string.plan_hint)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(stringResource(R.string.percent, total.percent), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.plan_session_sets, total.done, total.planned), style = MaterialTheme.typography.bodyLarge)
@@ -93,7 +91,6 @@ private fun TotalCard(total: PlannedCount, adherence: PeriodAdherence) {
         StatisticsBar(total.done.toFloat(), 0f, null, total.planned.toFloat())
         if (adherence.sessionsWithoutData > 0) Hint(pluralStringResource(R.plurals.plan_without_data, adherence.sessionsWithoutData, adherence.sessionsWithoutData),
             Modifier.testTag("plan-without-data"))
-        Hint(stringResource(R.string.plan_hint))
     }
 }
 

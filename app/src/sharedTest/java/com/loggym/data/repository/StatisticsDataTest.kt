@@ -72,6 +72,18 @@ class StatisticsDataTest {
         assertEquals(listOf(52.5), sessions.getPerformedExercise(press, TrackingType.WEIGHT_REPS).single().sets.map { it.weightKg })
     }
 
+    /** Plano e divisão do treino ficam com ele: renomear, trocar de plano ativo ou excluir não muda de onde veio. */
+    @Test fun originSurvivesRenamingAndDeletingThePlan() = runBlocking {
+        val session = start(); done(session.exercises[0].sets[0]); sessions.finishSession(session.id)
+        val plan = plans.observeActivePlan().first()!!
+        val kept = performed().single().origin
+        assertEquals(listOf(plan.id, "Plano", workout, "A", plan.workouts.single().color), listOf(kept.planId, kept.planName, kept.workoutId, kept.workoutName, kept.color))
+        plans.renamePlan(plan.id, "Novo nome"); assertEquals(kept, performed().single().origin)
+        assertEquals("Novo nome" to PlanStatus.ACTIVE, TrainingOrigins.options(performed(), plans.observePlans().first()).single().let { it.name to it.status })
+        plans.deletePlan(plan.id); assertEquals(kept, performed().single().origin)
+        assertEquals("Plano" to PlanStatus.DELETED, TrainingOrigins.options(performed(), plans.observePlans().first()).single().let { it.name to it.status })
+    }
+
     /** Classificação atual enquanto o exercício existe; depois de excluído, a que foi gravada no treino. */
     @Test fun musclesFollowTheCatalogAndSurviveDeletion() = runBlocking {
         val session = start(); done(session.exercises[0].sets[0]); sessions.finishSession(session.id)

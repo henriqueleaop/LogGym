@@ -23,11 +23,11 @@ data class StatisticsMuscleRoute(val groupKey: String, val period: String)
 data class MuscleHistoryRoute(val groupKey: String, val from: String, val to: String)
 
 /**
- * Treinos, evolução e recordes de um exercício. Leva nome e tipo porque ele pode não existir mais no cadastro; [type] é o nome
+ * Evolução, recordes e treinos de um exercício. Leva nome e tipo porque ele pode não existir mais no cadastro; [type] é o nome
  * do tipo de registro, porque um enum na rota depende do nome da classe, que a minificação troca.
  */
 @Serializable
-data class ExerciseHistoryRoute(val exerciseId: Long, val name: String, val type: String, val tab: Int)
+data class ExerciseHistoryRoute(val exerciseId: Long, val name: String, val type: String)
 
 @Serializable
 data class PlanEditorRoute(val planId: Long, val focusWorkoutId: Long? = null)

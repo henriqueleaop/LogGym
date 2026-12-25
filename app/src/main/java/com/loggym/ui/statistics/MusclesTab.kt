@@ -54,16 +54,14 @@ internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOr
         val resources = LocalResources.current
         val catalog = LocalMuscleGroups.current
         val sorted = remember(rows, order, resources, catalog) { sortMuscles(rows, order) { it.name(resources, catalog) } }
-        StatisticsCard(stringResource(R.string.muscles_per_week), Modifier.testTag("muscles-card"), action = {
+        StatisticsCard(stringResource(R.string.muscles_per_week), Modifier.testTag("muscles-card"), info = stringResource(R.string.muscles_info), action = {
             SortMenu(MuscleOrder.entries.map { it to stringResource(it.labelRes()) }, order, "muscles-order", onSelect = onOrder)
         }) {
-            MuscleLegend(withPlan)
+            SetsLegend(withPlan)
             sorted.forEachIndexed { index, row ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 MuscleRow(row, max, state.today) { onOpen(row.group) }
             }
-            Hint(stringResource(R.string.muscles_hint))
-            if (withPlan) Hint(stringResource(R.string.muscles_plan_hint))
         }
     }
 }
@@ -71,6 +69,7 @@ internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOr
 /** A partir de quantos dias sem série direta a linha avisa. */
 private const val IDLE_DAYS = 7
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MuscleRow(row: MuscleOverview, max: Float, today: LocalDate, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag("muscle-${row.group.key}")
@@ -82,10 +81,9 @@ private fun MuscleRow(row: MuscleOverview, max: Float, today: LocalDate, onClick
         }
         StatisticsBar(row.perWeek.direct.toFloat(), row.perWeek.indirect.toFloat(), row.planned?.toFloat(), max)
         val idle = row.lastDirect?.takeIf { ChronoUnit.DAYS.between(it, today) >= IDLE_DAYS }
-        Hint(listOfNotNull(
-            stringResource(R.string.muscles_split, average(row.perWeek.direct), average(row.perWeek.indirect)),
-            row.planned?.let { stringResource(R.string.muscles_plan_value, average(it)) },
-            idle?.let { stringResource(R.string.muscles_last_direct, daysAgo(it, today)) },
-        ).joinToString(" · "))
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            SetsValues(row.perWeek, row.planned)
+            if (idle != null) Hint(stringResource(R.string.muscles_last_direct, daysAgo(idle, today)))
+        }
     }
 }

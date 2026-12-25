@@ -23,7 +23,7 @@ data class ExerciseStanding(
     val exerciseId: Long,
     val name: String,
     val trackingType: TrackingType,
-    /** Treinos completos com o exercício. */
+    /** Treinos completos com o exercício; zero se ele só foi feito em treinos parciais, e então não há marcas. */
     val sessionCount: Int,
     val lastStartedAt: Instant,
     /** Melhor série de todas: a maior carga e, nela, mais repetições. */
@@ -118,7 +118,10 @@ object ExerciseRecords {
 
     fun standings(performed: List<PerformedExercise>): List<ExerciseStanding> = byExercise(performed).mapNotNull { (key, rows) ->
         val outings = outings(rows)
-        val last = outings.lastOrNull() ?: return@mapNotNull null
+        // Feito só em treinos parciais: aparece entre os exercícios feitos, sem recordes nem marcas.
+        val last = outings.lastOrNull() ?: return@mapNotNull rows.filter { it.sets.isNotEmpty() }.maxByOrNull { it.startedAt }?.let {
+            ExerciseStanding(key.first!!, it.name, key.second, 0, it.startedAt, null, null, null, null, false, it.muscles)
+        }
         val record = records(outings).lastOrNull()
         ExerciseStanding(key.first!!, last.row.name, key.second, outings.size, last.row.startedAt,
             bestMark = outings.flatMap { it.marks }.maxWithOrNull(bestFirst).takeIf { key.second == TrackingType.WEIGHT_REPS },

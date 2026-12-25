@@ -33,6 +33,25 @@ class ExerciseProgressTest {
         }
     }
 
+    private fun values(vararg values: Double) = values.mapIndexed { i, value -> ProgressValue(i + 1L, Instant.parse("2026-12-%02dT12:00:00Z".format(i + 1)), value) }
+
+    @Test fun `compara o mais recente com o primeiro do periodo e com o anterior`() {
+        val all = values(20.0, 25.0, 30.0, 27.5)
+        assertEquals(ProgressComparison(7.5, -2.5), ExerciseProgress.compare(all, all))
+        // O primeiro muda com o período; o anterior é sempre o treino imediatamente anterior.
+        assertEquals(ProgressComparison(2.5, -2.5), ExerciseProgress.compare(all, all.drop(1)))
+        assertEquals("sem alteração é zero, e não ausência", ProgressComparison(0.0, 0.0), values(10.0, 10.0).let { ExerciseProgress.compare(it, it) })
+        assertEquals(ProgressComparison(0.1, 0.1), values(0.2, 0.3).let { ExerciseProgress.compare(it, it) })
+    }
+
+    @Test fun `sem outro treino nao ha comparacao`() {
+        assertEquals(ProgressComparison(null, null), ExerciseProgress.compare(emptyList(), emptyList()))
+        assertEquals(ProgressComparison(null, null), values(20.0).let { ExerciseProgress.compare(it, it) })
+        assertEquals(ProgressComparison(null, null), ExerciseProgress.compare(values(20.0), emptyList()))
+        // Um só no período ainda se compara com o anterior, que ficou fora dele.
+        assertEquals(ProgressComparison(null, 5.0), values(20.0, 25.0).let { ExerciseProgress.compare(it, it.drop(1)) })
+    }
+
     /** UX-FB-35: a carga escolhida decide a série; as marcas de repetições são inteiras. */
     @Test fun `repeticoes na mesma carga usam o mesmo periodo e marcas inteiras`() {
         assertEquals(listOf(ProgressMetric.MAX_WEIGHT, ProgressMetric.REPS_AT_LOAD, ProgressMetric.VOLUME), ProgressMetric.available(TrackingType.WEIGHT_REPS))

@@ -20,6 +20,7 @@ data class Session(
     val exercises: List<SessionExercise>,
     /** Referência fraca à divisão de origem (sem FK); usada na Home para indicar o treino em andamento. */
     val sourceWorkoutId: Long? = null,
+    val sourcePlanId: Long? = null,
     /** S15: registro parcial (somente sessões concluídas). */
     val isPartial: Boolean = false,
     /** S16: cronômetro da série de tempo em andamento (no máximo um por treino). */

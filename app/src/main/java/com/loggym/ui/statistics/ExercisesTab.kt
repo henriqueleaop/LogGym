@@ -17,11 +17,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import com.loggym.R
 import com.loggym.domain.logic.ExerciseStanding
+import com.loggym.domain.logic.PlanOption
+import com.loggym.domain.logic.PlanStatus
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.ui.components.ChoiceDialog
 import com.loggym.ui.components.ClearMissingGroup
 import com.loggym.ui.components.EmptyState
-import com.loggym.ui.components.FilterButton
+import com.loggym.ui.components.ClearableFilterChip
 import com.loggym.ui.components.LocalMuscleGroups
 import com.loggym.ui.components.SortMenu
 import com.loggym.ui.components.label
@@ -32,7 +34,7 @@ import com.loggym.ui.util.formatDay
 import com.loggym.ui.util.recordValue
 
 internal fun LazyListScope.exerciseItems(state: StatisticsUiState, query: String, onQuery: (String) -> Unit, onGroup: (MuscleGroupId?) -> Unit,
-    onOrder: (ExerciseOrder) -> Unit, onClear: () -> Unit, onOpen: (ExerciseStanding) -> Unit) {
+    onPlan: (String?) -> Unit, onWorkout: (String?) -> Unit, onOrder: (ExerciseOrder) -> Unit, onClear: () -> Unit, onOpen: (ExerciseStanding) -> Unit) {
     val rows = state.exercises ?: return
     item(key = "search") {
         OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().testTag("statistics-search"), label = { Text(stringResource(R.string.history_filter_search)) },
@@ -41,47 +43,73 @@ internal fun LazyListScope.exerciseItems(state: StatisticsUiState, query: String
             }))
     }
     // Sem nenhum exercício feito não há o que filtrar.
-    if (state.exerciseGroups.isNotEmpty() || state.group != null) item(key = "groups") { GroupFilter(state.group, state.exerciseGroups, onGroup) }
+    if (state.exerciseGroups.isNotEmpty() || state.planOptions.isNotEmpty() || state.group != null) item(key = "groups") { ExerciseFilters(state, onGroup, onPlan, onWorkout) }
     if (rows.isEmpty()) item(key = "exercises-empty") {
-        val filtered = state.query.isNotBlank() || state.group != null
+        val filtered = state.query.isNotBlank() || state.group != null || state.planFilter != null
         Column {
             EmptyState(stringResource(when {
                 !filtered -> R.string.records_empty
-                state.group == null -> R.string.exercises_not_found
+                state.group == null && state.planFilter == null -> R.string.exercises_not_found
                 else -> R.string.exercises_filter_empty
             }))
             if (filtered) TextButton(onClear, Modifier.testTag("exercises-clear")) { Text(stringResource(R.string.history_filter_clear)) }
         }
     } else item(key = "order") {
-        TitleWithAction(pluralStringResource(R.plurals.exercises_count, rows.size, rows.size)) {
+        TitleWithAction(pluralStringResource(R.plurals.exercises_count, rows.size, rows.size), stringResource(R.string.exercises_info)) {
             SortMenu(listOf(ExerciseOrder.RECENT to stringResource(R.string.exercises_order_recent),
-                ExerciseOrder.LONGEST_WITHOUT_RECORD to stringResource(R.string.exercises_order_stale)), state.order, "statistics-order", onSelect = onOrder)
+                ExerciseOrder.LONGEST_WITHOUT_RECORD to stringResource(R.string.exercises_order_stale),
+                ExerciseOrder.NAME to stringResource(R.string.exercises_order_name)), state.order, "statistics-order", onSelect = onOrder)
         }
     }
     items(rows, key = { "exercise-${it.exerciseId}-${it.trackingType}" }) { row -> ExerciseRow(row) { onOpen(row) } }
-    if (rows.isNotEmpty()) item(key = "exercises-hint") { Hint(stringResource(R.string.records_hint)) }
 }
 
-/** Grupo e, depois de escolhido, os subgrupos dele; só os que têm exercício feito. A classificação é a da biblioteca. */
+/**
+ * Grupo e plano. O subgrupo e o treino só aparecem depois deles, com as opções do que foi escolhido, para a tela começar com
+ * dois botões. Só há opções com exercício feito, e cada escolha tem o próprio "X".
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupFilter(selected: MuscleGroupId?, used: Set<MuscleGroupId>, onSelect: (MuscleGroupId?) -> Unit) {
-    ClearMissingGroup(selected) { onSelect(null) }
+private fun ExerciseFilters(state: StatisticsUiState, onGroup: (MuscleGroupId?) -> Unit, onPlan: (String?) -> Unit, onWorkout: (String?) -> Unit) {
+    val selected = state.group
+    val used = state.exerciseGroups
+    ClearMissingGroup(selected) { onGroup(null) }
     val hierarchy = LocalMuscleGroups.current.hierarchy
     val options = rememberMuscleGroupOptions(used)
     val root = selected?.let(hierarchy::rootOf)
     val subgroups = options.firstOrNull { it.group == root }?.subgroups.orEmpty().filter { it in used || it == selected }
+    val plan = state.planFilter
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val close = { open = null }
     val groupTitle = stringResource(R.string.exercises_filter_group)
     val subgroupTitle = stringResource(R.string.exercises_filter_subgroup)
+    val planTitle = stringResource(R.string.exercises_filter_plan)
+    val workoutTitle = stringResource(R.string.history_filter_workout)
+    @Composable fun chip(name: String, title: String, value: String?, onClear: () -> Unit) =
+        ClearableFilterChip("statistics-$name", title, value, stringResource(R.string.filter_clear, title), { open = name }, onClear)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        FilterButton("statistics-group", groupTitle, root?.label()) { open = "group" }
-        if (root != null && subgroups.isNotEmpty()) FilterButton("statistics-subgroup", subgroupTitle, selected.takeIf { it != root }?.label()) { open = "subgroup" }
+        chip("group", groupTitle, root?.label()) { onGroup(null) }
+        if (root != null && subgroups.isNotEmpty()) chip("subgroup", subgroupTitle, selected.takeIf { it != root }?.label()) { onGroup(root) }
+        if (state.planOptions.isNotEmpty()) chip("plan", planTitle, plan?.label()) { onPlan(null) }
+        if (plan != null) chip("workout", workoutTitle, state.workoutFilter?.name?.ifEmpty { stringResource(R.string.exercises_workout_unnamed) }) { onWorkout(null) }
     }
     when (open) {
-        "group" -> ChoiceDialog(groupTitle, options.map { it.group }.filter { it in used }.map { it to it.optionLabel() }, root, close) { close(); onSelect(it) }
-        "subgroup" -> ChoiceDialog(subgroupTitle, subgroups.map { it to it.optionLabel() }, selected.takeIf { it != root }, close) { close(); onSelect(it ?: root) }
+        "group" -> ChoiceDialog(groupTitle, options.map { it.group }.filter { it in used }.map { it to it.optionLabel() }, root, close) { close(); onGroup(it) }
+        "subgroup" -> ChoiceDialog(subgroupTitle, subgroups.map { it to it.optionLabel() }, selected.takeIf { it != root }, close) { close(); onGroup(it ?: root) }
+        "plan" -> ChoiceDialog(planTitle, state.planOptions.map { it.key to it.optionLabel() }, plan?.key, close) { close(); onPlan(it) }
+        "workout" -> ChoiceDialog(workoutTitle, plan?.workouts.orEmpty().map { it.key to it.name.ifEmpty { stringResource(R.string.exercises_workout_unnamed) } },
+            state.workoutFilter?.key, close) { close(); onWorkout(it) }
     }
+}
+
+@Composable
+private fun PlanOption.label() = name.ifEmpty { stringResource(R.string.exercises_plan_unnamed) }
+
+@Composable
+private fun PlanOption.optionLabel() = when (status) {
+    PlanStatus.ACTIVE -> stringResource(R.string.exercises_plan_active, label())
+    PlanStatus.INACTIVE -> label()
+    PlanStatus.DELETED -> stringResource(R.string.exercises_plan_deleted, label())
 }
 
 @Composable
@@ -96,6 +124,7 @@ private fun ExerciseRow(row: ExerciseStanding, onClick: () -> Unit) {
         val status = when {
             since == 0 -> stringResource(R.string.exercises_record_last)
             since != null -> pluralStringResource(R.plurals.exercises_record_ago, since, since)
+            row.sessionCount == 0 -> stringResource(R.string.exercises_only_partial)
             row.sessionCount == 1 -> stringResource(R.string.exercises_first_time)
             else -> pluralStringResource(R.plurals.exercises_no_record, row.sessionCount, row.sessionCount)
         }

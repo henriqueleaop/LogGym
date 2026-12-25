@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -19,6 +20,7 @@ import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.WeightFormat
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.EmptyState
+import com.loggym.ui.components.InfoTip
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.SectionHeading
 import com.loggym.ui.theme.LogGymSpacing
@@ -34,15 +36,19 @@ internal fun ExerciseRecordsPane(state: ExerciseHistoryUiState, type: TrackingTy
             state.stats == null && state.loading -> { LoadingState(); return@Column }
             state.stats == null && state.failed -> { HistoryError(onRetry); return@Column }
         }
-        val standing = remember(state.performed) { ExerciseRecords.standings(state.performed).firstOrNull() }
+        val standing = remember(state.performed) { ExerciseRecords.standings(state.performed).firstOrNull()?.takeIf { it.sessionCount > 0 } }
         if (standing == null) { EmptyState(stringResource(R.string.records_empty)); return@Column }
         val records = remember(state.performed) { ExerciseRecords.all(state.performed).asReversed() }
         val loads = remember(state.performed) { ExerciseRecords.bestByLoad(state.performed) }
         val volume = state.progress.filter { it.volumeKg != null }.maxByOrNull { it.volumeKg!! }
-        Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Column {
             Text(recordValue(standing.bestMark, standing.bestDurationSeconds), Modifier.testTag("records-best"), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(if (type == TrackingType.TIME) R.string.progress_max_duration else R.string.records_best_set),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val timed = type == TrackingType.TIME
+            val label = stringResource(if (timed) R.string.progress_max_duration else R.string.records_best_set)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                InfoTip(label, stringResource(if (timed) R.string.records_best_time_info else R.string.records_best_set_info))
+            }
         }
         if (standing.reachedTopOfTarget) Text(stringResource(R.string.records_top_of_target_long), Modifier.testTag("records-top"),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -54,13 +60,15 @@ internal fun ExerciseRecordsPane(state: ExerciseHistoryUiState, type: TrackingTy
                 RecordRow("${WeightFormat.format(best.weightKg)} kg", pluralStringResource(R.plurals.repetitions, best.reps, best.reps), best.startedAt.formatDay())
             }
         }
-        SectionHeading(stringResource(R.string.records_latest))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionHeading(stringResource(R.string.records_latest))
+            InfoTip(stringResource(R.string.records_latest), stringResource(R.string.records_info))
+        }
         if (records.isEmpty()) Text(stringResource(R.string.records_none), style = MaterialTheme.typography.bodyMedium)
         records.take(MAX_RECORDS).forEachIndexed { index, record ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             RecordRow(stringResource(record.kind.labelRes()), recordValue(record.mark, record.durationSeconds), record.startedAt.formatDay())
         }
-        Text(stringResource(R.string.records_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

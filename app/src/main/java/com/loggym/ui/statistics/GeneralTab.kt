@@ -42,7 +42,7 @@ private fun RowScope.WeekValue(value: String, label: String, tag: String, onClic
 
 @Composable
 internal fun DurationsCard(durations: TrainingDurations) {
-    StatisticsCard(stringResource(R.string.durations_title), Modifier.testTag("durations-card")) {
+    StatisticsCard(stringResource(R.string.durations_title), Modifier.testTag("durations-card"), stringResource(R.string.durations_hint)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(compactDuration(durations.totalSeconds), Modifier.testTag("durations-total"), style = MaterialTheme.typography.titleLarge)
             Hint(stringResource(R.string.durations_total))
@@ -57,6 +57,5 @@ internal fun DurationsCard(durations: TrainingDurations) {
                 Text(stringResource(R.string.durations_average, compactDuration(workout.averageSeconds)), style = MaterialTheme.typography.bodyLarge)
             }
         }
-        Hint(stringResource(R.string.durations_hint))
     }
 }

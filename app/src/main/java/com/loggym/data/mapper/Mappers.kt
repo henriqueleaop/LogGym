@@ -100,7 +100,9 @@ internal fun List<com.loggym.data.local.dao.PerformedSetRow>.toPerformedExercise
         val row = rows.first()
         com.loggym.domain.model.PerformedExercise(row.sessionId, row.startedAt, row.isPartial, row.exerciseId, row.exerciseName,
             currentMuscles(row.currentGroups, row.currentPrimary, row.muscleGroups, row.primaryGroup), row.trackingType,
-            row.targetSets, row.repMax, row.plannedId, rows.map { it.set.toDomain() })
+            row.targetSets, row.repMax, row.plannedId, rows.map { it.set.toDomain() },
+            com.loggym.domain.model.WorkoutOrigin(row.planId, row.planName, row.workoutId, row.workoutName,
+                row.workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, null, row.workoutName)))
     }
 
 internal fun com.loggym.data.local.dao.PlannedExerciseRow.toDomain() = com.loggym.domain.model.SessionPlannedExercise(planned.sessionId,
@@ -121,6 +123,7 @@ fun SessionWithExercises.toDomain() = Session(
     restTimer = restTimerOf(session),
     exercises = exercises.map { it.toDomain() }.sortedBy { it.position },
     sourceWorkoutId = session.sourceWorkoutId,
+    sourcePlanId = session.sourcePlanId,
     isPartial = session.isPartial,
     setTimer = setTimerOf(session, exercises),
     workoutColor = session.workoutColor,
