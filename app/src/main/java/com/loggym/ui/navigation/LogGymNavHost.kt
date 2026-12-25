@@ -191,7 +191,6 @@ fun LogGymNavHost(
                 }
             }, onOpenSession = { id ->
                 if (!locked && navController.currentBackStackEntry == entry) {
-                    navController.openHistoryList()
                     navController.navigate(HistoryDetailRoute(id))
                 }
             })
@@ -301,8 +300,12 @@ fun LogGymNavHost(
             HistoryDetailScreen(onBack = navigateBack, onDeleted = {
                 // S15: após excluir, a lista confirma a ação; a rota de detalhe não pode reaparecer.
                 if (navController.currentBackStackEntry == entry) {
-                    navController.previousBackStackEntry?.savedStateHandle?.set(KEY_HISTORY_FEEDBACK, R.string.history_deleted)
-                    navController.popBackStack()
+                    // Aberto pelas Estatísticas, segue para a lista: é nela que dá para desfazer.
+                    val list = if (navController.previousBackStackEntry?.destination?.hasRoute<StatisticsRoute>() == true) {
+                        navController.popBackStack()
+                        navController.openHistoryList()
+                    } else navController.previousBackStackEntry.also { navController.popBackStack() }
+                    list?.savedStateHandle?.set(KEY_HISTORY_FEEDBACK, R.string.history_deleted)
                 }
             })
         }
