@@ -2,7 +2,7 @@
 
 Situação: **pendente**. Regras na [decisão](../decisoes/estatisticas.md).
 
-Instale o APK desta branch por cima do atual. Os dados não mudam de formato, então os backups da 0.9.2 continuam valendo nos dois sentidos. Marque cada item com OK, Falhou ou Não testado.
+O APK de debug só instala por cima de outro APK de debug feito no mesmo computador. Se o Android recusar, porque o aparelho tem a versão publicada, **não desinstale: isso apaga os dados**. Use um emulador e importe nele um backup manual. Os dados não mudam de formato, então os backups da 0.9.2 continuam valendo nos dois sentidos. Marque cada item com OK, Falhou ou Não testado.
 
 A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao menos um treino completo.
 
