@@ -867,7 +867,7 @@
     <string name="muscles_parts_hint">Os subgrupos não somam o total: em cada exercício, o grupo conta só a maior participação entre eles.</string>
     <string name="muscles_frequency">Frequência com séries diretas</string>
     <string name="muscles_days_per_week">dias por semana</string>
-    <string name="muscles_interval">dias de intervalo, em média</string>
+    <string name="muscles_interval">média de dias entre treinos</string>
     <string name="muscles_last">último treino</string>
     <string name="muscles_never_direct">Nenhum exercício teve este músculo como principal até agora.</string>
     <string name="muscles_frequency_hint">Dias por semana e intervalo são do período escolhido.</string>

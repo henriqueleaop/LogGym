@@ -35,11 +35,15 @@ fun ExerciseHistorySheet(name: String, state: ExerciseHistoryUiState, onClose: (
         }
         ExerciseHistoryStatsLine(state.stats, Modifier.padding(horizontal = 16.dp))
         var tab by rememberSaveable { mutableIntStateOf(initialTab) }
-        PrimaryTabRow(tab, containerColor = androidx.compose.ui.graphics.Color.Transparent) {
+        val tabs: @Composable () -> Unit = {
             listOf(R.string.exercise_history_tab_sessions, R.string.exercise_history_tab_progress, R.string.exercise_history_tab_records).forEachIndexed { index, label ->
-                Tab(tab == index, { tab = index }, text = { Text(stringResource(label)) }, modifier = Modifier.testTag("exercise-history-tab-$index"))
+                Tab(tab == index, { tab = index }, text = { Text(stringResource(label), maxLines = 1) }, modifier = Modifier.testTag("exercise-history-tab-$index"))
             }
         }
+        // Com fonte grande os três nomes não cabem em partes iguais: a linha passa a rolar.
+        val transparent = androidx.compose.ui.graphics.Color.Transparent
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) PrimaryScrollableTabRow(tab, containerColor = transparent, edgePadding = 0.dp, minTabWidth = 72.dp, tabs = tabs)
+        else PrimaryTabRow(tab, containerColor = transparent, tabs = tabs)
         val type = state.type
         if (tab == 1 && type != null) ExerciseProgressPane(state, type, onRetry)
         else if (tab == EXERCISE_HISTORY_RECORDS && type != null) ExerciseRecordsPane(state, type, onRetry)

@@ -54,13 +54,13 @@ internal fun LazyListScope.planItems(state: StatisticsUiState, onPeriod: (PlanPe
     }
     if (adherence.skipped.isNotEmpty()) item(key = "plan-skipped") {
         StatisticsCard(stringResource(R.string.plan_skipped), Modifier.testTag("plan-skipped")) {
-            adherence.skipped.take(MAX_ROWS).forEach { ValueRow(it.name, pluralStringResource(R.plurals.plan_skipped_times, it.planned, it.skipped, it.planned)) }
+            adherence.skipped.take(MAX_ROWS).forEach { StackedRow(it.name, pluralStringResource(R.plurals.plan_skipped_times, it.planned, it.skipped, it.planned)) }
         }
     }
     if (adherence.swaps.isNotEmpty() || adherence.added.isNotEmpty()) item(key = "plan-changes") {
         StatisticsCard(stringResource(R.string.plan_changes), Modifier.testTag("plan-changes")) {
-            adherence.swaps.take(MAX_ROWS).forEach { ValueRow(stringResource(R.string.plan_swap, it.from, it.to), pluralStringResource(R.plurals.times, it.times, it.times)) }
-            adherence.added.take(MAX_ROWS).forEach { ValueRow(stringResource(R.string.plan_added, it.name), pluralStringResource(R.plurals.times, it.times, it.times)) }
+            adherence.swaps.take(MAX_ROWS).forEach { StackedRow(stringResource(R.string.plan_swap, it.from, it.to), pluralStringResource(R.plurals.times, it.times, it.times)) }
+            adherence.added.take(MAX_ROWS).forEach { StackedRow(stringResource(R.string.plan_added, it.name), pluralStringResource(R.plurals.times, it.times, it.times)) }
         }
     }
     item(key = "plan-sessions") {
@@ -102,6 +102,15 @@ private fun CountRow(name: String, count: PlannedCount, max: Float) {
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
         ValueRow(name, stringResource(R.string.plan_count, count.done, count.planned))
         StatisticsBar(count.done.toFloat(), 0f, count.planned.toFloat(), max)
+    }
+}
+
+/** Nome em cima e valor embaixo: nomes de exercício são longos para dividir a linha. */
+@Composable
+private fun StackedRow(name: String, value: String) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text(name, style = MaterialTheme.typography.bodyLarge)
+        Hint(value)
     }
 }
 
