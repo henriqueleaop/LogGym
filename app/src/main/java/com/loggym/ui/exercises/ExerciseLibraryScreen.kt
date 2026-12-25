@@ -120,7 +120,7 @@ internal fun ExerciseLibraryContent(
     }
 
     historyId?.let { id ->
-        allExercises.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it, onClose = { historyId = null }) }
+        allExercises.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it.id, it.name, it.trackingType, onClose = { historyId = null }) }
     }
     when (val current = dialog) {
         is ExerciseDialog.Details -> allExercises.firstOrNull { it.id == current.exerciseId }?.let { exercise ->

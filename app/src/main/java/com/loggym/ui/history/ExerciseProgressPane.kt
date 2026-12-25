@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.logic.ExerciseProgress
+import com.loggym.domain.logic.ExerciseRecords
 import com.loggym.domain.logic.ProgressMetric
 import com.loggym.domain.logic.ProgressPeriod
 import com.loggym.domain.logic.ProgressValue
@@ -42,6 +44,7 @@ import kotlin.math.roundToInt
 
 private fun ProgressMetric.labelRes() = when (this) {
     ProgressMetric.MAX_WEIGHT -> R.string.progress_max_weight
+    ProgressMetric.REPS_AT_LOAD -> R.string.progress_reps_at_load
     ProgressMetric.VOLUME -> R.string.progress_volume
     ProgressMetric.MAX_DURATION -> R.string.progress_max_duration
 }
@@ -55,6 +58,7 @@ private fun ProgressPeriod.labelRes() = when (this) {
 
 private fun ProgressMetric.format(value: Double): String = when (this) {
     ProgressMetric.MAX_WEIGHT -> "${WeightFormat.format(value)} kg"
+    ProgressMetric.REPS_AT_LOAD -> "${value.roundToInt()} rep."
     ProgressMetric.VOLUME -> SessionMetrics.formatVolumeKg(value)
     ProgressMetric.MAX_DURATION -> formatSetDuration(value.roundToInt())
 }
@@ -66,8 +70,14 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
     var metricIndex by rememberSaveable(type) { mutableIntStateOf(0) }
     var period by rememberSaveable { mutableStateOf(ProgressPeriod.SIX_MONTHS) }
     val metric = metrics[metricIndex.coerceIn(metrics.indices)]
-    val series = remember(state.progress, metric, period, state.today) {
-        ExerciseProgress.series(state.progress, metric, period, state.today, ZoneId.systemDefault())
+    // UX-FB-35: começa pela carga usada em mais treinos.
+    val loads = remember(state.performed) { ExerciseRecords.loads(state.performed) }
+    var chosenLoad by rememberSaveable { mutableStateOf<Double?>(null) }
+    val load = chosenLoad?.takeIf { it in loads } ?: loads.firstOrNull()
+    val series = remember(state.progress, state.performed, metric, period, load, state.today) {
+        val zone = ZoneId.systemDefault()
+        if (metric != ProgressMetric.REPS_AT_LOAD) ExerciseProgress.series(state.progress, metric, period, state.today, zone)
+        else ExerciseProgress.inPeriod(load?.let { ExerciseRecords.repsAt(state.performed, it) }.orEmpty(), period, state.today, zone)
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(LogGymSpacing.screen).testTag("exercise-progress"),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
@@ -85,12 +95,20 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
                 FilterChip(item == period, { period = item }, label = { Text(stringResource(item.labelRes())) })
             }
         }
+        if (metric == ProgressMetric.REPS_AT_LOAD && loads.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("progress-loads"),
+            horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            loads.sorted().forEach { item ->
+                FilterChip(item == load, { chosenLoad = item }, label = { Text("${WeightFormat.format(item)} kg") })
+            }
+        }
         if (series.isEmpty()) { EmptyState(stringResource(R.string.progress_empty)); return@Column }
-        var selectedId by rememberSaveable(metric, period) { mutableStateOf<Long?>(null) }
+        var selectedId by rememberSaveable(metric, period, load) { mutableStateOf<Long?>(null) }
         val selected = series.firstOrNull { it.sessionId == selectedId } ?: series.last()
         Column {
             Text(metric.format(selected.value), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("progress-value"))
-            Text("${stringResource(metric.labelRes())} · ${selected.startedAt.formatDay()}", style = MaterialTheme.typography.bodyMedium,
+            val label = if (metric == ProgressMetric.REPS_AT_LOAD && load != null) stringResource(R.string.progress_reps_with, WeightFormat.format(load))
+                else stringResource(metric.labelRes())
+            Text("$label · ${selected.startedAt.formatDay()}", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (series.size < 2) { Text(stringResource(R.string.progress_single), style = MaterialTheme.typography.bodyMedium); return@Column }
@@ -114,7 +132,7 @@ private fun ProgressChart(series: List<ProgressValue>, metric: ProgressMetric, s
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
     val measurer = rememberTextMeasurer()
-    val ticks = remember(series) { ExerciseProgress.ticks(series.minOf { it.value }, series.maxOf { it.value }) }
+    val ticks = remember(series) { ExerciseProgress.ticks(series.minOf { it.value }, series.maxOf { it.value }, minStep = if (metric == ProgressMetric.REPS_AT_LOAD) 1.0 else 0.0) }
     val tickLabels = remember(ticks, metric, style) { ticks.map { measurer.measure(metric.format(it), style) } }
     val dates = remember(series, style) { listOf(first, last).map { measurer.measure(it.startedAt.formatDay(), style) } }
     val gutter = tickLabels.maxOf { it.size.width }

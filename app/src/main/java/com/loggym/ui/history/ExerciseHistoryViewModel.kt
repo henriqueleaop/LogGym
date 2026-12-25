@@ -20,6 +20,8 @@ data class ExerciseHistoryUiState(val exerciseId: Long? = null, val type: Tracki
     val stats: ExerciseHistoryStats? = null,
     /** UX-FB-08: pontos da evolução, carregados com a primeira página. */
     val progress: List<ExerciseProgressPoint> = emptyList(),
+    /** UX-FB-35: séries de todos os treinos do exercício, para recordes e repetições na mesma carga. */
+    val performed: List<com.loggym.domain.model.PerformedExercise> = emptyList(),
     val today: LocalDate = LocalDate.of(1970, 1, 1))
 
 @HiltViewModel
@@ -50,8 +52,9 @@ class ExerciseHistoryViewModel @Inject constructor(private val repository: Sessi
                 val page = repository.getExerciseHistoryPage(id, type, current.nextCursor)
                 val stats = current.stats ?: repository.getExerciseHistoryStats(id, type)
                 val progress = if (current.stats != null) current.progress else repository.getExerciseProgress(id, type)
+                val performed = if (current.stats != null) current.performed else repository.getPerformedExercise(id, type)
                 if (ticket == request) state.update { it.copy(entries = current.entries + page.entries,
-                    loading = false, nextCursor = page.nextCursor, stats = stats, progress = progress) }
+                    loading = false, nextCursor = page.nextCursor, stats = stats, progress = progress, performed = performed) }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 if (ticket == request) state.update { it.copy(loading = false, failed = true) }

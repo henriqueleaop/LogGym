@@ -32,4 +32,16 @@ class ExerciseProgressTest {
             assertTrue(ticks.zipWithNext().all { (a, b) -> b > a })
         }
     }
+
+    /** UX-FB-35: a carga escolhida decide a série; as marcas de repetições são inteiras. */
+    @Test fun `repeticoes na mesma carga usam o mesmo periodo e marcas inteiras`() {
+        assertEquals(listOf(ProgressMetric.MAX_WEIGHT, ProgressMetric.REPS_AT_LOAD, ProgressMetric.VOLUME), ProgressMetric.available(TrackingType.WEIGHT_REPS))
+        val values = listOf(ProgressValue(2, Instant.parse("2026-12-10T12:00:00Z"), 10.0), ProgressValue(1, Instant.parse("2026-09-18T12:00:00Z"), 7.0))
+        assertEquals(listOf(2L), ExerciseProgress.inPeriod(values, ProgressPeriod.THREE_MONTHS, today, ZoneOffset.UTC).map { it.sessionId })
+        assertEquals(listOf(1L, 2L), ExerciseProgress.inPeriod(values, ProgressPeriod.ALL, today, ZoneOffset.UTC).map { it.sessionId })
+        for ((min, max) in listOf(7.0 to 8.0, 10.0 to 10.0, 1.0 to 3.0, 7.0 to 30.0)) {
+            val ticks = ExerciseProgress.ticks(min, max, minStep = 1.0)
+            assertTrue("$ticks", ticks.all { it % 1.0 == 0.0 } && ticks.first() <= min && ticks.last() >= max && ticks.size >= 2)
+        }
+    }
 }
