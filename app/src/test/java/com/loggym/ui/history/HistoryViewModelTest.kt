@@ -35,7 +35,7 @@ class HistoryViewModelTest {
     private val zone = ZoneId.of("America/Sao_Paulo")
     /** 18/12/2026 12:00 em São Paulo. */
     private val clock = Clock.fixed(Instant.parse("2026-12-18T15:00:00Z"), ZoneOffset.UTC)
-    @After fun close() { models.clear() }
+    @After fun close() { models.clearAndJoin() }
 
     private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
     private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, library, PersistenceCoordinator()))

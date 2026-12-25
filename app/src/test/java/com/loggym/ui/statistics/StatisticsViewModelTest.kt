@@ -45,7 +45,7 @@ class StatisticsViewModelTest {
 
     private fun viewModel() = StatisticsViewModel(statisticsSource(repository, preferences, plan), exerciseLibrary(library), clock, ZoneOffset.UTC, saved)
 
-    @After fun close() { models.clear() }
+    @After fun close() { models.clearAndJoin() }
 
     @Test fun overviewIsAbsentWithoutSessionsAndFollowsHistoryChanges() = runTest {
         val vm = models.retain(viewModel())

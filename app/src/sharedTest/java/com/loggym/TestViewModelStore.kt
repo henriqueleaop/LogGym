@@ -28,9 +28,14 @@ class TestViewModelStore {
         return ViewModelProvider(store, factory)["test-vm-${nextKey++}", model.javaClass]
     }
 
-    /** Espera o que foi cancelado terminar: uma conta em outra thread ainda devolve o resultado ao Main, que o teste desfaz em seguida. */
-    fun clear() {
-        store.clear()
+    fun clear() = store.clear()
+
+    /**
+     * Também espera o que foi cancelado terminar: uma conta em outra thread ainda devolve o resultado ao Main, que o teste JVM desfaz em seguida.
+     * Não chame na thread principal do aparelho: ela ficaria parada esperando por si mesma.
+     */
+    fun clearAndJoin() {
+        clear()
         runBlocking { withTimeout(5_000) { jobs.joinAll() } }
     }
 }

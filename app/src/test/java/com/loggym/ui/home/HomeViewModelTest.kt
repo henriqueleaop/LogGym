@@ -56,7 +56,7 @@ class HomeViewModelTest {
 
     @After
     fun tearDown() {
-        models.clear()
+        models.clearAndJoin()
         database.close()
     }
 
