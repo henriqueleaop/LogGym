@@ -385,6 +385,28 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("progress-since-previous").assert(hasText("Sem alteração em relação ao treino anterior")); capture("84-sem-alteracao")
     }
 
+    /** RF-280: datas escolhidas na evolução, com o mesmo seletor das outras abas. */
+    @Test fun progressCanBeLimitedToChosenDates() {
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
+        scrollTo("standing-$press"); compose.onNodeWithTag("standing-$press").performClick(); compose.awaitTag("progress-summary")
+        val today = LocalDate.now()
+        fun awaitChip(text: String) =
+            compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("progress-custom-period") and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("progress-custom-period").performScrollTo().performClick(); compose.awaitTag("date-dialog")
+        compose.pickDates(today.minusYears(2), today); awaitChip(today.minusYears(2).label() + " a " + today.label())
+        compose.onNodeWithTag("progress-custom-period").assertIsSelected()
+        compose.onNode(hasText("no último treino do período", substring = true)).assertExists(); capture("85-evolucao-datas")
+        // As datas sobrevivem à recriação da tela.
+        compose.activityRule.scenario.recreate(); awaitChip(today.minusYears(2).label() + " a " + today.label())
+        // Um período sem treinos fica vazio, com o filtro ainda à mão; o X volta aos 6 meses sem abrir o seletor.
+        compose.onNodeWithTag("progress-custom-period").performScrollTo().performClick(); compose.awaitTag("date-dialog")
+        compose.pickDates(today.minusYears(2), today.minusYears(2).plusDays(1)); compose.waitForNode("Nenhum treino completo com este dado no período.")
+        compose.onNodeWithTag("progress-custom-period-clear").performScrollTo().performClick(); awaitChip("Personalizado")
+        compose.onNodeWithTag("date-dialog").assertDoesNotExist(); compose.onNode(hasText("6 meses") and hasClickAction()).assertIsSelected()
+        compose.awaitTag("progress-summary")
+    }
+
     private fun SemanticsNodeInteraction.center() = fetchSemanticsNode().let { it.positionOnScreen + androidx.compose.ui.geometry.Offset(it.size.width / 2f, it.size.height / 2f) }
     /** Toque pelo sistema, que passa pela janela aberta por cima, como o do dedo. */
     private fun tap(at: androidx.compose.ui.geometry.Offset) {

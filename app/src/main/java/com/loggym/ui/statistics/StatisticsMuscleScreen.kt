@@ -65,7 +65,7 @@ fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<Local
                     if (detail.parts.isNotEmpty()) item(key = "parts") { PartsCard(viewModel.group!!, detail) }
                     item(key = "frequency") { FrequencyCard(detail, state.today) }
                     item(key = "contributors") {
-                        ContributorsCard(viewModel.group!!, detail) { id, name -> state.types[id]?.let { onOpenExercise(id, name, it) } }
+                        ContributorsCard(detail) { id, name -> state.types[id]?.let { onOpenExercise(id, name, it) } }
                     }
                 }
             }
@@ -148,27 +148,25 @@ private fun FrequencyCard(detail: MuscleDetail, today: LocalDate) {
 
 /** Diretas e indiretas em partes separadas: o título de cada uma diz por que o exercício conta, e a linha, como chegou ao valor. */
 @Composable
-private fun ContributorsCard(group: MuscleGroupId, detail: MuscleDetail, onOpen: (Long, String) -> Unit) {
+private fun ContributorsCard(detail: MuscleDetail, onOpen: (Long, String) -> Unit) {
     StatisticsCard(stringResource(R.string.muscles_contributors), Modifier.testTag("muscle-contributors")) {
         if (detail.contributors.isEmpty()) { Text(stringResource(R.string.muscles_no_contributors), style = MaterialTheme.typography.bodyMedium); return@StatisticsCard }
         val (direct, indirect) = detail.contributors.partition { it.isDirect }
-        if (direct.isNotEmpty()) ContributorsSection(SetsSeries.DIRECT, R.string.muscles_contributors_direct, stringResource(R.string.muscles_direct_reason, group.label()), direct, onOpen)
-        if (indirect.isNotEmpty()) ContributorsSection(SetsSeries.INDIRECT, R.string.muscles_contributors_indirect, stringResource(R.string.muscles_indirect_reason, group.label()), indirect, onOpen)
+        if (direct.isNotEmpty()) ContributorsSection(SetsSeries.DIRECT, R.string.muscles_contributors_direct, direct, onOpen)
+        if (indirect.isNotEmpty()) ContributorsSection(SetsSeries.INDIRECT, R.string.muscles_contributors_indirect, indirect, onOpen)
     }
 }
 
 private const val FULL_PARTICIPATION = 100
 
 @Composable
-private fun ContributorsSection(series: SetsSeries, title: Int, reason: String, rows: List<MuscleContributor>, onOpen: (Long, String) -> Unit) {
+private fun ContributorsSection(series: SetsSeries, title: Int, rows: List<MuscleContributor>, onOpen: (Long, String) -> Unit) {
     Column(Modifier.testTag("contributors-${series.name}")) {
-        Column(Modifier.fillMaxWidth().padding(vertical = LogGymSpacing.extraSmall).semantics(mergeDescendants = true) { heading() }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-                SeriesMark(series)
-                Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                Text(SessionMetrics.formatSets(rows.sumOf { it.equivalentSets }), style = MaterialTheme.typography.titleMedium)
-            }
-            Hint(reason)
+        Row(Modifier.fillMaxWidth().padding(vertical = LogGymSpacing.small).semantics(mergeDescendants = true) { heading() },
+            Arrangement.spacedBy(LogGymSpacing.small), Alignment.CenterVertically) {
+            SeriesMark(series)
+            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(SessionMetrics.formatSets(rows.sumOf { it.equivalentSets }), style = MaterialTheme.typography.titleMedium)
         }
         rows.forEach { row ->
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

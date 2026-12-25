@@ -52,7 +52,7 @@ class TimedExerciseFlowTest {
         val editorVm = models.retain(PlanEditorViewModel(SavedStateHandle(mapOf("planId" to plan)), plans, exercises))
         var sessionVm: SessionViewModel? = null
         var finished = false
-        val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
+        val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC, com.loggym.FakeUserPreferences()))
         compose.setContent {
             var stage by remember { mutableStateOf(0) }
             MaterialTheme {

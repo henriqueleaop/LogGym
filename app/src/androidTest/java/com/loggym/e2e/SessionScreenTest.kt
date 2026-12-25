@@ -54,7 +54,7 @@ class SessionScreenTest {
         plans.addExerciseToWorkout(workout, id, ExerciseTarget.Timed(2, 30, Duration.ofSeconds(60)))
         sessions.startSession(workout)
         vm = models.retain(SessionViewModel(sessions, clock))
-        val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
+        val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC, com.loggym.FakeUserPreferences()))
         compose.setContent {
             var open by remember { mutableStateOf(true) }
             val density = LocalDensity.current

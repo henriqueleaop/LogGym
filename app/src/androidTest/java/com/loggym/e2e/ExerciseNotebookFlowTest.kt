@@ -100,7 +100,7 @@ class ExerciseNotebookFlowTest {
             sessions.observeDraft().first()!!.id
         }
         val vm = models.retain(SessionViewModel(sessions, clock))
-        val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, clock, ZoneOffset.UTC))
+        val historyVm = models.retain(com.loggym.ui.history.ExerciseHistoryViewModel(sessions, clock, ZoneOffset.UTC, com.loggym.FakeUserPreferences()))
         compose.setContent { LogGymTheme { SessionScreen(onBack = {}, viewModel = vm, historyViewModel = historyVm) } }
         compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Anotações de Supino").fetchSemanticsNodes().isNotEmpty() }
         // RF-215: a alça começa na mesma borda esquerda do quadro da série 1 e mantém o alvo de 48 dp.

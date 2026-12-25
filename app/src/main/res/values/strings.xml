@@ -944,8 +944,6 @@
     <string name="muscles_month_name">Mês %1$s</string>
     <string name="muscles_contributors_direct">Séries diretas</string>
     <string name="muscles_contributors_indirect">Séries indiretas</string>
-    <string name="muscles_direct_reason">%1$s: músculo principal do exercício</string>
-    <string name="muscles_indirect_reason">%1$s: participa do exercício, e cada série conta só essa parte</string>
     <string name="muscles_contributor_factor">%1$s × fator %2$s</string>
     <string name="exercises_filter_plan">Plano</string>
     <string name="exercises_plan_active">%1$s (ativo)</string>
@@ -959,6 +957,7 @@
     <string name="records_best_time_info">A maior duração de uma série concluída em todo o histórico de treinos completos, e não só no último. Na série por lado, vale o melhor lado.</string>
     <string name="records_info">Recorde é uma carga maior que todas as anteriores ou, em uma carga já usada, mais repetições do que você já fez com ela ou com uma maior. Em exercícios de tempo, é a maior duração. O primeiro treino é a base de comparação, e treinos parciais não entram.</string>
     <string name="progress_latest">%1$s no treino mais recente · %2$s</string>
+    <string name="progress_latest_in_period">%1$s no último treino do período · %2$s</string>
     <string name="progress_info">O número em destaque é o do treino mais recente do período, e não o recorde. Toque em um ponto para ver o treino. Treinos parciais não entram.</string>
     <string name="progress_max_weight_info">Cada ponto é a maior carga usada naquele treino, sem considerar as repetições.</string>
     <string name="progress_reps_info">Cada ponto é o maior número de repetições em uma série com exatamente a carga escolhida. Treinos sem essa carga não aparecem.</string>

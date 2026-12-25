@@ -103,7 +103,7 @@ class SessionReorderAndSummaryTest {
 
     private fun mountSession() {
         vm = models.retain(SessionViewModel(sessions, clock, draftTimerStore = draftTimerStore))
-        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC))
+        val historyVm = models.retain(ExerciseHistoryViewModel(sessions, java.time.Clock.systemUTC(), java.time.ZoneOffset.UTC, com.loggym.FakeUserPreferences()))
         compose.setContent {
             var open by remember { mutableStateOf(true) }
             LogGymTheme(darkTheme = dark.value) {

@@ -39,7 +39,26 @@ enum class ProgressMetric {
     }
 }
 
-enum class ProgressPeriod(val months: Long?) { THREE_MONTHS(3), SIX_MONTHS(6), ONE_YEAR(12), ALL(null) }
+/** Período da evolução: uma janela pronta ([ProgressPeriod]) ou as datas escolhidas ([CustomPeriod]). */
+sealed interface ProgressRange {
+    fun includes(day: LocalDate, today: LocalDate): Boolean
+
+    /** Texto para o estado salvo; [parse] lê de volta. */
+    val key: String
+
+    companion object {
+        val DEFAULT: ProgressRange = ProgressPeriod.SIX_MONTHS
+
+        fun parse(key: String?): ProgressRange = ProgressPeriod.entries.firstOrNull { it.name == key } ?: CustomPeriod.parse(key) ?: DEFAULT
+    }
+}
+
+enum class ProgressPeriod(val months: Long?) : ProgressRange {
+    THREE_MONTHS(3), SIX_MONTHS(6), ONE_YEAR(12), ALL(null);
+
+    override fun includes(day: LocalDate, today: LocalDate) = months == null || !day.isBefore(today.minusMonths(months))
+    override val key: String get() = name
+}
 
 data class ProgressValue(val sessionId: Long, val startedAt: Instant, val value: Double)
 
@@ -48,14 +67,13 @@ data class ProgressComparison(val sinceFirst: Double?, val sincePrevious: Double
 
 object ExerciseProgress {
     /** Do mais antigo ao mais recente; treinos sem valor para a métrica são omitidos, nunca tratados como zero. */
-    fun series(points: List<ExerciseProgressPoint>, metric: ProgressMetric, period: ProgressPeriod, today: LocalDate, zone: ZoneId): List<ProgressValue> {
+    fun series(points: List<ExerciseProgressPoint>, metric: ProgressMetric, period: ProgressRange, today: LocalDate, zone: ZoneId): List<ProgressValue> {
         return inPeriod(points.mapNotNull { point -> metric.of(point)?.let { ProgressValue(point.sessionId, point.startedAt, it) } }, period, today, zone)
     }
 
     /** Só os treinos do período, do mais antigo ao mais recente. */
-    fun inPeriod(values: List<ProgressValue>, period: ProgressPeriod, today: LocalDate, zone: ZoneId): List<ProgressValue> {
-        val from = period.months?.let(today::minusMonths)
-        return values.filter { from == null || !TrainingDays.dayOf(it.startedAt, zone).isBefore(from) }
+    fun inPeriod(values: List<ProgressValue>, period: ProgressRange, today: LocalDate, zone: ZoneId): List<ProgressValue> {
+        return values.filter { period.includes(TrainingDays.dayOf(it.startedAt, zone), today) }
             .sortedWith(compareBy<ProgressValue> { it.startedAt }.thenBy { it.sessionId })
     }
 

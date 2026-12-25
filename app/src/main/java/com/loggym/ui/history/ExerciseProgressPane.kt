@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,11 +26,13 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.loggym.R
+import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.ExerciseProgress
 import com.loggym.domain.logic.ExerciseRecords
 import com.loggym.domain.logic.ProgressComparison
 import com.loggym.domain.logic.ProgressMetric
 import com.loggym.domain.logic.ProgressPeriod
+import com.loggym.domain.logic.ProgressRange
 import com.loggym.domain.logic.ProgressValue
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.WeightFormat
@@ -49,11 +52,16 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.loggym.domain.model.WeekStart
+import com.loggym.ui.components.DateFilterChip
+import com.loggym.ui.components.DateRangeDialog
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadingState
+import com.loggym.ui.components.rangeLabel
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import com.loggym.ui.util.formatSetDuration
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -84,7 +92,7 @@ private fun ProgressMetric.format(value: Double): String = when (this) {
 internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingType, onRetry: () -> Unit) {
     val metrics = ProgressMetric.available(type)
     var metricIndex by rememberSaveable(type) { mutableIntStateOf(0) }
-    var period by rememberSaveable { mutableStateOf(ProgressPeriod.SIX_MONTHS) }
+    var period by rememberSaveable(stateSaver = ProgressRangeSaver) { mutableStateOf(ProgressRange.DEFAULT) }
     val metric = metrics[metricIndex.coerceIn(metrics.indices)]
     // UX-FB-35: começa pela carga usada em mais treinos.
     val loads = remember(state.performed) { ExerciseRecords.loads(state.performed) }
@@ -113,11 +121,7 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
                 FilterChip(item == metric, { metricIndex = index }, label = { Text(stringResource(item.labelRes())) })
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            ProgressPeriod.entries.forEach { item ->
-                FilterChip(item == period, { period = item }, label = { Text(stringResource(item.labelRes())) })
-            }
-        }
+        PeriodChips(period, state.today, state.weekStart) { period = it }
         if (metric == ProgressMetric.REPS_AT_LOAD && loads.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("progress-loads"),
             horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             loads.sorted().forEach { item ->
@@ -130,7 +134,7 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
             Text(metric.format(latest.value), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("progress-value"))
             val label = if (byLoad && load != null) stringResource(R.string.progress_reps_with, WeightFormat.format(load)) else stringResource(metric.labelRes())
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.progress_latest, label, latest.startedAt.formatDay()), Modifier.weight(1f, fill = false),
+                Text(stringResource(if (period is CustomPeriod) R.string.progress_latest_in_period else R.string.progress_latest, label, latest.startedAt.formatDay()), Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 InfoTip(label, stringResource(metric.infoRes()) + "\n\n" + stringResource(R.string.progress_info))
             }
@@ -142,6 +146,27 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
             .entries.sortedByDescending { it.value }.map { it.key }.filter { it.second.isNotEmpty() }, Modifier.testTag("progress-legend"))
     }
 }
+
+/** As janelas prontas e o mesmo seletor de datas das outras abas; limpar volta aos 6 meses. */
+@Composable
+private fun PeriodChips(selected: ProgressRange, today: LocalDate, weekStart: WeekStart, onSelect: (ProgressRange) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val custom = selected as? CustomPeriod
+    val clear = { onSelect(ProgressRange.DEFAULT) }
+    FlowRow(Modifier.testTag("progress-period"), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        ProgressPeriod.entries.forEach { item ->
+            FilterChip(item == selected, { onSelect(item) }, label = { Text(stringResource(item.labelRes())) })
+        }
+        DateFilterChip("progress-custom-period", stringResource(R.string.history_filter_custom), custom?.let { rangeLabel(it.from, it.to) },
+            onClick = { choosing = true }, onClear = clear)
+    }
+    if (choosing) DateRangeDialog(custom?.from, custom?.to, today, weekStart, latest = today, onDismiss = { choosing = false }, onClear = clear) { from, to ->
+        choosing = false
+        onSelect(CustomPeriod(from, to))
+    }
+}
+
+private val ProgressRangeSaver = Saver<ProgressRange, String>({ it.key }, ProgressRange::parse)
 
 private fun ProgressMetric.infoRes() = when (this) {
     ProgressMetric.MAX_WEIGHT -> R.string.progress_max_weight_info

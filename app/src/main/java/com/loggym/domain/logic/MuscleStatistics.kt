@@ -24,10 +24,7 @@ sealed interface StatisticsPeriod {
         val DEFAULT: StatisticsPeriod = StatisticsWindow.DAYS_30
 
         /** Um texto inválido, ou de uma versão que não existe mais, volta ao padrão. */
-        fun parse(key: String?): StatisticsPeriod = StatisticsWindow.entries.firstOrNull { it.name == key } ?: runCatching {
-            val (from, to) = key!!.split(CustomPeriod.SEPARATOR).map(LocalDate::parse)
-            CustomPeriod(from, to)
-        }.getOrDefault(DEFAULT)
+        fun parse(key: String?): StatisticsPeriod = StatisticsWindow.entries.firstOrNull { it.name == key } ?: CustomPeriod.parse(key) ?: DEFAULT
     }
 }
 
@@ -40,13 +37,21 @@ enum class StatisticsWindow(val days: Int) : StatisticsPeriod {
 }
 
 /** Datas escolhidas, com as duas pontas incluídas. */
-data class CustomPeriod(val from: LocalDate, val to: LocalDate) : StatisticsPeriod {
+data class CustomPeriod(val from: LocalDate, val to: LocalDate) : StatisticsPeriod, ProgressRange {
     init { require(!from.isAfter(to)) { "O início vem depois do fim." } }
 
     override fun range(today: LocalDate): ClosedRange<LocalDate> = from..to
+    override fun includes(day: LocalDate, today: LocalDate) = day in from..to
     override val key: String get() = "$from$SEPARATOR$to"
 
-    internal companion object { const val SEPARATOR = "_" }
+    internal companion object {
+        private const val SEPARATOR = "_"
+
+        fun parse(key: String?): CustomPeriod? = runCatching {
+            val (from, to) = key!!.split(SEPARATOR).map(LocalDate::parse)
+            CustomPeriod(from, to)
+        }.getOrNull()
+    }
 }
 
 /**

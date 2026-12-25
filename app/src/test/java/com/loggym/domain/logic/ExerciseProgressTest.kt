@@ -23,6 +23,14 @@ class ExerciseProgressTest {
         assertEquals(listOf(ProgressMetric.MAX_DURATION), ProgressMetric.available(TrackingType.TIME))
     }
 
+    @Test fun `datas escolhidas incluem as duas pontas e voltam do estado salvo`() {
+        val points = listOf(point(1, "2026-08-31", 1.0), point(2, "2026-09-01", 2.0), point(3, "2026-09-30", 3.0), point(4, "2026-10-01", 4.0))
+        val september = CustomPeriod(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))
+        assertEquals(listOf(2L, 3L), ExerciseProgress.series(points, ProgressMetric.MAX_WEIGHT, september, today, ZoneOffset.UTC).map { it.sessionId })
+        for (range in ProgressPeriod.entries + september) assertEquals(range, ProgressRange.parse(range.key))
+        for (key in listOf(null, "", "DAYS_30", "2026-09-30_2026-09-01")) assertEquals("$key", ProgressRange.DEFAULT, ProgressRange.parse(key))
+    }
+
     @Test fun `marcas sao redondas, crescentes e cobrem os valores`() {
         assertEquals(listOf(40.0, 50.0, 60.0), ExerciseProgress.ticks(42.5, 60.0))
         for ((min, max) in listOf(0.0 to 0.0, 60.0 to 60.0, 0.0 to 3.0, 59.75 to 60.25, 1_234.0 to 9_876.5, 30.0 to 95.0, 2.5 to 400.0)) {
