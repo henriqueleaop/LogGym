@@ -47,6 +47,7 @@ import com.loggym.ui.statistics.StatisticsScreen
 private const val KEY_HOME_FEEDBACK = "homeFeedbackMessage"
 private const val KEY_HOME_FINISHED = "homeFinishedSessionId"
 private const val KEY_HISTORY_DATE = "historyOpenDate"
+private const val KEY_HISTORY_FILTER = "historyOpenFilter"
 private const val KEY_HISTORY_FEEDBACK = "historyFeedbackMessage"
 
 @Composable
@@ -182,14 +183,26 @@ fun LogGymNavHost(
         composable<StatisticsRoute> { entry -> RootEntry(entry, locks) {
             StatisticsScreen(onOpenDay = { date ->
                 if (!locked && navController.currentBackStackEntry == entry) {
-                    navController.selectRoot(TopLevelDestination.HISTORY)
-                    // A aba pode ter sido restaurada em um treino aberto: o dia é mostrado na lista.
-                    navController.popBackStack<HistoryRoute>(inclusive = false)
-                    runCatching { navController.getBackStackEntry<HistoryRoute>() }.getOrNull()
-                        ?.savedStateHandle?.set(KEY_HISTORY_DATE, date.toString())
+                    navController.openHistoryList()?.savedStateHandle?.set(KEY_HISTORY_DATE, date.toString())
+                }
+            }, onOpenMuscle = { group, window ->
+                if (!locked && navController.currentBackStackEntry == entry) {
+                    navController.navigate(StatisticsMuscleRoute(group.key, window.name)) { launchSingleTop = true }
+                }
+            }, onOpenSession = { id ->
+                if (!locked && navController.currentBackStackEntry == entry) {
+                    navController.openHistoryList()
+                    navController.navigate(HistoryDetailRoute(id))
                 }
             })
         } }
+        composable<StatisticsMuscleRoute> { entry ->
+            com.loggym.ui.statistics.StatisticsMuscleScreen(onBack = navigateBack, onOpenHistory = { filter ->
+                if (navController.currentBackStackEntry == entry) {
+                    navController.openHistoryList()?.savedStateHandle?.set(KEY_HISTORY_FILTER, com.loggym.ui.history.encodeFilter(filter))
+                }
+            })
+        }
         composable<PlanEditorRoute> { entry ->
             val route = entry.toRoute<PlanEditorRoute>()
             val viewModel = hiltViewModel<PlanEditorViewModel>(entry)
@@ -280,6 +293,8 @@ fun LogGymNavHost(
                 onFeedbackConsumed = { entry.savedStateHandle[KEY_HISTORY_FEEDBACK] = null },
                 openDate = entry.savedStateHandle.getStateFlow<String?>(KEY_HISTORY_DATE, null).collectAsState().value,
                 onOpenDateConsumed = { entry.savedStateHandle[KEY_HISTORY_DATE] = null },
+                openFilter = entry.savedStateHandle.getStateFlow<ArrayList<String?>?>(KEY_HISTORY_FILTER, null).collectAsState().value,
+                onOpenFilterConsumed = { entry.savedStateHandle[KEY_HISTORY_FILTER] = null },
             )
         } }
         composable<HistoryDetailRoute> { entry ->
@@ -304,6 +319,13 @@ fun LogGymNavHost(
     }
 }
 
+
+/** Abre a aba Histórico na lista: ela pode ter sido restaurada em um treino aberto. */
+private fun NavHostController.openHistoryList(): NavBackStackEntry? {
+    selectRoot(TopLevelDestination.HISTORY)
+    popBackStack<HistoryRoute>(inclusive = false)
+    return runCatching { getBackStackEntry<HistoryRoute>() }.getOrNull()
+}
 
 @Composable
 private fun RootEntry(entry: NavBackStackEntry,

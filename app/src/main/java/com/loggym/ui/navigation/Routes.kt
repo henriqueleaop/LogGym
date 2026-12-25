@@ -14,6 +14,10 @@ data object PlansRoute
 @Serializable
 data object StatisticsRoute
 
+/** UX-FB-35: detalhe de um músculo; [window] é o nome da janela escolhida na lista. */
+@Serializable
+data class StatisticsMuscleRoute(val groupKey: String, val window: String)
+
 @Serializable
 data class PlanEditorRoute(val planId: Long, val focusWorkoutId: Long? = null)
 
