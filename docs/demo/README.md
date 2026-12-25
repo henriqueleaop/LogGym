@@ -5,7 +5,7 @@
 ## Importar no app
 
 1. Copie o arquivo para o aparelho (ex.: pasta Downloads). No emulador: `adb push docs/demo/loggym-demo-historico.loggym /sdcard/Download/`.
-2. Ajustes → Backup e restauração → Importar backup → escolha o arquivo.
+2. Configurações → Dados e backup → Importar backup → escolha o arquivo.
 3. Confira o resumo e toque em **Substituir dados**. Todos os dados atuais do app são substituídos.
 
 ## Gerar de novo com outra data final

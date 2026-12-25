@@ -229,7 +229,8 @@ class StatisticsTabsFlowTest {
         compose.pickDates(month.atDay(1), month.atEndOfMonth())
         val label = month.atDay(1).label() + " a " + month.atEndOfMonth().label()
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(label)).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and hasContentDescription("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        // Sem série de peito e sem meta registrada naquele mês, o grupo sai da lista em vez de aparecer com a meta de hoje.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("muscle-chest").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithTag("muscle-back").fetchSemanticsNodes().isNotEmpty() }
         capture("53-personalizado")
         compose.onNodeWithTag("muscle-back").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
         compose.onNodeWithTag("statistics-custom-period").assert(hasText(label)).assertIsSelected()
@@ -357,7 +358,7 @@ class StatisticsTabsFlowTest {
         val chart = compose.onNodeWithTag("muscle-weeks-chart").performScrollTo()
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }
         compose.awaitTag("chart-callout"); capture("63-coluna")
-        compose.onNodeWithTag("chart-callout").assert(hasText("Semana de", substring = true)).assert(hasContentDescription("0 diretas · 3 indiretas"))
+        compose.onNodeWithTag("chart-callout").assert(hasText("Semana de", substring = true)).assert(hasContentDescription("0 diretas · 3 indiretas · plano 1,5"))
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; awaitGone("chart-callout")
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; compose.awaitTag("chart-callout")
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height / 2f)) }

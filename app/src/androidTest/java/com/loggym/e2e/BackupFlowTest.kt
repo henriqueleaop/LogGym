@@ -60,7 +60,7 @@ class BackupFlowTest {
             val token = backup.state.value.token!!
             compose.runOnIdle { backup.confirmImport(token); backup.confirmImport(token) }
             waitStep(BackupStep.SUCCESS)
-            compose.waitUntil(10000) { compose.onAllNodesWithText("Backup e restauração").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10000) { compose.onAllNodesWithText("Dados e backup").fetchSemanticsNodes().isNotEmpty() }
             assertEquals(draft, runBlocking { sessions.observeDraft().first() })
             assertEquals(1L, coordinator.generation.value)
             // Não pode haver participantes antigos tentando escrever com IDs/geração substituídos.
