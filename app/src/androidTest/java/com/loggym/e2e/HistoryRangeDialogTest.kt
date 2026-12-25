@@ -18,9 +18,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryPeriod
 import com.loggym.domain.model.WeekStart
-import com.loggym.ui.history.RangeDialog
-import com.loggym.ui.history.rangeLocale
-import com.loggym.ui.history.RangeHeadline
+import com.loggym.ui.components.RangeDialog
+import com.loggym.ui.components.rangeLocale
+import com.loggym.ui.components.RangeHeadline
 import com.loggym.ui.theme.LogGymTheme
 import org.junit.*
 import org.junit.Assert.*
@@ -66,7 +66,7 @@ class HistoryRangeDialogTest {
 
     private fun show(filter: HistoryFilter, weekStart: WeekStart = WeekStart.DEFAULT): StateRestorationTester = StateRestorationTester(compose).also { tester ->
         val dark = InstrumentationRegistry.getArguments().getString("evidenceTheme") == "dark"
-        tester.setContent { LogGymTheme(darkTheme = dark) { RangeDialog(filter, weekStart, { dismissed++ }) { a, b -> applied = a to b } } }
+        tester.setContent { LogGymTheme(darkTheme = dark) { RangeDialog(filter.from, filter.to, weekStart, onDismiss = { dismissed++ }) { a, b -> applied = a to b } } }
     }
 
     @Test fun opensWithTheCurrentRangeKeepsItAndApplies() {
@@ -89,6 +89,16 @@ class HistoryRangeDialogTest {
         assertHeadline("15 dez. 2026", "Não escolhido")
         compose.onNodeWithText("Aplicar").performClick()
         assertEquals(from to from, applied)
+    }
+
+    /** Nas Estatísticas, o período termina no máximo hoje. */
+    @Test fun daysAfterTheLatestAreRejected() {
+        compose.setContent { LogGymTheme { RangeDialog(from, null, WeekStart.DEFAULT, latest = to, onDismiss = {}) { a, b -> applied = a to b } } }
+        compose.onNode(hasClickAction() and modeToggle).performClick()
+        val end = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("history-range")))[1]
+        end.performTextInput("21122026"); assertHeadline("15 dez. 2026", "Não escolhido")
+        end.performTextClearance(); end.performTextInput("20122026"); assertHeadline("15 dez. 2026", "20 dez. 2026")
+        compose.onNodeWithText("Aplicar").performClick(); assertEquals(from to to, applied)
     }
 
     @Test fun nothingChosenCannotBeAppliedAndCancelKeepsTheFilter() {

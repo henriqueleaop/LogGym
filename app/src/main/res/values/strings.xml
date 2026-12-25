@@ -876,6 +876,7 @@
     <string name="muscles_contributor_direct">%1$s · direta · participação %2$s</string>
     <string name="muscles_contributor_indirect">%1$s · indireta · participação %2$s</string>
     <string name="muscles_contributors_hint">Total do período, em séries equivalentes.</string>
+    <string name="sort_by">Ordenar por: %1$s</string>
     <string name="exercises_order_recent">Recentes</string>
     <string name="exercises_order_stale">Há mais tempo sem recorde</string>
     <string name="exercises_not_found">Nenhum exercício feito com esse nome.</string>
