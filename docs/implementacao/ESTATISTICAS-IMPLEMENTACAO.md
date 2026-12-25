@@ -49,6 +49,14 @@ Histórico simulado de 3 anos, com 783 treinos e 12.006 séries, no emulador: le
 
 Todas as abas, o detalhe do músculo, a folha do exercício, o Histórico e a Home, em 411 dp claro e escuro com fonte 1, em 320 dp claro com fonte 1 e em 320 dp claro e escuro com fonte 1,6. Três textos quebravam no meio da palavra com fonte 1,6 e foram corrigidos. As capturas não são versionadas.
 
+## Exportação manual por cima de outro arquivo
+
+Correção pedida pelo Rhuan em 25/12/2026, depois que um backup dele foi recusado com "Dados após o rodapé". A exportação manual abria o arquivo no modo `w`, que no Android 10 ou mais novo não apaga o conteúdo anterior. Se o arquivo escolhido já existia e era maior, o fim dele sobrava depois do backup novo, e o app informava sucesso.
+
+- **Agora:** a exportação manual trunca o arquivo, com a mesma função do backup automático (`openForReplacement`), e o relê depois de gravar. Se o destino mantiver o conteúdo antigo, informa falha.
+- **Não muda:** o formato v12 e a recusa de arquivos com sobra. O backup recusado foi recuperado fora do app, removendo só a sobra.
+- **Verificado:** o teste novo falhava antes da correção; 659 testes JVM, 0 falhas e 1 ignorado; lint com 0 erros; no emulador API 37, com o provedor de Downloads do Android, uma exportação de 188 KB sobre um arquivo de 1,4 MB ficou com 188 KB e foi aceita na importação. Nas classes instrumentadas que envolvem backup, 127 de 140 testes passaram na primeira execução. Os outros 13 falharam em telas, na maioria porque a janela do app não tinha o foco no emulador recém-ligado. Repetidas com o sistema estável, as cinco classes deles passaram inteiras. O restante da suíte não foi repetido.
+
 ## Pendências
 
 - CI com API 35, que depende de push autorizado.

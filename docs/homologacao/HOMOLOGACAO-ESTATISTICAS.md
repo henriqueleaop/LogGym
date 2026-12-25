@@ -35,6 +35,12 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | F13 | Abra no Histórico um treino novo e um antigo | O novo mostra as séries previstas; o antigo não mostra nada sobre isso |
 | F14 | No calendário do Histórico, mude de mês | A legenda mostra só as divisões daquele mês, e "Parcial" quando houver |
 
+## Backup
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F17 | Exporte um backup completo. Exporte outro **sem histórico**, escolhendo o mesmo arquivo para substituir. Importe-o e pare na prévia | O arquivo é aceito e a prévia mostra um backup sem histórico. Cancele para não substituir seus dados |
+
 ## Aparência
 
 | # | Passo | Esperado |
