@@ -131,6 +131,14 @@ fun HomeScreen(
         }
     }
 
+    // O resumo entra acima do que já estava na tela: sem rolar, ele ficaria escondido. Só na primeira vez que aparece.
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    var shownFinished by rememberSaveable { mutableStateOf<Long?>(null) }
+    val finishedId = state.finished?.session?.id
+    LaunchedEffect(finishedId) {
+        if (finishedId != null && finishedId != shownFinished) { shownFinished = finishedId; list.scrollToItem(0) }
+    }
+
     RootNavigationLock(state.isBusy || draftToDiscard != null)
     Scaffold(
         topBar = { TopAppBar(title = { LogGymHomeTitle() }) },
@@ -140,6 +148,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+            state = list,
             contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
         ) {
