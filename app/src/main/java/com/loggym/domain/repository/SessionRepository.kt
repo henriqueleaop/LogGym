@@ -24,6 +24,16 @@ interface SessionRepository {
     suspend fun getExerciseProgress(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType):
         List<com.loggym.domain.logic.ExerciseProgressPoint> = emptyList()
 
+    /** UX-FB-35: exercícios feitos nos treinos concluídos, com as séries concluídas, do treino mais recente ao mais antigo. */
+    fun observePerformedExercises(): Flow<List<com.loggym.domain.model.PerformedExercise>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /** Os mesmos dados de [observePerformedExercises], só de um exercício e tipo. */
+    suspend fun getPerformedExercise(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType):
+        List<com.loggym.domain.model.PerformedExercise> = emptyList()
+
+    /** UX-FB-35: o previsto em cada treino concluído que tem o dado, com a classificação atual dos exercícios. */
+    fun observePlannedExercises(): Flow<List<com.loggym.domain.model.SessionPlannedExercise>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
     fun observeSession(sessionId: Long): Flow<Session?>
 
     /**

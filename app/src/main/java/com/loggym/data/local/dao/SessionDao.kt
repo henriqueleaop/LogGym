@@ -23,6 +23,14 @@ private const val SET_VOLUME_SQL = """CASE
     WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment IN ('dumbbells', 'cables') THEN ss.weight_kg * ss.reps * 2
     ELSE ss.weight_kg * ss.reps END"""
 
+private const val PERFORMED_SETS_SQL = """SELECT ss.*, s.id AS sessionId, s.started_at AS startedAt, s.is_partial AS isPartial,
+    se.exercise_id AS exerciseId, se.exercise_name AS exerciseName, se.muscle_groups AS muscleGroups, se.primary_group AS primaryGroup,
+    e.muscle_groups AS currentGroups, e.primary_group AS currentPrimary, se.tracking_type AS trackingType,
+    se.target_sets AS targetSets, se.rep_max AS repMax, se.planned_id AS plannedId
+    FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
+    INNER JOIN sessions s ON s.id = se.session_id LEFT JOIN exercises e ON e.id = se.exercise_id
+    WHERE s.status = 'COMPLETED' AND ss.is_completed = 1"""
+
 /**
  * As alterações de séries só atingem rascunhos: o histórico concluído é somente leitura (RF-128).
  */
@@ -109,6 +117,25 @@ interface SessionDao {
         WHERE s.status = 'COMPLETED' GROUP BY se.id ORDER BY s.started_at DESC, se.position
     """)
     fun observeHistoryExerciseRows(): Flow<List<HistoryExerciseRow>>
+
+    /**
+     * UX-FB-35: séries concluídas dos treinos concluídos, uma por linha, com o exercício a que pertencem. Uma consulta só,
+     * para que exercício e séries nunca venham de momentos diferentes.
+     */
+    @Query("$PERFORMED_SETS_SQL ORDER BY s.started_at DESC, s.id DESC, se.position, se.id, ss.position, ss.id")
+    fun observePerformedSets(): Flow<List<PerformedSetRow>>
+
+    @Query("$PERFORMED_SETS_SQL AND se.exercise_id = :exerciseId AND se.tracking_type = :trackingType ORDER BY s.started_at DESC, s.id DESC, se.position, se.id, ss.position, ss.id")
+    suspend fun getPerformedSets(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType): List<PerformedSetRow>
+
+    /** UX-FB-35: o previsto em cada treino concluído, com a classificação atual do exercício. */
+    @Query("""
+        SELECT p.*, e.muscle_groups AS currentGroups, e.primary_group AS currentPrimary
+        FROM session_planned_exercises p INNER JOIN sessions s ON s.id = p.session_id
+        LEFT JOIN exercises e ON e.id = p.exercise_id
+        WHERE s.status = 'COMPLETED' ORDER BY s.started_at DESC, p.position, p.id
+    """)
+    fun observePlannedRows(): Flow<List<PlannedExerciseRow>>
 
     /** UX-FB-08: um ponto por treino completo. Em série dividida por lado vale o maior dos dois. */
     @Query("""
@@ -455,6 +482,30 @@ data class HistoryExerciseRow(
     val currentPrimary: MuscleGroupId?,
     val completedSets: Int,
     val volumeKg: Double?,
+)
+
+data class PerformedSetRow(
+    @androidx.room.Embedded val set: SessionSetEntity,
+    val sessionId: Long,
+    val startedAt: Instant,
+    val isPartial: Boolean,
+    val exerciseId: Long?,
+    val exerciseName: String,
+    val muscleGroups: Map<MuscleGroupId, Int>,
+    val primaryGroup: MuscleGroupId?,
+    /** Nulo quando o exercício não está mais no cadastro. */
+    val currentGroups: Map<MuscleGroupId, Int>?,
+    val currentPrimary: MuscleGroupId?,
+    val trackingType: com.loggym.domain.model.TrackingType,
+    val targetSets: Int,
+    val repMax: Int?,
+    val plannedId: Long?,
+)
+
+data class PlannedExerciseRow(
+    @androidx.room.Embedded val planned: SessionPlannedExerciseEntity,
+    val currentGroups: Map<MuscleGroupId, Int>?,
+    val currentPrimary: MuscleGroupId?,
 )
 
 data class ExerciseProgressRow(val sessionId: Long, val startedAt: Instant, val maxWeightKg: Double?, val volumeKg: Double?,
