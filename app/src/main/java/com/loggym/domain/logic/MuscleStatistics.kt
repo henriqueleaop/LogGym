@@ -12,11 +12,41 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
+/** Período das estatísticas por músculo: uma janela que termina hoje ou datas escolhidas. */
+sealed interface StatisticsPeriod {
+    /** Dias incluídos, com as duas pontas. */
+    fun range(today: LocalDate): ClosedRange<LocalDate>
+
+    /** Texto para o estado salvo e as rotas; [parse] lê de volta. */
+    val key: String
+
+    companion object {
+        val DEFAULT: StatisticsPeriod = StatisticsWindow.DAYS_30
+
+        /** Um texto inválido, ou de uma versão que não existe mais, volta ao padrão. */
+        fun parse(key: String?): StatisticsPeriod = StatisticsWindow.entries.firstOrNull { it.name == key } ?: runCatching {
+            val (from, to) = key!!.split(CustomPeriod.SEPARATOR).map(LocalDate::parse)
+            CustomPeriod(from, to)
+        }.getOrDefault(DEFAULT)
+    }
+}
+
 /** Janelas em dias corridos, com hoje incluído. */
-enum class StatisticsWindow(val days: Int) {
+enum class StatisticsWindow(val days: Int) : StatisticsPeriod {
     DAYS_7(7), DAYS_14(14), DAYS_30(30), DAYS_90(90);
 
-    fun range(today: LocalDate): ClosedRange<LocalDate> = today.minusDays(days - 1L)..today
+    override fun range(today: LocalDate): ClosedRange<LocalDate> = today.minusDays(days - 1L)..today
+    override val key: String get() = name
+}
+
+/** Datas escolhidas, com as duas pontas incluídas. */
+data class CustomPeriod(val from: LocalDate, val to: LocalDate) : StatisticsPeriod {
+    init { require(!from.isAfter(to)) { "O início vem depois do fim." } }
+
+    override fun range(today: LocalDate): ClosedRange<LocalDate> = from..to
+    override val key: String get() = "$from$SEPARATOR$to"
+
+    internal companion object { const val SEPARATOR = "_" }
 }
 
 /**
@@ -36,7 +66,11 @@ data class MuscleSets(val direct: BigDecimal, val indirect: BigDecimal) {
     }
 }
 
+/** Uma coluna do gráfico. */
 data class MuscleWeek(val start: LocalDate, val sets: MuscleSets)
+
+/** O que as colunas mostram: as últimas semanas do calendário ou o período escolhido, por semana ou por mês. */
+enum class MuscleChart { LAST_WEEKS, PERIOD_WEEKS, PERIOD_MONTHS }
 
 /** Um exercício que contribuiu com o grupo no período. */
 data class MuscleContributor(val exerciseId: Long?, val name: String, val setCount: Int, val factor: Int, val isDirect: Boolean,
@@ -44,7 +78,7 @@ data class MuscleContributor(val exerciseId: Long?, val name: String, val setCou
 
 data class MuscleOverview(
     val group: MuscleGroupId,
-    /** Séries por semana na janela. */
+    /** Séries por semana no período. */
     val perWeek: MuscleSets,
     /** Séries equivalentes de uma volta do plano ativo; nulo sem plano ativo. */
     val planned: BigDecimal?,
@@ -61,6 +95,7 @@ data class MuscleDetail(
     val total: MuscleSets,
     /** Séries por semana no período anterior de mesma duração; nulo se o histórico não o cobre inteiro. */
     val previousPerWeek: BigDecimal?,
+    val chart: MuscleChart,
     val weeks: List<MuscleWeek>,
     val parts: List<MusclePart>,
     val contributors: List<MuscleContributor>,
@@ -84,40 +119,42 @@ class MuscleStatistics(
     private val firstDay: LocalDate? = days.values.filter { !it.isAfter(today) }.minOrNull()
 
     /**
-     * Semanas pelas quais dividir a janela. Quem começou depois do início dela divide só pelo tempo desde o primeiro
+     * Semanas pelas quais dividir o período. Quem começou depois do início dele divide só pelo tempo desde o primeiro
      * treino, para a média não cair por dias em que ainda não usava o app; o mínimo é uma semana.
      */
-    fun weeksIn(window: StatisticsWindow): BigDecimal {
-        val since = firstDay?.let { ChronoUnit.DAYS.between(it, today) + 1 } ?: 0
-        return BigDecimal.valueOf(since.coerceIn(7L, window.days.toLong())).divide(BigDecimal.valueOf(7), 8, RoundingMode.HALF_UP)
+    fun weeksIn(period: StatisticsPeriod): BigDecimal {
+        val range = period.range(today)
+        val start = maxOf(range.start, firstDay ?: today)
+        return weeks(ChronoUnit.DAYS.between(start, minOf(range.endInclusive, today)) + 1)
     }
 
-    /** Grupos principais com séries na janela ou no plano ativo, do maior volume para o menor. */
-    fun overview(window: StatisticsWindow): List<MuscleOverview> {
-        val inWindow = inside(window.range(today))
-        val roots = (inWindow.map { it.muscles } + plannedExercises().map { it.first })
+    private fun weeks(days: Long): BigDecimal = BigDecimal.valueOf(days.coerceAtLeast(7)).divide(BigDecimal.valueOf(7), 8, RoundingMode.HALF_UP)
+
+    /** Grupos principais com séries no período ou no plano ativo, do maior volume para o menor. */
+    fun overview(period: StatisticsPeriod): List<MuscleOverview> {
+        val rows = inside(period.range(today))
+        val roots = (rows.map { it.muscles } + plannedExercises().map { it.first })
             .flatMapTo(LinkedHashSet()) { hierarchy.contributing(it).map(hierarchy::rootOf) }
-        return roots.map { overview(it, window, inWindow) }
+        return roots.map { overview(it, period, rows) }
             .sortedWith(compareByDescending<MuscleOverview> { it.perWeek.total }.thenByDescending { it.planned ?: BigDecimal.ZERO }
                 .thenBy(MuscleGroupId.order) { it.group })
     }
 
-    fun detail(group: MuscleGroupId, window: StatisticsWindow): MuscleDetail {
-        val range = window.range(today)
+    fun detail(group: MuscleGroupId, period: StatisticsPeriod): MuscleDetail {
+        val range = period.range(today)
         val rows = inside(range)
-        val weeks = weeksIn(window)
+        val weeks = weeksIn(period)
         val direct = rows.filter { isDirect(it.muscles, group) }.mapTo(java.util.TreeSet()) { days.getValue(it) }
-        val before = range.start.minusDays(window.days.toLong())..range.start.minusDays(1)
-        val thisWeek = weekStart.weekOf(today)
+        val length = ChronoUnit.DAYS.between(range.start, range.endInclusive) + 1
+        val before = range.start.minusDays(length)..range.start.minusDays(1)
+        val (chart, columns) = if (period is CustomPeriod) columns(group, period, rows) else MuscleChart.LAST_WEEKS to lastWeeks(group)
         return MuscleDetail(
-            overview = overview(group, window, rows),
+            overview = overview(group, period, rows),
             total = sum(rows, group),
             previousPerWeek = if (firstDay == null || firstDay.isAfter(before.start)) null
-                else sum(inside(before), group).perWeek(BigDecimal.valueOf(window.days.toLong()).divide(BigDecimal.valueOf(7), 8, RoundingMode.HALF_UP)).total,
-            weeks = (WEEKS - 1 downTo 0).map { ago ->
-                val start = thisWeek.minusWeeks(ago.toLong())
-                MuscleWeek(start, sum(inside(start..minOf(start.plusDays(6), today)), group))
-            },
+                else sum(inside(before), group).perWeek(weeks(length)).total,
+            chart = chart,
+            weeks = columns,
             parts = parts(group, rows, weeks),
             contributors = contributors(group, rows),
             directDaysPerWeek = BigDecimal.valueOf(direct.size.toLong()).divide(weeks, 4, RoundingMode.HALF_UP),
@@ -126,8 +163,27 @@ class MuscleStatistics(
         )
     }
 
-    private fun overview(group: MuscleGroupId, window: StatisticsWindow, rows: List<PerformedExercise>) = MuscleOverview(
-        group, sum(rows, group).perWeek(weeksIn(window)), planned(group),
+    /** Semanas do calendário até hoje, sem relação com a janela escolhida. */
+    private fun lastWeeks(group: MuscleGroupId): List<MuscleWeek> {
+        val thisWeek = weekStart.weekOf(today)
+        return (WEEKS - 1 downTo 0).map { ago ->
+            val start = thisWeek.minusWeeks(ago.toLong())
+            MuscleWeek(start, sum(inside(start..minOf(start.plusDays(6), today)), group))
+        }
+    }
+
+    /** O período escolhido inteiro, e só ele: as colunas somam o total. Períodos longos vão por mês, para caber na tela. */
+    private fun columns(group: MuscleGroupId, period: CustomPeriod, rows: List<PerformedExercise>): Pair<MuscleChart, List<MuscleWeek>> {
+        val byMonth = ChronoUnit.WEEKS.between(weekStart.weekOf(period.from), weekStart.weekOf(period.to)) >= MAX_WEEKS
+        fun column(day: LocalDate) = if (byMonth) day.withDayOfMonth(1) else weekStart.weekOf(day)
+        val sets = rows.groupBy { column(days.getValue(it)) }
+        val columns = generateSequence(column(period.from)) { if (byMonth) it.plusMonths(1) else it.plusWeeks(1) }.takeWhile { !it.isAfter(period.to) }
+            .map { MuscleWeek(maxOf(it, period.from), sum(sets[it].orEmpty(), group)) }.toList()
+        return (if (byMonth) MuscleChart.PERIOD_MONTHS else MuscleChart.PERIOD_WEEKS) to columns
+    }
+
+    private fun overview(group: MuscleGroupId, period: StatisticsPeriod, rows: List<PerformedExercise>) = MuscleOverview(
+        group, sum(rows, group).perWeek(weeksIn(period)), planned(group),
         performed.filter { isDirect(it.muscles, group) }.map(days::getValue).filter { !it.isAfter(today) }.maxOrNull())
 
     /** Uma volta completa pelas divisões do plano ativo. */
@@ -173,6 +229,9 @@ class MuscleStatistics(
     companion object {
         /** Semanas do gráfico, incluindo a atual. */
         const val WEEKS = 12
+
+        /** Acima disso as colunas de um período escolhido são meses. */
+        const val MAX_WEEKS = 26
 
         private fun equivalent(sets: Int, factor: Int): BigDecimal = BigDecimal.valueOf(sets.toLong() * factor, 2)
     }

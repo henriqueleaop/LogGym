@@ -1,5 +1,6 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.PerformedExercise
 import com.loggym.domain.model.SessionSet
 import com.loggym.domain.model.TrackingType
@@ -33,6 +34,8 @@ data class ExerciseStanding(
     val sessionsSinceRecord: Int?,
     /** No último treino, fez todas as séries da meta e todas chegaram ao máximo de repetições. */
     val reachedTopOfTarget: Boolean,
+    /** Classificação de [PerformedExercise.muscles], para filtrar por grupo mesmo quem saiu do cadastro. */
+    val muscles: MuscleParticipations,
 )
 
 /**
@@ -122,7 +125,7 @@ object ExerciseRecords {
             bestDurationSeconds = outings.mapNotNull { it.duration }.maxOrNull().takeIf { key.second == TrackingType.TIME },
             lastRecord = record,
             sessionsSinceRecord = record?.let { found -> outings.size - 1 - outings.indexOfFirst { it.row.sessionId == found.sessionId } },
-            reachedTopOfTarget = last.topOfTarget)
+            reachedTopOfTarget = last.topOfTarget, muscles = last.row.muscles)
     }.sortedWith(compareByDescending<ExerciseStanding> { it.lastStartedAt }.thenBy { it.name })
 
     /** Mais repetições em cada carga usada, da maior para a menor carga. */

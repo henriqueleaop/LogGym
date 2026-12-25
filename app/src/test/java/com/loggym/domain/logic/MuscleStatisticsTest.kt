@@ -109,6 +109,65 @@ class MuscleStatisticsTest {
         assertEquals(listOf(2, 100, true), contributors[1].let { listOf(it.setCount, it.factor, it.isDirect) })
     }
 
+    private fun custom(from: String, to: String) = CustomPeriod(day(from), day(to))
+
+    /** As duas pontas entram, a média divide pelas semanas do período e o anterior tem a mesma duração. */
+    @Test fun customPeriodUsesOnlyItsDays() {
+        val stats = statistics(done(1, "10-01", 1, sets(1), press), done(2, "11-02", 1, sets(4), press), done(3, "11-08", 1, sets(2), press),
+            done(4, "11-09", 1, sets(3), press), done(5, "11-22", 1, sets(5), press), done(6, "11-23", 1, sets(9), press))
+        val detail = stats.detail(CHEST, custom("11-09", "11-22"))
+        same("8", detail.total.direct); same("4", detail.overview.perWeek.direct); same("4", detail.overview.perWeek.total)
+        // 26/10 a 08/11: 6 séries em duas semanas.
+        same("3", detail.previousPerWeek)
+        assertEquals(listOf(8), detail.contributors.map { it.setCount })
+        same("1", detail.directDaysPerWeek); same("13", detail.averageInterval)
+        // A última série direta é a de todo o histórico, não a do período.
+        assertEquals(day("11-23"), detail.overview.lastDirect)
+        same("4", stats.overview(custom("11-09", "11-22")).first { it.group == CHEST }.perWeek.direct)
+        assertTrue(stats.overview(custom("11-10", "11-21")).isEmpty())
+    }
+
+    /** Menos de uma semana vale uma semana; dias antes do primeiro treino ou depois de hoje não diluem a média. */
+    @Test fun customAverageIgnoresDaysWithoutTheApp() {
+        val stats = statistics(done(1, "12-10", 1, sets(4), press), done(2, "12-20", 1, sets(6), press))
+        same("6", stats.detail(CHEST, custom("12-20", "12-20")).overview.perWeek.direct)
+        same("5", stats.detail(CHEST, custom("10-01", "12-23")).overview.perWeek.direct)
+        same("5", stats.detail(CHEST, custom("12-10", "12-31")).overview.perWeek.direct)
+        assertNull(stats.detail(CHEST, custom("12-20", "12-20").copy(from = day("12-12"))).previousPerWeek)
+        val empty = stats.detail(CHEST, custom("01-01", "01-31"))
+        same("0", empty.total.total); assertTrue(empty.contributors.isEmpty()); assertNull(empty.averageInterval)
+    }
+
+    /** As colunas cobrem só o período e somam o total dele. */
+    @Test fun customChartCoversExactlyThePeriod() {
+        val stats = statistics(done(1, "11-02", 1, sets(7), press), done(2, "11-04", 1, sets(2), press), done(3, "11-15", 1, sets(3), press), done(4, "11-18", 1, sets(4), press),
+            done(5, "11-19", 1, sets(8), press))
+        // 04/11 é quarta; as semanas começam na segunda.
+        val detail = stats.detail(CHEST, custom("11-04", "11-18"))
+        assertEquals(MuscleChart.PERIOD_WEEKS, detail.chart)
+        assertEquals(listOf("11-04", "11-09", "11-16").map(::day), detail.weeks.map { it.start })
+        listOf("2", "3", "4").zip(detail.weeks).forEach { (expected, week) -> same(expected, week.sets.total) }
+        same("9", detail.total.total)
+        assertEquals(MuscleChart.LAST_WEEKS, stats.detail(CHEST, StatisticsWindow.DAYS_90).chart)
+    }
+
+    @Test fun longPeriodsAreShownByMonth() {
+        val stats = statistics(done(1, "01-20", 1, sets(2), press), done(2, "12-01", 1, sets(3), press), done(3, "12-23", 1, sets(4), press))
+        val detail = stats.detail(CHEST, custom("01-15", "12-23"))
+        assertEquals(MuscleChart.PERIOD_MONTHS, detail.chart); assertEquals(12, detail.weeks.size)
+        assertEquals(day("01-15"), detail.weeks.first().start); same("2", detail.weeks.first().sets.total); same("7", detail.weeks.last().sets.total)
+        same("0", detail.weeks[5].sets.total); same("9", detail.total.total)
+        // 26 semanas do calendário ainda cabem; 27 já não.
+        assertEquals(26, stats.detail(CHEST, custom("06-29", "12-23")).weeks.size)
+        assertEquals(MuscleChart.PERIOD_MONTHS, stats.detail(CHEST, custom("06-28", "12-23")).chart)
+    }
+
+    @Test fun periodKeysReadBackAndInvalidOnesFallToTheDefault() {
+        (StatisticsWindow.entries + custom("11-04", "11-18")).forEach { assertEquals(it, StatisticsPeriod.parse(it.key)) }
+        listOf(null, "", "DAYS_8", "2026-11-04", "2026-11-18_2026-11-04", "2026-13-01_2026-13-02").forEach { assertEquals(it, StatisticsWindow.DAYS_30, StatisticsPeriod.parse(it)) }
+        assertEquals("O início vem depois do fim.", assertThrows(IllegalArgumentException::class.java) { custom("11-18", "11-04") }.message)
+    }
+
     @Test fun nothingWithoutWorkoutsOrPlan() {
         assertTrue(statistics().overview(StatisticsWindow.DAYS_30).isEmpty())
         same("0", statistics().detail(CHEST, StatisticsWindow.DAYS_30).total.total)
