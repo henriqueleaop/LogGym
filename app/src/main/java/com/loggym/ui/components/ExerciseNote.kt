@@ -89,13 +89,8 @@ internal fun ExerciseNotebookSheet(
     onDismiss: () -> Unit,
 ) {
     var text by rememberSaveable(exerciseName, note) { mutableStateOf(note.orEmpty()) }
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag("exercise-notebook")) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.exercise_note_title, exerciseName), Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = onDismiss, enabled = !busy) { Icon(Icons.Filled.Close, stringResource(R.string.exercise_notebook_close)) }
-        }
+    LogGymSheet({ if (!busy) onDismiss() }, Modifier.testTag("exercise-notebook")) {
+        LogGymSheetHeader(stringResource(R.string.exercise_note_title, exerciseName), stringResource(R.string.exercise_notebook_close), onDismiss, enabled = !busy)
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             item(key = "current") {

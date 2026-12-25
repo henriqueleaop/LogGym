@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.LogGymSheet
+import com.loggym.ui.components.LogGymSheetHeader
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
@@ -346,12 +348,10 @@ private fun EditSetSheet(exercise: SessionExercise, set: SessionSet, number: Int
     var weightRight by remember(set.id) { mutableStateOf(initial.weightRight) }
     var repsRight by remember(set.id) { mutableStateOf(initial.repsRight) }
     var durationRight by remember(set.id) { mutableStateOf(initial.durationRight) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag("history-set-editor-${set.id}")) {
+    LogGymSheet(onDismiss, Modifier.testTag("history-set-editor-${set.id}")) {
+        LogGymSheetHeader(stringResource(R.string.history_edit_set_title, number, exercise.name), stringResource(R.string.sheet_close), onDismiss)
         Column(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen).padding(bottom = LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-            Text(stringResource(R.string.history_edit_set_title, number, exercise.name), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium)
             if (exercise.isUnilateral) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.set_sides_split), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Switch(split, { value ->

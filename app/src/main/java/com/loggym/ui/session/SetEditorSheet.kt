@@ -30,6 +30,8 @@ import com.loggym.R
 import com.loggym.domain.model.SetSide
 import com.loggym.domain.logic.WeightFormat
 import com.loggym.domain.model.*
+import com.loggym.ui.components.LogGymSheet
+import com.loggym.ui.components.LogGymSheetHeader
 import com.loggym.ui.components.CompactNumberField
 import com.loggym.ui.theme.LogGymSpacing
 import java.math.BigDecimal
@@ -70,64 +72,57 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
         .any { if (side == null) !it.isCompleted else !it.isConfirmed(side) }
     val sideName = side?.let { stringResource(it.label()).lowercase() }
     // Lê os estados no momento do fechamento: a folha pode manter o primeiro lambda recebido.
-    ModalBottomSheet(onDismissRequest = { onDismiss(current()) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag("set-editor-${set.id}" + side?.let { "-" + it.name.lowercase() }.orEmpty())) {
+    LogGymSheet({ onDismiss(current()) }, Modifier.testTag("set-editor-${set.id}" + side?.let { "-" + it.name.lowercase() }.orEmpty())) {
         // Valores rolam; as ações principais ficam fixas no rodapé, visíveis mesmo em telas pequenas/teclado aberto.
-        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
-            .padding(horizontal = LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (sideName == null) stringResource(R.string.set_number, index)
-                        else stringResource(R.string.set_side_title, index, sideName), Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge)
-                    Text(exercise.name + " · " + exercise.target.summary(exercise.isPerSide), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (done) AssistChip(onClick = {}, enabled = false, label = {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            LogGymSheetHeader(if (sideName == null) stringResource(R.string.set_number, index) else stringResource(R.string.set_side_title, index, sideName),
+                stringResource(R.string.sheet_close), { onDismiss(current()) }, Modifier.padding(bottom = LogGymSpacing.medium),
+                subtitle = exercise.name + " · " + exercise.target.summary(exercise.isPerSide),
+                status = if (!done) null else ({ AssistChip(onClick = {}, enabled = false, label = {
                     Text(stringResource(if (side == null) R.string.set_completed else R.string.set_side_confirmed))
-                })
-            }
-            if (timed) {
-                SectionTitle(stringResource(R.string.set_sheet_duration))
-                QuickValues(durationChoices(exercise.target.durationSeconds), duration.toIntOrNull(),
-                    exercise.target.durationSeconds?.let { it..it }, editable, label = { com.loggym.ui.util.formatSetDuration(it) }) { duration = it.toString() }
-                Stepper(duration, { duration = it }, stringResource(R.string.set_duration_field, index),
-                    stringResource(R.string.set_sheet_duration), editable, KeyboardType.Number,
-                    { step(duration, -5, 1) }, { step(duration, 5, 1) }, "set-${set.id}-duration")
-                // S16: carga opcional (colete, anilha) — referência, fora do volume.
-                SectionTitle(stringResource(R.string.set_sheet_weight_optional))
-                Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
-                    stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
-                    { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
-                if (onStartTimer != null && editable) FilledTonalButton(onClick = { onStartTimer(draft) }, enabled = error == null,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("set-${set.id}-start-timer")) {
-                    Text(stringResource(R.string.set_timer_start))
+                }) }))
+            Column(Modifier.padding(horizontal = LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+                if (timed) {
+                    SectionTitle(stringResource(R.string.set_sheet_duration))
+                    QuickValues(durationChoices(exercise.target.durationSeconds), duration.toIntOrNull(),
+                        exercise.target.durationSeconds?.let { it..it }, editable, label = { com.loggym.ui.util.formatSetDuration(it) }) { duration = it.toString() }
+                    Stepper(duration, { duration = it }, stringResource(R.string.set_duration_field, index),
+                        stringResource(R.string.set_sheet_duration), editable, KeyboardType.Number,
+                        { step(duration, -5, 1) }, { step(duration, 5, 1) }, "set-${set.id}-duration")
+                    // S16: carga opcional (colete, anilha) — referência, fora do volume.
+                    SectionTitle(stringResource(R.string.set_sheet_weight_optional))
+                    Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
+                        stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
+                        { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
+                    if (onStartTimer != null && editable) FilledTonalButton(onClick = { onStartTimer(draft) }, enabled = error == null,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("set-${set.id}-start-timer")) {
+                        Text(stringResource(R.string.set_timer_start))
+                    }
+                } else {
+                    SectionTitle(stringResource(R.string.set_sheet_reps))
+                    QuickValues(remember(set.id, side) { repChoices(exercise.target.repMax, entry.reps.toIntOrNull()) }, reps.toIntOrNull(),
+                        targetRange(exercise.target.repMin, exercise.target.repMax), editable) { reps = it.toString() }
+                    Stepper(reps, { reps = it }, stringResource(R.string.set_reps_field, index),
+                        stringResource(R.string.set_sheet_reps), editable, KeyboardType.Number,
+                        { step(reps, -1, 0) }, { step(reps, 1, 0) }, "set-${set.id}-reps")
+                    if (canCopyReps) SwitchRow(stringResource(R.string.set_sheet_copy_reps), copyReps, !busy, "set-copy-reps") { copyReps = it }
+                    SectionTitle(stringResource(R.string.set_sheet_weight))
+                    Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
+                        stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
+                        { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
+                    if (editable && hasNext) SwitchRow(stringResource(R.string.set_sheet_apply_next), applyNext, true, "set-apply-next") { applyNext = it }
                 }
-            } else {
-                SectionTitle(stringResource(R.string.set_sheet_reps))
-                QuickValues(remember(set.id, side) { repChoices(exercise.target.repMax, entry.reps.toIntOrNull()) }, reps.toIntOrNull(),
-                    targetRange(exercise.target.repMin, exercise.target.repMax), editable) { reps = it.toString() }
-                Stepper(reps, { reps = it }, stringResource(R.string.set_reps_field, index),
-                    stringResource(R.string.set_sheet_reps), editable, KeyboardType.Number,
-                    { step(reps, -1, 0) }, { step(reps, 1, 0) }, "set-${set.id}-reps")
-                if (canCopyReps) SwitchRow(stringResource(R.string.set_sheet_copy_reps), copyReps, !busy, "set-copy-reps") { copyReps = it }
-                SectionTitle(stringResource(R.string.set_sheet_weight))
-                Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
-                    stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
-                    { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
-                if (editable && hasNext) SwitchRow(stringResource(R.string.set_sheet_apply_next), applyNext, true, "set-apply-next") { applyNext = it }
-            }
-            error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            if (!done && !set.isCompleted) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text(stringResource(if (side == null) R.string.ui_remover_serie_1_s else R.string.remove_whole_set, index))
-                }
-                TextButton(onClick = { weight = ""; reps = ""; duration = "" }, enabled = editable,
-                    modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(Icons.Filled.Close, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.set_sheet_clear))
+                error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (!done && !set.isCompleted) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text(stringResource(if (side == null) R.string.ui_remover_serie_1_s else R.string.remove_whole_set, index))
+                    }
+                    TextButton(onClick = { weight = ""; reps = ""; duration = "" }, enabled = editable,
+                        modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.Close, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.set_sheet_clear))
+                    }
                 }
             }
         }

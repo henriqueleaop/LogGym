@@ -21,6 +21,8 @@ import com.loggym.R
 import com.loggym.domain.model.ExerciseHistoryStats
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.summary
+import com.loggym.ui.components.LogGymSheet
+import com.loggym.ui.components.LogGymSheetHeader
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.theme.LogGymSpacing
@@ -30,11 +32,8 @@ import com.loggym.ui.util.formatDay
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseHistorySheet(name: String, state: ExerciseHistoryUiState, onClose: () -> Unit, onMore: () -> Unit, onRetry: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.exercise_history_title, name), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.exercise_history_close)) }
-        }
+    LogGymSheet(onClose) {
+        LogGymSheetHeader(stringResource(R.string.exercise_history_title, name), stringResource(R.string.exercise_history_close), onClose)
         ExerciseHistoryContent(state, onMore, onRetry)
     }
 }

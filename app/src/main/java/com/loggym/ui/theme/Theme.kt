@@ -13,7 +13,8 @@ import com.loggym.R
 /** Presentation only: brand resources follow the resolved preference, not just system night mode. */
 internal val LocalLogGymDarkTheme = staticCompositionLocalOf { false }
 private val LogGymTypography = Typography()
-private val LogGymShapes = Shapes(medium = RoundedCornerShape(12.dp))
+/** UX-FB-38: `extraLarge` é o canto de todas as janelas, dos seletores de data e das folhas inferiores. */
+private val LogGymShapes = Shapes(medium = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(16.dp))
 
 internal fun logGymColorScheme(resources: Resources, dark: Boolean): ColorScheme {
     fun color(id: Int) = Color(resources.getColor(id, null))
