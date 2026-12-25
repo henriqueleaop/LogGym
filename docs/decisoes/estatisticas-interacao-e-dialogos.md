@@ -20,7 +20,7 @@ Continuam como texto os estados vazios, o aviso de treinos sem o planejado e out
 | Legenda | Quadradinho cheio para diretas, claro com contorno para indiretas e traço vertical para o plano. O mesmo desenho vale na legenda, abaixo de cada barra e no valor da coluna tocada |
 | Traço horizontal depois do quadradinho | Avaliado e não usado: representa linhas, e aqui são barras. Repetido três vezes por músculo, só ocuparia espaço |
 | Coluna do gráfico | O toque mostra a semana ou o mês com os dois valores, acima da coluna. As outras recuam. Tocar de novo ou fora fecha |
-| Exercícios que contribuíram | Separados em séries diretas e indiretas, com o motivo no título de cada parte. A linha mostra a conta, como "6 séries × 0,5 de participação" e 3. Com participação total, só as séries |
+| Exercícios que contribuíram | Separados em séries diretas e indiretas, com o motivo no título de cada parte. A linha mostra a conta, como "6 séries × fator 0,5" e 3. Com fator 1, só as séries |
 
 ## Exercícios
 

@@ -323,7 +323,7 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-contributors"))
         compose.waitForNode("Séries indiretas"); capture("64-contribuiram")
         assertTrue(compose.onAllNodesWithText("Séries diretas").fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithText("Supino S22").assert(hasText("6 séries × 0,5 de participação")).assert(hasText("3"))
+        compose.onNodeWithText("Supino S22").assert(hasText("6 séries × fator 0,5")).assert(hasText("3"))
     }
 
     /** RF-274 e RF-275: plano, divisão, ordem por nome e o X de cada filtro. */

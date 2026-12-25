@@ -934,9 +934,9 @@
     <string name="info_close">Fechar explicação: %1$s</string>
     <string name="info_action">ver explicação</string>
     <string name="filter_clear">Remover filtro: %1$s</string>
-    <string name="muscles_info">Cada série concluída conta pela participação do músculo: 1 na total, 0,5 na metade. Entre subgrupos, vale a maior.\n\nA soma é dividida pelas semanas do período ou, se for mais recente, desde o seu primeiro treino, com no mínimo uma semana. Treinos parciais contam.</string>
+    <string name="muscles_info">Cada série vale o fator do músculo no exercício, que você pode ajustar. Com fator 0,5, 4 séries contam como 2. Se o exercício trabalha vários subgrupos do mesmo grupo, vale o maior fator.\n\nO número é a média por semana no período, contada a partir do seu primeiro treino, se ele for mais recente. Treinos parciais contam.</string>
     <string name="muscles_direct_info">Séries dos exercícios em que este músculo é o principal.</string>
-    <string name="muscles_indirect_info">Séries dos exercícios em que este músculo participa, mas não é o principal. Cada uma conta pela participação: com 0,5, duas séries valem 1.</string>
+    <string name="muscles_indirect_info">Séries dos exercícios em que este músculo participa, mas não é o principal. Cada uma vale o fator do músculo: com 0,5, duas séries contam como 1.</string>
     <string name="muscles_plan_info">Séries previstas em uma volta por todas as divisões do plano ativo, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez.</string>
     <string name="muscles_weeks_info">Toque em uma coluna para ver os valores. São as 12 últimas semanas, seja qual for o período escolhido acima.</string>
     <string name="muscles_period_chart_info">Toque em uma coluna para ver os valores. A primeira e a última contam só os dias do período.</string>
@@ -946,7 +946,7 @@
     <string name="muscles_contributors_indirect">Séries indiretas</string>
     <string name="muscles_direct_reason">%1$s: músculo principal do exercício</string>
     <string name="muscles_indirect_reason">%1$s: participa do exercício, e cada série conta só essa parte</string>
-    <string name="muscles_contributor_factor">%1$s × %2$s de participação</string>
+    <string name="muscles_contributor_factor">%1$s × fator %2$s</string>
     <string name="exercises_filter_plan">Plano</string>
     <string name="exercises_plan_active">%1$s (ativo)</string>
     <string name="exercises_plan_deleted">%1$s (excluído)</string>
