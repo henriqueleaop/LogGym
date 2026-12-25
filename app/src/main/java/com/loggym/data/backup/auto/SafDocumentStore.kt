@@ -7,6 +7,8 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.core.net.toUri
+import com.loggym.data.backup.openForReplacement
+import com.loggym.data.backup.sha256
 import com.loggym.domain.backup.auto.AutoBackupFailure
 import com.loggym.domain.backup.auto.DestinationKind
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,7 +18,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.security.MessageDigest
 import javax.inject.Inject
 
 /** Storage Access Framework: só usa endereços que a pessoa escolheu no seletor do sistema. */
@@ -51,7 +52,7 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
     }
 
     override suspend fun write(document: String, source: File) = io {
-        ParcelFileDescriptor.AutoCloseOutputStream(openForReplacement(document.toUri())).use { output ->
+        ParcelFileDescriptor.AutoCloseOutputStream(resolver.openForReplacement(document.toUri())).use { output ->
             source.inputStream().use { it.copyTo(output) }
             output.flush()
             // Só há o que sincronizar quando o destino é um arquivo local; nos demais, a releitura confirma.
@@ -60,24 +61,12 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
         Unit
     }
 
-    /** O modo precisa truncar: sem isso, sobraria no fim um pedaço do arquivo anterior quando o novo for menor. */
-    private fun openForReplacement(uri: Uri): ParcelFileDescriptor =
-        (try { resolver.openFileDescriptor(uri, "wt") }
-        catch (_: IllegalArgumentException) { resolver.openFileDescriptor(uri, "rwt") }
-        catch (_: UnsupportedOperationException) { resolver.openFileDescriptor(uri, "rwt") })
-            ?: throw IOException("O destino não abriu o arquivo")
-
     override suspend fun sha256(document: String): String? = io {
         val uri = document.toUri()
         val input = try { resolver.openInputStream(uri) } catch (error: FileNotFoundException) {
             if (name(uri) == null) return@io null else throw error
         } ?: throw IOException("O destino não abriu o arquivo para leitura")
-        input.use {
-            val digest = MessageDigest.getInstance("SHA-256")
-            val buffer = ByteArray(8192)
-            while (true) { val n = it.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
-            digest.digest().joinToString("") { byte -> "%02x".format(byte) }
-        }
+        input.use { it.sha256() }
     }
 
     override suspend fun rename(document: String, name: String): StoredDocument = io {

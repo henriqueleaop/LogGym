@@ -1,11 +1,14 @@
 package com.loggym.data.backup
 
 import android.content.Context
+import android.content.pm.ProviderInfo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.MainDispatcherRule
 import com.loggym.awaitFirst
+import com.loggym.data.backup.auto.FaultyDocumentsProvider
+import com.loggym.data.backup.auto.ProviderBridge
 import com.loggym.data.local.*
 import com.loggym.FakeUserPreferences
 import com.loggym.domain.backup.*
@@ -13,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import java.io.File
 import java.time.Clock
 
@@ -58,6 +62,40 @@ class BackupRepositoryTest {
             } finally { file.delete() }
         }
         assertEquals(rows[0], rows[1])
+    }
+    /** A sobra do arquivo anterior ficaria depois do rodapé, e a importação recusaria o backup. */
+    @Test fun exportingOverALargerFileLeavesNothingOfItBehind() = runBlocking {
+        val file = File(context.filesDir, "existente.loggym").apply { writeText("conteúdo antigo\n".repeat(50_000)) }
+        try {
+            val old = file.length()
+            repository.prepareExport(BackupMode.FULL)
+            val ready = repository.state.awaitFirst { it.step == BackupStep.DESTINATION || it.step == BackupStep.ERROR }
+            repository.writeExport(ready.token!!, android.net.Uri.fromFile(file).toString())
+            repository.state.awaitFirst { it.step == BackupStep.SUCCESS }
+            assertTrue(file.length() < old)
+            assertFalse(file.readText().contains("conteúdo antigo"))
+            repository.validateImport(android.net.Uri.fromFile(file).toString())
+            assertEquals(BackupMode.FULL, repository.state.awaitFirst { it.step == BackupStep.PREVIEW || it.step == BackupStep.ERROR }.summary?.mode)
+        } finally { file.delete() }
+    }
+    @Test fun exportReportsFailureWhenTheDestinationKeepsTheOldEnding() = runBlocking {
+        val folder = File(context.filesDir, "destino").apply { deleteRecursively(); mkdirs() }
+        val document = android.provider.DocumentsContract.buildDocumentUri("com.loggym.test.export", "meu.loggym").toString()
+        Robolectric.buildContentProvider(ProviderBridge::class.java).create(ProviderInfo().apply {
+            authority = "com.loggym.test.export"; exported = true; grantUriPermissions = true
+            readPermission = android.Manifest.permission.MANAGE_DOCUMENTS; writePermission = android.Manifest.permission.MANAGE_DOCUMENTS
+        })
+        try {
+            for (ignoreTruncate in listOf(false, true)) {
+                FaultyDocumentsProvider.reset(folder); FaultyDocumentsProvider.ignoreTruncate = ignoreTruncate
+                File(folder, "meu.loggym").writeText("conteúdo antigo\n".repeat(50_000))
+                repository.prepareExport(BackupMode.FULL)
+                val ready = repository.state.awaitFirst { it.step == BackupStep.DESTINATION || it.step == BackupStep.ERROR }
+                repository.writeExport(ready.token!!, document)
+                val end = repository.state.awaitFirst { it.step == BackupStep.SUCCESS || it.step == BackupStep.ERROR }
+                assertEquals("ignora truncar: $ignoreTruncate", if (ignoreTruncate) BackupStep.ERROR else BackupStep.SUCCESS, end.step)
+            }
+        } finally { folder.deleteRecursively() }
     }
     @Test fun invalidImportReportsFailureWithoutPublishingPreview() = runBlocking {
         val source = File(context.filesDir, "invalid.loggym").apply { writeText("invalid") }

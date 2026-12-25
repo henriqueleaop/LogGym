@@ -2,10 +2,12 @@ package com.loggym.data.backup
 
 import android.content.Context
 import androidx.core.net.toUri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import com.loggym.domain.backup.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,9 +55,13 @@ class BackupRepositoryImpl @Inject constructor(
         launch(BackupStep.WRITING, token) {
             val file = engine.file(token, "export")
             try {
-                context.contentResolver.openOutputStream(uri.toUri(), "w").let { requireNotNull(it) }.use { output ->
+                val resolver = context.contentResolver
+                ParcelFileDescriptor.AutoCloseOutputStream(resolver.openForReplacement(uri.toUri())).use { output ->
                     file.inputStream().use { it.copyTo(output) }; output.flush()
                 }
+                // Um destino pode ignorar o pedido de truncar. Se ele não deixar reler, vale a gravação sem erro.
+                val stored = runCatching { resolver.openInputStream(uri.toUri())?.use { it.sha256() } }.getOrNull()
+                if (stored != null && stored != file.inputStream().use { it.sha256() }) throw IOException("O destino não gravou o backup por inteiro")
                 mutableState.value = BackupState(BackupStep.SUCCESS)
             } catch (error: Exception) {
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri.toUri()) }
