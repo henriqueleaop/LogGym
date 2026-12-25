@@ -102,7 +102,7 @@ class SessionHistoryAndStatisticsFlowTest {
         click("Histórico")
         waitFor("Treino misto S3")
         assertTrue(compose.onAllNodesWithTag("history-summary").fetchSemanticsNodes().isEmpty())
-        click("Treino misto S3")
+        compose.openHistorySession("Treino misto S3")
         waitFor("Detalhes do treino")
         compose.waitForDescriptionPart("Carga: 0 kg, Repetições: 0")
         compose.waitForDescriptionPart("Duração: 45 s")

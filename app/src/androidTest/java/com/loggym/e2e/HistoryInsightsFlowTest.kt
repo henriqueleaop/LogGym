@@ -69,6 +69,8 @@ class HistoryInsightsFlowTest {
 
     @Test fun mapFilterUndoEditAndProgress() {
         tab("statistics"); compose.waitForNode("Resumo"); capture("01-estatisticas")
+        // Em tela pequena, chegar ao resumo rola o mapa para fora.
+        compose.onNodeWithTag("statistics-list").performScrollToNode(hasTestTag("activity-card"))
         // Última coluna, primeira linha: segunda-feira da semana atual.
         compose.onNodeWithTag("activity-map", useUnmergedTree = true).performTouchInput { click(Offset(width - 12f, 12f)) }
         waitTag("history-day-filter"); capture("02-dia-pelo-mapa")
