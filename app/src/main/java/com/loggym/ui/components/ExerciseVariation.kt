@@ -8,8 +8,7 @@ import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
 
 @StringRes
-internal fun Equipment?.labelRes(): Int = when (this) {
-    null -> R.string.equipment_none
+internal fun Equipment.labelRes(): Int = when (this) {
     Equipment.BARBELL -> R.string.equipment_barbell
     Equipment.DUMBBELLS -> R.string.equipment_dumbbells
     Equipment.DUMBBELL -> R.string.equipment_dumbbell

@@ -237,8 +237,8 @@
     <string name="ui_este_exercicio_nao_pode_ser_editado">Este exercício não pode ser editado.</string>
     <string name="ui_ex_movimento_variacao_equipamento">Ex.: Movimento + variação + equipamento</string>
     <string name="ui_tipo_de_registro_fixo_apos_criar">Tipo de registro (fixo após criar)</string>
-    <string name="ui_grupos_musculares_opcional">Grupos musculares (opcional)</string>
-    <string name="ui_descricao_ou_instrucao_opcional">Descrição ou instrução (opcional)</string>
+    <string name="ui_grupos_musculares">Grupos musculares</string>
+    <string name="ui_descricao_ou_instrucao">Descrição ou instrução</string>
     <string name="ui_salvar">Salvar</string>
     <string name="ui_cancelar">Cancelar</string>
     <string name="ui_excluir_1_s">Excluir \"%1$s\"?</string>
@@ -619,8 +619,7 @@
     <string name="exercise_alternating">Alternada</string>
     <string name="exercise_alternating_hint">Um lado por repetição: anote as repetições de cada lado; o volume conta os dois.</string>
     <string name="exercise_primary_group">Grupo principal</string>
-    <string name="equipment_title">Equipamento (opcional)</string>
-    <string name="equipment_none">Não informado</string>
+    <string name="equipment_title">Equipamento</string>
     <string name="equipment_barbell">Barra</string>
     <string name="equipment_dumbbells">Dois halteres</string>
     <string name="equipment_dumbbell">Um halter</string>
@@ -765,7 +764,6 @@
     <string name="muscle_groups_parent_locked">Este grupo tem subgrupos, então não pode fazer parte de outro.</string>
     <string name="muscle_groups_parent_invalid">Escolha outro grupo principal: este foi arquivado, excluído ou virou subgrupo.</string>
     <string name="muscle_groups_subgroup_of">Subgrupo de %1$s</string>
-    <string name="muscle_groups_with_subgroups">Subgrupos: %1$s</string>
     <string name="muscle_groups_delete_family_text">Os subgrupos deste grupo também serão excluídos:</string>
     <string name="muscle_groups_delete_family_note">Nenhum exercício ou treino usa estes grupos. A exclusão não pode ser desfeita.</string>
     <string name="muscle_groups_delete_updated">Os dados mudaram com este aviso aberto, e nada foi excluído. Confira de novo.</string>
@@ -792,7 +790,7 @@
     <string name="muscle_groups_delete_archive_hint">Para manter a classificação, cancele e use Arquivar.</string>
     <string name="muscle_groups_expand">Mostrar subgrupos de %1$s</string>
     <string name="muscle_groups_collapse">Ocultar subgrupos de %1$s</string>
-    <string name="exercise_subgroups_of">Subgrupos de %1$s (opcional)</string>
+    <string name="exercise_subgroups_of">Subgrupos de %1$s</string>
     <string name="muscle_groups_archive">Arquivar</string>
     <string name="muscle_groups_reactivate">Reativar</string>
     <string name="muscle_groups_archive_title">Arquivar %1$s?</string>

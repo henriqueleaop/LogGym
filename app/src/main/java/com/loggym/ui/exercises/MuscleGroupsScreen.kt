@@ -1,5 +1,7 @@
 package com.loggym.ui.exercises
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -7,15 +9,20 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -51,6 +58,7 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
     val failed by viewModel.operationFailed.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    var expanded by rememberSaveable { mutableStateOf(emptyList<String>()) }
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.muscle_groups_title)) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -77,9 +85,7 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
                     }
                     item(key = "native-header") { GroupsHeader(R.string.muscle_groups_native) }
                     items(state.native, key = { it.name }) { (name, subgroups) ->
-                        ListItem(headlineContent = { Text(name) }, supportingContent = if (subgroups.isEmpty()) null else ({
-                            Text(stringResource(R.string.muscle_groups_with_subgroups, subgroups.joinToString(", ")))
-                        }), colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                        NativeGroup(name, subgroups, open = name in expanded) { expanded = if (name in expanded) expanded - name else expanded + name }
                     }
                 }
             }
@@ -92,6 +98,31 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
 @Composable
 private fun GroupsHeader(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
     modifier = Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).semantics { heading() })
+
+/** Só o grupo com subgrupos tem seta; a linha inteira abre e recolhe. */
+@Composable
+private fun NativeGroup(name: String, subgroups: List<String>, open: Boolean, onToggle: () -> Unit) {
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    if (subgroups.isEmpty()) { ListItem(headlineContent = { Text(name) }, colors = colors); return }
+    val action = stringResource(if (open) R.string.muscle_groups_collapse else R.string.muscle_groups_expand, name)
+    Column {
+        ListItem(headlineContent = { Text(name) }, colors = colors,
+            trailingContent = {
+                Box(Modifier.size(LogGymSpacing.touchTarget), Alignment.Center) {
+                    Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, action)
+                }
+            },
+            modifier = Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = onToggle).testTag("native-group-$name"))
+        AnimatedVisibility(open) {
+            Column {
+                subgroups.forEach { subgroup ->
+                    ListItem(headlineContent = { Text(subgroup, style = MaterialTheme.typography.bodyMedium) }, colors = colors,
+                        modifier = Modifier.padding(start = LogGymSpacing.screen))
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun CustomGroupRow(group: CustomMuscleGroup, enabled: Boolean, onEdit: () -> Unit, onArchive: () -> Unit,
