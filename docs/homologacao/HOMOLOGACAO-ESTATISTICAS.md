@@ -13,8 +13,8 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | F01 | Abra Estatísticas | Quatro abas. Em Geral, séries, recordes e plano da semana; a frequência e o resumo continuam como antes |
 | F02 | Toque em cada número de "Esta semana" | Abre a aba que o explica |
 | F03 | Em Músculos, alterne entre 7, 14, 30 e 90 dias | Os números fazem sentido para o que você treina, com diretas e indiretas separadas e o traço do plano |
-| F04 | Abra um músculo e toque em "Ver treinos" | O Histórico abre filtrado, e "Séries equivalentes" é igual ao "Total no período" do músculo |
-| F05 | Volte a Estatísticas e abra Costas, Ombros ou Peito | Mostra os subgrupos e os exercícios que contribuíram |
+| F04 | Abra um músculo e toque em "Ver treinos" | O Histórico abre filtrado, com a seta de voltar, e "Séries equivalentes" é igual ao "Total no período" do músculo |
+| F05 | Volte a Músculos e abra Costas, Ombros ou Peito | Mostra os subgrupos e os exercícios que contribuíram |
 
 ## Exercícios e recordes
 
@@ -35,6 +35,18 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | F13 | Abra no Histórico um treino novo e um antigo | O novo mostra as séries previstas; o antigo não mostra nada sobre isso |
 | F14 | No calendário do Histórico, mude de mês | A legenda mostra só as divisões daquele mês, e "Parcial" quando houver |
 
+## Refinamentos de navegação e filtros
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F18 | Em um músculo, escolha 90 dias, toque em "Ver treinos", abra um treino e volte duas vezes. Faça uma vez pela seta e outra pelo gesto do Android | Retorna ao mesmo músculo, com 90 dias e no mesmo ponto da tela. A aba Histórico continua sem filtro |
+| F19 | Olhe um músculo com séries diretas e indiretas, na lista e no gráfico por semana | Uma barra só, com encontro reto e pontas arredondadas apenas por fora |
+| F20 | Em Músculos, troque a ordem para Diretas, Indiretas e Alfabética | A lista muda de ordem e continua assim ao abrir um músculo e voltar |
+| F21 | Em Personalizado, escolha duas datas e abra um músculo | O botão mostra as datas nas duas telas. Números, gráfico e exercícios são só desse período. Dias futuros não podem ser escolhidos |
+| F22 | Escolha um período em que você não treinou | Séries zeradas ou mensagem de vazio, sem erro |
+| F23 | Em Exercícios, escolha Costas e depois um subgrupo. Combine com a busca e com a ordem | Só aparece o que atende a tudo. "Todos" remove o filtro, e sem resultado há "Limpar filtros" |
+| F24 | Role a lista filtrada, abra um exercício e volte pela seta e pelo gesto | Abre em tela cheia, com Treinos, Evolução e Recordes. A lista volta igual e no mesmo ponto |
+
 ## Backup
 
 | # | Passo | Esperado |
@@ -46,4 +58,4 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | # | Passo | Esperado |
 | --- | --- | --- |
 | F15 | Repita F03, F05, F07 e F11 no tema escuro e com fonte grande | Nada cortado |
-| F16 | Use o TalkBack em Músculos e no gráfico de 12 semanas | Lê o músculo com os números e os valores de cada semana |
+| F16 | Use o TalkBack em Músculos e no gráfico por semana | Lê o músculo com os números e os valores de cada semana |

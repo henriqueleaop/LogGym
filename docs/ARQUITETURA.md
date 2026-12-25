@@ -73,7 +73,8 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 
 - `StatisticsSource` reúne o que as telas leem. As regras são funções puras no domínio: `MuscleStatistics`, `ExerciseRecords` e `PlanAdherence`, todas a partir de `PerformedExercise` (séries concluídas de treinos concluídos). [Decisão](decisoes/estatisticas.md).
 - Só a aba aberta é calculada, em `Dispatchers.Default`. Nenhum resultado é gravado: uma correção no histórico ou na classificação muda os números na hora.
-- O filtro escolhido nas Estatísticas chega ao Histórico pelo `savedStateHandle` da rota, no mesmo formato em que ele já é salvo.
+- "Ver treinos" abre `MuscleHistoryRoute` por cima do músculo: é a mesma `HistoryScreen`, com estado próprio, e o grupo e o período vêm da rota. `ExerciseHistoryRoute` faz o mesmo com o histórico de um exercício.
+- Ao voltar para uma lista, o ViewModel mantém o último resultado enquanto refaz a conta. Passar por "carregando" encurtaria a lista e perderia a rolagem.
 
 ### Grupos musculares e participação (S21)
 

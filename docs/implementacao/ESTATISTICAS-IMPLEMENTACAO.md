@@ -57,6 +57,26 @@ Correção pedida pelo Rhuan em 25/12/2026, depois que um backup dele foi recusa
 - **Não muda:** o formato v12 e a recusa de arquivos com sobra. O backup recusado foi recuperado fora do app, removendo só a sobra.
 - **Verificado:** o teste novo falhava antes da correção; 659 testes JVM, 0 falhas e 1 ignorado; lint com 0 erros; no emulador API 37, com o provedor de Downloads do Android, uma exportação de 188 KB sobre um arquivo de 1,4 MB ficou com 188 KB e foi aceita na importação. Nas classes instrumentadas que envolvem backup, 127 de 140 testes passaram na primeira execução. Os outros 13 falharam em telas, na maioria porque a janela do app não tinha o foco no emulador recém-ligado. Repetidas com o sistema estável, as cinco classes deles passaram inteiras. O restante da suíte não foi repetido.
 
+## Refinamentos de navegação e filtros
+
+Pedidos pelo Rhuan em 25/12/2026, depois de testar as telas. [Regras](../decisoes/estatisticas.md#refinamentos-de-navegação-e-filtros). Room, backup, catálogo e DataStore não mudam.
+
+- **Músculos e detalhe:** período entre duas datas, com o mesmo calendário do Histórico, e ordem da lista. O gráfico acompanha as datas escolhidas.
+- **Barras:** as duas partes são recortes de um só formato arredondado, na lista e nas colunas.
+- **Exercícios:** filtros por grupo e subgrupo, com a regra da biblioteca. A ordem escolhida agora vale também durante a busca, que antes a trocava pela relevância.
+- **Navegação:** o Histórico filtrado e o exercício abrem por cima da tela de origem, com Voltar. A folha do exercício continua na biblioteca e no treino, com o mesmo conteúdo.
+- **Rolagem perdida, corrigida:** depois de cinco segundos em outra tela, voltar refazia a conta passando por "Carregando", e a lista ia para o topo. Valia também para o Histórico ao voltar de um treino.
+- **Aviso do lint corrigido:** a rota do exercício usava um enum, que falharia se o app passasse a ser minificado. Agora leva o nome em texto.
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 28 avisos, como antes |
+| `testDebugUnitTest` | 668 testes, 0 falhas, 0 erros, 1 ignorado (gerador de demonstração) |
+| Suíte instrumentada completa | 308 testes, todos aprovados nos dois emuladores: 320×640 com densidade 1, como na CI, e 411 dp |
+| Mutações | 13 regras quebradas de propósito, todas detectadas |
+
+Os emuladores usam API 37. A troca do enum veio depois da suíte completa; com ela, foram repetidos os 12 testes das telas afetadas, em 320×640. Capturas em 411 dp e 320 dp, claro e escuro com fonte 1, e em 320 dp escuro com fonte 1,6. O filtro "Personalizado" do Histórico corta o fim da data com fonte 1,6, como já fazia.
+
 ## Pendências
 
 - CI com API 35, que depende de push autorizado.

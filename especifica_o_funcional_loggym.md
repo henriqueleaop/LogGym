@@ -609,8 +609,8 @@ Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e b
 | RF | Requisito |
 | --- | --- |
 | RF-254 | A aba Estatísticas se divide em Geral, Músculos, Exercícios e Plano. A aba Geral resume a semana e leva às demais. |
-| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias, separadas em diretas e indiretas, ao lado de uma volta do plano ativo. |
-| RF-256 | O detalhe de um músculo mostra 12 semanas, subgrupos, frequência, exercícios que contribuíram e, com histórico suficiente, a mudança em relação ao período anterior. Dele se abre o Histórico com o mesmo filtro. |
+| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias ou entre duas datas, separadas em diretas e indiretas, ao lado de uma volta do plano ativo. |
+| RF-256 | O detalhe de um músculo mostra 12 semanas ou o período escolhido, subgrupos, frequência, exercícios que contribuíram e, com histórico suficiente, a mudança em relação ao período anterior. Dele se abre o Histórico com o mesmo filtro. |
 | RF-257 | O app identifica recordes de carga, de repetições em uma carga já usada e de tempo. O primeiro treino é a base, e treinos parciais não contam. |
 | RF-258 | O histórico de um exercício mostra os recordes e a evolução das repetições em uma carga escolhida. |
 | RF-259 | O app informa quando todas as séries do último treino chegaram ao máximo de repetições da meta, sem recomendar carga. |
@@ -618,5 +618,9 @@ Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e b
 | RF-261 | Treinos sem o previsto guardado ficam fora da comparação e são informados à parte. |
 | RF-262 | O calendário do Histórico mostra a legenda de cores das divisões do mês visível. |
 | RF-263 | A Home mostra os recordes do treino recém-finalizado, e a aba Geral, o tempo de treino e a média por divisão em 30 dias. |
+| RF-264 | A lista de músculos pode ser ordenada por volume total, séries diretas, séries indiretas ou nome. |
+| RF-265 | A lista de exercícios das Estatísticas pode ser filtrada por grupo e subgrupo, junto com a busca e a ordem. |
+| RF-266 | Das Estatísticas, o Histórico filtrado e o histórico de um exercício abrem em telas com retorno ao ponto de origem, sem perder período, filtros e posição. |
+| RF-267 | Nas barras de séries diretas e indiretas, só as pontas externas são arredondadas. |
 
 Decisão: [telas de estatísticas](docs/decisoes/estatisticas.md).

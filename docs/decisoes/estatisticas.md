@@ -23,7 +23,7 @@ Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado
 
 | Número | Regra |
 | --- | --- |
-| Músculos | 7, 14, 30 ou 90 dias corridos, com hoje incluído |
+| Músculos | 7, 14, 30 ou 90 dias corridos, com hoje incluído, ou duas datas escolhidas, até hoje, com as duas pontas incluídas |
 | Plano e "Esta semana" | Semanas do calendário, com o [início escolhido](inicio-da-semana.md) nas Configurações |
 | Duração | Últimos 30 dias, só treinos completos |
 
@@ -36,6 +36,7 @@ Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado
 | Por semana | Total ÷ semanas do período. Se o primeiro treino é mais recente que o período, divide pelo tempo desde ele, com mínimo de uma semana |
 | Grupo com subgrupos | Vale a maior participação entre eles ([regra](subgrupos-musculares.md)). As partes não somam o total |
 | Plano | Séries de uma volta por todas as divisões do plano ativo, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez; a tela explica isso. Sem plano ativo, não aparece |
+| Gráfico | Com 7 a 90 dias, as últimas 12 semanas do calendário. Com datas escolhidas, só o período: por semana até 26 semanas do calendário, e por mês acima disso. As colunas somam o total |
 | Período anterior | Mesma duração, logo antes. Só aparece quando o histórico cobre esse período inteiro |
 | Frequência | Dias com série direta por semana, intervalo médio entre esses dias e o último deles |
 
@@ -67,16 +68,31 @@ O percentual é arredondado para baixo: só mostra 100% quando tudo foi feito.
 ## Telas
 
 - **Geral:** séries, recordes e plano da semana, cada um levando à aba correspondente; frequência e resumo como antes; tempo de treino e média por divisão.
-- **Músculos:** lista por volume, com o traço do plano. O detalhe tem 12 semanas, subgrupos, frequência e exercícios. "Ver treinos" abre o Histórico filtrado pelo mesmo músculo e período.
-- **Exercícios:** melhor série, último recorde e topo da meta, com a busca da biblioteca. Tocar abre a folha de histórico, que ganhou a aba Recordes e o gráfico de repetições na carga. A folha é a mesma da biblioteca e do treino.
+- **Músculos:** lista com o traço do plano, por volume total (padrão), diretas, indiretas ou ordem alfabética. O detalhe tem o gráfico por semana, subgrupos, frequência e exercícios. O período é escolhido do mesmo jeito nas duas telas; o detalhe abre com o da lista, e mudar nele não altera a lista.
+- **Exercícios:** melhor série, último recorde e topo da meta, com a busca da biblioteca e filtros por grupo e subgrupo.
 - **Plano:** total, por músculo, mais pulados, trocas e treinos.
 - **Histórico:** o treino mostra as séries previstas e o que faltou. O calendário tem a legenda das divisões do mês visível (RF-262).
 - **Home:** até três recordes do treino recém-finalizado.
 
-Diretas usam a cor cheia e indiretas, um tom claro com contorno, para não depender só da cor. Todo gráfico tem o valor em texto e descrição para o TalkBack.
+Diretas usam a cor cheia e indiretas, um tom claro com contorno, para não depender só da cor. As duas formam uma barra só: pontas arredondadas por fora e encontro reto. Todo gráfico tem o valor em texto e descrição para o TalkBack.
+
+## Refinamentos de navegação e filtros
+
+Pedidos pelo Rhuan em 25/12/2026, depois de testar as telas (RF-264 a RF-267). Substituem dois pontos da primeira versão: "Ver treinos" trocava para a aba Histórico, sem caminho de volta, e tocar em um exercício abria uma folha.
+
+| Tema | Regra |
+| --- | --- |
+| "Ver treinos" | O Histórico abre por cima do músculo, filtrado e com Voltar. A seta e o gesto do Android retornam ao mesmo músculo, período e ponto da tela. A aba Histórico não recebe esse filtro |
+| Excluir um treino aberto por esse caminho | Volta para esse Histórico, onde dá para desfazer |
+| Grupo e subgrupo em Exercícios | A classificação é a da biblioteca: vale o grupo principal do exercício. Só aparecem grupos com exercício feito. Trocar de grupo desfaz o subgrupo |
+| Busca, filtro e ordem | Valem juntos. A busca só restringe; a ordem é sempre a escolhida |
+| Tela do exercício | As mesmas três abas da folha, a partir da lista de Exercícios e do detalhe do músculo. Na biblioteca e no treino continua a folha, para não sair de onde se está |
+| Ao voltar | Período, filtros, busca, ordem e rolagem continuam. Cada aba guarda a própria rolagem |
 
 ## Implementação
 
 - Regras puras em `MuscleStatistics`, `ExerciseRecords` e `PlanAdherence`, a partir de `PerformedExercise`. A contagem por grupo continua só em `MuscleHierarchy`.
+- `StatisticsPeriod` reúne as janelas prontas e as datas escolhidas. A lista, o detalhe, a rota e o filtro do Histórico partem dele.
+- O calendário de datas (`RangeDialog`) e os botões de filtro (`FilterControls`) saíram do Histórico para `ui/components` e servem às duas telas. A folha e a tela do exercício têm o mesmo conteúdo.
 - `SessionDao.observePerformedSets` e `observePlannedRows` leem apenas treinos concluídos. Só a aba aberta é calculada, fora da thread principal.
 - Um exercício excluído do cadastro continua nas estatísticas, com o nome e a classificação gravados no treino.

@@ -399,6 +399,7 @@ UX-FB-35, etapas 2 a 5, do Rhuan e do Henrique, e UX-FB-36, do Rhuan, com plano 
 - **Estatísticas:** abas Geral, Músculos, Exercícios e Plano, com detalhe por músculo ligado ao Histórico.
 - **Exercício:** aba Recordes e gráfico de repetições na carga, também na biblioteca e no treino.
 - **Histórico:** legenda no calendário e séries previstas no detalhe do treino. **Home:** recordes ao finalizar.
+- **Refinamentos pedidos no mesmo dia:** período entre duas datas, ordem dos músculos, filtros por grupo em Exercícios, tela própria do exercício e volta ao ponto de origem a partir do Histórico.
 - **Dados:** nada muda em Room (v12), backup (v12), DataStore ou catálogo.
 - **Versão:** continua 0.9.2 no código. A mudança para 0.10.0, push, PR, merge e release dependem de homologação e autorização.
 - **Verificação:** [registro de implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-ESTATISTICAS.md).
