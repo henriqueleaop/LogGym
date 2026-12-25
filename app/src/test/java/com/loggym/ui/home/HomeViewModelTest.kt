@@ -43,6 +43,7 @@ class HomeViewModelTest {
     private lateinit var exercises: ExerciseRepositoryImpl
     private lateinit var sessions: SessionRepositoryImpl
     private lateinit var viewModel: HomeViewModel
+    private val models = com.loggym.TestViewModelStore()
 
     @Before
     fun setUp() {
@@ -50,11 +51,14 @@ class HomeViewModelTest {
         plans = PlanRepositoryImpl(database, database.planDao(), database.exerciseDao(), fixedClock)
         exercises = ExerciseRepositoryImpl(database, database.exerciseDao())
         sessions = SessionRepositoryImpl(database, database.sessionDao(), database.planDao(), fixedClock, FakePreferences())
-        viewModel = HomeViewModel(plans, sessions)
+        viewModel = models.retain(HomeViewModel(plans, sessions))
     }
 
     @After
-    fun tearDown() = database.close()
+    fun tearDown() {
+        models.clear()
+        database.close()
+    }
 
     @Test
     fun `plano ativo expoe exercicios na ordem de position com prescricoes distintas`() = runTest {
@@ -232,7 +236,7 @@ class HomeViewModelTest {
             override suspend fun startSession(workoutId: Long): com.loggym.domain.model.StartSessionResult = throw java.io.IOException()
             override suspend fun discardSession(sessionId: Long) = false
         }
-        val vm = HomeViewModel(plans, broken)
+        val vm = models.retain(HomeViewModel(plans, broken))
         vm.startWorkout(1) { error("não deve abrir") }
         vm.uiState.awaitFirst { it.message == R.string.session_start_error && !it.isBusy }
         vm.discardDraft(1)

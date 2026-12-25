@@ -53,7 +53,9 @@ class HomeViewModel @Inject constructor(
     fun dismissFinished() { finishedId.value = null }
     private val finished = finishedId.flatMapLatest { id ->
         if (id == null) flowOf(null)
-        else sessionRepository.observeHistory().map { com.loggym.domain.logic.FinishedSummaries.of(it, id) }.catch { emit(null) }
+        else combine(sessionRepository.observeHistory(), sessionRepository.observePerformedExercises()) { history, performed ->
+            com.loggym.domain.logic.FinishedSummaries.of(history, id, performed)
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default).catch { emit(null) }
     }
     fun retry() { refresh.update { it + 1 } }
 

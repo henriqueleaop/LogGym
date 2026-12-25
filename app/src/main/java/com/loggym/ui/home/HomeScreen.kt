@@ -748,6 +748,8 @@ internal fun formatDraftProgress(
     }
 }
 
+private const val MAX_FINISHED_RECORDS = 3
+
 /** S16: resumo curto do treino recém-finalizado, com comparação de volume quando há base. */
 @Composable
 private fun FinishedCard(finished: com.loggym.domain.logic.FinishedSummary, onOpen: () -> Unit, onClose: () -> Unit) {
@@ -776,6 +778,16 @@ private fun FinishedCard(finished: com.loggym.domain.logic.FinishedSummary, onOp
                 Text(stringResource(R.string.home_finished_delta, (if (delta > 0) "+" else "") + delta),
                     Modifier.padding(top = LogGymSpacing.extraSmall).testTag("home-finished-delta"),
                     style = MaterialTheme.typography.bodyMedium)
+            }
+            if (finished.records.isNotEmpty()) Column(Modifier.padding(top = LogGymSpacing.small).testTag("home-finished-records")) {
+                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_count, finished.records.size, finished.records.size),
+                    style = MaterialTheme.typography.titleSmall)
+                finished.records.take(MAX_FINISHED_RECORDS).forEach { record ->
+                    Text(stringResource(R.string.record_line, record.name, com.loggym.ui.util.recordValue(record.mark, record.durationSeconds)),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                val more = finished.records.size - MAX_FINISHED_RECORDS
+                if (more > 0) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_more, more, more), style = MaterialTheme.typography.bodyMedium)
             }
             TextButton(onClick = onOpen, modifier = Modifier.testTag("home-finished-open")) {
                 Text(stringResource(R.string.home_finished_open))
