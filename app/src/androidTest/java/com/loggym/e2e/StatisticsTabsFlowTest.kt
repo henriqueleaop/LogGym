@@ -142,7 +142,13 @@ class StatisticsTabsFlowTest {
         compose.waitForNode("Detalhes do treino"); compose.awaitTag("history-detail-plan"); capture("15-treino")
         compose.onNodeWithTag("history-detail-plan").assert(hasText("3 de 5 séries previstas"))
         compose.onNodeWithTag("history-detail-plan-missing").assert(hasText("Faltou: Crucifixo S22 (0 de 2)"))
-        compose.pressBackWhenWindowFocused(); compose.awaitTag("history-list")
+        // Voltar retorna ao Plano; excluir leva à lista, onde dá para desfazer.
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("plan-session-$lastPush")
+        compose.onNodeWithTag("plan-session-$lastPush").performScrollTo().performClick(); compose.waitForNode("Detalhes do treino")
+        compose.onNodeWithTag("history-detail-menu").performClick(); compose.onNodeWithTag("history-detail-delete").performClick()
+        compose.onNodeWithTag("delete-session-confirm").performClick()
+        compose.clickNode("Desfazer"); compose.awaitTag("history-list")
+        compose.waitUntil(10_000) { runBlocking { sessions.observeSession(lastPush).first() } != null }
     }
 
     @Test fun calendarLegendFollowsTheVisibleMonth() {

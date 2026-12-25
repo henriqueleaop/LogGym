@@ -74,6 +74,13 @@ internal fun ComposeTestRule.clickNode(text: String, timeoutMillis: Long = 15_00
     waitForIdle()
 }
 
+/** Na lista do Histórico, rola até o treino e o abre: em tela pequena ele fica abaixo do calendário e da legenda. */
+internal fun ComposeTestRule.openHistorySession(title: String, timeoutMillis: Long = 15_000) {
+    val target = textOrDescription(title) and hasClickAction()
+    waitUntil(timeoutMillis) { runCatching { onNodeWithTag("history-list").performScrollToNode(target) }.isSuccess }
+    clickNode(title, timeoutMillis)
+}
+
 /** Aguarda a tag; se ela não aparecer, a falha mostra o que estava na tela. */
 internal fun ComposeTestRule.awaitTag(tag: String, timeoutMillis: Long = 15_000) {
     try {
