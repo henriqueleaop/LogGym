@@ -186,9 +186,9 @@ fun LogGymNavHost(
                 if (!locked && navController.currentBackStackEntry == entry) {
                     navController.openHistoryList()?.savedStateHandle?.set(KEY_HISTORY_DATE, date.toString())
                 }
-            }, onOpenMuscle = { group, period ->
+            }, onOpenMuscle = { group, period, version ->
                 if (!locked && navController.currentBackStackEntry == entry) {
-                    navController.navigate(StatisticsMuscleRoute(group.key, period.key)) { launchSingleTop = true }
+                    navController.navigate(StatisticsMuscleRoute(group.key, period.key, version)) { launchSingleTop = true }
                 }
             }, onOpenExercise = { exercise ->
                 if (!locked && navController.currentBackStackEntry == entry) {

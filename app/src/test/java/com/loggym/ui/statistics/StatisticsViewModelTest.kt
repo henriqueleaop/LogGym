@@ -14,6 +14,7 @@ import com.loggym.domain.logic.StatisticsFixtures.planned
 import com.loggym.domain.logic.StatisticsFixtures.session
 import com.loggym.domain.logic.StatisticsFixtures.set
 import com.loggym.domain.logic.StatisticsFixtures.sets
+import com.loggym.domain.logic.StatisticsFixtures.version
 import com.loggym.domain.logic.StatisticsWindow
 import com.loggym.domain.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,11 +41,11 @@ class StatisticsViewModelTest {
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
 
     private val saved = SavedStateHandle()
-    private val plan = MutableStateFlow<Plan?>(null)
+    private val versions = MutableStateFlow<List<PlanVersion>>(emptyList())
     private val plans = MutableStateFlow<List<PlanSummary>>(emptyList())
     private val library = MutableStateFlow<List<Exercise>>(emptyList())
 
-    private fun viewModel() = StatisticsViewModel(statisticsSource(repository, preferences, plan, plans), exerciseLibrary(library), clock, ZoneOffset.UTC, saved)
+    private fun viewModel() = StatisticsViewModel(statisticsSource(repository, preferences, versions, plans), exerciseLibrary(library), clock, ZoneOffset.UTC, saved)
 
     @After fun close() { models.clearAndJoin() }
 
@@ -200,6 +201,41 @@ class StatisticsViewModelTest {
         assertEquals(period, models.retain(viewModel()).uiState.awaitFirst { it.muscles != null }.musclePeriod)
     }
 
+    /** UX-FB-40: escolher a versão mostra os dias dela; trocar o período mantém a escolha e limpar volta ao padrão. */
+    @Test fun chosenPlanVersionMovesThePeriodAndIsRestored() = runTest {
+        val back = muscles(MuscleGroup.BACK to 100)
+        workout(1, "11-10", done(1, "11-10", 1, sets(4), back)); workout(2, "12-02", done(2, "12-02", 1, sets(3), back))
+        versions.value = listOf(version(1, "11-09", "12-01", back to 10), version(2, "12-01", null, back to 15))
+        fun d(text: String) = java.time.LocalDate.parse("2026-$text")
+        val vm = models.retain(viewModel()); vm.selectTab(StatisticsTab.MUSCLES)
+        val start = vm.uiState.awaitFirst { it.muscles != null }
+        assertNull(start.comparison.selected); assertEquals(listOf(2L, 1L), start.comparison.spans.map { it.version.id })
+        vm.selectVersion(start.comparison.spans[1])
+        val old = vm.uiState.awaitFirst { it.comparison.selected?.version?.id == 1L && it.musclePeriod is CustomPeriod }
+        assertEquals(CustomPeriod(d("11-09"), d("11-30")), old.musclePeriod); assertEquals(0, java.math.BigDecimal.TEN.compareTo(old.muscles!!.single().planned))
+        vm.selectMusclePeriod(StatisticsWindow.DAYS_7)
+        val kept = vm.uiState.awaitFirst { it.musclePeriod == StatisticsWindow.DAYS_7 }
+        assertEquals(1L, kept.comparison.selected?.version?.id); assertEquals(0, java.math.BigDecimal.TEN.compareTo(kept.muscles!!.single().planned))
+        assertEquals(1L, models.retain(viewModel()).uiState.awaitFirst { it.muscles != null }.comparison.selected?.version?.id)
+        vm.selectVersion(null)
+        val cleared = vm.uiState.awaitFirst { it.comparison.selected == null }
+        assertEquals("o período escolhido à parte fica", StatisticsWindow.DAYS_7, cleared.musclePeriod)
+        // A vigente vai até hoje, e limpar sem ter mexido no período desfaz também o período.
+        vm.selectVersion(cleared.comparison.spans[0])
+        assertEquals(CustomPeriod(d("12-01"), d("12-06")), vm.uiState.awaitFirst { it.comparison.selected?.version?.id == 2L && it.musclePeriod is CustomPeriod }.musclePeriod)
+        vm.selectVersion(null); vm.uiState.awaitFirst { it.comparison.selected == null && it.musclePeriod == StatisticsWindow.DAYS_30 }
+    }
+
+    @Test fun muscleDetailInheritsTheVersionAndIgnoresAMissingOne() = runTest {
+        val back = muscles(MuscleGroup.BACK to 100)
+        workout(1, "12-02", done(1, "12-02", 7, sets(4), back))
+        versions.value = listOf(version(1, "11-09", "12-01", back to 10), version(2, "12-01", null, back to 15))
+        suspend fun planned(version: Long?) = models.retain(StatisticsMuscleViewModel(statisticsSource(repository, preferences, versions, plans), clock, ZoneOffset.UTC,
+            SavedStateHandle(mapOf("groupKey" to "back", "period" to "DAYS_7", "version" to version)))).uiState.awaitFirst { it.detail != null }
+            .let { it.comparison.selected?.version?.id to it.detail!!.overview.planned!!.stripTrailingZeros().toPlainString() }
+        assertEquals(1L to "10", planned(1)); assertEquals(null to "15", planned(99)); assertEquals(null to "15", planned(null))
+    }
+
     /** Voltar de um detalhe depois de mais de cinco segundos refaz a conta sem trocar a lista por "carregando". */
     @Test fun returningToTheScreenKeepsTheListWhileItIsRebuilt() = runTest {
         workout(1, "12-02", done(1, "12-02", 7, sets(4)))
@@ -225,7 +261,7 @@ class StatisticsViewModelTest {
 
     @Test fun muscleDetailOpensTheSamePeriodInTheHistory() = runTest {
         workout(1, "12-02", done(1, "12-02", 7, sets(4), muscles(MuscleGroup.CHEST to 100)))
-        val vm = models.retain(StatisticsMuscleViewModel(statisticsSource(repository, preferences, plan, plans), clock, ZoneOffset.UTC,
+        val vm = models.retain(StatisticsMuscleViewModel(statisticsSource(repository, preferences, versions, plans), clock, ZoneOffset.UTC,
             SavedStateHandle(mapOf("groupKey" to "chest", "period" to "DAYS_7"))))
         val state = vm.uiState.awaitFirst { it.detail != null }
         assertEquals("4.00", state.detail!!.total.direct.toPlainString()); assertEquals(mapOf(7L to TrackingType.WEIGHT_REPS), state.types)

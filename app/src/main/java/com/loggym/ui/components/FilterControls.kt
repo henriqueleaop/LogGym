@@ -76,9 +76,10 @@ internal fun ClearableFilterChip(tag: String, title: String, value: String?, cle
     }
 }
 
-/** Escolha única; "Todos" remove o filtro. Listas longas ganham busca. */
+/** Escolha única; a primeira linha, [anyLabel], remove a escolha. Listas longas ganham busca. */
 @Composable
-internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T?) -> Unit) {
+internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit,
+    anyLabel: String = stringResource(R.string.history_filter_any), onPick: (T?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val key = ExerciseNames.searchKey(query)
     val visible = if (key.isEmpty()) options else options.filter { ExerciseNames.searchKey(it.second).contains(key) }
@@ -93,7 +94,7 @@ internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sel
         if (options.size > 15) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.history_filter_search)) }, singleLine = true)
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
-            if (key.isEmpty()) item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+            if (key.isEmpty()) item { ChoiceRow(anyLabel, selected == null) { onPick(null) } }
             items(visible) { (value, label) -> ChoiceRow(label, value == selected) { onPick(value) } }
         }
     }

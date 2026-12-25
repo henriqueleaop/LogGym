@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.logic.ActivityStatistics
 import com.loggym.domain.logic.ActivitySummary
+import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.ExerciseRecords
 import com.loggym.domain.logic.ExerciseStanding
 import com.loggym.domain.logic.HistoryStatistics
@@ -13,6 +14,8 @@ import com.loggym.domain.logic.MuscleStatistics
 import com.loggym.domain.logic.PeriodAdherence
 import com.loggym.domain.logic.PlanAdherence
 import com.loggym.domain.logic.PlanPeriod
+import com.loggym.domain.logic.PlanTargets
+import com.loggym.domain.logic.PlanVersionSpan
 import com.loggym.domain.logic.PlannedCount
 import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.logic.PlanOption
@@ -49,6 +52,19 @@ data class WeekSummary(val sets: Int, val records: Int,
     /** Nulo quando nenhum treino da semana tem o planejado. */
     val adherence: PlannedCount?)
 
+/** UX-FB-40: com que metas os músculos são comparados. */
+data class PlanComparison(
+    /** Da vigente à mais antiga. */
+    val spans: List<PlanVersionSpan> = emptyList(),
+    /** Nulo compara com a meta de cada época. */
+    val selected: PlanVersionSpan? = null,
+    /** Primeiro dia com meta, quando parte do período é anterior a ele. */
+    val since: LocalDate? = null,
+)
+
+/** Os dias em que a versão valeu, para mostrar os treinos feitos com ela. */
+internal fun PlanVersionSpan.period(today: LocalDate) = CustomPeriod(from, maxOf(from, minOf(to ?: today, today)))
+
 /** Só a aba aberta é calculada; os campos das outras ficam nulos. */
 data class StatisticsUiState(
     val isLoading: Boolean = true,
@@ -62,6 +78,7 @@ data class StatisticsUiState(
     val durations: TrainingDurations? = null,
     val musclePeriod: StatisticsPeriod = StatisticsPeriod.DEFAULT,
     val muscles: List<MuscleOverview>? = null,
+    val comparison: PlanComparison = PlanComparison(),
     val today: LocalDate = LocalDate.ofEpochDay(0),
     val weekStart: WeekStart = WeekStart.DEFAULT,
     val order: ExerciseOrder = ExerciseOrder.RECENT,
@@ -94,7 +111,7 @@ class StatisticsViewModel @Inject constructor(
 
     private data class ExerciseSelection(val order: ExerciseOrder, val query: String, val group: MuscleGroupId?,
         val plan: String?, val workout: String?)
-    private data class Selection(val tab: StatisticsTab, val musclePeriod: StatisticsPeriod, val exercises: ExerciseSelection, val period: PlanPeriod)
+    private data class Selection(val tab: StatisticsTab, val musclePeriod: StatisticsPeriod, val version: Long?, val exercises: ExerciseSelection, val period: PlanPeriod)
 
     private inline fun <reified T : Enum<T>> choice(key: String, default: T): Flow<T> =
         saved.getStateFlow<String?>(key, null).map { name -> enumValues<T>().firstOrNull { it.name == name } ?: default }
@@ -103,6 +120,7 @@ class StatisticsViewModel @Inject constructor(
         saved.getStateFlow<String?>(KEY_GROUP, null).map { it?.let(MuscleGroupId::parse) },
         saved.getStateFlow<String?>(KEY_PLAN, null), saved.getStateFlow<String?>(KEY_WORKOUT, null), ::ExerciseSelection)
     private val selection = combine(choice(KEY_TAB, StatisticsTab.GENERAL), saved.getStateFlow<String?>(KEY_WINDOW, null).map(StatisticsPeriod::parse),
+        saved.getStateFlow<Long?>(KEY_VERSION, null),
         exerciseSelection, choice(KEY_PERIOD, PlanPeriod.THIS_WEEK), ::Selection)
 
     /** Os textos digitados não passam pela conta: o campo não pode esperar por ela. */
@@ -140,8 +158,12 @@ class StatisticsViewModel @Inject constructor(
                     durations = HistoryStatistics.durations(data.sessions, now),
                 )
             }
-            StatisticsTab.MUSCLES -> base.copy(muscles =
-                MuscleStatistics(data.performed, data.plan, data.hierarchy, today, zone, data.weekStart).overview(selection.musclePeriod))
+            StatisticsTab.MUSCLES -> {
+                val targets = PlanTargets(data.planVersions, zone, selection.version)
+                val muscles = MuscleStatistics(data.performed, targets, data.hierarchy, today, zone, data.weekStart)
+                base.copy(muscles = muscles.overview(selection.musclePeriod),
+                    comparison = PlanComparison(targets.spans, targets.selected, muscles.targetsSince(selection.musclePeriod)))
+            }
             StatisticsTab.EXERCISES -> exercises(base, data, selection.exercises, library)
             StatisticsTab.PLAN -> base.copy(adherence = adherence(selection.period))
         }
@@ -176,6 +198,14 @@ class StatisticsViewModel @Inject constructor(
     fun retry() { refresh.update { it + 1 } }
     fun selectTab(tab: StatisticsTab) { saved[KEY_TAB] = tab.name }
     fun selectMusclePeriod(period: StatisticsPeriod) { saved[KEY_WINDOW] = period.key }
+    /** Escolher uma versão mostra os dias em que ela valeu; o período ainda pode mudar depois. Nulo volta à meta de cada época. */
+    fun selectVersion(span: PlanVersionSpan?) {
+        val today = TrainingDays.dayOf(clock.instant(), zone)
+        val state = uiState.value
+        saved[KEY_VERSION] = span?.version?.id
+        if (span != null) selectMusclePeriod(span.period(today))
+        else if (state.musclePeriod == state.comparison.selected?.period(today)) selectMusclePeriod(StatisticsPeriod.DEFAULT)
+    }
     fun selectMuscleOrder(order: MuscleOrder) { saved[KEY_MUSCLE_ORDER] = order.name }
     fun selectOrder(order: ExerciseOrder) { saved[KEY_ORDER] = order.name }
     fun selectPeriod(period: PlanPeriod) { saved[KEY_PERIOD] = period.name }
@@ -189,6 +219,7 @@ class StatisticsViewModel @Inject constructor(
     private companion object {
         const val KEY_TAB = "statisticsTab"
         const val KEY_WINDOW = "statisticsWindow"
+        const val KEY_VERSION = "statisticsPlanVersion"
         const val KEY_MUSCLE_ORDER = "statisticsMuscleOrder"
         const val KEY_GROUP = "statisticsGroup"
         const val KEY_PLAN = "statisticsPlanFilter"

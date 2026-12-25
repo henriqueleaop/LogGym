@@ -28,10 +28,6 @@ internal object StatisticsFixtures {
     fun session(id: Long, day: String, partial: Boolean = false, name: String = "A", minutes: Long = 60) =
         SessionSummary(id, "Plano", name, at(day), at(day).plus(Duration.ofMinutes(minutes)), isPartial = partial)
 
-    fun plan(vararg workouts: List<Pair<MuscleParticipations, Int>>) = Plan(1, "Plano", true, workouts.mapIndexed { index, items ->
-        Workout(index + 1L, 1, "D$index", index, items.mapIndexed { position, (muscles, sets) ->
-            WorkoutExercise(position + 1L, Exercise(position + 1L, "P$position", muscles, null, null, false), position,
-                ExerciseTarget.Repetitions(sets, 8, 12, Duration.ofSeconds(60)))
-        })
-    })
+    fun version(id: Long, from: String, to: String?, vararg items: Pair<MuscleParticipations, Int>) = PlanVersion(id, 1, "Plano", at(from), to?.let(::at),
+        items.mapIndexed { index, (muscles, sets) -> PlanVersionExercise(index + 1L, "P$index", muscles, sets) })
 }

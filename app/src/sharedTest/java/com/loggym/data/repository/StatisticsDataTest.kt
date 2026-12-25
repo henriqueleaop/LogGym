@@ -124,7 +124,7 @@ class StatisticsDataTest {
             sessions.finishSession(session.id, partial = index == 1); now = now.plus(Duration.ofDays(1))
         }
         val today = LocalDate.of(2026, 12, 23)
-        val statistics = MuscleStatistics(performed(), plans.observeActivePlan().first(), MuscleHierarchy.NATIVE, today, ZoneOffset.UTC)
+        val statistics = MuscleStatistics(performed(), PlanTargets(plans.observePlanVersions().first(), ZoneOffset.UTC), MuscleHierarchy.NATIVE, today, ZoneOffset.UTC)
         val history = sessions.observeHistory().first(); val totals = sessions.observeHistoryExercises().first()
         var trained = 0
         for (window in StatisticsWindow.entries) for (group in MuscleGroup.entries) {
@@ -134,6 +134,6 @@ class StatisticsDataTest {
             assertEquals("$window $group", 0, filtered.equivalentSets.compareTo(total)); if (total.signum() > 0) trained++
         }
         assertEquals(6 * StatisticsWindow.entries.size, trained)
-        assertEquals("3.00", statistics.detail(MuscleGroup.CHEST, StatisticsWindow.DAYS_7).overview.planned!!.toPlainString())
+        assertEquals(0, java.math.BigDecimal(3).compareTo(statistics.detail(MuscleGroup.CHEST, StatisticsWindow.DAYS_7).overview.planned))
     }
 }

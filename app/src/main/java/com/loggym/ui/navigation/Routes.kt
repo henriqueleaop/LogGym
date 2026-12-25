@@ -14,9 +14,9 @@ data object PlansRoute
 @Serializable
 data object StatisticsRoute
 
-/** UX-FB-35: detalhe de um músculo; [period] é a chave do período escolhido na lista. */
+/** UX-FB-35: detalhe de um músculo; [period] e [version] são os escolhidos na lista. */
 @Serializable
-data class StatisticsMuscleRoute(val groupKey: String, val period: String)
+data class StatisticsMuscleRoute(val groupKey: String, val period: String, val version: Long? = null)
 
 /** Histórico já filtrado por um grupo e um período (datas ISO), aberto por cima de quem pediu, com Voltar. A aba Histórico não muda. */
 @Serializable

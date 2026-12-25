@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import com.loggym.R
 import com.loggym.domain.logic.MuscleOverview
+import com.loggym.domain.logic.PlanVersionSpan
 import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.ui.components.EmptyState
@@ -43,10 +44,15 @@ internal fun sortMuscles(rows: List<MuscleOverview>, order: MuscleOrder, name: (
     MuscleOrder.NAME -> rows.associateBy { it.group }.let { byGroup -> sortedMuscleGroups(byGroup.keys, name).map(byGroup::getValue) }
 }
 
-internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOrder, onPeriod: (StatisticsPeriod) -> Unit, onOrder: (MuscleOrder) -> Unit,
+internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOrder, onPeriod: (StatisticsPeriod) -> Unit, onVersion: (PlanVersionSpan?) -> Unit, onOrder: (MuscleOrder) -> Unit,
     onOpen: (MuscleGroupId) -> Unit) {
     val rows = state.muscles ?: return
-    item(key = "window") { PeriodChips(state.musclePeriod, state.today, state.weekStart, onPeriod) }
+    item(key = "window") {
+        Column {
+            PeriodChips(state.musclePeriod, state.today, state.weekStart, onPeriod)
+            PlanComparisonChip(state.comparison, state.today, onVersion)
+        }
+    }
     if (rows.isEmpty()) { item(key = "muscles-empty") { EmptyState(stringResource(R.string.muscles_empty)) }; return }
     item(key = "muscles") {
         val max = rows.maxOf { maxOf(it.perWeek.total, it.planned ?: java.math.BigDecimal.ZERO) }.toFloat()
@@ -58,6 +64,7 @@ internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOr
             SortMenu(MuscleOrder.entries.map { it to stringResource(it.labelRes()) }, order, "muscles-order", onSelect = onOrder)
         }) {
             SetsLegend(withPlan)
+            TargetsSinceHint(state.comparison)
             sorted.forEachIndexed { index, row ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 MuscleRow(row, max, state.today) { onOpen(row.group) }

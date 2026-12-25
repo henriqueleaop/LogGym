@@ -266,6 +266,50 @@ class StatisticsTabsFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and !hasContentDescription("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** UX-FB-40: aumentar a meta hoje não muda o passado; escolher uma versão leva o período aos dias dela. */
+    @Test fun planChangesKeepThePastTargetAndVersionsCanBeCompared() {
+        val today = LocalDate.now()
+        fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val first = today.minusDays(40); val change = today.minusDays(10)
+        runBlocking {
+            val item = plans.observeActivePlan().first()!!.workouts.first { it.id == push }.exercises.first { it.exercise.id == press }
+            plans.updateWorkoutExercise(item.id, target(6))
+            val ids = plans.observePlanVersions().first().sortedBy { it.id }.map { it.id }; assertEquals(2, ids.size)
+            database.openHelper.writableDatabase.apply {
+                execSQL("UPDATE plan_versions SET started_at = ${millis(first)}, ended_at = ${millis(change)} WHERE id = ${ids[0]}")
+                execSQL("UPDATE plan_versions SET started_at = ${millis(change)} WHERE id = ${ids[1]}")
+            }
+            // A consulta observada só é refeita com uma escrita pelo Room.
+            plans.renamePlan(plans.observeActivePlan().first()!!.id, "Plano S22")
+        }
+        fun awaitPlan(value: String) = compose.waitUntil(10_000) {
+            compose.onAllNodes(hasTestTag("muscle-chest") and hasContentDescription("plano $value", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-MUSCLES").performScrollTo().performClick(); compose.awaitTag("muscles-card")
+        compose.onNode(hasText("7 dias") and hasClickAction()).performClick(); awaitPlan("8"); capture("70-meta-da-epoca")
+        val old = first.label() + " a " + change.minusDays(1).label()
+        compose.onNodeWithTag("muscles-compare").performScrollTo().performClick(); compose.awaitTag("history-filter-dialog"); capture("71-versoes")
+        compose.onNode(hasText("Meta de cada época") and hasAnyAncestor(hasTestTag("history-filter-dialog"))).assertIsSelected()
+        compose.onNode(hasText("Plano S22 · $old · 8 séries")).performClick()
+        awaitPlan("5"); awaitCustom(old); capture("72-versao-antiga")
+        // O detalhe herda a versão, e a escolha resiste à recriação e à volta.
+        compose.onNodeWithTag("muscle-chest").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("muscles-compare").assert(hasContentDescription("Comparar com: $old · Plano S22"))
+        compose.activityRule.scenario.recreate(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("muscles-compare-clear").performClick(); awaitCustom("Personalizado")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-weeks-chart")); capture("73-meta-por-semana")
+        val chart = compose.onNodeWithTag("muscle-weeks-chart").performScrollTo()
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; compose.awaitTag("chart-callout")
+        compose.onNodeWithTag("chart-callout").assert(hasContentDescription("plano 8", substring = true)); capture("74-coluna-com-meta")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+        scrollTo("statistics-window"); compose.onNodeWithTag("muscles-compare").assert(hasContentDescription("Comparar com: $old · Plano S22"))
+        // Outro período mantém a versão; o X volta à meta de cada época e deixa o período escolhido.
+        compose.onNode(hasText("7 dias") and hasClickAction()).performClick(); awaitPlan("5")
+        compose.onNodeWithTag("muscles-compare-clear").performClick(); awaitPlan("8")
+        compose.onNode(hasText("7 dias") and hasClickAction()).assertIsSelected()
+    }
+
     private fun awaitCustom(text: String) =
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
     private fun LocalDate.label() = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy").format(this)
@@ -301,7 +345,7 @@ class StatisticsTabsFlowTest {
             assertTrue("${it.positionOnScreen} ${it.size}", it.positionOnScreen.x >= 0 && it.positionOnScreen.x + it.size.width <= screen.widthPixels)
         }
         tap(at); awaitGone("tooltip"); info.assert(hasAnyDescendant(hasContentDescription("Explicação: $title")))
-        for ((name, text) in listOf("DIRECT" to "é o principal", "INDIRECT" to "não é o principal", "PLAN" to "plano ativo")) {
+        for ((name, text) in listOf("DIRECT" to "é o principal", "INDIRECT" to "não é o principal", "PLAN" to "meta de cada época")) {
             val item = compose.onNodeWithTag("legend-$name").performScrollTo().center()
             tap(item); compose.awaitTag("tooltip"); compose.onNodeWithTag("tooltip").assert(hasText(text, substring = true) or hasAnyDescendant(hasText(text, substring = true)))
             capture("61-legenda-$name"); tap(item); awaitGone("tooltip")

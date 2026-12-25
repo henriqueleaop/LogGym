@@ -916,7 +916,7 @@
         <item quantity="one">%d treino do período não tem o previsto e ficou fora da conta.</item>
         <item quantity="other">%d treinos do período não têm o previsto e ficaram fora da conta.</item>
     </plurals>
-    <string name="plan_hint">Conta por exercício na semana inteira: uma série feita em outra divisão também vale, e a do substituto também. Divisões que você não iniciou não entram.</string>
+    <string name="plan_hint">Conta por exercício na semana inteira: uma série feita em outra divisão também vale, e a do substituto também. Divisões que você não iniciou não entram.\n\nCada treino usa a meta que o plano tinha quando ele começou.</string>
     <string name="plan_by_muscle">Por músculo principal</string>
     <string name="plan_by_muscle_hint">Cada série conta só no músculo principal do exercício.</string>
     <string name="plan_skipped">Mais pulados</string>
@@ -935,8 +935,14 @@
     <string name="muscles_info">Cada série vale o fator do músculo no exercício, que você pode ajustar. Com fator 0,5, 4 séries contam como 2. Se o exercício trabalha vários subgrupos do mesmo grupo, vale o maior fator.\n\nO número é a média por semana no período, contada a partir do seu primeiro treino, se ele for mais recente. Treinos parciais contam.</string>
     <string name="muscles_direct_info">Séries dos exercícios em que este músculo é o principal.</string>
     <string name="muscles_indirect_info">Séries dos exercícios em que este músculo participa, mas não é o principal. Cada uma vale o fator do músculo: com 0,5, duas séries contam como 1.</string>
-    <string name="muscles_plan_info">Séries previstas em uma volta por todas as divisões do plano ativo, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez.</string>
-    <string name="muscles_weeks_info">Toque em uma coluna para ver os valores. São as 12 últimas semanas, seja qual for o período escolhido acima.</string>
+    <string name="muscles_plan_info">Séries previstas em uma volta por todas as divisões do plano, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez.\n\nVale a meta de cada época: se o plano mudou no período, o número é a média das metas pelos dias de cada uma. Mudar o plano hoje não altera a comparação dos treinos antigos. Em \"Comparar com\", você pode escolher uma versão do plano.</string>
+    <string name="muscles_compare">Comparar com</string>
+    <string name="muscles_compare_each">Meta de cada época</string>
+    <string name="muscles_compare_clear">Voltar à meta de cada época</string>
+    <string name="muscles_compare_version">%1$s · %2$s · %3$s</string>
+    <string name="muscles_compare_since">desde %1$s</string>
+    <string name="muscles_targets_since">Metas registradas desde %1$s. O app não guardava as mudanças do plano antes disso.</string>
+    <string name="muscles_weeks_info">Toque em uma coluna para ver os valores. São as 12 últimas semanas, seja qual for o período escolhido acima.\n\nO traço é a meta do plano naquela semana.</string>
     <string name="muscles_period_chart_info">Toque em uma coluna para ver os valores. A primeira e a última contam só os dias do período.</string>
     <string name="muscles_week_name">Semana de %1$s</string>
     <string name="muscles_month_name">Mês %1$s</string>

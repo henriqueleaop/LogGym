@@ -35,7 +35,7 @@ private fun StatisticsTab.labelRes() = when (this) {
 @Composable
 fun StatisticsScreen(
     onOpenDay: ((java.time.LocalDate) -> Unit)? = null,
-    onOpenMuscle: (MuscleGroupId, StatisticsPeriod) -> Unit = { _, _ -> },
+    onOpenMuscle: (MuscleGroupId, StatisticsPeriod, Long?) -> Unit = { _, _, _ -> },
     onOpenExercise: (ExerciseStanding) -> Unit = {},
     onOpenSession: (Long) -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
@@ -69,7 +69,8 @@ fun StatisticsScreen(
                         state.overview == null -> item(key = "empty") { EmptyState(stringResource(R.string.statistics_empty)) }
                         else -> when (state.tab) {
                             StatisticsTab.GENERAL -> generalItems(state, onOpenDay, viewModel::selectTab)
-                            StatisticsTab.MUSCLES -> muscleItems(state, muscleOrder, viewModel::selectMusclePeriod, viewModel::selectMuscleOrder) { onOpenMuscle(it, state.musclePeriod) }
+                            StatisticsTab.MUSCLES -> muscleItems(state, muscleOrder, viewModel::selectMusclePeriod, viewModel::selectVersion,
+                                viewModel::selectMuscleOrder) { onOpenMuscle(it, state.musclePeriod, state.comparison.selected?.version?.id) }
                             StatisticsTab.EXERCISES -> exerciseItems(state, query, viewModel::onQueryChange, viewModel::selectGroup,
                                 viewModel::selectPlan, viewModel::selectWorkout, viewModel::selectOrder,
                                 viewModel::clearExerciseFilters, onOpenExercise)

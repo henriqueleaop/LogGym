@@ -3,8 +3,8 @@ package com.loggym.domain.logic
 import com.loggym.domain.logic.StatisticsFixtures.day
 import com.loggym.domain.logic.StatisticsFixtures.done
 import com.loggym.domain.logic.StatisticsFixtures.muscles
-import com.loggym.domain.logic.StatisticsFixtures.plan
 import com.loggym.domain.logic.StatisticsFixtures.sets
+import com.loggym.domain.logic.StatisticsFixtures.version
 import com.loggym.domain.model.*
 import com.loggym.domain.model.MuscleGroup.*
 import org.junit.Assert.*
@@ -17,8 +17,8 @@ class MuscleStatisticsTest {
     private val today = day("12-23")
     private val press = muscles(CHEST to 100, TRICEPS to 50)
     private val row = muscles(LATS to 100, UPPER_BACK to 50, BICEPS to 50)
-    private fun statistics(vararg rows: PerformedExercise, plan: Plan? = null, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE,
-        weekStart: WeekStart = WeekStart.MONDAY) = MuscleStatistics(rows.toList(), plan, hierarchy, today, ZoneOffset.UTC, weekStart)
+    private fun statistics(vararg rows: PerformedExercise, plan: PlanVersion? = null, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE,
+        weekStart: WeekStart = WeekStart.MONDAY) = MuscleStatistics(rows.toList(), PlanTargets(listOfNotNull(plan), ZoneOffset.UTC), hierarchy, today, ZoneOffset.UTC, weekStart)
     private fun same(expected: String, actual: BigDecimal?) =
         assertTrue("esperado $expected, veio $actual", actual != null && BigDecimal(expected).compareTo(actual) == 0)
 
@@ -71,7 +71,7 @@ class MuscleStatisticsTest {
     }
 
     @Test fun planLapSumsEveryWorkoutAndShowsUntrainedGroups() {
-        val lap = plan(listOf(press to 4, row to 3), listOf(press to 2))
+        val lap = version(1, "12-01", null, press to 4, row to 3, press to 2)
         val overview = statistics(done(1, "12-23", 1, sets(1), press), plan = lap).overview(StatisticsWindow.DAYS_7).associateBy { it.group }
         same("6", overview.getValue(CHEST).planned); same("3", overview.getValue(TRICEPS).planned)
         same("3", overview.getValue(BACK).planned); same("0", overview.getValue(BACK).perWeek.total); assertNull(overview.getValue(BACK).lastDirect)

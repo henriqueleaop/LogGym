@@ -29,19 +29,21 @@ import kotlin.math.roundToInt
 
 /**
  * Colunas de séries. Tocar em uma mostra os valores dela em cima do gráfico; tocar de novo, ou fora das colunas, fecha.
- * O TalkBack lê os valores de todas.
+ * O traço é a meta da semana. O TalkBack lê os valores de todas.
  */
 @Composable
 internal fun SetsBarChart(columns: List<MuscleWeek>, selected: Int?, onSelect: (Int?) -> Unit, label: (MuscleWeek) -> String,
     name: @Composable (MuscleWeek) -> String, idle: @Composable () -> Unit) {
-    val max = columns.maxOf { it.sets.total }.toDouble()
+    val max = columns.maxOf { maxOf(it.sets.total, it.planned ?: BigDecimal.ZERO) }.toDouble()
     val ticks = remember(max) { ExerciseProgress.ticks(0.0, max) }
     val spoken = columns.map { column ->
-        name(column) + ": " + stringResource(R.string.muscles_split, average(column.sets.direct), average(column.sets.indirect))
+        name(column) + ": " + stringResource(R.string.muscles_split, average(column.sets.direct), average(column.sets.indirect)) +
+            (column.planned?.let { " · " + stringResource(R.string.muscles_plan_value, average(it)) } ?: "")
     }.joinToString(". ")
     val color = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val mark = MaterialTheme.colorScheme.onSurface
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
     val measurer = rememberTextMeasurer()
     val tickLabels = remember(ticks, style) { ticks.map { measurer.measure(average(BigDecimal.valueOf(it)), style) } }
@@ -57,7 +59,7 @@ internal fun SetsBarChart(columns: List<MuscleWeek>, selected: Int?, onSelect: (
         ChartCallout(open?.let { index -> { width -> left + (width - left) / columns.size * (index + 0.5f) } }, lines = 2, idle = idle) {
             open?.let { columns[it] }?.let { column ->
                 Text(name(column), style = MaterialTheme.typography.labelMedium)
-                SetsValues(column.sets, planned = null)
+                SetsValues(column.sets, column.planned)
             }
         }
         Canvas(Modifier.fillMaxWidth().height(160.dp).testTag("muscle-weeks-chart").semantics { contentDescription = spoken }
@@ -87,6 +89,10 @@ internal fun SetsBarChart(columns: List<MuscleWeek>, selected: Int?, onSelect: (
                 // A escolhida mantém a cor; as outras recuam.
                 composedBar(if (open == null || index == open) color else color.copy(alpha = 0.4f),
                     Rect(x, split, x + width, bottom), Rect(x, end, x + width, split), radius)
+                // O traço ocupa quase toda a faixa da coluna: em semanas seguidas ele mostra o degrau quando a meta mudou.
+                column.planned?.takeIf { it.signum() > 0 }?.let { planned ->
+                    drawLine(mark, Offset(left + slot * index + 1.dp.toPx(), y(planned.toDouble())), Offset(left + slot * (index + 1) - 1.dp.toPx(), y(planned.toDouble())), 2.dp.toPx())
+                }
             }
             drawText(dates[0], topLeft = Offset(left, size.height - dateHeight))
             if (columns.size > 1) drawText(dates[1], topLeft = Offset(size.width - dates[1].size.width, size.height - dateHeight))

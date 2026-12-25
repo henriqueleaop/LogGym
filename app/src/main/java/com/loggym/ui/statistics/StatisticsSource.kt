@@ -2,8 +2,8 @@ package com.loggym.ui.statistics
 
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.PerformedExercise
-import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
+import com.loggym.domain.model.PlanVersion
 import com.loggym.domain.model.SessionPlannedExercise
 import com.loggym.domain.model.SessionSummary
 import com.loggym.domain.model.WeekStart
@@ -22,7 +22,8 @@ data class StatisticsData(
     val sessions: List<SessionSummary>,
     val performed: List<PerformedExercise>,
     val planned: List<SessionPlannedExercise>,
-    val plan: Plan?,
+    /** Plano ativo ao longo do tempo, com as metas de cada época. */
+    val planVersions: List<PlanVersion>,
     val weekStart: WeekStart,
     val hierarchy: MuscleHierarchy,
     /** Planos que existem hoje, ativos ou não. */
@@ -40,7 +41,7 @@ class StatisticsSource @Inject constructor(
         muscleGroups.observeCustom().map(::MuscleHierarchy), ::Pair)
 
     fun observe(): Flow<StatisticsData> = combine(history,
-        combine(plans.observeActivePlan(), plans.observePlans(), ::Pair), rules) { (sessions, performed, planned), (plan, all), (weekStart, hierarchy) ->
-        StatisticsData(sessions, performed, planned, plan, weekStart, hierarchy, all)
+        combine(plans.observePlanVersions(), plans.observePlans(), ::Pair), rules) { (sessions, performed, planned), (versions, all), (weekStart, hierarchy) ->
+        StatisticsData(sessions, performed, planned, versions, weekStart, hierarchy, all)
     }
 }
