@@ -53,7 +53,7 @@ data class StatisticsUiState(
     val durations: TrainingDurations? = null,
     val window: StatisticsWindow = StatisticsWindow.DAYS_30,
     val muscles: List<MuscleOverview>? = null,
-    val today: LocalDate = LocalDate.EPOCH,
+    val today: LocalDate = LocalDate.ofEpochDay(0),
     val order: ExerciseOrder = ExerciseOrder.RECENT,
     val query: String = "",
     /** Já filtrados e ordenados. */

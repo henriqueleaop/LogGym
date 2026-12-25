@@ -25,7 +25,7 @@ data class StatisticsMuscleUiState(
     val failed: Boolean = false,
     val window: StatisticsWindow = StatisticsWindow.DAYS_30,
     val detail: MuscleDetail? = null,
-    val today: LocalDate = LocalDate.EPOCH,
+    val today: LocalDate = LocalDate.ofEpochDay(0),
     /** Tipo de registro de cada exercício que contribuiu, para abrir o histórico dele. */
     val types: Map<Long, TrackingType> = emptyMap(),
 )
