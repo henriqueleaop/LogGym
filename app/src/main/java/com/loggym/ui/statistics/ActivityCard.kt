@@ -1,11 +1,8 @@
 package com.loggym.ui.statistics
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -33,7 +30,9 @@ import com.loggym.R
 import com.loggym.domain.logic.ActivityCell
 import com.loggym.domain.logic.ActivitySummary
 import com.loggym.domain.logic.TrainingDayStatus
+import com.loggym.ui.components.LegendItem
 import com.loggym.ui.components.LogGymCardDefaults
+import com.loggym.ui.components.WorkoutLegend
 import com.loggym.ui.components.monthTitle
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.theme.WorkoutPalette
@@ -45,7 +44,6 @@ import java.util.Locale
  * Colunas = semanas (o dia de início no topo). Completo = cor cheia da divisão; parcial = cor suave com contorno;
  * nenhum = superfície neutra. O TalkBack lê um resumo em texto em vez de 119 células.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier, onDayClick: ((java.time.LocalDate) -> Unit)? = null) {
     OutlinedCard(modifier.fillMaxWidth().testTag("activity-card"), colors = LogGymCardDefaults.colors()) {
@@ -71,20 +69,12 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier, onDay
                     Text(first.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
                     // Parcial com contorno (0.6.1: sem a escala menos/mais).
-                    Legend(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), stringResource(R.string.activity_legend_partial), outlined = true)
+                    LegendItem(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), stringResource(R.string.activity_legend_partial),
+                        RoundedCornerShape(2.dp), outlined = true)
                     Spacer(Modifier.width(LogGymSpacing.small))
                     Text(last.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (activity.workouts.isNotEmpty()) FlowRow(Modifier.fillMaxWidth().testTag("activity-workouts"),
-                    horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-                    activity.workouts.forEach { (color, name) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(10.dp).background(WorkoutPalette.color(color), CircleShape))
-                            Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                if (activity.workouts.isNotEmpty()) WorkoutLegend(activity.workouts, Modifier.testTag("activity-workouts"))
             }
         }
     }
@@ -132,17 +122,7 @@ private fun ActivityGrid(weeks: List<List<ActivityCell>>, onDayClick: ((java.tim
 }
 
 @Composable
-private fun Legend(color: Color, label: String, outlined: Boolean = false) {
-    val shape = RoundedCornerShape(2.dp)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.size(10.dp).background(color, shape).then(
-            if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, shape) else Modifier))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun Metric(value: String, label: String, tag: String, modifier: Modifier) {
+internal fun Metric(value: String, label: String, tag: String, modifier: Modifier) {
     Column(modifier.testTag(tag).semantics(mergeDescendants = true) {}) {
         Text(value, style = MaterialTheme.typography.titleLarge)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
