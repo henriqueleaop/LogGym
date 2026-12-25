@@ -67,6 +67,9 @@ class StatisticsDataTest {
         assertEquals(sessions.observeSession(first.id).first()!!.performedExercises(), performed())
         assertEquals(performed(), sessions.getPerformedExercise(press, TrackingType.WEIGHT_REPS))
         assertTrue(sessions.getPerformedExercise(press, TrackingType.TIME).isEmpty() && sessions.getPerformedExercise(row, TrackingType.WEIGHT_REPS).isEmpty())
+        // Finalizar apaga as séries pendentes; se alguma restasse, também não contaria.
+        db.openHelper.writableDatabase.execSQL("UPDATE session_sets SET is_completed = 0 WHERE weight_kg = 50.0")
+        assertEquals(listOf(52.5), sessions.getPerformedExercise(press, TrackingType.WEIGHT_REPS).single().sets.map { it.weightKg })
     }
 
     /** Classificação atual enquanto o exercício existe; depois de excluído, a que foi gravada no treino. */
