@@ -98,6 +98,27 @@ Pedido pelo Rhuan em 25/12/2026, com capturas de referência. [Regras](../deciso
 - **Falha encontrada:** `ExerciseMusclesFlowTest.nativeIsEditedCountsByFactorAndReturnsToTheOriginal`, a mesma registrada acima no emulador redimensionado. Em tela pequena, o teclado pode cobrir o aviso abaixo do campo, e o teste não rolava até ele. Com a correção do teste, a classe passou duas vezes em cada emulador, os dois em 320×640.
 - **Capturas:** 411 dp e 320 dp, claro e escuro, com fonte 1; 320 dp escuro com fonte 1,6; e tela deitada, claro e escuro.
 
+## Interação e janelas
+
+Pedido pelo Rhuan em 25/12/2026, com capturas de referência. [Regras](../decisoes/estatisticas-interacao-e-dialogos.md). Room, backup, catálogo e DataStore não mudam.
+
+- **Estatísticas:** explicações no "i" e na legenda, legenda com quadradinhos, colunas que respondem ao toque e exercícios do músculo separados em diretas e indiretas.
+- **Exercícios:** filtros por plano e divisão, "X" em cada filtro e ordem por nome. Quem só foi feito em treino parcial, que não aparecia, passou a constar sem marca.
+- **Tela do exercício:** Evolução primeiro, comparação com o primeiro treino e o anterior, e pontos com a cor e o nome da divisão.
+- **Janelas:** 33 usos de `AlertDialog` trocados por `LogGymDialog`. Em "Novo grupo", os campos não tinham espaço entre si.
+- **Encontrado nas capturas e nos testes:** em um filtro de nome curto, o centro do campo caía no "X"; agora há largura mínima para os dois alvos. A explicação mais longa cobria o ícone em 320 dp com fonte 1,6; agora rola.
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 28 avisos, como antes |
+| `testDebugUnitTest` | 684 testes, 0 falhas, 0 erros, 1 ignorado (gerador de demonstração) |
+| Suíte instrumentada completa | 325 testes em cada emulador (411 dp e 320×640): 2 falhas em 411 dp e 3 em 320×640 (abaixo) |
+| Depois da suíte | Corrigidas as falhas, as cinco classes afetadas passaram nos dois emuladores (16 testes em cada). O último ajuste, na altura da explicação, foi conferido com as classes de Estatísticas e de grupos (13 testes em 320×640 com fonte 1,6; 8 em 411 dp). A suíte completa não foi repetida |
+| Mutações | 16 regras quebradas de propósito, todas detectadas |
+
+- **Falhas da suíte:** `SaveHistoryAndClearFlowTest` e `SessionGesturesAndActionsTest` esperavam a folha do exercício aberta em Treinos. O segundo mostrou que um exercício nunca feito recebia uma mensagem sobre o período; agora diz que não há treino anterior. `HistoryInsightsFlowTest`, só em 320×640, tocava no gráfico sem rolar até ele.
+- **Capturas:** 411 dp claro e 320 dp escuro com fonte 1; 320 dp escuro com fonte 1,6.
+
 ## Pendências
 
 - CI com API 35, que depende de push autorizado.

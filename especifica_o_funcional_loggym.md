@@ -635,3 +635,18 @@ Decisão: [telas de estatísticas](docs/decisoes/estatisticas.md).
 | RF-271 | O calendário do Histórico permite ir a um mês pelas rodas de mês e ano, entre o primeiro treino e o mês atual. |
 
 Decisão: [seletor de datas](docs/decisoes/seletor-de-datas.md).
+
+## Interação das estatísticas e janelas
+
+| RF | Requisito |
+| --- | --- |
+| RF-272 | As explicações das estatísticas abrem em um ícone de informação ou no item da legenda, ancoradas a ele, e fecham no segundo toque. |
+| RF-273 | Tocar em uma coluna de um gráfico destaca-a e mostra os valores perto dela; tocar de novo ou fora fecha. |
+| RF-274 | A lista de exercícios das Estatísticas pode ser filtrada pelo plano e pela divisão em que o exercício foi feito, inclusive de planos inativos e excluídos. Cada filtro tem um "X". |
+| RF-275 | A lista de exercícios pode ser ordenada por nome. |
+| RF-276 | A evolução compara o treino mais recente com o primeiro do período e com o anterior, na métrica escolhida, e informa quando não há mudança ou dados. |
+| RF-277 | Cada ponto da evolução tem a cor da divisão e, ao toque, mostra divisão, valor, data e plano. |
+| RF-278 | O histórico de um exercício abre em Evolução, seguida de Recordes e Treinos. |
+| RF-279 | O detalhe do músculo separa os exercícios de séries diretas e indiretas e mostra a conta de cada um. |
+
+Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-interacao-e-dialogos.md).

@@ -76,6 +76,13 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - "Ver treinos" abre `MuscleHistoryRoute` por cima do músculo: é a mesma `HistoryScreen`, com estado próprio, e o grupo e o período vêm da rota. `ExerciseHistoryRoute` faz o mesmo com o histórico de um exercício.
 - Ao voltar para uma lista, o ViewModel mantém o último resultado enquanto refaz a conta. Passar por "carregando" encurtaria a lista e perderia a rolagem.
 
+- `PerformedExercise.origin` leva o plano e a divisão gravados no treino. `TrainingOrigins` filtra pela identidade, nunca pelo plano atual ou só pelo nome.
+- Uma explicação fixa vai em `InfoTip`, e o valor tocado de um gráfico, em `ChartCallout`. [Decisão](decisoes/estatisticas-interacao-e-dialogos.md).
+
+### Janelas
+
+- Toda janela usa `LogGymDialog` e `DialogAction`; só o seletor de datas e "Tudo feito" têm arranjo próprio. Não use `AlertDialog` direto em uma tela.
+
 ### Datas
 
 - Toda escolha de data passa por `DateRangeDialog` ou `SingleDateDialog`, e todo campo de filtro de data, por `DateFilterChip`. Não use o seletor do Material direto em uma tela. [Decisão](decisoes/seletor-de-datas.md).

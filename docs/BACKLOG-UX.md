@@ -30,7 +30,7 @@ Plano aprovado pelo Rhuan em 25/12/2026. [Homologação](homologacao/HOMOLOGACAO
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
-| UX-FB-35, etapas 2 a 5 | Estatísticas em quatro abas: volume por músculo, recordes e aderência ao plano. Recordes também na folha do exercício e ao finalizar. Com período personalizado, ordenação e filtros por grupo | [Estatísticas](decisoes/estatisticas.md) |
+| UX-FB-35, etapas 2 a 5 | Estatísticas em quatro abas: volume por músculo, recordes e aderência ao plano. Recordes também na folha do exercício e ao finalizar. Com período personalizado, ordenação e filtros por grupo e plano | [Estatísticas](decisoes/estatisticas.md), [interação e janelas](decisoes/estatisticas-interacao-e-dialogos.md) |
 | UX-FB-36 | Legenda de cores no calendário do Histórico | [Estatísticas](decisoes/estatisticas.md#telas) |
 
 ## Implementados na 0.9.2

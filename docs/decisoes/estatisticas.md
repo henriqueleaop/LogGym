@@ -89,6 +89,8 @@ Pedidos pelo Rhuan em 25/12/2026, depois de testar as telas (RF-264 a RF-267). S
 | Tela do exercício | As mesmas três abas da folha, a partir da lista de Exercícios e do detalhe do músculo. Na biblioteca e no treino continua a folha, para não sair de onde se está |
 | Ao voltar | Período, filtros, busca, ordem e rolagem continuam. Cada aba guarda a própria rolagem |
 
+Refinado depois pela [interação das estatísticas](estatisticas-interacao-e-dialogos.md): explicações no "i", legenda, toque nos gráficos, filtros por plano e nova ordem das abas do exercício.
+
 ## Implementação
 
 - Regras puras em `MuscleStatistics`, `ExerciseRecords` e `PlanAdherence`, a partir de `PerformedExercise`. A contagem por grupo continua só em `MuscleHierarchy`.

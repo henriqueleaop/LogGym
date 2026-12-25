@@ -387,3 +387,16 @@ Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca]
 | RF-271 | Rodas no calendário do Histórico | [TrainingMonthCalendar](../app/src/main/java/com/loggym/ui/components/TrainingMonthCalendar.kt), [DateDialogTest](../app/src/androidTest/java/com/loggym/e2e/DateDialogTest.kt), [HistoryInsightsFlowTest](../app/src/androidTest/java/com/loggym/e2e/HistoryInsightsFlowTest.kt) |
 
 [Decisão](decisoes/seletor-de-datas.md); homologação pendente no mesmo roteiro das Estatísticas.
+
+## Interação das estatísticas e janelas
+
+| RF | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-272 | Ícone e legenda que explicam | [InfoTooltip](../app/src/main/java/com/loggym/ui/components/InfoTooltip.kt), [SetsLegend](../app/src/main/java/com/loggym/ui/statistics/SetsLegend.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| RF-273 | Toque nas colunas | [SetsBarChart](../app/src/main/java/com/loggym/ui/statistics/SetsBarChart.kt), [ChartCallout](../app/src/main/java/com/loggym/ui/components/ChartCallout.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| RF-274 e RF-275 | Plano, divisão, "X" e ordem por nome | [TrainingOrigins](../app/src/main/java/com/loggym/domain/logic/TrainingOrigins.kt), [ExercisesTab](../app/src/main/java/com/loggym/ui/statistics/ExercisesTab.kt), [TrainingOriginsTest](../app/src/test/java/com/loggym/domain/logic/TrainingOriginsTest.kt), [StatisticsViewModelTest](../app/src/test/java/com/loggym/ui/statistics/StatisticsViewModelTest.kt), [StatisticsDataTest](../app/src/sharedTest/java/com/loggym/data/repository/StatisticsDataTest.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| RF-276 e RF-277 | Comparação e pontos da evolução | [ExerciseProgress](../app/src/main/java/com/loggym/domain/logic/ExerciseProgress.kt), [ExerciseProgressPane](../app/src/main/java/com/loggym/ui/history/ExerciseProgressPane.kt), [ExerciseProgressTest](../app/src/test/java/com/loggym/domain/logic/ExerciseProgressTest.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| RF-278 | Ordem das abas do exercício | [ExerciseHistorySheet](../app/src/main/java/com/loggym/ui/history/ExerciseHistorySheet.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| RF-279 | Exercícios que contribuíram | [StatisticsMuscleScreen](../app/src/main/java/com/loggym/ui/statistics/StatisticsMuscleScreen.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+
+[Decisão](decisoes/estatisticas-interacao-e-dialogos.md), que inclui o padrão das janelas; homologação pendente no mesmo roteiro.

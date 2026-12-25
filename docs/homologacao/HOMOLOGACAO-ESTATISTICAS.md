@@ -45,7 +45,7 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | F21 | Em Personalizado, escolha duas datas e abra um músculo | O botão mostra as datas nas duas telas. Números, gráfico e exercícios são só desse período. Dias futuros não podem ser escolhidos |
 | F22 | Escolha um período em que você não treinou | Séries zeradas ou mensagem de vazio, sem erro |
 | F23 | Em Exercícios, escolha Costas e depois um subgrupo. Combine com a busca e com a ordem | Só aparece o que atende a tudo. "Todos" remove o filtro, e sem resultado há "Limpar filtros" |
-| F24 | Role a lista filtrada, abra um exercício e volte pela seta e pelo gesto | Abre em tela cheia, com Treinos, Evolução e Recordes. A lista volta igual e no mesmo ponto |
+| F24 | Role a lista filtrada, abra um exercício e volte pela seta e pelo gesto | Abre em tela cheia, com Evolução, Recordes e Treinos. A lista volta igual e no mesmo ponto |
 
 ## Seletor de datas
 
@@ -59,6 +59,18 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | F30 | Aplique períodos diferentes na lista de músculos, no detalhe e na aba Histórico | Um não muda o outro |
 | F31 | Edite a data de um treino concluído | O mesmo seletor, com uma data só e sem "Limpar" |
 | F32 | No calendário do Histórico, toque no título | Rodas de mês e ano, só entre o primeiro treino e o mês atual, e "Ir para o mês atual" |
+
+## Interação e janelas
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F33 | Em Músculos, toque no "i" e depois em Diretas, Indiretas e Plano | A explicação abre junto do que foi tocado e fecha no segundo toque. O "i" fica cheio enquanto aberta |
+| F34 | Abra um músculo e toque em duas colunas do gráfico, depois de novo na segunda | Os valores aparecem acima da coluna, mudam com ela e somem |
+| F35 | No mesmo músculo, veja "Exercícios que contribuíram" | Diretas e indiretas separadas, com o motivo e a conta de cada exercício |
+| F36 | Em Exercícios, escolha um plano inativo e um treino dele. Combine com um grupo e ordene por nome | Só aparece o que foi feito nele. O "X" de cada filtro tira só aquele |
+| F37 | Abra um exercício com vários treinos e alterne as métricas e os períodos | Abre em Evolução. As diferenças conferem com os treinos, e nenhuma mostra "0 kg" |
+| F38 | Toque em pontos do gráfico de um exercício feito em mais de uma divisão | Cores iguais às das divisões, com nome, valor, data e plano |
+| F39 | Abra "Novo grupo", "Novo plano", a edição de uma divisão e uma exclusão | Espaçamento igual, nada encostado e ações no mesmo lugar |
 
 ## Backup
 
