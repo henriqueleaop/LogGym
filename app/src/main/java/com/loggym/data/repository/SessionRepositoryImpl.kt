@@ -61,6 +61,9 @@ class SessionRepositoryImpl @Inject constructor(
     override fun observeHistory(): Flow<List<SessionSummary>> =
         sessionDao.observeHistoryRows().map { rows -> rows.map { it.toSummary() } }
 
+    override fun observeLastCompletedWorkouts(): Flow<Map<Long, java.time.Instant>> =
+        sessionDao.observeLastCompletedWorkouts().map { rows -> rows.associate { it.workoutId to it.startedAt } }
+
     override fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> =
         sessionDao.observeHistoryExerciseRows().map { rows -> rows.map { it.toDomain() } }
 

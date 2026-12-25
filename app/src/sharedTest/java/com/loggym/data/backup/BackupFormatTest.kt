@@ -188,4 +188,18 @@ class BackupFormatTest {
         assertEquals(BackupFormat.tables.toSet() - "plan_versions" - "plan_version_exercises", read(old).floors.keys)
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), "\"version\":${BackupFormat.VERSION}", "\"version\":12")) }
     }
+
+    /** UX-FB-41: a ordem dos treinos entra na v13; ausente ou nula vale a do plano, e um arquivo v12 não a tem. */
+    @Test fun v13CarriesWorkoutOrderAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, workoutOrder = "done_last")), emptySequence()) }.toByteArray()
+        val field = "\"workoutOrder\":\"done_last\""
+        fun order(file: ByteArray) = com.loggym.domain.model.WorkoutOrder.fromKey(read(file).preferences.workoutOrder)
+        assertEquals(com.loggym.domain.model.WorkoutOrder.DONE_LAST, order(bytes))
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"workoutOrder\":null"),
+            rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(12))) })) assertEquals(com.loggym.domain.model.WorkoutOrder.PLAN, order(edited))
+        for (value in listOf("\"outra\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Ordem dos treinos inválida") {
+            read(editBackupText(bytes, field, "\"workoutOrder\":$value"))
+        }
+    }
 }

@@ -35,6 +35,8 @@ private const val PERFORMED_SETS_SQL = """SELECT ss.*, s.id AS sessionId, s.star
 /**
  * As alterações de séries só atingem rascunhos: o histórico concluído é somente leitura (RF-128).
  */
+data class LastCompletedWorkoutRow(val workoutId: Long, val startedAt: Instant)
+
 @Dao
 interface SessionDao {
     @Query("""
@@ -105,6 +107,13 @@ interface SessionDao {
         FROM sessions s WHERE s.status = 'COMPLETED' ORDER BY s.started_at DESC, s.id DESC
     """)
     fun observeHistoryRows(): Flow<List<SessionHistoryRow>>
+
+    /** UX-FB-41: último treino completo de cada divisão. */
+    @Query("""
+        SELECT source_workout_id AS workoutId, MAX(started_at) AS startedAt FROM sessions
+        WHERE status = 'COMPLETED' AND is_partial = 0 AND source_workout_id IS NOT NULL GROUP BY source_workout_id
+    """)
+    fun observeLastCompletedWorkouts(): Flow<List<LastCompletedWorkoutRow>>
 
     /** UX-FB-09: totais por ocorrência de exercício nos treinos concluídos; o exercício pode já ter sido excluído. */
     @Query("""

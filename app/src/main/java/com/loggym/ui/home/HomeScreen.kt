@@ -80,11 +80,13 @@ import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.Workout
 import com.loggym.domain.model.WorkoutExercise
+import com.loggym.domain.model.WorkoutOrder
 import com.loggym.domain.model.summary
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.LogGymHomeTitle
+import com.loggym.ui.components.SortMenu
 import com.loggym.ui.navigation.RootNavigationLock
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.theme.logGymSuccessColor
@@ -148,7 +150,8 @@ fun HomeScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .testTag("home-list"),
             state = list,
             contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
@@ -179,8 +182,8 @@ fun HomeScreen(
             }
             if (plan != null) {
                 item(key = "plan-header") {
-                    Column(
-                        modifier = Modifier.padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp),
+                    val title: @Composable (Modifier) -> Unit = { modifier -> Column(
+                        modifier = modifier,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
@@ -194,6 +197,14 @@ fun HomeScreen(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.semantics { heading() },
                         )
+                    } }
+                    val order: @Composable (Modifier) -> Unit = { modifier ->
+                        // Com uma divisão só não há o que ordenar.
+                        if (plan.workouts.size > 1) SortMenu(WorkoutOrder.entries.map { it to stringResource(it.label()) }, state.order, "home-order", modifier, viewModel::selectOrder)
+                    }
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp)) {
+                        if (maxWidth / LocalDensity.current.fontScale < 340.dp) Column { title(Modifier); order(Modifier.align(Alignment.End)) }
+                        else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) { title(Modifier.weight(1f)); order(Modifier) }
                     }
                 }
                 if (plan.workouts.isEmpty()) {
@@ -204,11 +215,13 @@ fun HomeScreen(
                         )
                     }
                 } else {
-                    items(plan.workouts, key = { it.id }) { workout ->
+                    items(state.workouts, key = { it.id }) { workout ->
                         val isCurrentDraft = state.draft?.sourceWorkoutId == workout.id
                         WorkoutCard(
                             workout = workout,
                             isCurrentDraft = isCurrentDraft,
+                            // Explica por que a divisão foi para o fim; nas outras ordens não muda nada.
+                            isDone = state.order == WorkoutOrder.DONE_LAST && workout.id in state.doneThisWeek,
                             canStart = state.draft == null && !state.isBusy,
                             canResume = isCurrentDraft && !state.isBusy,
                             canEdit = !state.isBusy,
@@ -535,6 +548,7 @@ private fun EmptyActivePlanWorkoutsCard(enabled: Boolean, onEditPlan: () -> Unit
 private fun WorkoutCard(
     workout: Workout,
     isCurrentDraft: Boolean,
+    isDone: Boolean,
     canStart: Boolean,
     canResume: Boolean,
     canEdit: Boolean,
@@ -600,6 +614,11 @@ private fun WorkoutCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    if (isDone) Row(Modifier.testTag("home-workout-done-${workout.id}"), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+                        Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(16.dp), tint = logGymSuccessColor())
+                        Text(stringResource(R.string.workout_done_this_week), style = MaterialTheme.typography.bodySmall, color = logGymSuccessColor())
                     }
                 }
                 if (isCurrentDraft) {

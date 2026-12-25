@@ -102,7 +102,8 @@ private fun groupsWithoutFactors(line: String): String {
 private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val version = header["version"]?.jsonPrimitive?.intOrNull ?: return header
     val preferences = header["preferences"] as? JsonObject ?: return header
-    val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE })
+    val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE },
+        "workoutOrder".takeIf { version < BackupFormat.WORKOUT_ORDER_SINCE })
     return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
 

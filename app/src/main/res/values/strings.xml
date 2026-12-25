@@ -366,6 +366,12 @@
     <string name="week_start_friday">Sexta-feira</string>
     <string name="week_start_saturday">Sábado</string>
     <string name="settings_training">Treino</string>
+    <string name="settings_workout_order">Ordem dos treinos</string>
+    <string name="settings_workout_order_help">Vale para a tela inicial e não altera o plano.</string>
+    <string name="workout_order_plan">Ordem do plano</string>
+    <string name="workout_order_done_last">Concluídos por último</string>
+    <string name="workout_order_name">Alfabética</string>
+    <string name="workout_done_this_week">Feito nesta semana</string>
     <string name="theme_system">Automático (sistema)</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>

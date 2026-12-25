@@ -1,6 +1,7 @@
 package com.loggym.data.preferences
 
 import com.loggym.domain.model.WeekStart
+import com.loggym.domain.model.WorkoutOrder
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -61,10 +62,12 @@ class UserPreferencesTest {
             repository.setWeekStart(WeekStart.SATURDAY)
             assertEquals("saturday", store.data.first()[key])
             assertEquals(WeekStart.SATURDAY, repository.settings.first().weekStart)
+            assertEquals(WorkoutOrder.PLAN, repository.settings.first().workoutOrder)
+            repository.setWorkoutOrder(WorkoutOrder.DONE_LAST); assertEquals("done_last", store.data.first()[androidx.datastore.preferences.core.stringPreferencesKey("workout_order")])
             val saved = repository.snapshot()
-            repository.setWeekStart(WeekStart.SUNDAY)
+            repository.setWeekStart(WeekStart.SUNDAY); repository.setWorkoutOrder(WorkoutOrder.NAME)
             repository.replace(saved)
-            assertEquals(WeekStart.SATURDAY, repository.settings.first().weekStart)
+            assertEquals(WeekStart.SATURDAY to WorkoutOrder.DONE_LAST, repository.settings.first().let { it.weekStart to it.workoutOrder })
         } finally { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel(); file.delete() }
     }
 }

@@ -365,20 +365,23 @@ class BackupEngineTest {
         suspend fun versions() = plans.observePlanVersions().first()
         val item = plans.observePlan(plan).first()!!.workouts.single().exercises.first()
         plans.updateWorkoutExercise(item.id, ExerciseTarget.Repetitions(5, 0, 10, Duration.ofSeconds(37)))
+        preferences.setWorkoutOrder(WorkoutOrder.NAME)
         val before = versions(); assertEquals(listOf(4, 7), before.map { it.totalSets }.sorted())
         val full = exported(BackupMode.FULL); val again = exported(BackupMode.FULL); val undone = token(); val light = exported(BackupMode.WITHOUT_HISTORY); val v12 = exported(BackupMode.FULL)
         engine.file(v12, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(12))) }) }
         engine.file(v12, "import").copyTo(engine.file(undone, "import"))
         plans.deletePlan(plan)
         assertTrue(engine.restore(full)); assertEquals(before, versions())
-        for (t in listOf(v12, light)) {
+        for (t in listOf(light, v12)) {
             assertTrue(engine.restore(t))
             val only = versions().single()
             assertEquals(listOf("Plano original", 7, clock.instant(), null), listOf(only.planName, only.totalSets, only.startedAt, only.endedAt))
         }
-        // A reversão repõe exatamente as versões anteriores.
+        assertEquals("ausente no arquivo antigo", WorkoutOrder.PLAN, preferences.snapshot().settings.workoutOrder)
+        // A reversão repõe exatamente as versões e a preferência anteriores.
         assertTrue(engine.restore(again)); engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
         assertFalse(engine.restore(undone)); assertEquals(before, versions())
+        assertEquals(WorkoutOrder.NAME, preferences.snapshot().settings.workoutOrder)
     }
 
     /** S21: arquivo v9 recebe fatores padrão pelo principal gravado, no cadastro e nos treinos. */

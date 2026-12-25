@@ -18,6 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.WeekStart
+import com.loggym.domain.model.WorkoutOrder
+import com.loggym.ui.home.label
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
 
@@ -47,6 +49,9 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                         viewModel::setWeekStart)
                 }
                 SettingsGroup(stringResource(R.string.settings_training)) {
+                    SettingsDropdownRow(stringResource(R.string.settings_workout_order), WorkoutOrder.entries.map { it to stringResource(it.label()) },
+                        settings.workoutOrder, !blocked, "settings-order", { "settings-order-${it.name}" }, stringResource(R.string.settings_workout_order_help),
+                        viewModel::setWorkoutOrder)
                     SettingsSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
                         !blocked, "settings-prefill", viewModel::setPrefill)
                     SettingsSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,

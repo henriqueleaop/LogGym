@@ -43,6 +43,13 @@ class HomeViewModelTest {
     private lateinit var exercises: ExerciseRepositoryImpl
     private lateinit var sessions: SessionRepositoryImpl
     private lateinit var viewModel: HomeViewModel
+    private val preferences = com.loggym.FakeUserPreferences()
+    private var now = fixedClock.instant()
+    private val clock = object : java.time.Clock() {
+        override fun instant() = now
+        override fun getZone() = java.time.ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId) = this
+    }
     private val models = com.loggym.TestViewModelStore()
 
     @Before
@@ -50,8 +57,8 @@ class HomeViewModelTest {
         database = inMemoryDatabase()
         plans = PlanRepositoryImpl(database, database.planDao(), database.exerciseDao(), fixedClock)
         exercises = ExerciseRepositoryImpl(database, database.exerciseDao())
-        sessions = SessionRepositoryImpl(database, database.sessionDao(), database.planDao(), fixedClock, FakePreferences())
-        viewModel = models.retain(HomeViewModel(plans, sessions))
+        sessions = SessionRepositoryImpl(database, database.sessionDao(), database.planDao(), clock, FakePreferences())
+        viewModel = models.retain(HomeViewModel(plans, sessions, preferences, clock = clock, zone = java.time.ZoneOffset.UTC))
     }
 
     @After
@@ -236,11 +243,36 @@ class HomeViewModelTest {
             override suspend fun startSession(workoutId: Long): com.loggym.domain.model.StartSessionResult = throw java.io.IOException()
             override suspend fun discardSession(sessionId: Long) = false
         }
-        val vm = models.retain(HomeViewModel(plans, broken))
+        val vm = models.retain(HomeViewModel(plans, broken, preferences))
         vm.startWorkout(1) { error("não deve abrir") }
         vm.uiState.awaitFirst { it.message == R.string.session_start_error && !it.isBusy }
         vm.discardDraft(1)
         vm.uiState.awaitFirst { it.message == R.string.session_discard_error && !it.isBusy }
+    }
+
+    /** UX-FB-41: completo desce, parcial continua pendente, a virada da semana devolve todos e o plano não muda. */
+    @Test
+    fun `ordem dos treinos segue a preferencia e a semana sem alterar o plano`() = runTest {
+        val planId = plans.createPlan("P"); plans.setActivePlan(planId)
+        val exerciseId = (exercises.createCustom(ExerciseDraft("Supino B5")) as SaveExerciseResult.Saved).exerciseId
+        val ids = listOf("Push", "Ômega", "Abdômen").map { name -> plans.addWorkout(planId, name).also {
+            plans.addExerciseToWorkout(it, exerciseId, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90))) } }
+        suspend fun train(id: Long, partial: Boolean = false) {
+            sessions.startSession(id); val draft = sessions.observeDraft().first()!!
+            sessions.saveSetAndSetCompleted(draft.exercises.single().sets.single().id, SetValues(60.0, 10), true); sessions.finishSession(draft.id, partial)
+        }
+        suspend fun names(vararg expected: String) { viewModel.uiState.awaitFirst { state -> state.workouts.map { it.name } == expected.toList() } }
+        // Quarta-feira.
+        now = java.time.Instant.parse("2026-12-23T12:00:00Z")
+        train(ids[0]); train(ids[1], partial = true)
+        names("Push", "Ômega", "Abdômen")
+        viewModel.selectOrder(com.loggym.domain.model.WorkoutOrder.NAME); names("Abdômen", "Ômega", "Push")
+        viewModel.selectOrder(com.loggym.domain.model.WorkoutOrder.DONE_LAST); names("Ômega", "Abdômen", "Push")
+        assertEquals(setOf(ids[0]), viewModel.uiState.value.doneThisWeek)
+        assertEquals(ids, plans.observeActivePlan().first()!!.workouts.map { it.id })
+        // Com a semana começando na quinta, o treino de quarta já é da semana passada no dia seguinte.
+        now = now.plus(Duration.ofDays(1)); preferences.setWeekStart(com.loggym.domain.model.WeekStart.THURSDAY)
+        names("Push", "Ômega", "Abdômen"); assertTrue(viewModel.uiState.value.doneThisWeek.isEmpty())
     }
 
     @Test

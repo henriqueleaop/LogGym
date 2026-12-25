@@ -34,9 +34,19 @@ enum class WeekStart(val key: String, val day: DayOfWeek) {
     }
 }
 
+/** UX-FB-41: como a tela inicial mostra as divisões do plano ativo. Vale só para a exibição. */
+enum class WorkoutOrder(val key: String) {
+    PLAN("plan"), DONE_LAST("done_last"), NAME("name");
+    companion object {
+        val DEFAULT = PLAN
+        fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: DEFAULT
+    }
+}
+
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val prefillEnabled: Boolean = true,
     val restSoundEnabled: Boolean = true,
     val weekStart: WeekStart = WeekStart.DEFAULT,
+    val workoutOrder: WorkoutOrder = WorkoutOrder.DEFAULT,
 )

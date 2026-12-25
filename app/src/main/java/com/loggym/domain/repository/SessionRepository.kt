@@ -17,6 +17,9 @@ interface SessionRepository {
     /** RF-116/RF-117: apenas sessões finalizadas. */
     fun observeHistory(): Flow<List<SessionSummary>>
 
+    /** UX-FB-41: início do último treino completo de cada divisão, pelo id dela; parciais não contam. */
+    fun observeLastCompletedWorkouts(): Flow<Map<Long, java.time.Instant>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+
     /** UX-FB-09: séries e volume por exercício de cada treino concluído, para filtrar o histórico. */
     fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> = kotlinx.coroutines.flow.flowOf(emptyList())
 
