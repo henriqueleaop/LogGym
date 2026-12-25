@@ -64,7 +64,8 @@ class ExerciseMusclesFlowTest {
         factor.assertTextContains("0,5")
         for (bad in listOf("", "1,2", "0,555")) {
             factor.performTextReplacement(bad)
-            compose.onNodeWithText("Use de 0 a 1, com até duas casas.").assertIsDisplayed()
+            // Em tela pequena, o teclado pode cobrir o aviso abaixo do campo.
+            compose.onNodeWithText("Use de 0 a 1, com até duas casas.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Salvar").assertIsNotEnabled()
         }
         capture("03-fator-invalido")
