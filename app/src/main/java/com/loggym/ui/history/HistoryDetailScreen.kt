@@ -114,7 +114,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
                 state.session == null && !state.deleted -> item { Text(stringResource(R.string.history_not_found)) }
             }
             state.session?.let { session ->
-                item(key = "header") { DetailHeader(session, editing, busy, viewModel::openTimes) }
+                item(key = "header") { DetailHeader(session, state.adherence, editing, busy, viewModel::openTimes) }
                 items(session.exercises, key = { "exercise-${it.id}" }) { exercise ->
                     ExerciseCard(exercise, editing, busy, onEditSet = { viewModel.openSet(it.id) }, onAddSet = { viewModel.addSet(exercise.id) },
                         onEditNote = { viewModel.openNote(exercise.id) }, onReplace = { viewModel.openPicker(exercise.id) },
@@ -176,7 +176,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
 }
 
 @Composable
-private fun DetailHeader(session: Session, editing: Boolean, busy: Boolean, onEditTimes: () -> Unit) {
+private fun DetailHeader(session: Session, adherence: com.loggym.domain.logic.SessionAdherence?, editing: Boolean, busy: Boolean, onEditTimes: () -> Unit) {
     Column(Modifier.fillMaxWidth().testTag("history-detail-header"), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             Text(session.workoutName, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall,
@@ -204,6 +204,15 @@ private fun DetailHeader(session: Session, editing: Boolean, busy: Boolean, onEd
             SessionMetrics.totalVolumeKg(session)?.let { add(SessionMetrics.formatVolumeKg(it)) }
         }
         Text(parts.joinToString(" · "), Modifier.testTag("history-detail-metrics"), style = MaterialTheme.typography.bodyMedium)
+        // UX-FB-35: sem o planejado (treino antigo) nada é mostrado, em vez de 0% ou 100%.
+        if (adherence != null) {
+            Text(stringResource(R.string.plan_session_sets, adherence.done, adherence.planned), Modifier.testTag("history-detail-plan"),
+                style = MaterialTheme.typography.bodyMedium)
+            if (adherence.missing.isNotEmpty()) Text(stringResource(R.string.plan_session_missing, adherence.missing.map {
+                stringResource(R.string.plan_session_missing_item, it.planned.name, it.done, it.planned.targetSets) }.joinToString(", ")),
+                Modifier.testTag("history-detail-plan-missing"), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

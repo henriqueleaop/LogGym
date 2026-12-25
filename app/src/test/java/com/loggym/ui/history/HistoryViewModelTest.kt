@@ -94,6 +94,45 @@ class HistoryViewModelTest {
         assertEquals(2, vm.uiState.awaitFirst { it.filtered == null }.visible.size)
     }
 
+    /** UX-FB-36: só as divisões do mês visível, uma vez cada. */
+    @Test fun legendFollowsTheVisibleMonth() = runTest {
+        repository.history.value = listOf(summary(4, "2026-12-10T20:00:00Z").copy(workoutName = "Push", workoutColor = 0x112233),
+            summary(3, "2026-12-08T20:00:00Z").copy(workoutName = "push ", workoutColor = 0x112233),
+            summary(2, "2026-12-07T20:00:00Z").copy(workoutName = "Legs", workoutColor = 0x445566),
+            summary(1, "2026-11-08T12:00:00Z").copy(workoutName = "Pull", workoutColor = 0x778899))
+        val vm = list()
+        assertEquals(setOf(0x112233, 0x445566), vm.uiState.awaitFirst { !it.isLoading }.legend.map { it.first }.toSet())
+        assertEquals(2, vm.uiState.value.legend.size)
+        vm.previousMonth()
+        assertEquals(listOf(0x778899 to "Pull"), vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 11) }.legend)
+    }
+
+    /** UX-FB-35: filtro escolhido nas Estatísticas, no lugar do dia que estava selecionado. */
+    @Test fun openingAFilterFromStatisticsReplacesTheSelectedDay() = runTest {
+        repository.history.value = listOf(summary(2, "2026-12-10T20:00:00Z", partial = true), summary(1, "2026-12-08T12:00:00Z"))
+        repository.exercises.value = listOf(com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "E", MuscleParticipations.of(MuscleGroup.CALVES), 3, null))
+        val vm = list()
+        vm.uiState.awaitFirst { !it.isLoading }
+        vm.selectDate(LocalDate.of(2026, 12, 8)); vm.uiState.awaitFirst { it.selectedDate != null }
+        val filter = com.loggym.domain.logic.HistoryFilter(com.loggym.domain.logic.HistoryPeriod.CUSTOM, LocalDate.of(2026, 12, 4),
+            LocalDate.of(2026, 12, 10), MuscleGroup.CALVES, includePartials = true)
+        vm.openFilter(encodeFilter(filter)!!)
+        val state = vm.uiState.awaitFirst { it.filtered != null }
+        assertEquals(filter, state.filter); assertNull(state.selectedDate)
+        assertEquals(listOf(2L), state.filtered!!.rows.map { it.session.id })
+    }
+
+    @Test fun detailShowsAdherenceOnlyWithThePlannedCopy() = runTest {
+        val set = com.loggym.domain.model.SessionSet(1, 0, 10.0, 10, true)
+        repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, listOf(
+            com.loggym.domain.model.SessionExercise(3, 3, "Supino", MuscleParticipations.NONE, 0, InputRules.DEFAULT_TARGET, listOf(set), plannedId = 9)))
+        assertNull(detail().uiState.awaitFirst { it.session != null }.adherence)
+        repository.planned = listOf(com.loggym.domain.model.PlannedExercise(9, 3, "Supino", MuscleParticipations.NONE, 0,
+            com.loggym.domain.model.TrackingType.WEIGHT_REPS, 3, 8, 12, null))
+        val adherence = detail().uiState.awaitFirst { it.session != null }.adherence!!
+        assertEquals(listOf(3, 1, 1), listOf(adherence.planned, adherence.done, adherence.missing.size))
+    }
+
     @Test fun openingADayFromTheMapClearsFiltersAndUndoRestoresOnlyUntilTheNoticeIsGone() = runTest {
         repository.history.value = listOf(summary(2, "2026-12-10T20:00:00Z"), summary(1, "2026-11-08T12:00:00Z"))
         val vm = list()
@@ -295,6 +334,8 @@ class HistoryViewModelTest {
         override suspend fun getExerciseHistoryStats(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType) =
             ExerciseHistoryStats(0, null)
         var fail = false
+        var planned = emptyList<com.loggym.domain.model.PlannedExercise>()
+        override suspend fun getPlannedExercises(sessionId: Long) = planned
         val history = MutableStateFlow<List<SessionSummary>>(emptyList())
         val session = MutableStateFlow<Session?>(null)
         val exercises = MutableStateFlow<List<com.loggym.domain.logic.HistoryExerciseTotals>>(emptyList())

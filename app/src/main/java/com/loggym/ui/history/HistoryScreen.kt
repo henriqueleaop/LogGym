@@ -55,6 +55,9 @@ fun HistoryScreen(
     /** Dia escolhido no mapa de frequência (ISO). */
     openDate: String? = null,
     onOpenDateConsumed: () -> Unit = {},
+    /** Filtro escolhido nas Estatísticas, no formato de [encodeFilter]. */
+    openFilter: ArrayList<String?>? = null,
+    onOpenFilterConsumed: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +81,7 @@ fun HistoryScreen(
     val activity = androidx.activity.compose.LocalActivity.current
     DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) viewModel.messageShown() } }
     LaunchedEffect(openDate) { openDate?.let { viewModel.openDate(LocalDate.parse(it)); onOpenDateConsumed() } }
+    LaunchedEffect(openFilter) { openFilter?.let { viewModel.openFilter(it); onOpenFilterConsumed() } }
     val rows: @Composable (List<SessionSummary>) -> Unit = { sessions ->
         OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
             sessions.forEachIndexed { index, session ->
@@ -131,6 +135,10 @@ fun HistoryScreen(
                             onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth,
                             onTitleClick = viewModel::goToToday, onSelect = viewModel::selectDate,
                         )
+                    }
+                    if (state.legend.isNotEmpty()) item(key = "legend") {
+                        com.loggym.ui.components.WorkoutLegend(state.legend, Modifier.testTag("calendar-legend"),
+                            partial = state.days.any { (day, status) -> status == com.loggym.domain.logic.TrainingDayStatus.PARTIAL && java.time.YearMonth.from(day) == state.month })
                     }
                     // Mês vazio: a mensagem abaixo já informa; a contagem "0 treinos" seria redundante.
                     if (state.visible.isNotEmpty() || state.selectedDate != null) item(key = "section") {
