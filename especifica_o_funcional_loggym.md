@@ -348,6 +348,8 @@ Para evitar o crescimento descontrolado do projeto, os seguintes itens estão de
 * Métodos avançados (Supersets, Drop sets, RPE/RIR, notas por série)
 * Edição retroativa de histórico
 
+> **Atualização de 25/12/2026:** volume semanal, estatísticas musculares e recordes deixaram de estar fora do escopo com as [telas de estatísticas](docs/decisoes/estatisticas.md). Cálculo de 1RM, RPE/RIR e agenda semanal obrigatória continuam fora. A importação e exportação de dados e a edição do histórico já tinham sido incluídas por decisões anteriores.
+
 ---
 
 ## 19. A Regra Arquitetural Mais Importante do Projeto
@@ -601,3 +603,51 @@ Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](d
 | RF-253 | Ao excluir um grupo próprio, os exercícios continuam cadastrados. O fator de um subgrupo excluído passa para o grupo principal sem alterar o total dele. Ao excluir um grupo principal, a participação nele sai, sem alterar as demais. A mudança vale também para os treinos já feitos. |
 
 Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e busca](docs/decisoes/catalogo-e-busca.md) e [subgrupos](docs/decisoes/subgrupos-musculares.md).
+
+## Estatísticas
+
+| RF | Requisito |
+| --- | --- |
+| RF-254 | A aba Estatísticas se divide em Geral, Músculos, Exercícios e Plano. A aba Geral resume a semana e leva às demais. |
+| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias ou entre duas datas, separadas em diretas e indiretas, ao lado de uma volta do plano ativo. |
+| RF-256 | O detalhe de um músculo mostra 12 semanas ou o período escolhido, subgrupos, frequência, exercícios que contribuíram e, com histórico suficiente, a mudança em relação ao período anterior. Dele se abre o Histórico com o mesmo filtro. |
+| RF-257 | O app identifica recordes de carga, de repetições em uma carga já usada e de tempo. O primeiro treino é a base, e treinos parciais não contam. |
+| RF-258 | O histórico de um exercício mostra os recordes e a evolução das repetições em uma carga escolhida. |
+| RF-259 | O app informa quando todas as séries do último treino chegaram ao máximo de repetições da meta, sem recomendar carga. |
+| RF-260 | O app compara séries previstas e feitas por treino, semana e músculo. O substituto conta como o previsto, e séries do mesmo exercício feitas em outra divisão contam na mesma semana. |
+| RF-261 | Treinos sem o previsto guardado ficam fora da comparação e são informados à parte. |
+| RF-262 | O calendário do Histórico mostra a legenda de cores das divisões do mês visível. |
+| RF-263 | A Home mostra os recordes do treino recém-finalizado, e a aba Geral, o tempo de treino e a média por divisão em 30 dias. |
+| RF-264 | A lista de músculos pode ser ordenada por volume total, séries diretas, séries indiretas ou nome. |
+| RF-265 | A lista de exercícios das Estatísticas pode ser filtrada por grupo e subgrupo, junto com a busca e a ordem. |
+| RF-266 | Das Estatísticas, o Histórico filtrado e o histórico de um exercício abrem em telas com retorno ao ponto de origem, sem perder período, filtros e posição. |
+| RF-267 | Nas barras de séries diretas e indiretas, só as pontas externas são arredondadas. |
+
+Decisão: [telas de estatísticas](docs/decisoes/estatisticas.md).
+
+## Seletor de datas
+
+| RF | Requisito |
+| --- | --- |
+| RF-268 | Toda escolha de data usa o mesmo seletor, com calendário por mês e rodas de dia, mês e ano, para datas únicas e períodos. |
+| RF-269 | O campo de um filtro de data aplicado mostra um "X", que remove o filtro sem abrir o seletor. |
+| RF-270 | O seletor permite limpar a escolha. Se havia um filtro aplicado, ele sai na hora, sem outra confirmação. |
+| RF-271 | O calendário do Histórico permite ir a um mês pelas rodas de mês e ano, entre o primeiro treino e o mês atual. |
+
+Decisão: [seletor de datas](docs/decisoes/seletor-de-datas.md).
+
+## Interação das estatísticas e janelas
+
+| RF | Requisito |
+| --- | --- |
+| RF-272 | As explicações das estatísticas abrem em um ícone de informação ou no item da legenda, ancoradas a ele, e fecham no segundo toque. |
+| RF-273 | Tocar em uma coluna de um gráfico destaca-a e mostra os valores perto dela; tocar de novo ou fora fecha. |
+| RF-274 | A lista de exercícios das Estatísticas pode ser filtrada pelo plano e pela divisão em que o exercício foi feito, inclusive de planos inativos e excluídos. Cada filtro tem um "X". |
+| RF-275 | A lista de exercícios pode ser ordenada por nome. |
+| RF-276 | A evolução compara o treino mais recente com o primeiro do período e com o anterior, na métrica escolhida, e informa quando não há mudança ou dados. |
+| RF-277 | Cada ponto da evolução tem a cor da divisão e, ao toque, mostra divisão, valor, data e plano. |
+| RF-278 | O histórico de um exercício abre em Evolução, seguida de Recordes e Treinos. |
+| RF-279 | O detalhe do músculo separa os exercícios de séries diretas e indiretas e mostra a conta de cada um. |
+| RF-280 | A evolução de um exercício pode ser limitada a um período de datas escolhidas. |
+
+Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-interacao-e-dialogos.md).

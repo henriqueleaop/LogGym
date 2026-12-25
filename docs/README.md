@@ -4,11 +4,11 @@ Este índice reúne as fontes de consulta para desenvolvimento, planejamento e v
 
 ## Estado do projeto
 
-Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, publicada neste repositório. A S19 (backup automático) foi entregue pelo [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) e compõe a versão 0.8.0, publicada na mesma data. A versão 0.8.1 reúne a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e a correção de volume das [duas polias](decisoes/duas-polias.md); a release é publicada manualmente pelo responsável. A [S21](decisoes/S21-exercicios-grupos-backup.md) compõe a versão 0.9.0. A versão 0.9.1 reúne a [reordenação de exercícios e os ajustes de interface](decisoes/reordenacao-exercicios.md), sem mudança de dados. Depois dela foram implementados o [início da semana](decisoes/inicio-da-semana.md) e o [exercício entre divisões](decisoes/exercicio-entre-divisoes.md), e depois o [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md), ainda sem versão definida.
+Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`claude/refinamentos-treino-catalogo`, sobre ela) foram entregues juntas pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) e compõem a versão 0.7.0, publicada neste repositório. A S19 (backup automático) foi entregue pelo [PR #6](https://github.com/henriqueleaop/LogGym/pull/6) e compõe a versão 0.8.0, publicada na mesma data. A versão 0.8.1 reúne a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e a correção de volume das [duas polias](decisoes/duas-polias.md); a release é publicada manualmente pelo responsável. A [S21](decisoes/S21-exercicios-grupos-backup.md) compõe a versão 0.9.0. A versão 0.9.1 reúne a [reordenação de exercícios e os ajustes de interface](decisoes/reordenacao-exercicios.md), sem mudança de dados. Depois dela foram implementados o [início da semana](decisoes/inicio-da-semana.md) e o [exercício entre divisões](decisoes/exercicio-entre-divisoes.md), e depois o [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md), que compõem a versão 0.9.2. As [telas de estatísticas](decisoes/estatisticas.md) estão implementadas, ainda sem versão definida.
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 0.9.2 / versionCode 14 no código |
+| Aplicativo | 0.10.0 / versionCode 15 no código |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
 | Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 no código atual, com migrações sequenciais de 1 a 12 |
 | Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 no código atual; catálogo nativo v5; backup automático (S19) |
@@ -63,6 +63,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 0.9.1 | [Reordenação de exercícios](decisoes/reordenacao-exercicios.md) | [Reordenação](implementacao/REORDENACAO-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-REORDENACAO.md) |
 | 0.9.2 | [Início da semana](decisoes/inicio-da-semana.md), [exercício entre divisões](decisoes/exercicio-entre-divisoes.md) | [Semana e divisões](implementacao/SEMANA-DIVISOES-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) |
 | 0.9.2 | [Treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md), [subgrupos](decisoes/subgrupos-musculares.md) | [Planejado, catálogo e subgrupos](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) |
+| 0.10.0 | [Telas de estatísticas](decisoes/estatisticas.md), [seletor de datas](decisoes/seletor-de-datas.md), [interação e janelas](decisoes/estatisticas-interacao-e-dialogos.md) | [Estatísticas](implementacao/ESTATISTICAS-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-ESTATISTICAS.md) |
 
 ## Manutenção
 

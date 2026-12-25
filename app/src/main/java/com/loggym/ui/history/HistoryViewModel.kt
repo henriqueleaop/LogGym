@@ -16,6 +16,7 @@ import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
 import com.loggym.domain.model.SessionSummary
+import com.loggym.domain.model.performedExercises
 import com.loggym.domain.model.WeekStart
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.SessionRepository
@@ -45,6 +46,8 @@ data class HistoryUiState(
     val days: Map<LocalDate, TrainingDayStatus> = emptyMap(),
     /** S16: cor (índice) da divisão principal de cada dia treinado. */
     val dayColors: Map<LocalDate, Int> = emptyMap(),
+    /** UX-FB-36: cor e nome das divisões do mês visível. */
+    val legend: List<Pair<Int, String>> = emptyList(),
     val selectedDate: LocalDate? = null,
     val visible: List<SessionSummary> = emptyList(),
     /** Mês do treino mais recente, oferecido quando o mês visível está vazio. */
@@ -56,10 +59,7 @@ data class HistoryUiState(
     val workoutOptions: List<String> = emptyList(),
     /** Grupos com participação em algum treino: mantêm no filtro os arquivados que ainda têm registros. */
     val usedGroups: Set<MuscleGroupId> = emptySet(),
-) {
-    val canGoBack: Boolean get() = month > monthRange.start
-    val canGoForward: Boolean get() = month < monthRange.endInclusive
-}
+)
 
 private val PtBrCollator: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
     .let { collator -> Comparator { a, b -> collator.compare(a, b) } }
@@ -89,6 +89,13 @@ class HistoryViewModel @Inject constructor(
     val operationFailed = operations.failed
     fun dismissError() = operations.dismissError()
 
+    init {
+        // Aberto por um músculo das Estatísticas: começa no mesmo grupo e período. Quem limpar os filtros não os vê voltar.
+        val group = savedState.get<String>("groupKey")?.let(MuscleGroupId::parse)
+        if (group != null && KEY_FILTER !in savedState) setFilter(HistoryFilter(HistoryPeriod.CUSTOM, LocalDate.parse(savedState["from"]),
+            LocalDate.parse(savedState["to"]), group, includePartials = true))
+    }
+
     private val refresh = MutableStateFlow(0)
     private val month = savedState.getStateFlow<String?>(KEY_MONTH, null)
     private val day = savedState.getStateFlow<String?>(KEY_DAY, null)
@@ -109,7 +116,8 @@ class HistoryViewModel @Inject constructor(
             preferences.settings.map { it.weekStart }.distinctUntilChanged(),
             muscleGroups.observeCustom().map { com.loggym.domain.model.MuscleHierarchy(it) }, ::Loaded)
             .map<Loaded, Result<Loaded>?> { Result.success(it) }
-            .onStart { emit(null) }
+            // Ao voltar de um treino, a última lista fica à vista enquanto é refeita: passar por "carregando" perderia a rolagem.
+            .onStart { if (uiState.value.let { it.isLoading || it.failed }) emit(null) }
             .catch { emit(Result.failure(it)) }
     }
 
@@ -128,6 +136,7 @@ class HistoryViewModel @Inject constructor(
         val requested = monthKey?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: YearMonth.from(today)
         val visibleMonth = requested.coerceIn(range.start, range.endInclusive)
         val days = TrainingDays.statuses(sessions, zone)
+        val details = TrainingDays.details(sessions, zone)
         // Um dia excluído (ou fora do mês) deixa de filtrar a lista.
         val selected = dayKey?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             ?.takeIf { it in days && YearMonth.from(it) == visibleMonth }
@@ -141,7 +150,8 @@ class HistoryViewModel @Inject constructor(
             month = visibleMonth,
             monthRange = range,
             days = days,
-            dayColors = TrainingDays.details(sessions, zone).mapValues { it.value.color },
+            dayColors = details.mapValues { it.value.color },
+            legend = TrainingDays.legend(details.filterKeys { YearMonth.from(it) == visibleMonth }.values),
             selectedDate = selected,
             visible = visible,
             latestMonth = sessions.firstOrNull()?.let { YearMonth.from(TrainingDays.dayOf(it.startedAt, zone)) },
@@ -163,8 +173,6 @@ class HistoryViewModel @Inject constructor(
         savedState[KEY_DAY] = null
     }
 
-    fun previousMonth() = showMonth(uiState.value.month.minusMonths(1))
-    fun nextMonth() = showMonth(uiState.value.month.plusMonths(1))
     fun goToToday() = showMonth(YearMonth.from(uiState.value.today))
 
     /** Tocar no dia selecionado limpa o filtro; dias sem treino não filtram. */
@@ -184,11 +192,6 @@ class HistoryViewModel @Inject constructor(
 
     fun setFilter(filter: HistoryFilter) { savedState[KEY_FILTER] = encodeFilter(filter) }
     fun clearFilter() { savedState[KEY_FILTER] = null }
-
-    /** Lista de textos: cabe no estado salvo sem depender da serialização da classe. */
-    private fun encodeFilter(filter: HistoryFilter): ArrayList<String?>? = if (!filter.isActive) null else arrayListOf(
-        filter.period?.name, filter.from?.toString(), filter.to?.toString(), filter.group?.key,
-        filter.exerciseId?.toString(), filter.workoutName, filter.includePartials.toString())
 
     private fun decodeFilter(saved: ArrayList<String?>?): HistoryFilter = saved?.takeIf { it.size == 7 }?.let {
         runCatching {
@@ -234,10 +237,17 @@ class HistoryViewModel @Inject constructor(
     }
 }
 
+/** Lista de textos: cabe no estado salvo sem depender da serialização da classe. Nulo quando nada é filtrado. */
+private fun encodeFilter(filter: HistoryFilter): ArrayList<String?>? = if (!filter.isActive) null else arrayListOf(
+    filter.period?.name, filter.from?.toString(), filter.to?.toString(), filter.group?.key,
+    filter.exerciseId?.toString(), filter.workoutName, filter.includePartials.toString())
+
 data class HistoryDetailUiState(
     val isLoading: Boolean = true,
     val session: Session? = null,
     val failed: Boolean = false,
+    /** UX-FB-35: séries previstas e feitas; nulo quando o treino não tem o planejado. */
+    val adherence: com.loggym.domain.logic.SessionAdherence? = null,
     /** S15: verdadeiro após excluir; a tela volta à lista. */
     val deleted: Boolean = false,
 )
@@ -259,7 +269,13 @@ class HistoryDetailViewModel @Inject constructor(
     private val repository: SessionRepository,
     exercises: ExerciseRepository,
     persistence: PersistenceCoordinator,
+    preferences: UserPreferencesRepository,
+    private val clock: Clock,
+    private val zone: ZoneId,
 ) : ViewModel() {
+    /** Para o seletor de datas. */
+    val weekStart: StateFlow<WeekStart> = preferences.settings.map { it.weekStart }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeekStart.DEFAULT)
+    val today: LocalDate get() = LocalDate.now(clock.withZone(zone))
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
     private val operations = UiOperation(viewModelScope, persistence)
     val busy = operations.busy
@@ -283,7 +299,10 @@ class HistoryDetailViewModel @Inject constructor(
     val uiState: StateFlow<HistoryDetailUiState> = combine(refresh.flatMapLatest {
         repository.observeSession(sessionId).map { session ->
             // Uma rota restaurada não pode expor um rascunho como histórico (RF-117).
-            HistoryDetailUiState(isLoading = false, session = session?.takeIf { it.status == SessionStatus.COMPLETED })
+            val completed = session?.takeIf { it.status == SessionStatus.COMPLETED }
+            HistoryDetailUiState(isLoading = false, session = completed, adherence = completed?.let {
+                com.loggym.domain.logic.PlanAdherence.ofSession(sessionId, repository.getPlannedExercises(sessionId), it.performedExercises())
+            })
         }.onStart { emit(HistoryDetailUiState()) }
             .catch { emit(HistoryDetailUiState(isLoading = false, failed = true)) }
     }, deleted) { state, isDeleted -> state.copy(deleted = isDeleted) }

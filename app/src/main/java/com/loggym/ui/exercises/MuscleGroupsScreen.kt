@@ -1,23 +1,28 @@
 package com.loggym.ui.exercises
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -25,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.logic.MuscleGroupNames
 import com.loggym.domain.model.CustomMuscleGroup
@@ -51,6 +58,7 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
     val failed by viewModel.operationFailed.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    var expanded by rememberSaveable { mutableStateOf(emptyList<String>()) }
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.muscle_groups_title)) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -77,9 +85,7 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
                     }
                     item(key = "native-header") { GroupsHeader(R.string.muscle_groups_native) }
                     items(state.native, key = { it.name }) { (name, subgroups) ->
-                        ListItem(headlineContent = { Text(name) }, supportingContent = if (subgroups.isEmpty()) null else ({
-                            Text(stringResource(R.string.muscle_groups_with_subgroups, subgroups.joinToString(", ")))
-                        }), colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+                        NativeGroup(name, subgroups, open = name in expanded) { expanded = if (name in expanded) expanded - name else expanded + name }
                     }
                 }
             }
@@ -92,6 +98,31 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
 @Composable
 private fun GroupsHeader(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
     modifier = Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).semantics { heading() })
+
+/** Só o grupo com subgrupos tem seta; a linha inteira abre e recolhe. */
+@Composable
+private fun NativeGroup(name: String, subgroups: List<String>, open: Boolean, onToggle: () -> Unit) {
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    if (subgroups.isEmpty()) { ListItem(headlineContent = { Text(name) }, colors = colors); return }
+    val action = stringResource(if (open) R.string.muscle_groups_collapse else R.string.muscle_groups_expand, name)
+    Column {
+        ListItem(headlineContent = { Text(name) }, colors = colors,
+            trailingContent = {
+                Box(Modifier.size(LogGymSpacing.touchTarget), Alignment.Center) {
+                    Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, action)
+                }
+            },
+            modifier = Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = onToggle).testTag("native-group-$name"))
+        AnimatedVisibility(open) {
+            Column {
+                subgroups.forEach { subgroup ->
+                    ListItem(headlineContent = { Text(subgroup, style = MaterialTheme.typography.bodyMedium) }, colors = colors,
+                        modifier = Modifier.padding(start = LogGymSpacing.screen))
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun CustomGroupRow(group: CustomMuscleGroup, enabled: Boolean, onEdit: () -> Unit, onArchive: () -> Unit,
@@ -119,27 +150,25 @@ private fun CustomGroupRow(group: CustomMuscleGroup, enabled: Boolean, onEdit: (
 }
 
 @Composable
-private fun NameForm(form: GroupNameForm, busy: Boolean, failed: Boolean, viewModel: MuscleGroupsViewModel) = AlertDialog(
+private fun NameForm(form: GroupNameForm, busy: Boolean, failed: Boolean, viewModel: MuscleGroupsViewModel) = LogGymDialog(
     onDismissRequest = viewModel::closeForm,
-    title = { Text(stringResource(if (form.id == null) R.string.muscle_groups_new else R.string.muscle_groups_edit)) },
-    text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            if (failed) OperationError(viewModel::dismissError)
-            OutlinedTextField(form.name, viewModel::onNameChange, Modifier.fillMaxWidth().testTag("group-name"), singleLine = true,
-                label = { Text(stringResource(R.string.muscle_groups_name)) }, isError = form.error != null,
-                supportingText = form.error?.let { error -> {
-                    Text(when (error) {
-                        GroupNameError.BLANK -> stringResource(R.string.ui_informe_um_nome)
-                        GroupNameError.TOO_LONG -> stringResource(R.string.muscle_groups_name_too_long, MuscleGroupNames.MAX_LENGTH)
-                        GroupNameError.TAKEN -> stringResource(R.string.muscle_groups_name_taken)
-                    })
-                } })
-            ParentField(form, viewModel::onParentChange)
-        }
-    },
-    confirmButton = { TextButton(viewModel::save, enabled = form.canSave && !busy) { Text(stringResource(R.string.ui_salvar)) } },
-    dismissButton = { TextButton(viewModel::closeForm, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
-)
+    title = stringResource(if (form.id == null) R.string.muscle_groups_new else R.string.muscle_groups_edit),
+    confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::save, enabled = form.canSave && !busy) },
+    dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::closeForm, enabled = !busy) },
+    withKeyboard = true,
+) {
+    if (failed) OperationError(viewModel::dismissError)
+    OutlinedTextField(form.name, viewModel::onNameChange, Modifier.fillMaxWidth().testTag("group-name"), singleLine = true,
+        label = { Text(stringResource(R.string.muscle_groups_name)) }, isError = form.error != null,
+        supportingText = form.error?.let { error -> {
+            Text(when (error) {
+                GroupNameError.BLANK -> stringResource(R.string.ui_informe_um_nome)
+                GroupNameError.TOO_LONG -> stringResource(R.string.muscle_groups_name_too_long, MuscleGroupNames.MAX_LENGTH)
+                GroupNameError.TAKEN -> stringResource(R.string.muscle_groups_name_taken)
+            })
+        } })
+    ParentField(form, viewModel::onParentChange)
+}
 
 /** UX-FB-34: "Faz parte de". Quem já tem subgrupos não muda de nível: a hierarquia tem só dois. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,20 +201,23 @@ private fun ParentField(form: GroupNameForm, onChange: (MuscleGroupId?) -> Unit)
 
 @Composable
 private fun ConfirmDialog(dialog: MuscleGroupDialog, busy: Boolean, viewModel: MuscleGroupsViewModel) = when (dialog) {
-    is MuscleGroupDialog.Archive -> AlertDialog(
+    is MuscleGroupDialog.Archive -> LogGymDialog(
         onDismissRequest = viewModel::dismissDialog,
-        title = { Text(stringResource(R.string.muscle_groups_archive_title, dialog.group.name)) },
-        text = { Text(stringResource(R.string.muscle_groups_archive_text)) },
-        confirmButton = { TextButton(viewModel::confirmArchive, enabled = !busy) { Text(stringResource(R.string.muscle_groups_archive)) } },
-        dismissButton = { TextButton(viewModel::dismissDialog, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
-    is MuscleGroupDialog.Delete -> AlertDialog(
+        title = stringResource(R.string.muscle_groups_archive_title, dialog.group.name),
+        confirmButton = { DialogAction(stringResource(R.string.muscle_groups_archive), viewModel::confirmArchive, enabled = !busy) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog, enabled = !busy) },
+    ) {
+        Text(stringResource(R.string.muscle_groups_archive_text))
+    }
+    is MuscleGroupDialog.Delete -> LogGymDialog(
         onDismissRequest = viewModel::dismissDialog,
-        title = { Text(stringResource(R.string.ui_excluir_1_s, dialog.group.name)) },
-        text = { DeletionImpact(dialog.deletion, dialog.isUpdated) },
-        confirmButton = { TextButton(viewModel::confirmDelete, enabled = !busy) { Text(stringResource(R.string.ui_excluir)) } },
-        dismissButton = { TextButton(viewModel::dismissDialog, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        title = stringResource(R.string.ui_excluir_1_s, dialog.group.name),
+        confirmButton = { DialogAction(stringResource(R.string.ui_excluir), viewModel::confirmDelete, enabled = !busy, destructive = true) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog, enabled = !busy) },
+        scrollable = false,
+    ) {
+        DeletionImpact(dialog.deletion, dialog.isUpdated)
+    }
 }
 
 /** Subgrupos que saem junto e cada exercício afetado: onde está e como fica classificado. Tudo rola, com os botões fixos. */

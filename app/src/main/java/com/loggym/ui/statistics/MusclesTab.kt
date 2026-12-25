@@ -1,0 +1,89 @@
+package com.loggym.ui.statistics
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import com.loggym.R
+import com.loggym.domain.logic.MuscleOverview
+import com.loggym.domain.logic.StatisticsPeriod
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.ui.components.EmptyState
+import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.SortMenu
+import com.loggym.ui.components.label
+import com.loggym.ui.components.name
+import com.loggym.ui.components.sortedMuscleGroups
+import com.loggym.ui.theme.LogGymSpacing
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+private fun MuscleOrder.labelRes() = when (this) {
+    MuscleOrder.TOTAL -> R.string.muscles_order_total
+    MuscleOrder.DIRECT -> R.string.muscles_direct
+    MuscleOrder.INDIRECT -> R.string.muscles_indirect
+    MuscleOrder.NAME -> R.string.muscles_order_name
+}
+
+/** [rows] já vem por volume total, e essa ordem decide os empates das outras. */
+internal fun sortMuscles(rows: List<MuscleOverview>, order: MuscleOrder, name: (MuscleGroupId) -> String): List<MuscleOverview> = when (order) {
+    MuscleOrder.TOTAL -> rows
+    MuscleOrder.DIRECT -> rows.sortedByDescending { it.perWeek.direct }
+    MuscleOrder.INDIRECT -> rows.sortedByDescending { it.perWeek.indirect }
+    MuscleOrder.NAME -> rows.associateBy { it.group }.let { byGroup -> sortedMuscleGroups(byGroup.keys, name).map(byGroup::getValue) }
+}
+
+internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOrder, onPeriod: (StatisticsPeriod) -> Unit, onOrder: (MuscleOrder) -> Unit,
+    onOpen: (MuscleGroupId) -> Unit) {
+    val rows = state.muscles ?: return
+    item(key = "window") { PeriodChips(state.musclePeriod, state.today, state.weekStart, onPeriod) }
+    if (rows.isEmpty()) { item(key = "muscles-empty") { EmptyState(stringResource(R.string.muscles_empty)) }; return }
+    item(key = "muscles") {
+        val max = rows.maxOf { maxOf(it.perWeek.total, it.planned ?: java.math.BigDecimal.ZERO) }.toFloat()
+        val withPlan = rows.any { it.planned != null }
+        val resources = LocalResources.current
+        val catalog = LocalMuscleGroups.current
+        val sorted = remember(rows, order, resources, catalog) { sortMuscles(rows, order) { it.name(resources, catalog) } }
+        StatisticsCard(stringResource(R.string.muscles_per_week), Modifier.testTag("muscles-card"), info = stringResource(R.string.muscles_info), action = {
+            SortMenu(MuscleOrder.entries.map { it to stringResource(it.labelRes()) }, order, "muscles-order", onSelect = onOrder)
+        }) {
+            SetsLegend(withPlan)
+            sorted.forEachIndexed { index, row ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                MuscleRow(row, max, state.today) { onOpen(row.group) }
+            }
+        }
+    }
+}
+
+/** A partir de quantos dias sem série direta a linha avisa. */
+private const val IDLE_DAYS = 7
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MuscleRow(row: MuscleOverview, max: Float, today: LocalDate, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag("muscle-${row.group.key}")
+        .clickable(role = Role.Button, onClick = onClick).padding(vertical = LogGymSpacing.extraSmall).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+            Text(row.group.label(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(average(row.perWeek.total), style = MaterialTheme.typography.titleMedium)
+        }
+        StatisticsBar(row.perWeek.direct.toFloat(), row.perWeek.indirect.toFloat(), row.planned?.toFloat(), max)
+        val idle = row.lastDirect?.takeIf { ChronoUnit.DAYS.between(it, today) >= IDLE_DAYS }
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            SetsValues(row.perWeek, row.planned)
+            if (idle != null) Hint(stringResource(R.string.muscles_last_direct, daysAgo(idle, today)))
+        }
+    }
+}

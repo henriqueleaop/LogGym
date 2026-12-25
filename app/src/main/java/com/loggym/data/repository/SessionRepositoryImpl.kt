@@ -15,6 +15,7 @@ import com.loggym.data.local.entity.SessionSetEntity
 import com.loggym.data.local.relation.WorkoutWithExercises
 import com.loggym.data.mapper.target
 import com.loggym.data.mapper.toDomain
+import com.loggym.data.mapper.toPerformedExercises
 import com.loggym.data.mapper.toSummary
 import com.loggym.domain.logic.RestTimer
 import com.loggym.domain.logic.SetPrefill
@@ -72,6 +73,17 @@ class SessionRepositoryImpl @Inject constructor(
             com.loggym.domain.logic.ExerciseProgressPoint(it.sessionId, it.startedAt, it.maxWeightKg, it.volumeKg, it.maxDurationSeconds)
         }
     }
+
+    override fun observePerformedExercises(): Flow<List<com.loggym.domain.model.PerformedExercise>> =
+        sessionDao.observePerformedSets().map { it.toPerformedExercises() }
+
+    override suspend fun getPerformedExercise(exerciseId: Long, trackingType: TrackingType): List<com.loggym.domain.model.PerformedExercise> {
+        require(exerciseId > 0)
+        return sessionDao.getPerformedSets(exerciseId, trackingType).toPerformedExercises()
+    }
+
+    override fun observePlannedExercises(): Flow<List<com.loggym.domain.model.SessionPlannedExercise>> =
+        sessionDao.observePlannedRows().map { rows -> rows.map { it.toDomain() } }
 
     override fun observeSession(sessionId: Long): Flow<Session?> =
         sessionDao.observeSession(sessionId).map { it?.toDomain() }

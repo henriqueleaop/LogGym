@@ -1,0 +1,130 @@
+package com.loggym.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.loggym.R
+import com.loggym.domain.logic.ExerciseNames
+import com.loggym.ui.theme.LogGymSpacing
+
+/** Filtro fechado em um botão: mostra o que está escolhido e abre as opções. */
+@Composable
+internal fun FilterButton(tag: String, title: String, value: String?, onClick: () -> Unit) {
+    FilterChip(selected = value != null, onClick = onClick,
+        label = { Text(value ?: title, Modifier.widthIn(max = 200.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(18.dp)) },
+        modifier = Modifier.testTag(tag)
+            .then(if (value == null) Modifier else Modifier.semantics { contentDescription = "$title: $value" }))
+}
+
+/** Filtro de data: o mesmo campo dos outros filtros, com o ícone de calendário. */
+@Composable
+internal fun DateFilterChip(tag: String, title: String, value: String?, onClick: () -> Unit, onClear: () -> Unit) =
+    ClearableFilterChip(tag, title, value, stringResource(R.string.date_filter_clear), onClick, onClear, icon = Icons.Filled.DateRange)
+
+/**
+ * Filtro com "X". Sem [value], abre as opções; com ele, mostra a escolha e um "X" que só remove este filtro. São dois alvos
+ * lado a lado, para o "X" nunca abrir as opções. Sem [icon], o campo vazio mostra a seta de lista.
+ */
+@Composable
+internal fun ClearableFilterChip(tag: String, title: String, value: String?, clearLabel: String, onClick: () -> Unit, onClear: () -> Unit,
+    icon: ImageVector? = null) {
+    if (value == null) return if (icon == null) FilterButton(tag, title, null, onClick)
+    else FilterChip(selected = false, onClick = onClick, label = { Text(title) }, modifier = Modifier.testTag(tag),
+        leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) })
+    val open = remember { MutableInteractionSource() }
+    val clear = remember { MutableInteractionSource() }
+    Box(contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.heightIn(min = LogGymSpacing.touchTarget).clickable(open, indication = null, role = Role.Button, onClick = onClick)
+            .testTag(tag).semantics { contentDescription = "$title: $value"; selected = true }, contentAlignment = Alignment.Center) {
+            // Mesmo com um nome curto, sobra um alvo de 48 dp à esquerda do "X".
+            Surface(Modifier.widthIn(min = 104.dp).heightIn(min = FilterChipDefaults.Height).clip(FilterChipDefaults.shape).indication(open, ripple()), FilterChipDefaults.shape,
+                MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) {
+                Row(Modifier.padding(start = if (icon == null) LogGymSpacing.screen else LogGymSpacing.small, end = 34.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    if (icon != null) Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize), tint = MaterialTheme.colorScheme.primary)
+                    Text(value, Modifier.widthIn(max = 220.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Box(Modifier.size(LogGymSpacing.touchTarget).clickable(clear, indication = null, role = Role.Button, onClick = onClear).testTag("$tag-clear")
+            .padding(end = LogGymSpacing.small), contentAlignment = Alignment.CenterEnd) {
+            Icon(Icons.Filled.Close, clearLabel, Modifier.size(FilterChipDefaults.IconSize)
+                .indication(clear, ripple(bounded = false, radius = 16.dp)), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+    }
+}
+
+/** Escolha única; "Todos" remove o filtro. Listas longas ganham busca. */
+@Composable
+internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T?) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val key = ExerciseNames.searchKey(query)
+    val visible = if (key.isEmpty()) options else options.filter { ExerciseNames.searchKey(it.second).contains(key) }
+    LogGymDialog(
+        onDismissRequest = onDismiss,
+        title = title,
+        modifier = Modifier.testTag("history-filter-dialog"),
+        confirmButton = {},
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+        scrollable = false,
+    ) {
+        if (options.size > 15) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.history_filter_search)) }, singleLine = true)
+        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+            if (key.isEmpty()) item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+            items(visible) { (value, label) -> ChoiceRow(label, value == selected) { onPick(value) } }
+        }
+    }
+}
+
+@Composable
+internal fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+        RadioButton(selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Ordem da lista em um menu: ocupa só um botão com a escolha atual. */
+@Composable
+internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val current = options.first { it.first == selected }.second
+    val description = stringResource(R.string.sort_by, current)
+    Box(modifier) {
+        TextButton({ open = true }, Modifier.testTag(tag).semantics { contentDescription = description },
+            contentPadding = PaddingValues(start = LogGymSpacing.small)) {
+            Text(current, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(open, { open = false }) {
+            options.forEach { (value, label) ->
+                DropdownMenuItem({ Text(label) }, { open = false; onSelect(value) }, Modifier.testTag("$tag-$value").semantics { this.selected = value == selected },
+                    trailingIcon = if (value != selected) null else ({ Icon(Icons.Filled.Check, contentDescription = null) }))
+            }
+        }
+    }
+}

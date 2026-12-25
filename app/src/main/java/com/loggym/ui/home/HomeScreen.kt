@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -74,6 +73,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
@@ -131,6 +132,14 @@ fun HomeScreen(
         }
     }
 
+    // O resumo entra acima do que já estava na tela: sem rolar, ele ficaria escondido. Só na primeira vez que aparece.
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    var shownFinished by rememberSaveable { mutableStateOf<Long?>(null) }
+    val finishedId = state.finished?.session?.id
+    LaunchedEffect(finishedId) {
+        if (finishedId != null && finishedId != shownFinished) { shownFinished = finishedId; list.scrollToItem(0) }
+    }
+
     RootNavigationLock(state.isBusy || draftToDiscard != null)
     Scaffold(
         topBar = { TopAppBar(title = { LogGymHomeTitle() }) },
@@ -140,6 +149,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+            state = list,
             contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
         ) {
@@ -214,20 +224,17 @@ fun HomeScreen(
 
     draftToDiscard?.let { sessionId ->
         // RF-104: o descarte exige confirmação explícita.
-        AlertDialog(
+        LogGymDialog(
             onDismissRequest = { draftToDiscard = null },
-            title = { Text(resources.getString(R.string.ui_descartar_treino)) },
-            text = { Text(resources.getString(R.string.ui_o_treino_em_andamento_sera_apagado_e_nao_aparecera_no_historico)) },
-            confirmButton = {
-                TextButton(enabled = !state.isBusy, onClick = {
+            title = resources.getString(R.string.ui_descartar_treino),
+            confirmButton = { DialogAction(resources.getString(R.string.ui_descartar), {
                     viewModel.discardDraft(sessionId)
                     draftToDiscard = null
-                }) { Text(resources.getString(R.string.ui_descartar)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { draftToDiscard = null }) { Text(resources.getString(R.string.ui_cancelar)) }
-            },
-        )
+                }, enabled = !state.isBusy, destructive = true) },
+            dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), { draftToDiscard = null }) },
+        ) {
+            Text(resources.getString(R.string.ui_o_treino_em_andamento_sera_apagado_e_nao_aparecera_no_historico))
+        }
     }
 }
 
@@ -748,6 +755,8 @@ internal fun formatDraftProgress(
     }
 }
 
+private const val MAX_FINISHED_RECORDS = 3
+
 /** S16: resumo curto do treino recém-finalizado, com comparação de volume quando há base. */
 @Composable
 private fun FinishedCard(finished: com.loggym.domain.logic.FinishedSummary, onOpen: () -> Unit, onClose: () -> Unit) {
@@ -776,6 +785,16 @@ private fun FinishedCard(finished: com.loggym.domain.logic.FinishedSummary, onOp
                 Text(stringResource(R.string.home_finished_delta, (if (delta > 0) "+" else "") + delta),
                     Modifier.padding(top = LogGymSpacing.extraSmall).testTag("home-finished-delta"),
                     style = MaterialTheme.typography.bodyMedium)
+            }
+            if (finished.records.isNotEmpty()) Column(Modifier.padding(top = LogGymSpacing.small).testTag("home-finished-records")) {
+                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_count, finished.records.size, finished.records.size),
+                    style = MaterialTheme.typography.titleSmall)
+                finished.records.take(MAX_FINISHED_RECORDS).forEach { record ->
+                    Text(stringResource(R.string.record_line, record.name, com.loggym.ui.util.recordValue(record.mark, record.durationSeconds)),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                val more = finished.records.size - MAX_FINISHED_RECORDS
+                if (more > 0) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_more, more, more), style = MaterialTheme.typography.bodyMedium)
             }
             TextButton(onClick = onOpen, modifier = Modifier.testTag("home-finished-open")) {
                 Text(stringResource(R.string.home_finished_open))

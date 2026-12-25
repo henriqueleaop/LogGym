@@ -96,12 +96,13 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
         Text(resources.getString(R.string.equipment_title), style = MaterialTheme.typography.labelLarge)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                (listOf<Equipment?>(null) + Equipment.entries).forEach { equipment ->
+                // Campo não obrigatório: tocar no escolhido desmarca.
+                Equipment.entries.forEach { equipment ->
                     FilterChip(
                         selected = editor.equipment == equipment,
-                        onClick = { onChange { it.copy(equipment = equipment) } },
+                        onClick = { onChange { it.copy(equipment = equipment.takeUnless { chosen -> chosen == it.equipment }) } },
                         label = { Text(resources.getString(equipment.labelRes())) },
-                        modifier = Modifier.testTag("exercise-equipment-${equipment?.key ?: "none"}"),
+                        modifier = Modifier.testTag("exercise-equipment-${equipment.key}"),
                     )
                 }
             }
@@ -115,7 +116,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
         OutlinedTextField(
             value = editor.description,
             onValueChange = { value -> onChange { it.copy(description = value) } },
-            label = { Text(resources.getString(R.string.ui_descricao_ou_instrucao_opcional)) },
+            label = { Text(resources.getString(R.string.ui_descricao_ou_instrucao)) },
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -135,7 +136,7 @@ private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditor
     val options = rememberMuscleGroupOptions(editor.factors.keys)
     val hierarchy = LocalMuscleGroups.current.hierarchy
     val marked = editor.factors.keys.mapTo(HashSet(), hierarchy::rootOf)
-    Text(stringResource(R.string.ui_grupos_musculares_opcional), style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.ui_grupos_musculares), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { (group) ->
             FilterChip(
@@ -157,7 +158,9 @@ private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditor
         }
     }
     if (editor.error == EditorError.INVALID_GROUP) ErrorText(R.string.exercise_group_invalid)
-    TextButton(onClick = onManageGroups, modifier = Modifier.testTag("exercise-manage-groups")) { Text(stringResource(R.string.muscle_groups_manage)) }
+    // Sem margem lateral, o texto fica na mesma linha dos títulos e dos chips.
+    TextButton(onClick = onManageGroups, modifier = Modifier.testTag("exercise-manage-groups"),
+        contentPadding = PaddingValues(vertical = 8.dp)) { Text(stringResource(R.string.muscle_groups_manage)) }
     if (editor.factors.isEmpty()) return
     Text(stringResource(R.string.exercise_factors_title), style = MaterialTheme.typography.labelLarge)
     Hint(R.string.exercise_factors_hint)

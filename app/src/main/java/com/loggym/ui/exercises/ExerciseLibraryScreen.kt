@@ -3,6 +3,8 @@ package com.loggym.ui.exercises
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
 import com.loggym.R
@@ -19,13 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -120,7 +119,7 @@ internal fun ExerciseLibraryContent(
     }
 
     historyId?.let { id ->
-        allExercises.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it, onClose = { historyId = null }) }
+        allExercises.firstOrNull { it.id == id }?.let { com.loggym.ui.history.ExerciseHistoryHost(it.id, it.name, it.trackingType, onClose = { historyId = null }) }
     }
     when (val current = dialog) {
         is ExerciseDialog.Details -> allExercises.firstOrNull { it.id == current.exerciseId }?.let { exercise ->
@@ -186,56 +185,10 @@ internal fun ExerciseDetailsDialog(
     var note by remember(exercise.id, exercise.userNote) { mutableStateOf(exercise.userNote.orEmpty()) }
     val noteChanged = note.trim() != exercise.userNote.orEmpty()
 
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        title = { Text(exercise.name) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
-            ) {
-                Text(
-                    resources.getString(when {
-                        exercise.isCustom -> R.string.ui_exercicio_personalizado
-                        exercise.isEditedNative -> R.string.exercise_native_edited_details
-                        else -> R.string.ui_exercicio_nativo
-                    }),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                exercise.catalog?.let {
-                    Text(resources.getString(R.string.exercise_family_of, it.parentName), style = MaterialTheme.typography.bodyMedium)
-                }
-                val groups = exercise.muscles.factorLabels()
-                if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
-                Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
-                    exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
-                exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                // RF-133: observação do usuário, inclusive em nativos.
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it.take(InputRules.USER_NOTE_MAX_LENGTH) },
-                    label = { Text(resources.getString(R.string.ui_minha_observacao)) },
-                    supportingText = { Text("${note.length}/${InputRules.USER_NOTE_MAX_LENGTH}") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (noteChanged) {
-                    TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
-                }
-                if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.testTag("exercise-details-history")) {
-                    Text(resources.getString(R.string.exercise_history_details))
-                }
-                Text(resources.getString(R.string.exercise_prefill_title), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                    listOf(null to R.string.exercise_prefill_default, true to R.string.exercise_prefill_always,
-                        false to R.string.exercise_prefill_never).forEach { (value, label) ->
-                        FilterChip(selected = exercise.prefillOverride == value, onClick = { onPrefillChange(value) },
-                            label = { Text(resources.getString(label)) })
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_fechar)) } },
+        title = exercise.name,
+        confirmButton = { DialogAction(resources.getString(R.string.ui_fechar), onDismiss) },
         dismissButton = {
             if (onEdit != null || onDelete != null) {
                 Row {
@@ -245,7 +198,48 @@ internal fun ExerciseDetailsDialog(
                 }
             }
         },
-    )
+        withKeyboard = true,
+    ) {
+        Text(
+            resources.getString(when {
+                exercise.isCustom -> R.string.ui_exercicio_personalizado
+                exercise.isEditedNative -> R.string.exercise_native_edited_details
+                else -> R.string.ui_exercicio_nativo
+            }),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        exercise.catalog?.let {
+            Text(resources.getString(R.string.exercise_family_of, it.parentName), style = MaterialTheme.typography.bodyMedium)
+        }
+        val groups = exercise.muscles.factorLabels()
+        if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
+        Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
+            exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
+        exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        // RF-133: observação do usuário, inclusive em nativos.
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it.take(InputRules.USER_NOTE_MAX_LENGTH) },
+            label = { Text(resources.getString(R.string.ui_minha_observacao)) },
+            supportingText = { Text("${note.length}/${InputRules.USER_NOTE_MAX_LENGTH}") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (noteChanged) {
+            TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
+        }
+        if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.testTag("exercise-details-history")) {
+            Text(resources.getString(R.string.exercise_history_details))
+        }
+        Text(resources.getString(R.string.exercise_prefill_title), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            listOf(null to R.string.exercise_prefill_default, true to R.string.exercise_prefill_always,
+                false to R.string.exercise_prefill_never).forEach { (value, label) ->
+                FilterChip(selected = exercise.prefillOverride == value, onClick = { onPrefillChange(value) },
+                    label = { Text(resources.getString(label)) })
+            }
+        }
+    }
 }
 
 /** RF-17 e RF-21: confirmação, com aviso quando o exercício está em planos. */
@@ -258,11 +252,12 @@ private fun ConfirmDeleteDialog(
     val resources = LocalResources.current
     val usage = if (confirm.planUsages == 0) "" else resources.getQuantityString(
         R.plurals.plan_usages, confirm.planUsages, confirm.planUsages)
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.ui_excluir_1_s, confirm.exercise.name)) },
-        text = { Text(resources.getString(R.string.ui_1_sos_treinos_ja_registrados_no_historico_nao_mudam, usage)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(resources.getString(R.string.ui_excluir)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
+        title = resources.getString(R.string.ui_excluir_1_s, confirm.exercise.name),
+        confirmButton = { DialogAction(resources.getString(R.string.ui_excluir), onConfirm, destructive = true) },
+        dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), onDismiss) },
+    ) {
+        Text(resources.getString(R.string.ui_1_sos_treinos_ja_registrados_no_historico_nao_mudam, usage))
+    }
 }

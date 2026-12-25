@@ -61,8 +61,7 @@ object ActivityStatistics {
             weekStreak = streak,
             averageDaysPerWeek = if (averageWeeks == 0) thisWeekDays.toDouble() else averageDays.toDouble() / averageWeeks,
             trainedDaysInGrid = weeks.sumOf { week -> week.count { it.status != null } },
-            workouts = weeks.flatten().mapNotNull { it.day }.groupBy { it.color to it.workoutName.trim() }
-                .entries.sortedByDescending { it.value.size }.map { it.key }.distinctBy { it.second.lowercase() },
+            workouts = TrainingDays.legend(weeks.flatten().mapNotNull { it.day }),
         )
     }
 }

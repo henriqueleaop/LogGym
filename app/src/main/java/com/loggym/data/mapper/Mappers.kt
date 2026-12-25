@@ -89,10 +89,27 @@ fun com.loggym.data.local.dao.SessionHistoryRow.toSummary() = SessionSummary(
     workoutColor = workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, workoutPosition, workoutName),
 )
 
+/** Vale a classificação atual do cadastro; a do treino só quando o exercício não existe mais. */
+private fun currentMuscles(currentGroups: Map<com.loggym.domain.model.MuscleGroupId, Int>?, currentPrimary: com.loggym.domain.model.MuscleGroupId?,
+    groups: Map<com.loggym.domain.model.MuscleGroupId, Int>, primary: com.loggym.domain.model.MuscleGroupId?): MuscleParticipations =
+    if (currentGroups != null) MuscleParticipations.resolve(currentGroups, currentPrimary) else MuscleParticipations.resolve(groups, primary)
+
+/** Reúne as linhas de cada ocorrência, mantendo a ordem da consulta. */
+internal fun List<com.loggym.data.local.dao.PerformedSetRow>.toPerformedExercises(): List<com.loggym.domain.model.PerformedExercise> =
+    groupBy { it.set.sessionExerciseId }.values.map { rows ->
+        val row = rows.first()
+        com.loggym.domain.model.PerformedExercise(row.sessionId, row.startedAt, row.isPartial, row.exerciseId, row.exerciseName,
+            currentMuscles(row.currentGroups, row.currentPrimary, row.muscleGroups, row.primaryGroup), row.trackingType,
+            row.targetSets, row.repMax, row.plannedId, rows.map { it.set.toDomain() },
+            com.loggym.domain.model.WorkoutOrigin(row.planId, row.planName, row.workoutId, row.workoutName,
+                row.workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, null, row.workoutName)))
+    }
+
+internal fun com.loggym.data.local.dao.PlannedExerciseRow.toDomain() = com.loggym.domain.model.SessionPlannedExercise(planned.sessionId,
+    planned.toDomain().copy(muscles = currentMuscles(currentGroups, currentPrimary, planned.muscleGroups, planned.primaryGroup)))
+
 internal fun com.loggym.data.local.dao.HistoryExerciseRow.toDomain(): com.loggym.domain.logic.HistoryExerciseTotals {
-    // Vale a classificação atual do cadastro; a do treino só quando o exercício não existe mais.
-    val muscles = if (currentGroups != null) MuscleParticipations.resolve(currentGroups, currentPrimary)
-        else MuscleParticipations.resolve(muscleGroups, primaryGroup)
+    val muscles = currentMuscles(currentGroups, currentPrimary, muscleGroups, primaryGroup)
     return com.loggym.domain.logic.HistoryExerciseTotals(sessionId, exerciseId, exerciseName, muscles, completedSets, volumeKg)
 }
 
@@ -106,6 +123,7 @@ fun SessionWithExercises.toDomain() = Session(
     restTimer = restTimerOf(session),
     exercises = exercises.map { it.toDomain() }.sortedBy { it.position },
     sourceWorkoutId = session.sourceWorkoutId,
+    sourcePlanId = session.sourcePlanId,
     isPartial = session.isPartial,
     setTimer = setTimerOf(session, exercises),
     workoutColor = session.workoutColor,

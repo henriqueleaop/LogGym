@@ -81,7 +81,7 @@ class PrescriptionClearAndPrefillFlowTest {
         click("Voltar e salvar"); click("Retomar")
         assertEquals(cleared, runBlocking { sessions.observeDraft().first()!! })
         click("Finalizar"); click("Finalizar")
-        click("Histórico"); click("Misto S4"); compose.waitForDescriptionPart("Duração: 45 s")
+        click("Histórico"); compose.openHistorySession("Misto S4"); compose.waitForDescriptionPart("Duração: 45 s")
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); click("Configurações")
         click("Claro"); click("Usar valores do último treino")
         compose.waitUntil(10_000) { runBlocking { !preferences.settings.first().prefillEnabled } }

@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
@@ -194,12 +196,15 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
             else try { folder.launch(null) } catch (_: ActivityNotFoundException) { pickerMissing = true }
         }
         OpenDialog.NAME -> NameDialog(config.fileName, config.format, close) { name -> close(); viewModel.configure { it.copy(fileName = name) } }
-        OpenDialog.REPLACE -> AlertDialog(onDismissRequest = close,
-            title = { Text(stringResource(R.string.auto_backup_replace_title)) },
-            text = { Text(stringResource(if (config.previousCopies == 0) R.string.auto_backup_replace_text_delete else R.string.auto_backup_replace_text,
-                config.fullName), Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton({ close(); viewModel.replaceExisting() }) { Text(stringResource(R.string.auto_backup_replace)) } },
-            dismissButton = { TextButton(close) { Text(stringResource(R.string.ui_cancelar)) } })
+        OpenDialog.REPLACE -> LogGymDialog(
+            onDismissRequest = close,
+            title = stringResource(R.string.auto_backup_replace_title),
+            confirmButton = { DialogAction(stringResource(R.string.auto_backup_replace), { close(); viewModel.replaceExisting() }, destructive = true) },
+            dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), close) },
+        ) {
+            Text(stringResource(if (config.previousCopies == 0) R.string.auto_backup_replace_text_delete else R.string.auto_backup_replace_text,
+                config.fullName))
+        }
     }
 }
 
@@ -232,14 +237,15 @@ private fun <T> Choices(options: List<T>, selected: T, enabled: Boolean, label: 
 
 @Composable
 private fun DestinationDialog(onDismiss: () -> Unit, onChoose: (DestinationKind) -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.auto_backup_choose_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                DestinationOption(R.string.auto_backup_choose_folder, R.string.auto_backup_choose_folder_help) { onChoose(DestinationKind.FOLDER) }
-                DestinationOption(R.string.auto_backup_choose_file, R.string.auto_backup_choose_file_help) { onChoose(DestinationKind.FILE) }
-            }
-        },
-        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.ui_cancelar)) } })
+    LogGymDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.auto_backup_choose_title),
+        confirmButton = {},
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+    ) {
+        DestinationOption(R.string.auto_backup_choose_folder, R.string.auto_backup_choose_folder_help) { onChoose(DestinationKind.FOLDER) }
+        DestinationOption(R.string.auto_backup_choose_file, R.string.auto_backup_choose_file_help) { onChoose(DestinationKind.FILE) }
+    }
 }
 
 @Composable
@@ -257,13 +263,16 @@ private fun NameDialog(current: String, format: BackupFileFormat, onDismiss: () 
     var text by rememberSaveable { mutableStateOf(current) }
     val name = AutoBackupConfig.cleanName(text)
     val save = { if (name != null) onSave(name) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.auto_backup_file_name)) },
-        text = {
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("auto-backup-name"), singleLine = true, isError = name == null,
-                suffix = { Text(format.extension) },
-                supportingText = if (name == null) { { Text(stringResource(R.string.auto_backup_file_name_error)) } } else null,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
-        },
-        confirmButton = { TextButton(save, enabled = name != null) { Text(stringResource(R.string.ui_salvar)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.ui_cancelar)) } })
+    LogGymDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.auto_backup_file_name),
+        confirmButton = { DialogAction(stringResource(R.string.ui_salvar), save, enabled = name != null) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+        withKeyboard = true,
+    ) {
+        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("auto-backup-name"), singleLine = true, isError = name == null,
+            suffix = { Text(format.extension) },
+            supportingText = if (name == null) { { Text(stringResource(R.string.auto_backup_file_name_error)) } } else null,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
+    }
 }

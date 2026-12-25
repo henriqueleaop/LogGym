@@ -262,6 +262,9 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("exercise-equipment-cable").performScrollTo().assertIsSelected()
         compose.onNodeWithTag("exercise-equipment-cables").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("exercise-equipment-cable").assertIsNotSelected()
+        // Equipamento não é obrigatório: tocar no escolhido desmarca.
+        compose.onNodeWithTag("exercise-equipment-cables").performClick().assertIsNotSelected(); capture("13b-sem-equipamento")
+        compose.onNodeWithTag("exercise-equipment-cables").performClick().assertIsSelected()
         compose.onNodeWithText("Anote a carga de uma polia: o volume conta as duas.").performScrollTo().assertIsDisplayed()
         capture("13-duas-polias")
         compose.onNodeWithText("Salvar").performClick()

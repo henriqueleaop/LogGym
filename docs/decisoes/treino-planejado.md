@@ -36,7 +36,7 @@ Leva a tabela, as duas colunas e o grupo principal dos [subgrupos próprios](sub
 
 ## Panorama das estatísticas
 
-Levantamento de 24/12/2026, a partir das decisões S10, S12, S15, S17 e S21, do registro do UX-FB-35 e da seção 18 da especificação. As etapas 2 a 5 continuam no [backlog](../BACKLOG-UX.md), sem implementação autorizada.
+Levantamento de 24/12/2026, a partir das decisões S10, S12, S15, S17 e S21, do registro do UX-FB-35 e da seção 18 da especificação. Em 25/12/2026, parte das propostas foi aprovada e implementada nas [telas de estatísticas](estatisticas.md); o restante continua no [backlog](../BACKLOG-UX.md).
 
 ### Já implementadas
 
@@ -48,7 +48,7 @@ Levantamento de 24/12/2026, a partir das decisões S10, S12, S15, S17 e S21, do 
 | Evolução por exercício: maior carga, volume, maior duração | Progresso | Séries concluídas |
 | Histórico filtrado por um grupo: séries equivalentes e volume atribuído | Volume por músculo | Séries e participação atual do exercício |
 
-### Propostas da UX-FB-35, sem implementação
+### Propostas da UX-FB-35 em 24/12/2026
 
 "Guardado" quer dizer que os dados existem; a regra de cada número ainda precisa ser definida.
 
@@ -68,4 +68,4 @@ Levantamento de 24/12/2026, a partir das decisões S10, S12, S15, S17 e S21, do 
 | RIR e peso corporal | Esforço e contexto | Campos preenchidos pela pessoa | Não existem; exigem tela própria | 5 |
 | Volume total geral e calorias | — | — | O backlog já sugere não fazer: o total mistura exercícios sem relação e não há dados para calorias | fora |
 
-A seção 18 deixa volume semanal, estatísticas musculares, 1RM, recordes e RIR fora do MVP. A mudança será registrada quando as telas forem aprovadas; guardar dados não a contraria.
+A seção 18 deixa volume semanal, estatísticas musculares, 1RM, recordes e RIR fora do MVP. A mudança foi registrada com a aprovação das telas, em 25/12/2026; 1RM e RIR continuam fora.

@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.WeightFormat
@@ -30,11 +32,13 @@ import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.SessionSet
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.WeekStart
 import com.loggym.domain.model.summary
 import com.loggym.ui.components.CompactNumberField
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.OperationError
+import com.loggym.ui.components.SingleDateDialog
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.sessionDurationSeconds
 import com.loggym.ui.util.sessionWhen
@@ -42,7 +46,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -61,6 +64,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
     val editing by viewModel.editing.collectAsStateWithLifecycle()
     val editDialog by viewModel.editDialog.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val weekStart by viewModel.weekStart.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val messageText = message?.let { stringResource(it) }
     LaunchedEffect(messageText) { if (messageText != null) { viewModel.messageShown(); snackbar.showSnackbar(messageText) } }
@@ -114,7 +118,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
                 state.session == null && !state.deleted -> item { Text(stringResource(R.string.history_not_found)) }
             }
             state.session?.let { session ->
-                item(key = "header") { DetailHeader(session, editing, busy, viewModel::openTimes) }
+                item(key = "header") { DetailHeader(session, state.adherence, editing, busy, viewModel::openTimes) }
                 items(session.exercises, key = { "exercise-${it.id}" }) { exercise ->
                     ExerciseCard(exercise, editing, busy, onEditSet = { viewModel.openSet(it.id) }, onAddSet = { viewModel.addSet(exercise.id) },
                         onEditNote = { viewModel.openNote(exercise.id) }, onReplace = { viewModel.openPicker(exercise.id) },
@@ -135,7 +139,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
     state.session?.let { session ->
         if (confirmDelete) DeleteSessionDialog(session.startedAt, busy, viewModel::confirmDelete, viewModel::dismissDelete)
         when (val dialog = editDialog) {
-            HistoryEditDialog.Times -> EditTimesDialog(session, busy, viewModel::saveTimes, viewModel::dismissEditDialog)
+            HistoryEditDialog.Times -> EditTimesDialog(session, viewModel.today, weekStart, busy, viewModel::saveTimes, viewModel::dismissEditDialog)
             is HistoryEditDialog.Note -> session.exercises.firstOrNull { it.id == dialog.sessionExerciseId }?.let { exercise ->
                 // UX-FB-24: só as anotações de treinos anteriores a este; editar exige o modo de edição.
                 LaunchedEffect(exercise.id, exercise.exerciseId) {
@@ -176,7 +180,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
 }
 
 @Composable
-private fun DetailHeader(session: Session, editing: Boolean, busy: Boolean, onEditTimes: () -> Unit) {
+private fun DetailHeader(session: Session, adherence: com.loggym.domain.logic.SessionAdherence?, editing: Boolean, busy: Boolean, onEditTimes: () -> Unit) {
     Column(Modifier.fillMaxWidth().testTag("history-detail-header"), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             Text(session.workoutName, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall,
@@ -204,6 +208,15 @@ private fun DetailHeader(session: Session, editing: Boolean, busy: Boolean, onEd
             SessionMetrics.totalVolumeKg(session)?.let { add(SessionMetrics.formatVolumeKg(it)) }
         }
         Text(parts.joinToString(" · "), Modifier.testTag("history-detail-metrics"), style = MaterialTheme.typography.bodyMedium)
+        // UX-FB-35: sem o planejado (treino antigo) nada é mostrado, em vez de 0% ou 100%.
+        if (adherence != null) {
+            Text(stringResource(R.string.plan_session_sets, adherence.done, adherence.planned), Modifier.testTag("history-detail-plan"),
+                style = MaterialTheme.typography.bodyMedium)
+            if (adherence.missing.isNotEmpty()) Text(stringResource(R.string.plan_session_missing, adherence.missing.map {
+                stringResource(R.string.plan_session_missing_item, it.planned.name, it.done, it.planned.targetSets) }.joinToString(", ")),
+                Modifier.testTag("history-detail-plan-missing"), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -256,7 +269,7 @@ private val TimeLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditTimesDialog(session: Session, busy: Boolean, onSave: (Instant, Instant) -> Unit, onDismiss: () -> Unit) {
+private fun EditTimesDialog(session: Session, today: LocalDate, weekStart: WeekStart, busy: Boolean, onSave: (Instant, Instant) -> Unit, onDismiss: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val start = session.startedAt.atZone(zone)
     val end = (session.finishedAt ?: session.startedAt).atZone(zone)
@@ -265,58 +278,40 @@ private fun EditTimesDialog(session: Session, busy: Boolean, onSave: (Instant, I
     var endTime by remember { mutableStateOf(end.toLocalTime().withSecond(0).withNano(0)) }
     var picker by remember { mutableStateOf<String?>(null) }
     val (newStart, newEnd) = resolveTimes(date, startTime, endTime, zone)
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
+        title = stringResource(R.string.history_edit_times),
         modifier = Modifier.testTag("history-times-dialog"),
-        title = { Text(stringResource(R.string.history_edit_times)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-                PickerRow(stringResource(R.string.history_edit_date), DateLabel.format(date).replace(".", "")
-                    .replaceFirstChar { it.titlecase(PtBr) }, "history-times-date") { picker = "date" }
-                PickerRow(stringResource(R.string.history_edit_start), TimeLabel.format(startTime), "history-times-start") { picker = "start" }
-                PickerRow(stringResource(R.string.history_edit_end), TimeLabel.format(endTime) +
-                    if (newEnd.atZone(zone).toLocalDate() != date) " " + stringResource(R.string.history_edit_next_day) else "",
-                    "history-times-end") { picker = "end" }
-                Text(stringResource(R.string.history_edit_duration, compactDuration(java.time.Duration.between(newStart, newEnd).seconds)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(newStart, newEnd) }, enabled = !busy, modifier = Modifier.testTag("history-times-save")) {
-                Text(stringResource(R.string.ui_salvar))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        confirmButton = { DialogAction(stringResource(R.string.ui_salvar), { onSave(newStart, newEnd) }, modifier = Modifier.testTag("history-times-save"), enabled = !busy) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss, enabled = !busy) },
+        spacing = LogGymSpacing.extraSmall,
+    ) {
+        PickerRow(stringResource(R.string.history_edit_date), DateLabel.format(date).replace(".", "")
+            .replaceFirstChar { it.titlecase(PtBr) }, "history-times-date") { picker = "date" }
+        PickerRow(stringResource(R.string.history_edit_start), TimeLabel.format(startTime), "history-times-start") { picker = "start" }
+        PickerRow(stringResource(R.string.history_edit_end), TimeLabel.format(endTime) +
+            if (newEnd.atZone(zone).toLocalDate() != date) " " + stringResource(R.string.history_edit_next_day) else "",
+            "history-times-end") { picker = "end" }
+        Text(stringResource(R.string.history_edit_duration, compactDuration(java.time.Duration.between(newStart, newEnd).seconds)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     when (picker) {
-        "date" -> {
-            val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-            DatePickerDialog(
-                onDismissRequest = { picker = null },
-                confirmButton = {
-                    TextButton(onClick = {
-                        state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                        picker = null
-                    }) { Text(stringResource(R.string.ui_ok)) }
-                },
-                dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.ui_cancelar)) } },
-            ) { DatePicker(state) }
-        }
+        "date" -> SingleDateDialog(date, today, weekStart, onDismiss = { picker = null }) { date = it; picker = null }
         "start", "end" -> {
             val initial = if (picker == "start") startTime else endTime
             val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-            AlertDialog(
+            LogGymDialog(
                 onDismissRequest = { picker = null },
-                text = { TimePicker(state) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val chosen = LocalTime.of(state.hour, state.minute)
-                        if (picker == "start") startTime = chosen else endTime = chosen
-                        picker = null
-                    }) { Text(stringResource(R.string.ui_ok)) }
-                },
-                dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.ui_cancelar)) } },
-            )
+                title = stringResource(if (picker == "start") R.string.history_edit_start else R.string.history_edit_end),
+                confirmButton = { DialogAction(stringResource(R.string.ui_ok), {
+                    val chosen = LocalTime.of(state.hour, state.minute)
+                    if (picker == "start") startTime = chosen else endTime = chosen
+                    picker = null
+                }) },
+                dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), { picker = null }) },
+            ) {
+                TimePicker(state, Modifier.align(Alignment.CenterHorizontally))
+            }
         }
     }
 }

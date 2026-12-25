@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,22 +24,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -70,6 +64,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.model.WorkoutColors
 import com.loggym.ui.theme.WorkoutPalette
@@ -146,86 +142,78 @@ internal fun CustomColorDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: (
     fun syncHex() { hex = WorkoutColors.toHex(rgb()) }
     val parsed = WorkoutColors.parseHex(hex)
     val preview = parsed ?: rgb()
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        // A janela respeita as barras do sistema e o teclado: título e Salvar continuam à vista ao digitar o código.
-        modifier = Modifier.safeDrawingPadding().testTag("custom-color-dialog"),
-        properties = DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(stringResource(R.string.workout_color_custom_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val svLabel = stringResource(R.string.workout_color_sv)
-                val svState = stringResource(R.string.workout_color_sv_state, (saturation * 100).roundToInt(), (brightness * 100).roundToInt())
-                val hueColor = Color.hsv(hue, 1f, 1f)
-                val hueLabel = stringResource(R.string.workout_color_hue)
-                Canvas(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(12.dp)).testTag("custom-color-sv")
-                    .semantics { contentDescription = svLabel; stateDescription = svState }
-                    .pointerInput(Unit) {
-                        fun update(position: Offset) {
-                            saturation = (position.x / size.width).coerceIn(0f, 1f)
-                            brightness = 1f - (position.y / size.height).coerceIn(0f, 1f)
-                            syncHex()
-                        }
-                        detectTapGestures { update(it) }
+        title = stringResource(R.string.workout_color_custom_title),
+        modifier = Modifier.testTag("custom-color-dialog"),
+        confirmButton = { DialogAction(stringResource(R.string.ui_salvar), { parsed?.let(onSave) }, modifier = Modifier.testTag("custom-color-save"), enabled = parsed != null) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss, modifier = Modifier.testTag("custom-color-cancel")) },
+        withKeyboard = true,
+    ) {
+        val svLabel = stringResource(R.string.workout_color_sv)
+        val svState = stringResource(R.string.workout_color_sv_state, (saturation * 100).roundToInt(), (brightness * 100).roundToInt())
+        val hueColor = Color.hsv(hue, 1f, 1f)
+        val hueLabel = stringResource(R.string.workout_color_hue)
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(12.dp)).testTag("custom-color-sv")
+            .semantics { contentDescription = svLabel; stateDescription = svState }
+            .pointerInput(Unit) {
+                fun update(position: Offset) {
+                    saturation = (position.x / size.width).coerceIn(0f, 1f)
+                    brightness = 1f - (position.y / size.height).coerceIn(0f, 1f)
+                    syncHex()
+                }
+                detectTapGestures { update(it) }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(onDragStart = { start ->
+                    saturation = (start.x / size.width).coerceIn(0f, 1f)
+                    brightness = 1f - (start.y / size.height).coerceIn(0f, 1f); syncHex()
+                }) { change, _ ->
+                    change.consume()
+                    saturation = (change.position.x / size.width).coerceIn(0f, 1f)
+                    brightness = 1f - (change.position.y / size.height).coerceIn(0f, 1f); syncHex()
+                }
+            }) {
+            drawRect(Brush.horizontalGradient(listOf(Color.White, hueColor)))
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+            val center = Offset(saturation * size.width, (1f - brightness) * size.height)
+            drawCircle(Color.White, 10.dp.toPx(), center, style = Stroke(3.dp.toPx()))
+            drawCircle(Color.Black.copy(alpha = 0.4f), 11.5f.dp.toPx(), center, style = Stroke(1.dp.toPx()))
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(12.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) })))
+            Slider(value = hue, onValueChange = { hue = it; syncHex() }, valueRange = 0f..359f,
+                colors = SliderDefaults.colors(thumbColor = hueColor, activeTrackColor = Color.Transparent,
+                    inactiveTrackColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth().testTag("custom-color-hue").semantics { contentDescription = hueLabel })
+        }
+        // O campo do código volta à vista quando recebe foco e quando o teclado muda a altura do diálogo.
+        val hexInView = remember { BringIntoViewRequester() }
+        var hexFocused by remember { mutableStateOf(false) }
+        val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+        LaunchedEffect(hexFocused, imeBottom) { if (hexFocused) hexInView.bringIntoView() }
+        Row(Modifier.bringIntoViewRequester(hexInView), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(48.dp).background(WorkoutPalette.color(preview), CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).testTag("custom-color-preview"))
+            OutlinedTextField(
+                value = hex,
+                onValueChange = { text ->
+                    hex = text.filter { it == '#' || it.isLetterOrDigit() }.take(7).uppercase()
+                    WorkoutColors.parseHex(hex)?.let { value ->
+                        val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(0xFF000000.toInt() or value, it) }
+                        hue = hsv[0]; saturation = hsv[1]; brightness = hsv[2]
                     }
-                    .pointerInput(Unit) {
-                        detectDragGestures(onDragStart = { start ->
-                            saturation = (start.x / size.width).coerceIn(0f, 1f)
-                            brightness = 1f - (start.y / size.height).coerceIn(0f, 1f); syncHex()
-                        }) { change, _ ->
-                            change.consume()
-                            saturation = (change.position.x / size.width).coerceIn(0f, 1f)
-                            brightness = 1f - (change.position.y / size.height).coerceIn(0f, 1f); syncHex()
-                        }
-                    }) {
-                    drawRect(Brush.horizontalGradient(listOf(Color.White, hueColor)))
-                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-                    val center = Offset(saturation * size.width, (1f - brightness) * size.height)
-                    drawCircle(Color.White, 10.dp.toPx(), center, style = Stroke(3.dp.toPx()))
-                    drawCircle(Color.Black.copy(alpha = 0.4f), 11.5f.dp.toPx(), center, style = Stroke(1.dp.toPx()))
-                }
-                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(12.dp).clip(CircleShape)
-                        .background(Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) })))
-                    Slider(value = hue, onValueChange = { hue = it; syncHex() }, valueRange = 0f..359f,
-                        colors = SliderDefaults.colors(thumbColor = hueColor, activeTrackColor = Color.Transparent,
-                            inactiveTrackColor = Color.Transparent),
-                        modifier = Modifier.fillMaxWidth().testTag("custom-color-hue").semantics { contentDescription = hueLabel })
-                }
-                // O campo do código volta à vista quando recebe foco e quando o teclado muda a altura do diálogo.
-                val hexInView = remember { BringIntoViewRequester() }
-                var hexFocused by remember { mutableStateOf(false) }
-                val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
-                LaunchedEffect(hexFocused, imeBottom) { if (hexFocused) hexInView.bringIntoView() }
-                Row(Modifier.bringIntoViewRequester(hexInView), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(48.dp).background(WorkoutPalette.color(preview), CircleShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).testTag("custom-color-preview"))
-                    OutlinedTextField(
-                        value = hex,
-                        onValueChange = { text ->
-                            hex = text.filter { it == '#' || it.isLetterOrDigit() }.take(7).uppercase()
-                            WorkoutColors.parseHex(hex)?.let { value ->
-                                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(0xFF000000.toInt() or value, it) }
-                                hue = hsv[0]; saturation = hsv[1]; brightness = hsv[2]
-                            }
-                        },
-                        label = { Text(stringResource(R.string.workout_color_hex)) },
-                        singleLine = true,
-                        isError = parsed == null,
-                        supportingText = if (parsed == null) ({ Text(stringResource(R.string.workout_color_hex_invalid)) }) else null,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
-                            keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-                        modifier = Modifier.weight(1f).onFocusChanged { hexFocused = it.isFocused }.testTag("custom-color-hex"),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { parsed?.let(onSave) }, enabled = parsed != null, modifier = Modifier.testTag("custom-color-save")) {
-                Text(stringResource(R.string.ui_salvar))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("custom-color-cancel")) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+                },
+                label = { Text(stringResource(R.string.workout_color_hex)) },
+                singleLine = true,
+                isError = parsed == null,
+                supportingText = if (parsed == null) ({ Text(stringResource(R.string.workout_color_hex_invalid)) }) else null,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
+                    keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+                modifier = Modifier.weight(1f).onFocusChanged { hexFocused = it.isFocused }.testTag("custom-color-hex"),
+            )
+        }
+    }
 }

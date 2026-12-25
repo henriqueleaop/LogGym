@@ -19,3 +19,8 @@ data class HistoryOverview(
  * série concluída. [lastStartedAt] é nulo quando [sessionCount] é zero.
  */
 data class ExerciseHistoryStats(val sessionCount: Int, val lastStartedAt: Instant?)
+
+/** UX-FB-35: tempo de treino em um período, só com treinos completos. */
+data class TrainingDurations(val totalSeconds: Long, val workouts: List<WorkoutDuration>)
+
+data class WorkoutDuration(val workoutName: String, val averageSeconds: Long, val count: Int)

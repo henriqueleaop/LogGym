@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.logic.HistoryFilterRow
 import com.loggym.domain.logic.SessionMetrics
@@ -55,6 +57,8 @@ fun HistoryScreen(
     /** Dia escolhido no mapa de frequência (ISO). */
     openDate: String? = null,
     onOpenDateConsumed: () -> Unit = {},
+    /** Presente quando a tela foi aberta por outra, e não pela aba. */
+    onBack: (() -> Unit)? = null,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -90,7 +94,7 @@ fun HistoryScreen(
         }
     }
     Scaffold(
-        topBar = { HistoryTopBar(stringResource(R.string.history_title), showBack = false) },
+        topBar = { HistoryTopBar(stringResource(R.string.history_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
@@ -127,10 +131,13 @@ fun HistoryScreen(
                         TrainingMonthCalendar(
                             month = state.month, days = state.days, dayColors = state.dayColors, today = state.today, selected = state.selectedDate,
                             weekStart = state.weekStart,
-                            canGoBack = state.canGoBack, canGoForward = state.canGoForward,
-                            onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth,
-                            onTitleClick = viewModel::goToToday, onSelect = viewModel::selectDate,
+                            monthRange = state.monthRange, onMonth = viewModel::showMonth, onToday = viewModel::goToToday, onSelect = viewModel::selectDate,
                         )
+                    }
+                    if (state.legend.isNotEmpty()) item(key = "legend") {
+                        com.loggym.ui.components.WorkoutLegend(state.legend, Modifier.testTag("calendar-legend"),
+                            partial = state.days.any { (day, status) -> status == com.loggym.domain.logic.TrainingDayStatus.PARTIAL && java.time.YearMonth.from(day) == state.month },
+                            shape = androidx.compose.foundation.shape.CircleShape)
                     }
                     // Mês vazio: a mensagem abaixo já informa; a contagem "0 treinos" seria redundante.
                     if (state.visible.isNotEmpty() || state.selectedDate != null) item(key = "section") {
@@ -267,25 +274,25 @@ internal fun compactDuration(seconds: Long): String = when {
 @Composable
 internal fun DeleteSessionDialog(startedAt: java.time.Instant, busy: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val day = startedAt.formatDayMonth()
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
+        title = stringResource(R.string.history_delete_title, day),
         modifier = Modifier.testTag("delete-session-dialog"),
-        title = { Text(stringResource(R.string.history_delete_title, day)) },
-        text = { Text(stringResource(R.string.history_delete_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !busy, modifier = Modifier.testTag("delete-session-confirm")) {
-                Text(stringResource(R.string.history_delete_confirm), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        confirmButton = { DialogAction(stringResource(R.string.history_delete_confirm), onConfirm, modifier = Modifier.testTag("delete-session-confirm"), enabled = !busy, destructive = true) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss, enabled = !busy) },
+    ) {
+        Text(stringResource(R.string.history_delete_message))
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HistoryTopBar(title: String, onBack: () -> Unit = {}, showBack: Boolean = true, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(title = { Text(title, Modifier.semantics { heading() }) }, navigationIcon = {
-        if (showBack) IconButton(onClick = onBack) {
+internal fun HistoryTopBar(title: String, onBack: (() -> Unit)?, titleStyle: androidx.compose.ui.text.TextStyle? = null, maxLines: Int = Int.MAX_VALUE,
+    actions: @Composable RowScope.() -> Unit = {}) {
+    TopAppBar(title = {
+        Text(title, Modifier.semantics { heading() }, style = titleStyle ?: LocalTextStyle.current, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }, navigationIcon = {
+        if (onBack != null) IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
         }
     }, actions = actions)

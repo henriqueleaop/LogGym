@@ -64,7 +64,8 @@ class ExerciseMusclesFlowTest {
         factor.assertTextContains("0,5")
         for (bad in listOf("", "1,2", "0,555")) {
             factor.performTextReplacement(bad)
-            compose.onNodeWithText("Use de 0 a 1, com até duas casas.").assertIsDisplayed()
+            // Em tela pequena, o teclado pode cobrir o aviso abaixo do campo.
+            compose.onNodeWithText("Use de 0 a 1, com até duas casas.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Salvar").assertIsNotEnabled()
         }
         capture("03-fator-invalido")
@@ -100,6 +101,14 @@ class ExerciseMusclesFlowTest {
         assertTrue(open.fetchSemanticsNode().touchBoundsInRoot.height >= with(compose.density) { 48.dp.toPx() } - 1f)
         open.performClick()
         compose.awaitTag("muscle-groups-list"); capture("07-grupos-vazio")
+        // Só quem tem subgrupos abre. A linha vai ao topo da lista, longe do botão "Novo grupo".
+        val groupsList = compose.onNodeWithTag("muscle-groups-list")
+        groupsList.performScrollToKey("Costas")
+        compose.onNodeWithText("Dorsais").assertDoesNotExist(); compose.onNodeWithTag("native-group-Bíceps").assertDoesNotExist()
+        compose.onNodeWithTag("native-group-Costas").performClick()
+        compose.waitForNode("Dorsais"); capture("07b-grupo-aberto")
+        groupsList.performScrollToKey("Costas"); compose.onNodeWithTag("native-group-Costas").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Dorsais").fetchSemanticsNodes().isEmpty() }; groupsList.performScrollToIndex(0)
         compose.onNodeWithContentDescription("Novo grupo").performClick()
         compose.onNodeWithTag("group-name").performTextReplacement("COSTAS")
         compose.onNodeWithText("Já existe um grupo com esse nome.").assertExists()
@@ -116,7 +125,8 @@ class ExerciseMusclesFlowTest {
         compose.awaitTag("exercise-library-list"); find(PULLDOWN); openEditor()
         compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("exercise-factor-${id.key}").performScrollTo().assertTextContains("0,5")
-        compose.onNodeWithTag("exercise-manage-groups").performScrollTo().performClick()
+        compose.onNodeWithTag("exercise-manage-groups").performScrollTo(); capture("09b-gerenciar-grupos")
+        compose.onNodeWithTag("exercise-manage-groups").performClick()
         compose.awaitTag("group-menu-Core")
         menu("Core", "Editar")
         compose.onNodeWithTag("group-name").performTextReplacement("Core baixa"); compose.onNodeWithText("Salvar").performClick()

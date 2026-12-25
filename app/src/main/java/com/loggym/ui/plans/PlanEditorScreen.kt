@@ -6,10 +6,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,7 +44,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Card
@@ -109,6 +105,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.components.NameDialog
 import com.loggym.R
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.Workout
@@ -230,13 +229,14 @@ fun PlanEditorScreen(
             onConfirm = viewModel::saveWorkoutName,
             onDismiss = viewModel::dismissDialog,
         )
-        is PlanEditorDialog.ConfirmDeleteWorkout -> AlertDialog(
+        is PlanEditorDialog.ConfirmDeleteWorkout -> LogGymDialog(
             onDismissRequest = viewModel::dismissDialog,
-            title = { Text(resources.getString(R.string.ui_excluir_1_s, current.workout.name)) },
-            text = { Text(resources.getString(R.string.ui_a_divisao_e_a_configuracao_dos_exercicios_dela_serao_removidas_o_historico_)) },
-            confirmButton = { TextButton(onClick = viewModel::confirmDeleteWorkout) { Text(resources.getString(R.string.ui_excluir)) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissDialog) { Text(resources.getString(R.string.ui_cancelar)) } },
-        )
+            title = resources.getString(R.string.ui_excluir_1_s, current.workout.name),
+            confirmButton = { DialogAction(resources.getString(R.string.ui_excluir), viewModel::confirmDeleteWorkout, destructive = true) },
+            dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), viewModel::dismissDialog) },
+        ) {
+            Text(resources.getString(R.string.ui_a_divisao_e_a_configuracao_dos_exercicios_dela_serao_removidas_o_historico_))
+        }
         is PlanEditorDialog.PickExercise -> {
             val alreadyAdded = plan?.workouts?.firstOrNull { it.id == current.workoutId }
                 ?.exercises?.map { it.exercise.id }?.toSet().orEmpty()
@@ -901,66 +901,34 @@ private fun MoveExerciseDialog(
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.move_exercise_title, dialog.item.exercise.name)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                workouts.forEach { workout ->
-                    val unavailable = workout.exercises.any { it.exercise.id == dialog.item.exercise.id }
-                    val alpha = if (unavailable) 0.38f else 1f
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .clip(ExerciseReorderDefaults.DragShape)
-                            .clickable(enabled = !unavailable, role = Role.Button) { onPick(workout.id) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
-                            .testTag("move-exercise-to-${workout.id}"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(Modifier.size(16.dp).background(com.loggym.ui.theme.WorkoutPalette.color(workout.color).copy(alpha = alpha), CircleShape))
-                        Column {
-                            Text(workout.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
-                            if (unavailable) Text(resources.getString(R.string.move_exercise_unavailable),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+        title = resources.getString(R.string.move_exercise_title, dialog.item.exercise.name),
+        confirmButton = {},
+        dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), onDismiss) },
+        spacing = 0.dp,
+    ) {
+        workouts.forEach { workout ->
+            val unavailable = workout.exercises.any { it.exercise.id == dialog.item.exercise.id }
+            val alpha = if (unavailable) 0.38f else 1f
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .clip(ExerciseReorderDefaults.DragShape)
+                    .clickable(enabled = !unavailable, role = Role.Button) { onPick(workout.id) }
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                    .testTag("move-exercise-to-${workout.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(16.dp).background(com.loggym.ui.theme.WorkoutPalette.color(workout.color).copy(alpha = alpha), CircleShape))
+                Column {
+                    Text(workout.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+                    if (unavailable) Text(resources.getString(R.string.move_exercise_unavailable),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
-}
-
-@Composable
-private fun NameDialog(
-    title: String,
-    label: String,
-    name: String,
-    showBlankError: Boolean,
-    onNameChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = onNameChange,
-                label = { Text(label) },
-                singleLine = true,
-                isError = showBlankError,
-                supportingText = { if (showBlankError) Text(resources.getString(R.string.ui_informe_um_nome)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(resources.getString(R.string.ui_salvar)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
+        }
+    }
 }
 
 @Composable
@@ -998,29 +966,14 @@ private fun ApplyToDraftDialog(
         is DraftSyncChange.RenameWorkout ->
             resources.getString(R.string.plan_apply_to_draft_rename, change.newName)
     }
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = { if (enabled) onDismiss() },
-        title = { Text(resources.getString(R.string.plan_apply_to_draft_title)) },
-        text = { Text(message) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = enabled,
-                modifier = Modifier.testTag("apply-to-draft-confirm"),
-            ) {
-                Text(resources.getString(R.string.plan_apply_to_draft_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = enabled,
-                modifier = Modifier.testTag("apply-to-draft-dismiss"),
-            ) {
-                Text(resources.getString(R.string.plan_apply_to_draft_dismiss))
-            }
-        },
-    )
+        title = resources.getString(R.string.plan_apply_to_draft_title),
+        confirmButton = { DialogAction(resources.getString(R.string.plan_apply_to_draft_confirm), onConfirm, modifier = Modifier.testTag("apply-to-draft-confirm"), enabled = enabled) },
+        dismissButton = { DialogAction(resources.getString(R.string.plan_apply_to_draft_dismiss), onDismiss, modifier = Modifier.testTag("apply-to-draft-dismiss"), enabled = enabled) },
+    ) {
+        Text(message)
+    }
 }
 
 /** S18: nome e cor da divisão no mesmo lugar, salvos juntos. */
@@ -1034,29 +987,26 @@ private fun WorkoutEditDialog(
 ) {
     val nameLabel = stringResource(R.string.workout_name_placeholder)
     var customColor by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.safeDrawingPadding().testTag("workout-edit-dialog"),
-        properties = androidx.compose.ui.window.DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(stringResource(R.string.workout_edit_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = dialog.name,
-                    onValueChange = onNameChange,
-                    placeholder = { Text(nameLabel) },
-                    singleLine = true,
-                    isError = dialog.showBlankError,
-                    supportingText = if (dialog.showBlankError) ({ Text(stringResource(R.string.ui_informe_um_nome)) }) else null,
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
-                )
-                Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-                WorkoutColorGrid(dialog.color, dialog.planColors, onColorChange, onCustom = { customColor = true })
-            }
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.ui_salvar)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        title = stringResource(R.string.workout_edit_title),
+        modifier = Modifier.testTag("workout-edit-dialog"),
+        confirmButton = { DialogAction(stringResource(R.string.ui_salvar), onConfirm) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+        withKeyboard = true,
+    ) {
+        OutlinedTextField(
+            value = dialog.name,
+            onValueChange = onNameChange,
+            placeholder = { Text(nameLabel) },
+            singleLine = true,
+            isError = dialog.showBlankError,
+            supportingText = if (dialog.showBlankError) ({ Text(stringResource(R.string.ui_informe_um_nome)) }) else null,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
+        )
+        Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
+        WorkoutColorGrid(dialog.color, dialog.planColors, onColorChange, onCustom = { customColor = true })
+    }
     // Depois de "Editar divisão", para ficar por cima também quando as janelas são recriadas (rotação).
     if (customColor) CustomColorDialog(dialog.color, onSave = { onColorChange(it); customColor = false }, onDismiss = { customColor = false })
 }

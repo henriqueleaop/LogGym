@@ -33,6 +33,10 @@ object TrainingDays {
                 main.workoutName)
         }
 
+    /** Cor e nome das divisões dos dias, da mais frequente para a menos. Cada nome aparece uma vez, com a cor mais usada. */
+    fun legend(days: Collection<TrainingDay>): List<Pair<Int, String>> = days.groupBy { it.color to it.workoutName.trim() }
+        .entries.sortedByDescending { it.value.size }.map { it.key }.distinctBy { it.second.lowercase() }
+
     fun inMonth(sessions: List<SessionSummary>, month: YearMonth, zone: ZoneId): List<SessionSummary> =
         sessions.filter { YearMonth.from(dayOf(it.startedAt, zone)) == month }
 

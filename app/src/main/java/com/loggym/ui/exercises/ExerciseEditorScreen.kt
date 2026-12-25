@@ -12,6 +12,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
@@ -63,18 +65,20 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
             }
         }
     }
-    if (confirmRestore) AlertDialog(
+    if (confirmRestore) LogGymDialog(
         onDismissRequest = { confirmRestore = false },
-        title = { Text(stringResource(R.string.exercise_restore_title)) },
-        text = { Text(stringResource(R.string.exercise_restore_text)) },
-        confirmButton = { TextButton(onClick = { confirmRestore = false; viewModel.restoreOriginal() }) { Text(stringResource(R.string.exercise_restore_confirm)) } },
-        dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
-    if (confirmLeave) AlertDialog(
+        title = stringResource(R.string.exercise_restore_title),
+        confirmButton = { DialogAction(stringResource(R.string.exercise_restore_confirm), { confirmRestore = false; viewModel.restoreOriginal() }) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), { confirmRestore = false }) },
+    ) {
+        Text(stringResource(R.string.exercise_restore_text))
+    }
+    if (confirmLeave) LogGymDialog(
         onDismissRequest = { confirmLeave = false },
-        title = { Text(stringResource(R.string.exercise_discard_title)) },
-        text = { Text(stringResource(R.string.exercise_discard_text)) },
-        confirmButton = { TextButton(onClick = { confirmLeave = false; onBack() }) { Text(stringResource(R.string.ui_descartar)) } },
-        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.exercise_discard_keep)) } },
-    )
+        title = stringResource(R.string.exercise_discard_title),
+        confirmButton = { DialogAction(stringResource(R.string.ui_descartar), { confirmLeave = false; onBack() }, destructive = true) },
+        dismissButton = { DialogAction(stringResource(R.string.exercise_discard_keep), { confirmLeave = false }) },
+    ) {
+        Text(stringResource(R.string.exercise_discard_text))
+    }
 }

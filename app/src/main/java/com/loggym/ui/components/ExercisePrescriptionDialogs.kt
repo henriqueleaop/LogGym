@@ -1,23 +1,17 @@
 package com.loggym.ui.components
 
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -90,47 +84,45 @@ internal fun PickExerciseDialog(
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
             .collect { (index, offset) -> onPosition(index, offset) }
     }
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = { Text(resources.getString(R.string.ui_buscar_exercicio)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                MuscleGroupFilterRow(group, { groupKey = it?.key }, exercises, PaddingValues())
-                if (failed) LoadError(onRetry)
-                else if (visible.isEmpty()) Text(resources.getString(R.string.ui_nenhum_exercicio_encontrado))
-                if (onCreate != null) {
-                    TextButton(onClick = {
-                        onPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
-                        groupKey = null
-                        onCreate()
-                    }) { Text(resources.getString(R.string.create_exercise)) }
-                }
-                val searching = query.isNotBlank()
-                BackHandler(enabled = !searching && expanded != null) { expanded = null }
-                KeepFamilyInView(listState, tree, expanded)
-                LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exercise-picker-list"), state = listState) {
-                    exerciseTreeItems(tree, expanded, searching, { expanded = it.takeIf { key -> key != expanded } }) { exercise ->
-                        ListItem(
-                            headlineContent = { Text(exercise.name) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            supportingContent = { ExerciseSubtitle(exercise) },
-                            modifier = Modifier.clickable { onPick(exercise) },
-                        )
-                    }
-                }
-            }
-        },
+        title = title,
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
+        dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), onDismiss) },
+        scrollable = false,
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text(resources.getString(R.string.ui_buscar_exercicio)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        MuscleGroupFilterRow(group, { groupKey = it?.key }, exercises, PaddingValues())
+        if (failed) LoadError(onRetry)
+        else if (visible.isEmpty()) Text(resources.getString(R.string.ui_nenhum_exercicio_encontrado))
+        if (onCreate != null) {
+            TextButton(onClick = {
+                onPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+                groupKey = null
+                onCreate()
+            }) { Text(resources.getString(R.string.create_exercise)) }
+        }
+        val searching = query.isNotBlank()
+        BackHandler(enabled = !searching && expanded != null) { expanded = null }
+        KeepFamilyInView(listState, tree, expanded)
+        LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exercise-picker-list"), state = listState) {
+            exerciseTreeItems(tree, expanded, searching, { expanded = it.takeIf { key -> key != expanded } }) { exercise ->
+                ListItem(
+                    headlineContent = { Text(exercise.name) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    supportingContent = { ExerciseSubtitle(exercise) },
+                    modifier = Modifier.clickable { onPick(exercise) },
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -148,118 +140,108 @@ internal fun ExerciseTargetDialog(
     confirmEnabled: Boolean = true,
 ) {
     val resources = LocalResources.current
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        // A janela respeita as barras do sistema e o teclado: Salvar continua à vista enquanto se digita.
-        modifier = Modifier.safeDrawingPadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(exerciseName) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
-            ) {
-                PrescriptionNumberField(resources.getString(R.string.ui_series), form.sets) { value ->
-                    onChange { it.copy(sets = value) }
-                }
-                if (form.trackingType == TrackingType.TIME) {
-                    PrescriptionNumberField(
-                        resources.getString(R.string.ui_duracao_por_serie_s),
-                        form.durationSeconds,
-                        maxDigits = 6,
-                    ) { value -> onChange { it.copy(durationSeconds = value) } }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                        RepetitionMode.entries.forEach { mode ->
-                            FilterChip(
-                                selected = form.repetitionMode == mode,
-                                onClick = { onChange { it.copy(repetitionMode = mode) } },
-                                label = {
-                                    Text(
-                                        resources.getString(
-                                            if (mode == RepetitionMode.FIXED) R.string.reps_fixed else R.string.reps_range,
-                                        ),
-                                    )
-                                },
+        title = exerciseName,
+        confirmButton = { DialogAction(resources.getString(R.string.ui_salvar), onSave, enabled = confirmEnabled && (!form.unilateral || form.sideRestValue != null)) },
+        dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), onDismiss) },
+        withKeyboard = true,
+    ) {
+        PrescriptionNumberField(resources.getString(R.string.ui_series), form.sets) { value ->
+            onChange { it.copy(sets = value) }
+        }
+        if (form.trackingType == TrackingType.TIME) {
+            PrescriptionNumberField(
+                resources.getString(R.string.ui_duracao_por_serie_s),
+                form.durationSeconds,
+                maxDigits = 6,
+            ) { value -> onChange { it.copy(durationSeconds = value) } }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                RepetitionMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = form.repetitionMode == mode,
+                        onClick = { onChange { it.copy(repetitionMode = mode) } },
+                        label = {
+                            Text(
+                                resources.getString(
+                                    if (mode == RepetitionMode.FIXED) R.string.reps_fixed else R.string.reps_range,
+                                ),
                             )
-                        }
-                    }
-                    if (form.repetitionMode == RepetitionMode.FIXED) {
-                        PrescriptionNumberField(resources.getString(R.string.ui_repeticoes), form.fixedReps) { value ->
-                            onChange { it.copy(fixedReps = value) }
-                        }
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                            PrescriptionNumberField(
-                                resources.getString(R.string.ui_rep_min),
-                                form.repMin,
-                                Modifier.weight(1f),
-                            ) { value -> onChange { it.copy(repMin = value) } }
-                            PrescriptionNumberField(
-                                resources.getString(R.string.ui_rep_max),
-                                form.repMax,
-                                Modifier.weight(1f),
-                            ) { value -> onChange { it.copy(repMax = value) } }
-                        }
-                    }
+                        },
+                    )
                 }
-                Text(resources.getString(R.string.rest_title), style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(
-                    value = form.restSeconds,
-                    onValueChange = { value -> onChange { it.copy(restSeconds = value) } },
-                    label = { Text(resources.getString(R.string.rest_seconds)) },
-                    singleLine = true,
-                    isError = form.restValue == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                    OutlinedButton(
-                        onClick = { onChange { it.adjustRest(-1) } },
-                        enabled = form.restValue != null,
-                    ) { Text(resources.getString(R.string.ui_15_s)) }
-                    OutlinedButton(
-                        onClick = { onChange { it.adjustRest(+1) } },
-                        enabled = form.restValue != null,
-                    ) { Text(resources.getString(R.string.ui_15_s_2)) }
-                }
-                if (form.unilateral) OutlinedTextField(
-                    value = form.sideRestSeconds,
-                    onValueChange = { value -> onChange { it.copy(sideRestSeconds = value) } },
-                    label = { Text(resources.getString(R.string.side_rest_field), maxLines = 1) },
-                    placeholder = { Text("0") },
-                    supportingText = {
-                        Text(resources.getString(if (form.sideRestValue == null) R.string.invalid_side_rest else R.string.side_rest_hint))
-                    },
-                    singleLine = true,
-                    isError = form.sideRestValue == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().testTag("target-side-rest"),
-                )
-                // O erro do intervalo entre lados já aparece no próprio campo.
-                error?.takeIf { it != TargetFormError.INVALID_SIDE_REST }?.let {
-                    Text(it.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
-                // RF-143: o padrão só entra por escolha do usuário.
-                AssistChip(
-                    onClick = { onChange { it.withDefault() } },
-                    label = {
-                        Text(
-                            if (form.trackingType == TrackingType.TIME) {
-                                resources.getString(R.string.ui_usar_padrao_3_30_s_1_30)
-                            } else {
-                                resources.getString(R.string.ui_usar_padrao_3_812_1_30)
-                            },
-                        )
-                    },
-                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onSave, enabled = confirmEnabled && (!form.unilateral || form.sideRestValue != null)) { Text(resources.getString(R.string.ui_salvar)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
+            if (form.repetitionMode == RepetitionMode.FIXED) {
+                PrescriptionNumberField(resources.getString(R.string.ui_repeticoes), form.fixedReps) { value ->
+                    onChange { it.copy(fixedReps = value) }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    PrescriptionNumberField(
+                        resources.getString(R.string.ui_rep_min),
+                        form.repMin,
+                        Modifier.weight(1f),
+                    ) { value -> onChange { it.copy(repMin = value) } }
+                    PrescriptionNumberField(
+                        resources.getString(R.string.ui_rep_max),
+                        form.repMax,
+                        Modifier.weight(1f),
+                    ) { value -> onChange { it.copy(repMax = value) } }
+                }
+            }
+        }
+        Text(resources.getString(R.string.rest_title), style = MaterialTheme.typography.labelLarge)
+        OutlinedTextField(
+            value = form.restSeconds,
+            onValueChange = { value -> onChange { it.copy(restSeconds = value) } },
+            label = { Text(resources.getString(R.string.rest_seconds)) },
+            singleLine = true,
+            isError = form.restValue == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            OutlinedButton(
+                onClick = { onChange { it.adjustRest(-1) } },
+                enabled = form.restValue != null,
+            ) { Text(resources.getString(R.string.ui_15_s)) }
+            OutlinedButton(
+                onClick = { onChange { it.adjustRest(+1) } },
+                enabled = form.restValue != null,
+            ) { Text(resources.getString(R.string.ui_15_s_2)) }
+        }
+        if (form.unilateral) OutlinedTextField(
+            value = form.sideRestSeconds,
+            onValueChange = { value -> onChange { it.copy(sideRestSeconds = value) } },
+            label = { Text(resources.getString(R.string.side_rest_field), maxLines = 1) },
+            placeholder = { Text("0") },
+            supportingText = {
+                Text(resources.getString(if (form.sideRestValue == null) R.string.invalid_side_rest else R.string.side_rest_hint))
+            },
+            singleLine = true,
+            isError = form.sideRestValue == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().testTag("target-side-rest"),
+        )
+        // O erro do intervalo entre lados já aparece no próprio campo.
+        error?.takeIf { it != TargetFormError.INVALID_SIDE_REST }?.let {
+            Text(it.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        // RF-143: o padrão só entra por escolha do usuário.
+        AssistChip(
+            onClick = { onChange { it.withDefault() } },
+            label = {
+                Text(
+                    if (form.trackingType == TrackingType.TIME) {
+                        resources.getString(R.string.ui_usar_padrao_3_30_s_1_30)
+                    } else {
+                        resources.getString(R.string.ui_usar_padrao_3_812_1_30)
+                    },
+                )
+            },
+        )
+    }
 }
 
 @Composable

@@ -10,11 +10,9 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +45,8 @@ fun YearMonth.monthTitle(): String =
 /**
  * S15: calendário mensal compacto do histórico. A semana começa em [weekStart]. Dias com treino
  * completo ficam preenchidos; dias só com registro parcial ficam contornados (o estado também é anunciado
- * em texto ao TalkBack). Apenas dias com treino são tocáveis. Arrastar na horizontal troca o mês.
+ * em texto ao TalkBack). Apenas dias com treino são tocáveis. Arrastar na horizontal troca o mês, e tocar no título abre as
+ * mesmas rodas do seletor de datas, limitadas a [monthRange].
  */
 @Composable
 fun TrainingMonthCalendar(
@@ -55,11 +54,9 @@ fun TrainingMonthCalendar(
     days: Map<LocalDate, TrainingDayStatus>,
     today: LocalDate,
     selected: LocalDate?,
-    canGoBack: Boolean,
-    canGoForward: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onTitleClick: () -> Unit,
+    monthRange: ClosedRange<YearMonth>,
+    onMonth: (YearMonth) -> Unit,
+    onToday: () -> Unit,
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     /** S16: cor (índice) da divisão principal de cada dia treinado. */
@@ -67,22 +64,21 @@ fun TrainingMonthCalendar(
     weekStart: WeekStart = WeekStart.DEFAULT,
 ) {
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+    var wheels by rememberSaveable { mutableStateOf(false) }
+    val canGoBack = month > monthRange.start
+    val canGoForward = month < monthRange.endInclusive
+    val onPrevious = { onMonth(month.minusMonths(1)) }
+    val onNext = { onMonth(month.plusMonths(1)) }
     var dragged by remember { mutableFloatStateOf(0f) }
     val dragState = rememberDraggableState { dragged += it }
     Column(modifier.fillMaxWidth().testTag("history-calendar")) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onPrevious, enabled = canGoBack, modifier = Modifier.testTag("calendar-previous")) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.calendar_previous_month))
+        MonthHeader(month, wheels, stringResource(R.string.calendar_wheels_open), canGoBack, canGoForward, onPrevious, onNext, onToggle = { wheels = !wheels })
+        if (wheels) {
+            DateWheels(month.atDay(1), monthRange.start.atDay(1), monthRange.endInclusive.atEndOfMonth(), withDay = false) { onMonth(YearMonth.from(it)) }
+            TextButton({ wheels = false; onToday() }, Modifier.align(Alignment.CenterHorizontally).testTag("calendar-today")) {
+                Text(stringResource(R.string.calendar_go_today))
             }
-            val todayLabel = stringResource(R.string.calendar_go_today)
-            TextButton(onClick = onTitleClick, modifier = Modifier.weight(1f).testTag("calendar-title")
-                .semantics { onClick(label = todayLabel) { onTitleClick(); true } }) {
-                Text(month.monthTitle(), style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-            }
-            IconButton(onClick = onNext, enabled = canGoForward, modifier = Modifier.testTag("calendar-next")) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.calendar_next_month))
-            }
+            return@Column
         }
         Row(Modifier.fillMaxWidth().testTag("calendar-weekdays").clearAndSetSemantics {}) {
             weekStart.days.forEach { weekday ->

@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -20,6 +18,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.backup.*
 import com.loggym.ui.util.formatSessionDate
@@ -68,39 +68,42 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
         BackupFailure.INCOMPATIBLE_VERSION -> R.string.backup_incompatible_version
         else -> R.string.backup_failed
     }), feedback, color = MaterialTheme.colorScheme.error)
-    if (showInfo) AlertDialog(onDismissRequest = { showInfo = false },
-        title = { Text(stringResource(R.string.backup_title)) },
-        text = { BackupExplanation() },
-        confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.backup_understood)) } })
-    if (chooseMode) AlertDialog(onDismissRequest = { chooseMode = false },
-        title = { Text(stringResource(R.string.backup_export)) },
-        text = { BackupExplanation {
-            Text(stringResource(R.string.backup_format), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-            BackupFormatChoice(format, enabled = true) { format = it }
-        } },
-        confirmButton = { TextButton(onClick = { chooseMode = false; export(BackupMode.FULL, format) }) { Text(stringResource(R.string.backup_full)) } },
-        dismissButton = { TextButton(onClick = { chooseMode = false; export(BackupMode.WITHOUT_HISTORY, format) }) { Text(stringResource(R.string.backup_without_history)) } })
+    if (showInfo) LogGymDialog(
+        onDismissRequest = { showInfo = false },
+        title = stringResource(R.string.backup_title),
+        confirmButton = { DialogAction(stringResource(R.string.backup_understood), { showInfo = false }) },
+    ) {
+        BackupExplanation()
+    }
+    if (chooseMode) LogGymDialog(
+        onDismissRequest = { chooseMode = false },
+        title = stringResource(R.string.backup_export),
+        confirmButton = { DialogAction(stringResource(R.string.backup_full), { chooseMode = false; export(BackupMode.FULL, format) }) },
+        dismissButton = { DialogAction(stringResource(R.string.backup_without_history), { chooseMode = false; export(BackupMode.WITHOUT_HISTORY, format) }) },
+    ) {
+        BackupExplanation()
+        Text(stringResource(R.string.backup_format), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        BackupFormatChoice(format, enabled = true) { format = it }
+    }
     state.summary?.takeIf { state.step == BackupStep.PREVIEW }?.let { summary ->
-        AlertDialog(onDismissRequest = cancel,
-            title = { Text(stringResource(R.string.backup_restore_confirm)) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(if (summary.mode == BackupMode.FULL) R.string.backup_full else R.string.backup_without_history))
-                Text(Instant.ofEpochMilli(summary.createdAt).formatSessionDate())
-                Text(stringResource(R.string.backup_summary, summary.customExercises, summary.plans, summary.workouts, summary.sessions, summary.sets))
-                Text(stringResource(if (summary.hasDraft) R.string.backup_has_draft else R.string.backup_no_draft))
-                Text(stringResource(R.string.backup_replace_warning))
-                if (summary.mode == BackupMode.WITHOUT_HISTORY) Text(stringResource(R.string.backup_remove_sessions))
-            } },
-            confirmButton = { TextButton(onClick = { confirm(summary.token) }) { Text(stringResource(R.string.backup_replace)) } },
-            dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.ui_cancelar)) } })
+        LogGymDialog(
+            onDismissRequest = cancel,
+            title = stringResource(R.string.backup_restore_confirm),
+            confirmButton = { DialogAction(stringResource(R.string.backup_replace), { confirm(summary.token) }, destructive = true) },
+            dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), cancel) },
+        ) {
+            Text(stringResource(if (summary.mode == BackupMode.FULL) R.string.backup_full else R.string.backup_without_history))
+            Text(Instant.ofEpochMilli(summary.createdAt).formatSessionDate())
+            Text(stringResource(R.string.backup_summary, summary.customExercises, summary.plans, summary.workouts, summary.sessions, summary.sets))
+            Text(stringResource(if (summary.hasDraft) R.string.backup_has_draft else R.string.backup_no_draft))
+            Text(stringResource(R.string.backup_replace_warning))
+            if (summary.mode == BackupMode.WITHOUT_HISTORY) Text(stringResource(R.string.backup_remove_sessions))
+        }
     }
 }
 
 @Composable
-private fun BackupExplanation(extra: @Composable ColumnScope.() -> Unit = {}) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.backup_help))
-        Text(stringResource(R.string.backup_plaintext))
-        extra()
-    }
+private fun BackupExplanation() {
+    Text(stringResource(R.string.backup_help))
+    Text(stringResource(R.string.backup_plaintext))
 }

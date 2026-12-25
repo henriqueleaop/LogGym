@@ -100,3 +100,8 @@ fun formatSetDuration(seconds: Int): String = "%d:%02d".format(java.util.Locale.
 
 /** S16: texto digitado em segundos exibido como `m:ss`; texto não numérico volta como está. */
 fun formatSetDurationText(text: String): String = text.toIntOrNull()?.takeIf { it >= 0 }?.let(::formatSetDuration) ?: text
+
+/** UX-FB-35: "25 kg × 10" ou "1:30"; ausente vira "—". */
+fun recordValue(mark: com.loggym.domain.logic.SetMark?, durationSeconds: Int?): String =
+    mark?.let { historySetValue(it.weightKg, it.reps, null, com.loggym.domain.model.TrackingType.WEIGHT_REPS) }
+        ?: durationSeconds?.let(::formatSetDuration) ?: "—"
