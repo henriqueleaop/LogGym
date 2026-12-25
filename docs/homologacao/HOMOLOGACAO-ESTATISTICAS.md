@@ -1,6 +1,6 @@
 # Homologação: telas de estatísticas
 
-Situação: **pendente**. Regras na [decisão](../decisoes/estatisticas.md).
+Situação: **aprovada pelo responsável (Rhuan) em 25/12/2026**, em aprovação geral, sem marcação item a item. Sai na 0.10.0. Regras na [decisão](../decisoes/estatisticas.md).
 
 O APK de debug só instala por cima de outro APK de debug feito no mesmo computador. Se o Android recusar, porque o aparelho tem a versão publicada, **não desinstale: isso apaga os dados**. Use um emulador e importe nele um backup manual. Os dados não mudam de formato, então os backups da 0.9.2 continuam valendo nos dois sentidos. Marque cada item com OK, Falhou ou Não testado.
 

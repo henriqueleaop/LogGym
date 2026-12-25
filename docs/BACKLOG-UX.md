@@ -24,9 +24,9 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados depois da 0.9.2
+## Implementados na 0.10.0
 
-Plano aprovado pelo Rhuan em 25/12/2026. [Homologação](homologacao/HOMOLOGACAO-ESTATISTICAS.md) pendente.
+Plano aprovado pelo Rhuan em 25/12/2026. [Homologação](homologacao/HOMOLOGACAO-ESTATISTICAS.md) aprovada por ele na mesma data.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |

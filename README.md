@@ -13,7 +13,7 @@ Aplicativo Android para registrar treinos de musculação, com armazenamento loc
 - Estatísticas de frequência, volume por músculo, recordes por exercício e aderência ao plano.
 - Temas claro/escuro, backup e restauração de dados via arquivo local e, desde a S19, backup automático para uma pasta ou arquivo escolhido.
 
-A versão configurada no código é **0.9.2** (versionCode 14). Consulte o [estado da documentação e da entrega](docs/README.md) e o [backlog de produto](docs/BACKLOG-UX.md).
+A versão configurada no código é **0.10.0** (versionCode 15). Consulte o [estado da documentação e da entrega](docs/README.md) e o [backlog de produto](docs/BACKLOG-UX.md).
 
 ## Stack
 

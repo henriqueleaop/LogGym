@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 0.9.2, que inclui a [S21](decisoes/S21-exercicios-grupos-backup.md), a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 0.10.0, que inclui a [S21](decisoes/S21-exercicios-grupos-backup.md), a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 

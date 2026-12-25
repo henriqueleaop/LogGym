@@ -306,4 +306,4 @@ Plano do UX-FB-33, do UX-FB-34 e da etapa 1 do UX-FB-35 aprovado pelo Rhuan em 2
 
 ## Telas de estatísticas
 
-Plano das etapas 2 a 5 do UX-FB-35 e do UX-FB-36 aprovado pelo Rhuan em 25/12/2026, implementado na branch `feature/UX-FB-35-36-estatisticas`. [Decisão](decisoes/estatisticas.md), [implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-ESTATISTICAS.md). Push, PR, merge e a versão 0.10.0 ainda não foram autorizados.
+Plano das etapas 2 a 5 do UX-FB-35 e do UX-FB-36 aprovado pelo Rhuan em 25/12/2026, implementado na branch `feature/UX-FB-35-36-estatisticas`. [Decisão](decisoes/estatisticas.md), [implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-ESTATISTICAS.md). Versão 0.10.0 (versionCode 15), push, PR e merge autorizados pelo Rhuan em 25/12/2026, com acompanhamento da CI. A release é publicada por ele.

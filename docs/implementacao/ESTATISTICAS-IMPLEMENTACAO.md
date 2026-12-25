@@ -132,4 +132,4 @@ Datas escolhidas na evolução, seção de contribuintes sem frase de apoio, cad
 
 - JVM: 685 testes, sem falhas nem erros, 1 ignorado previsto. Lint: 0 erros e 28 avisos, como antes.
 - Emulador próprio, 320×640: as 11 classes de tela que usam o que mudou passaram com fonte 1,0. `StatisticsTabsFlowTest`, `ExerciseMusclesFlowTest` e o cadastro de equipamento também passaram com 1,6.
-- A suíte instrumentada completa não foi repetida. A homologação do responsável está pendente.
+- A suíte instrumentada completa não foi repetida. O Rhuan aprovou a entrega em 25/12/2026, em aprovação geral.
