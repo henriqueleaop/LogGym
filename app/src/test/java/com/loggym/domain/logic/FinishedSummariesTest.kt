@@ -23,4 +23,13 @@ class FinishedSummariesTest {
         assertNull(FinishedSummaries.of(listOf(s(2, "Push", 3, null), s(1, "Push", 2, 100.0)), 2)!!.volumeDeltaPercent)
         assertNull(FinishedSummaries.of(emptyList(), 9))
     }
+
+    /** UX-FB-35. */
+    @Test fun recordsOfTheFinishedWorkoutAndNoneWhenPartial() {
+        fun done(id: Long, day: Int, kg: Double, partial: Boolean = false) =
+            StatisticsFixtures.done(id, "12-%02d".format(day), 7, listOf(StatisticsFixtures.set(kg, 8)), partial = partial)
+        val history = listOf(s(2, "Push", 3, null), s(1, "Push", 2, null))
+        assertEquals(listOf(SetMark(30.0, 8)), FinishedSummaries.of(history, 2, listOf(done(2, 3, 30.0), done(1, 2, 25.0)))!!.records.map { it.mark })
+        assertEquals(emptyList<ExerciseRecord>(), FinishedSummaries.of(history, 2, listOf(done(2, 3, 30.0, partial = true), done(1, 2, 25.0)))!!.records)
+    }
 }

@@ -90,6 +90,10 @@ object SessionMetrics {
         return "$formatted kg"
     }
 
+    /** Média por semana: uma casa ("11,4"). */
+    fun formatAverage(value: BigDecimal): String =
+        DecimalFormat("#,##0.#", DecimalFormatSymbols(ptBrLocale)).format(value.setScale(1, RoundingMode.HALF_UP))
+
     /** Séries equivalentes: até duas casas, sem arredondar para inteiro ("1,5"). */
     fun formatSets(sets: BigDecimal): String =
         DecimalFormat("#,##0.##", DecimalFormatSymbols(ptBrLocale)).format(sets.setScale(2, RoundingMode.HALF_UP))

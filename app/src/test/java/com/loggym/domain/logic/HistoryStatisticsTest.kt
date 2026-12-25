@@ -55,4 +55,15 @@ class HistoryStatisticsTest {
         assertEquals(2L, overview.lastSession!!.id)
         assertNull(HistoryStatistics.overview(listOf(partial), now).averageDurationSeconds)
     }
+
+    /** UX-FB-35: total e média por divisão em 30 dias, sem parciais, com o nome mais recente. */
+    @Test fun durationsGroupCompleteWorkoutsByName() {
+        fun named(id: Long, name: String, daysAgo: Long, seconds: Long?, partial: Boolean = false) =
+            session(id, now.minus(Duration.ofDays(daysAgo)), seconds).copy(workoutName = name, isPartial = partial)
+        val durations = HistoryStatistics.durations(listOf(named(1, "push ", 9, 3_000), named(2, "Push", 2, 5_000), named(3, "Legs", 3, 7_200),
+            named(4, "Push", 1, 60, partial = true), named(5, "Push", 31, 9_000), named(6, "Legs", 1, null), named(7, "Legs", 1, -9)), now)!!
+        assertEquals(15_200L, durations.totalSeconds)
+        assertEquals(listOf(Triple("Push", 4_000L, 2), Triple("Legs", 7_200L, 1)), durations.workouts.map { Triple(it.workoutName, it.averageSeconds, it.count) })
+        assertNull(HistoryStatistics.durations(listOf(named(4, "Push", 1, 60, partial = true)), now))
+    }
 }
