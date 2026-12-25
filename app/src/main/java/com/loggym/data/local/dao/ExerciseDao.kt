@@ -58,6 +58,13 @@ interface ExerciseDao {
     """)
     suspend fun freezePlannedMuscles(exerciseId: Long)
 
+    /** O mesmo para as versões do plano. */
+    @Query("""
+        UPDATE plan_version_exercises SET (muscle_groups, primary_group) = (SELECT e.muscle_groups, e.primary_group FROM exercises e WHERE e.id = :exerciseId)
+        WHERE exercise_id = :exerciseId AND EXISTS (SELECT 1 FROM exercises e WHERE e.id = :exerciseId AND e.is_custom = 1)
+    """)
+    suspend fun freezePlanVersionsMuscles(exerciseId: Long)
+
     /** O filtro `is_custom = 1` impede a exclusão de nativos (RF-19). */
     @Query("DELETE FROM exercises WHERE id = :exerciseId AND is_custom = 1")
     suspend fun deleteCustom(exerciseId: Long): Int

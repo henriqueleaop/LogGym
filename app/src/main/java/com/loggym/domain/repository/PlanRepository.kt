@@ -4,7 +4,9 @@ import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
 import com.loggym.domain.model.PlanTemplate
+import com.loggym.domain.model.PlanVersion
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface PlanRepository {
     fun templates(): List<PlanTemplate>
@@ -14,6 +16,9 @@ interface PlanRepository {
     fun observeActivePlan(): Flow<Plan?>
 
     fun observePlan(planId: Long): Flow<Plan?>
+
+    /** UX-FB-40: versões do plano ativo, da vigente à mais antiga. */
+    fun observePlanVersions(): Flow<List<PlanVersion>> = flowOf(emptyList())
 
     suspend fun createPlan(name: String): Long
 

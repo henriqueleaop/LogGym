@@ -38,11 +38,12 @@ interface MuscleGroupDao {
     @Query("UPDATE custom_muscle_groups SET is_archived = :archived WHERE `key` = :key")
     suspend fun setArchived(key: String, archived: Boolean): Int
 
-    /** Cadastro, treino em andamento, histórico e planejado: todos guardam `chave=fator` na mesma coluna. */
+    /** Cadastro, treino em andamento, histórico, planejado e versões do plano: todos guardam `chave=fator` na mesma coluna. */
     @Query("""
         SELECT EXISTS (SELECT 1 FROM exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
             OR EXISTS (SELECT 1 FROM session_exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
             OR EXISTS (SELECT 1 FROM session_planned_exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
+            OR EXISTS (SELECT 1 FROM plan_version_exercises WHERE instr(',' || muscle_groups, ',' || :key || '=') > 0)
     """)
     suspend fun isReferenced(key: String): Boolean
 
@@ -71,6 +72,9 @@ interface MuscleGroupDao {
     @Query("SELECT DISTINCT muscle_groups, primary_group FROM session_planned_exercises")
     suspend fun plannedMuscles(): List<MusclesRow>
 
+    @Query("SELECT DISTINCT muscle_groups, primary_group FROM plan_version_exercises")
+    suspend fun planVersionMuscles(): List<MusclesRow>
+
     @Query("UPDATE exercises SET muscle_groups = :groups, primary_group = :primary WHERE muscle_groups = :oldGroups AND primary_group IS :oldPrimary")
     suspend fun setExerciseMuscles(oldGroups: Map<MuscleGroupId, Int>, oldPrimary: MuscleGroupId?, groups: Map<MuscleGroupId, Int>, primary: MuscleGroupId?)
 
@@ -79,6 +83,9 @@ interface MuscleGroupDao {
 
     @Query("UPDATE session_planned_exercises SET muscle_groups = :groups, primary_group = :primary WHERE muscle_groups = :oldGroups AND primary_group IS :oldPrimary")
     suspend fun setPlannedMuscles(oldGroups: Map<MuscleGroupId, Int>, oldPrimary: MuscleGroupId?, groups: Map<MuscleGroupId, Int>, primary: MuscleGroupId?)
+
+    @Query("UPDATE plan_version_exercises SET muscle_groups = :groups, primary_group = :primary WHERE muscle_groups = :oldGroups AND primary_group IS :oldPrimary")
+    suspend fun setPlanVersionMuscles(oldGroups: Map<MuscleGroupId, Int>, oldPrimary: MuscleGroupId?, groups: Map<MuscleGroupId, Int>, primary: MuscleGroupId?)
 
     @Query("SELECT EXISTS (SELECT 1 FROM custom_muscle_groups WHERE parent_key = :key)")
     suspend fun hasSubgroups(key: String): Boolean

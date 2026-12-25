@@ -9,12 +9,14 @@ import com.loggym.data.local.entity.PlanEntity
 import com.loggym.data.local.entity.WorkoutEntity
 import com.loggym.data.local.entity.WorkoutExerciseEntity
 import com.loggym.data.mapper.toDomain
+import com.loggym.data.mapper.toPlanVersions
 import com.loggym.data.mapper.toSummary
 import com.loggym.data.seed.PlanTemplates
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
 import com.loggym.domain.model.PlanTemplate
+import com.loggym.domain.model.PlanVersion
 import com.loggym.domain.repository.PlanRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,6 +30,10 @@ class PlanRepositoryImpl @Inject constructor(
     private val clock: Clock,
     private val coordinator: PersistenceCoordinator = PersistenceCoordinator(),
 ) : PlanRepository {
+    private val versions = PlanVersionRecorder(database, clock)
+
+    /** Edição que pode mudar as séries do plano ativo: a versão é atualizada na mesma transação. */
+    private suspend fun <T> edit(block: suspend () -> T): T = coordinator.write { database.withTransaction { block().also { versions.record() } } }
 
     override fun templates(): List<PlanTemplate> = PlanTemplates.all
 
@@ -38,44 +44,45 @@ class PlanRepositoryImpl @Inject constructor(
 
     override fun observePlan(planId: Long): Flow<Plan?> = planDao.observePlan(planId).map { it?.toDomain() }
 
+    override fun observePlanVersions(): Flow<List<PlanVersion>> = database.planVersionDao().observeRows().map { it.toPlanVersions() }
+
     override suspend fun createPlan(name: String): Long = coordinator.write {
         planDao.insertPlan(PlanEntity(name = requireName(name), createdAt = clock.instant()))
     }
 
-    override suspend fun createFromTemplate(templateKey: String, activate: Boolean): Long = coordinator.write {
-        database.withTransaction {
-            val template = requireNotNull(PlanTemplates.byKey(templateKey)) { "Template desconhecido: $templateKey" }
-            val nativeKeys = template.workouts.flatMap { workout -> workout.exercises.map { it.nativeKey } }.distinct()
-            val exerciseIdsByKey = exerciseDao.getByNativeKeys(nativeKeys)
-                .associate { exercise -> exercise.nativeKey to exercise.id }
+    override suspend fun createFromTemplate(templateKey: String, activate: Boolean): Long = edit {
+        val template = requireNotNull(PlanTemplates.byKey(templateKey)) { "Template desconhecido: $templateKey" }
+        val nativeKeys = template.workouts.flatMap { workout -> workout.exercises.map { it.nativeKey } }.distinct()
+        val exerciseIdsByKey = exerciseDao.getByNativeKeys(nativeKeys)
+            .associate { exercise -> exercise.nativeKey to exercise.id }
 
-            val planId = planDao.insertPlan(
-                PlanEntity(name = uniquePlanName(template.name), templateKey = template.key, createdAt = clock.instant()),
+        val planId = planDao.insertPlan(
+            PlanEntity(name = uniquePlanName(template.name), templateKey = template.key, createdAt = clock.instant()),
+        )
+        val colors = mutableListOf<Int>()
+        for ((workoutPosition, workout) in template.workouts.withIndex()) {
+            val color = com.loggym.domain.model.WorkoutColors.firstFree(colors).also(colors::add)
+            val workoutId = planDao.insertWorkout(
+                WorkoutEntity(planId = planId, name = workout.name, position = workoutPosition, color = color),
             )
-            val colors = mutableListOf<Int>()
-            for ((workoutPosition, workout) in template.workouts.withIndex()) {
-                val color = com.loggym.domain.model.WorkoutColors.firstFree(colors).also(colors::add)
-                val workoutId = planDao.insertWorkout(
-                    WorkoutEntity(planId = planId, name = workout.name, position = workoutPosition, color = color),
-                )
-                for ((exercisePosition, exercise) in workout.exercises.withIndex()) {
-                    val exerciseId = exerciseIdsByKey[exercise.nativeKey] ?: continue
-                    planDao.insertWorkoutExercise(exercise.target.toEntity(workoutId, exerciseId, exercisePosition))
-                }
+            for ((exercisePosition, exercise) in workout.exercises.withIndex()) {
+                val exerciseId = exerciseIdsByKey[exercise.nativeKey] ?: continue
+                planDao.insertWorkoutExercise(exercise.target.toEntity(workoutId, exerciseId, exercisePosition))
             }
-            if (activate) activatePlan(planId)
-            planId
         }
+        if (activate) activatePlan(planId)
+        planId
     }
 
-    override suspend fun renamePlan(planId: Long, name: String) = coordinator.write { planDao.renamePlan(planId, requireName(name))
+    override suspend fun renamePlan(planId: Long, name: String) = edit {
+        val cleaned = requireName(name)
+        planDao.renamePlan(planId, cleaned)
+        database.planVersionDao().renamePlan(planId, cleaned)
     }
 
-    override suspend fun deletePlan(planId: Long) = coordinator.write { planDao.deletePlan(planId)
-    }
+    override suspend fun deletePlan(planId: Long) = edit { planDao.deletePlan(planId) }
 
-    override suspend fun setActivePlan(planId: Long) = coordinator.write { database.withTransaction { activatePlan(planId) }
-    }
+    override suspend fun setActivePlan(planId: Long) = edit { activatePlan(planId) }
 
     override suspend fun addWorkout(planId: Long, name: String): Long = coordinator.write { database.withTransaction {
         // UX-FB-25: a divisão nova já nasce com a primeira cor da paleta livre no plano.
@@ -98,35 +105,29 @@ class PlanRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun deleteWorkout(workoutId: Long) = coordinator.write { planDao.deleteWorkout(workoutId)
-    }
+    override suspend fun deleteWorkout(workoutId: Long) = edit { planDao.deleteWorkout(workoutId) }
 
     override suspend fun reorderWorkouts(orderedWorkoutIds: List<Long>) = coordinator.write { database.withTransaction {
         orderedWorkoutIds.forEachIndexed { position, workoutId -> planDao.updateWorkoutPosition(workoutId, position) }
     }
     }
 
-    override suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: Long, target: ExerciseTarget): Long = coordinator.write {
-        database.withTransaction {
-            require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
-            val position = planDao.nextWorkoutExercisePosition(workoutId)
-            planDao.insertWorkoutExercise(target.toEntity(workoutId, exerciseId, position))
-        }
+    override suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: Long, target: ExerciseTarget): Long = edit {
+        require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
+        val position = planDao.nextWorkoutExercisePosition(workoutId)
+        planDao.insertWorkoutExercise(target.toEntity(workoutId, exerciseId, position))
     }
 
-    override suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget) = coordinator.write { database.withTransaction {
+    override suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget) = edit {
         val item = requireNotNull(planDao.getWorkoutExercise(workoutExerciseId))
         require(exerciseDao.getById(item.exerciseId)?.trackingType == target.trackingType)
         updateTarget(workoutExerciseId, target)
     }
-    }
 
-    override suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget) = coordinator.write {
-        database.withTransaction {
-            require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
-            check(planDao.updateWorkoutExerciseIdentity(workoutExerciseId, exerciseId) == 1)
-            updateTarget(workoutExerciseId, target)
-        }
+    override suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget) = edit {
+        require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
+        check(planDao.updateWorkoutExerciseIdentity(workoutExerciseId, exerciseId) == 1)
+        updateTarget(workoutExerciseId, target)
     }
 
     private suspend fun updateTarget(workoutExerciseId: Long, target: ExerciseTarget) =
@@ -140,7 +141,7 @@ class PlanRepositoryImpl @Inject constructor(
             sideRestSeconds = target.sideRestSeconds,
         )
 
-    override suspend fun removeExerciseFromWorkout(workoutExerciseId: Long) = coordinator.write {
+    override suspend fun removeExerciseFromWorkout(workoutExerciseId: Long) = edit {
         planDao.deleteWorkoutExercise(workoutExerciseId)
     }
 

@@ -198,3 +198,12 @@ internal fun com.loggym.data.local.entity.WorkoutExerciseEntity.target() =
 private fun exerciseTarget(targetSets: Int, repMin: Int?, repMax: Int?, restSeconds: Int, duration: Int?, sideRest: Int?) =
     if (duration != null) ExerciseTarget.Timed(targetSets, duration, Duration.ofSeconds(restSeconds.toLong()), sideRest)
     else ExerciseTarget.Repetitions(targetSets, requireNotNull(repMin), requireNotNull(repMax), Duration.ofSeconds(restSeconds.toLong()), sideRest)
+
+/** As linhas de uma versão vêm juntas, da versão mais recente à mais antiga. */
+internal fun List<com.loggym.data.local.dao.PlanVersionRow>.toPlanVersions() = groupBy { it.id }.values.map { rows ->
+    val version = rows.first()
+    com.loggym.domain.model.PlanVersion(version.id, version.planId, version.planName, version.startedAt, version.endedAt, rows.mapNotNull { row ->
+        row.exerciseId?.let { com.loggym.domain.model.PlanVersionExercise(it, row.exerciseName.orEmpty(),
+            MuscleParticipations.resolve(row.muscleGroups.orEmpty(), row.primaryGroup), row.targetSets ?: 0) }
+    })
+}

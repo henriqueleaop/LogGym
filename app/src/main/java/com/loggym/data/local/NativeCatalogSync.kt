@@ -57,7 +57,8 @@ object NativeCatalogSync {
     private const val UNUSED = """user_note IS NULL AND overrides = '' AND prefill_override IS NULL
         AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM session_exercises WHERE exercise_id = ?1)
-        AND NOT EXISTS (SELECT 1 FROM session_planned_exercises WHERE exercise_id = ?1)"""
+        AND NOT EXISTS (SELECT 1 FROM session_planned_exercises WHERE exercise_id = ?1)
+        AND NOT EXISTS (SELECT 1 FROM plan_version_exercises WHERE exercise_id = ?1)"""
 
     private fun insert(db: SupportSQLiteDatabase, native: NativeExercise) = db.execSQL(
         """

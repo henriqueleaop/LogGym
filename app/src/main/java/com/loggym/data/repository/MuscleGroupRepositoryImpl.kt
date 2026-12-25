@@ -65,6 +65,7 @@ class MuscleGroupRepositoryImpl @Inject constructor(
         changed(dao.exerciseMuscles()).forEach { (old, new) -> dao.setExerciseMuscles(old.groups, old.primary, new.factors, new.primary) }
         changed(dao.sessionMuscles()).forEach { (old, new) -> dao.setSessionMuscles(old.groups, old.primary, new.factors, new.primary) }
         changed(dao.plannedMuscles()).forEach { (old, new) -> dao.setPlannedMuscles(old.groups, old.primary, new.factors, new.primary) }
+        changed(dao.planVersionMuscles()).forEach { (old, new) -> dao.setPlanVersionMuscles(old.groups, old.primary, new.factors, new.primary) }
         // Uma referência que sobrasse invalidaria os backups: desfaz a transação inteira.
         removed.keys.forEach { check(!dao.isReferenced(it.key) && dao.delete(it.key) > 0) { "Grupo ainda citado: ${it.key}" } }
         DeleteMuscleGroupResult.DELETED

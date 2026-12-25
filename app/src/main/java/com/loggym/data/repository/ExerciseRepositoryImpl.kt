@@ -20,6 +20,7 @@ import com.loggym.domain.rest.NoOpRestTimerController
 import com.loggym.domain.rest.RestTimerController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Clock
 import javax.inject.Inject
 
 class ExerciseRepositoryImpl @Inject constructor(
@@ -27,7 +28,9 @@ class ExerciseRepositoryImpl @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val coordinator: PersistenceCoordinator = PersistenceCoordinator(),
     private val restTimerController: RestTimerController = NoOpRestTimerController,
+    clock: Clock = Clock.systemUTC(),
 ) : ExerciseRepository {
+    private val planVersions = PlanVersionRecorder(database, clock)
 
     override fun observeAll(): Flow<List<Exercise>> =
         exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() } }
@@ -132,7 +135,9 @@ class ExerciseRepositoryImpl @Inject constructor(
         database.withTransaction {
             exerciseDao.freezeSessionsMuscles(exerciseId)
             exerciseDao.freezePlannedMuscles(exerciseId)
-            exerciseDao.deleteCustom(exerciseId) > 0
+            exerciseDao.freezePlanVersionsMuscles(exerciseId)
+            // A cascata tira o exercício do plano, o que muda as séries previstas.
+            (exerciseDao.deleteCustom(exerciseId) > 0).also { if (it) planVersions.record() }
         }
     }
 
