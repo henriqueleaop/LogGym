@@ -566,3 +566,40 @@ Impacto previsto nos dados: músculos, recordes e comparação de séries usam o
 | UX-FB-36 | "incluir legenda para as cores de treino no calendário do histórico semelhante a do calendário de estatísticas" |
 
 As cores do calendário indicam a divisão do dia, mas só o mapa das Estatísticas diz qual cor é de qual divisão. No mesmo dia, o Rhuan decidiu incluir a legenda na entrega das telas de estatísticas.
+
+### Ordenação personalizada dos treinos (Henrique, 25/12/2026)
+
+Registrado como UX-FB-41. O UX-FB-40 já está em uso na branch das versões do plano.
+
+> O usuário deverá ter autonomia para escolher como deseja visualizar e organizar seus treinos, com as seguintes opções:
+>
+> - Ordem padrão: manter a ordenação atual do sistema.
+> - Concluídos por último: exibir os treinos ainda não realizados primeiro e mover os treinos já concluídos para o final da lista.
+> - Alfabética: ordem dos treinos pelo nome ASC.
+>
+> Requisitos de comportamento:
+>
+> 1. Disponibilizar um controle de ordenação diretamente na tela de Treino, com acesso fácil e intuitivo.
+> 2. Permitir alternar entre os critérios de ordenação sem alterar a estrutura ou os dados dos treinos.
+>
+> Objetivo: proporcionar maior flexibilidade e personalização na organização dos treinos, facilitando a visualização das atividades pendentes e permitindo que cada usuário organize sua rotina da maneira que preferir.
+
+#### Situação atual
+
+A "tela de Treino" foi entendida como a tela inicial (aba Início), que lista as divisões do plano ativo na ordem do plano. Essa é a ordem padrão. Os cartões não indicam se a divisão já foi feita.
+
+#### Pontos a refinar
+
+- **Concluído.** O plano não tem dias fixos, então falta definir até quando uma divisão conta como feita. Sugestão: a semana atual, com o início escolhido nas Configurações. Alternativa: a volta atual do plano, que recomeça quando todas as divisões são feitas.
+- **Treino parcial e treino em andamento.** Definir se o parcial conta como concluído. Sugestão: conta, e o que está em andamento continua pendente.
+- **Indicação no cartão.** Sem uma marca de concluído, a pessoa não entende por que o cartão mudou de lugar.
+- **Ordem dentro de cada parte.** Sugestão: em "Concluídos por último", pendentes e concluídos mantêm entre si a ordem do plano.
+- **Persistência.** Definir se a escolha fica guardada ao fechar o app e se entra no backup, o que mudaria o formato do arquivo.
+
+#### Critérios de aceite iniciais
+
+- O controle fica na própria tela, mostra a ordem em uso e oferece as três opções.
+- Trocar a ordem não grava nada no plano, no editor, no treino em andamento nem no histórico; voltar à padrão restaura a ordem do plano.
+- A ordem alfabética segue o português: acentos e maiúsculas não deslocam o nome, e nomes iguais mantêm a ordem do plano.
+- Concluir um treino atualiza a lista em "Concluídos por último".
+- Funciona em 320 dp, com fonte grande, TalkBack e nos temas claro e escuro.
