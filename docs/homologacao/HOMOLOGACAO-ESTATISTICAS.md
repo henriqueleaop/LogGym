@@ -66,11 +66,14 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | --- | --- | --- |
 | F33 | Em Músculos, toque no "i" e depois em Diretas, Indiretas e Plano | A explicação abre junto do que foi tocado e fecha no segundo toque. O "i" fica cheio enquanto aberta |
 | F34 | Abra um músculo e toque em duas colunas do gráfico, depois de novo na segunda | Os valores aparecem acima da coluna, mudam com ela e somem |
-| F35 | No mesmo músculo, veja "Exercícios que contribuíram" | Diretas e indiretas separadas, com o motivo e a conta de cada exercício |
+| F35 | No mesmo músculo, veja "Exercícios que contribuíram" | Diretas e indiretas separadas, com a conta de cada exercício |
 | F36 | Em Exercícios, escolha um plano inativo e um treino dele. Combine com um grupo e ordene por nome | Só aparece o que foi feito nele. O "X" de cada filtro tira só aquele |
 | F37 | Abra um exercício com vários treinos e alterne as métricas e os períodos | Abre em Evolução. As diferenças conferem com os treinos, e nenhuma mostra "0 kg" |
 | F38 | Toque em pontos do gráfico de um exercício feito em mais de uma divisão | Cores iguais às das divisões, com nome, valor, data e plano |
 | F39 | Abra "Novo grupo", "Novo plano", a edição de uma divisão e uma exclusão | Espaçamento igual, nada encostado e ações no mesmo lugar |
+| F40 | Na Evolução de um exercício, toque em "Personalizado", aplique um período e depois toque no "X" | O gráfico e a comparação usam só as datas escolhidas. O "X" volta aos 6 meses |
+| F41 | Edite um exercício, toque no equipamento marcado e salve | Fica sem equipamento. Nenhum campo mostra "(opcional)" ou "Não informado", e "Gerenciar grupos" está alinhado aos títulos |
+| F42 | Em Grupos musculares, toque em Costas duas vezes | Os subgrupos aparecem e somem. Grupos sem subgrupos não têm seta |
 
 ## Backup
 

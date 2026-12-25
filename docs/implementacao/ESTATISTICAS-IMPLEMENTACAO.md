@@ -125,3 +125,11 @@ Pedido pelo Rhuan em 25/12/2026, com capturas de referência. [Regras](../deciso
 - Teste em aparelho ou emulador com Android anterior ao 14: só há imagem da API 37 neste computador.
 - TalkBack em aparelho físico.
 - [Homologação humana](../homologacao/HOMOLOGACAO-ESTATISTICAS.md).
+
+## Ajustes de 25/12/2026 (RF-280, cadastro e grupos)
+
+Datas escolhidas na evolução, seção de contribuintes sem frase de apoio, cadastro sem "(opcional)" e "Não informado" e grupos nativos com seta. Room, backup e catálogo não mudam.
+
+- JVM: 685 testes, sem falhas nem erros, 1 ignorado previsto. Lint: 0 erros e 28 avisos, como antes.
+- Emulador próprio, 320×640: as 11 classes de tela que usam o que mudou passaram com fonte 1,0. `StatisticsTabsFlowTest`, `ExerciseMusclesFlowTest` e o cadastro de equipamento também passaram com 1,6.
+- A suíte instrumentada completa não foi repetida. A homologação do responsável está pendente.

@@ -1,6 +1,6 @@
 # Interação das estatísticas e janelas do app
 
-Pedido pelo Rhuan em 25/12/2026, com capturas de referência (RF-272 a RF-279). Refina as [telas de estatísticas](estatisticas.md) sem mudar nenhuma conta de séries ou recordes. Room (v12), backup (v12), catálogo e DataStore não mudam.
+Pedido pelo Rhuan em 25/12/2026, com capturas de referência (RF-272 a RF-280). Refina as [telas de estatísticas](estatisticas.md) sem mudar nenhuma conta de séries ou recordes. Room (v12), backup (v12), catálogo e DataStore não mudam.
 
 ## Explicações
 
@@ -20,7 +20,7 @@ Continuam como texto os estados vazios, o aviso de treinos sem o planejado e out
 | Legenda | Quadradinho cheio para diretas, claro com contorno para indiretas e traço vertical para o plano. O mesmo desenho vale na legenda, abaixo de cada barra e no valor da coluna tocada |
 | Traço horizontal depois do quadradinho | Avaliado e não usado: representa linhas, e aqui são barras. Repetido três vezes por músculo, só ocuparia espaço |
 | Coluna do gráfico | O toque mostra a semana ou o mês com os dois valores, acima da coluna. As outras recuam. Tocar de novo ou fora fecha |
-| Exercícios que contribuíram | Separados em séries diretas e indiretas, com o motivo no título de cada parte. A linha mostra a conta, como "6 séries × fator 0,5" e 3. Com fator 1, só as séries |
+| Exercícios que contribuíram | Separados em séries diretas e indiretas, sem frase de explicação abaixo do título. A linha mostra a conta, como "6 séries × fator 0,5" e 3. Com fator 1, só as séries |
 
 ## Exercícios
 
@@ -38,6 +38,7 @@ Continuam como texto os estados vazios, o aviso de treinos sem o planejado e out
 | Tema | Regra |
 | --- | --- |
 | Abas | Evolução, Recordes e Treinos. Abre sempre em Evolução, também na biblioteca e durante o treino |
+| Período | 3 meses, 6 meses, 1 ano, tudo ou datas escolhidas, no mesmo seletor das outras abas. O "X" volta aos 6 meses |
 | Valor em destaque | O do treino mais recente do período, com a data. Recordes mostra a melhor série de todo o histórico. O "i" de cada um diz isso |
 | Comparação | O treino mais recente contra o primeiro do período e contra o imediatamente anterior, mesmo que este fique fora do período. Em "Repetições na carga", só treinos com aquela carga |
 | Sem mudança e sem dados | "Sem alteração em relação a…" e "Dados insuficientes para comparação." Nunca "0 kg no período" |
@@ -53,6 +54,11 @@ O volume em redução também fica vermelho. É só a direção do número: o ap
 - "Cancelar" ocupa sempre o mesmo lugar, e o que apaga ou descarta dados usa a cor de erro.
 - Janelas de nome respeitam o teclado e só reservam espaço para o erro quando ele existe.
 - O seletor de datas e "Tudo feito" mantêm o arranjo próprio, com o mesmo formato e a mesma cor.
+
+## Cadastro de exercício e grupos
+
+- Nenhum campo leva "(opcional)" nem tem a opção "Não informado". No que não é obrigatório, nada precisa ficar marcado, e tocar no equipamento escolhido o desmarca. Tipo de registro e execução são obrigatórios e já vêm com a primeira opção.
+- Em Grupos musculares, os nativos com subgrupos têm uma seta que os mostra e recolhe. Os subgrupos personalizados continuam em Personalizados, onde ficam as ações deles.
 
 ## Implementação
 
