@@ -113,12 +113,12 @@ class MuscleStatisticsTest {
 
     /** As duas pontas entram, a média divide pelas semanas do período e o anterior tem a mesma duração. */
     @Test fun customPeriodUsesOnlyItsDays() {
-        val stats = statistics(done(1, "10-01", 1, sets(1), press), done(2, "11-02", 1, sets(4), press), done(3, "11-08", 1, sets(2), press),
+        val stats = statistics(done(1, "10-01", 1, sets(1), press), done(7, "10-26", 1, sets(2), press), done(2, "11-02", 1, sets(4), press), done(3, "11-08", 1, sets(2), press),
             done(4, "11-09", 1, sets(3), press), done(5, "11-22", 1, sets(5), press), done(6, "11-23", 1, sets(9), press))
         val detail = stats.detail(CHEST, custom("11-09", "11-22"))
         same("8", detail.total.direct); same("4", detail.overview.perWeek.direct); same("4", detail.overview.perWeek.total)
-        // 26/10 a 08/11: 6 séries em duas semanas.
-        same("3", detail.previousPerWeek)
+        // 26/10 a 08/11: 8 séries em duas semanas, com treinos nas duas pontas.
+        same("4", detail.previousPerWeek)
         assertEquals(listOf(8), detail.contributors.map { it.setCount })
         same("1", detail.directDaysPerWeek); same("13", detail.averageInterval)
         // A última série direta é a de todo o histórico, não a do período.
