@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -15,12 +14,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -35,7 +32,6 @@ import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.backup.auto.*
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
-import com.loggym.ui.components.SectionHeading
 import com.loggym.ui.theme.LogGymSpacing
 
 /** S19: todas as opções do backup automático. Cada escolha vale na hora. */
@@ -49,7 +45,7 @@ fun AutoBackupScreen(onBack: () -> Unit, viewModel: AutoBackupViewModel = hiltVi
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
     }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+            verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
             val overview = ui.overview
             when {
                 ui.failed -> LoadError(viewModel::retry)
@@ -85,17 +81,21 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
     }
     val choose = { enable: Boolean -> enableAfterChoice = enable; pickerMissing = false; dialog = OpenDialog.DESTINATION }
 
-    SwitchRow(stringResource(R.string.auto_backup_switch), stringResource(R.string.auto_backup_help), config.enabled, enabled, "auto-backup-enabled") { on ->
-        if (on && destination == null) choose(true) else viewModel.configure { it.copy(enabled = on) }
-    }
-    AutoBackupStatusPanel(overview, message)
-    when (overview.status) {
-        AutoBackupStatus.RESTORE_CONFIRMATION -> Button(viewModel::confirmRestored, enabled = enabled) { Text(stringResource(R.string.auto_backup_confirm_restored)) }
-        AutoBackupStatus.NAME_TAKEN -> FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            Button({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
-            OutlinedButton({ dialog = OpenDialog.REPLACE }, enabled = enabled) { Text(stringResource(R.string.auto_backup_replace)) }
+    SettingsGroup(stringResource(R.string.auto_backup_status)) {
+        SettingsSwitchRow(stringResource(R.string.auto_backup_switch), stringResource(R.string.auto_backup_help), config.enabled, enabled, "auto-backup-enabled") { on ->
+            if (on && destination == null) choose(true) else viewModel.configure { it.copy(enabled = on) }
         }
-        else -> if (destination != null) Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+        Column(Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            AutoBackupStatusPanel(overview, message)
+            when (overview.status) {
+                AutoBackupStatus.RESTORE_CONFIRMATION -> Button(viewModel::confirmRestored, enabled = enabled) { Text(stringResource(R.string.auto_backup_confirm_restored)) }
+                AutoBackupStatus.NAME_TAKEN -> FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    Button({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
+                    OutlinedButton({ dialog = OpenDialog.REPLACE }, enabled = enabled) { Text(stringResource(R.string.auto_backup_replace)) }
+                }
+                else -> if (destination != null) Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+            }
+        }
     }
 
     Section(R.string.auto_backup_destination) {
@@ -138,14 +138,7 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
     }
 
     Section(R.string.auto_backup_content) {
-        Column(Modifier.selectableGroup()) {
-            BackupMode.entries.forEach { mode ->
-                val full = mode == BackupMode.FULL
-                RadioRow(stringResource(if (full) R.string.backup_full else R.string.backup_without_history),
-                    stringResource(if (full) R.string.auto_backup_full_help else R.string.auto_backup_without_history_help),
-                    config.mode == mode, enabled) { viewModel.configure { it.copy(mode = mode) } }
-            }
-        }
+        BackupModeChoice(config.mode, enabled) { mode -> viewModel.configure { it.copy(mode = mode) } }
     }
 
     val single = destination?.kind == DestinationKind.FILE
@@ -179,11 +172,11 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
             onSelect = { copies -> viewModel.configure { it.copy(previousCopies = copies) } })
     }
 
-    Section(R.string.auto_backup_conditions) {
+    SettingsGroup(stringResource(R.string.auto_backup_conditions)) {
         // Gravar no próprio aparelho não usa a rede.
-        if (destination?.remote != false) SwitchRow(stringResource(R.string.auto_backup_unmetered), stringResource(R.string.auto_backup_unmetered_help),
+        if (destination?.remote != false) SettingsSwitchRow(stringResource(R.string.auto_backup_unmetered), stringResource(R.string.auto_backup_unmetered_help),
             config.unmeteredOnly, enabled, "auto-backup-unmetered") { on -> viewModel.configure { it.copy(unmeteredOnly = on) } }
-        SwitchRow(stringResource(R.string.auto_backup_charging), stringResource(R.string.auto_backup_charging_help),
+        SettingsSwitchRow(stringResource(R.string.auto_backup_charging), stringResource(R.string.auto_backup_charging_help),
             config.chargingOnly, enabled, "auto-backup-charging") { on -> viewModel.configure { it.copy(chargingOnly = on) } }
     }
 
@@ -209,18 +202,9 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
 }
 
 @Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    HorizontalDivider()
-    Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) { SectionHeading(stringResource(title)); content() }
-}
-
-@Composable
-private fun SwitchRow(title: String, help: String, checked: Boolean, enabled: Boolean, tag: String, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically) {
-        SwitchLabel(title, help, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
+private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) = SettingsGroup(stringResource(title)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small), content = content)
 }
 
 @Composable

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.backup.BackupFileFormat
+import com.loggym.domain.backup.BackupMode
 import com.loggym.ui.theme.LogGymSpacing
 
 data class NewBackupFile(val name: String, val format: BackupFileFormat)
@@ -32,6 +33,18 @@ class CreateBackupFile : ActivityResultContract<NewBackupFile, Uri?>() {
     override fun createIntent(context: Context, input: NewBackupFile): Intent =
         ActivityResultContracts.CreateDocument(input.format.mimeType).createIntent(context, input.name)
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent.takeIf { resultCode == android.app.Activity.RESULT_OK }?.data
+}
+
+@Composable
+internal fun BackupModeChoice(selected: BackupMode, enabled: Boolean, onSelect: (BackupMode) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        BackupMode.entries.forEach { mode ->
+            val full = mode == BackupMode.FULL
+            RadioRow(stringResource(if (full) R.string.backup_full else R.string.backup_without_history),
+                stringResource(if (full) R.string.auto_backup_full_help else R.string.auto_backup_without_history_help),
+                selected == mode, enabled) { onSelect(mode) }
+        }
+    }
 }
 
 @Composable

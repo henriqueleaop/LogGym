@@ -137,12 +137,12 @@ class BackupRestoreNavigationTest {
         tab("settings")
         compose.waitForNode("Pausado após a restauração. Para voltar a gravar, confirme que o destino pode receber os dados restaurados.")
         assertArrayEquals(original, documents.named(name))
-        compose.clickNode("Configurar backup automático")
+        compose.onNodeWithTag("auto-backup-configure").performScrollTo().performClick()
         compose.clickNode("Gravar dados restaurados")
         compose.waitForNode("Arquivo gravado no destino")
         assertFalse(original.contentEquals(documents.named(name)))
         compose.clickNode("Voltar")
         compose.onNodeWithTag("tab-settings").assertIsSelected()
-        compose.waitForNode("Fazer backup agora")
+        compose.waitForNode("Backup automático")
     }
 }

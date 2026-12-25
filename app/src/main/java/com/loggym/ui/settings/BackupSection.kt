@@ -22,13 +22,16 @@ import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.backup.*
+import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatSessionDate
 import java.time.Instant
 
 @Composable
 fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, BackupFileFormat) -> Unit,
-    write: (String, String?) -> Unit, import: (String) -> Unit, confirm: (String) -> Unit, cancel: () -> Unit, onNavigationLock: (Boolean) -> Unit = {}) {
+    write: (String, String?) -> Unit, import: (String) -> Unit, confirm: (String) -> Unit, cancel: () -> Unit, onNavigationLock: (Boolean) -> Unit = {},
+    automatic: @Composable () -> Unit = {}) {
     var chooseMode by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(BackupMode.FULL) }
     var format by rememberSaveable { mutableStateOf(BackupFileFormat.LOGGYM) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var destinationToken by rememberSaveable { mutableStateOf<String?>(null) }
@@ -48,26 +51,15 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
     val locked = state.busy || state.step in setOf(BackupStep.DESTINATION, BackupStep.PREVIEW) || importPicker
     SideEffect { onNavigationLock(locked || chooseMode || showInfo) }
     BackHandler(locked) { if (!state.busy && !importPicker && state.step != BackupStep.DESTINATION) cancel() }
-    HorizontalDivider()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.backup_title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = { showInfo = true }) {
-            Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.backup_info))
-        }
+    SettingsGroup(stringResource(R.string.settings_data), action = {
+        IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.backup_info)) }
+    }) {
+        automatic()
+        SettingsActionRow(stringResource(R.string.backup_export), enabled && !locked,
+            { mode = BackupMode.FULL; format = BackupFileFormat.LOGGYM; chooseMode = true })
+        SettingsActionRow(stringResource(R.string.backup_import), enabled && !locked, { importPicker = true; input.launch(arrayOf("*/*")) })
+        BackupFeedback(state)
     }
-    Button(onClick = { format = BackupFileFormat.LOGGYM; chooseMode = true }, enabled = enabled && !locked) { Text(stringResource(R.string.backup_export)) }
-    OutlinedButton(onClick = { importPicker = true; input.launch(arrayOf("*/*")) }, enabled = enabled && !locked) { Text(stringResource(R.string.backup_import)) }
-    val feedback = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(stringResource(R.string.backup_working), feedback) }
-    if (state.step == BackupStep.SUCCESS) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(R.string.backup_success), feedback)
-    }
-    if (state.step == BackupStep.ERROR) Text(stringResource(when (state.error) {
-        BackupFailure.ROLLED_BACK -> R.string.backup_rolled_back
-        BackupFailure.INCOMPATIBLE_VERSION -> R.string.backup_incompatible_version
-        else -> R.string.backup_failed
-    }), feedback, color = MaterialTheme.colorScheme.error)
     if (showInfo) LogGymDialog(
         onDismissRequest = { showInfo = false },
         title = stringResource(R.string.backup_title),
@@ -78,12 +70,14 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
     if (chooseMode) LogGymDialog(
         onDismissRequest = { chooseMode = false },
         title = stringResource(R.string.backup_export),
-        confirmButton = { DialogAction(stringResource(R.string.backup_full), { chooseMode = false; export(BackupMode.FULL, format) }) },
-        dismissButton = { DialogAction(stringResource(R.string.backup_without_history), { chooseMode = false; export(BackupMode.WITHOUT_HISTORY, format) }) },
+        confirmButton = { DialogAction(stringResource(R.string.backup_export_action), { chooseMode = false; export(mode, format) }) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), { chooseMode = false }) },
     ) {
-        BackupExplanation()
+        Text(stringResource(R.string.auto_backup_content), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        BackupModeChoice(mode, enabled = true) { mode = it }
         Text(stringResource(R.string.backup_format), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         BackupFormatChoice(format, enabled = true) { format = it }
+        Text(stringResource(R.string.backup_plaintext), style = MaterialTheme.typography.bodySmall)
     }
     state.summary?.takeIf { state.step == BackupStep.PREVIEW }?.let { summary ->
         LogGymDialog(
@@ -99,6 +93,26 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
             Text(stringResource(R.string.backup_replace_warning))
             if (summary.mode == BackupMode.WITHOUT_HISTORY) Text(stringResource(R.string.backup_remove_sessions))
         }
+    }
+}
+
+/** Andamento e resultado da última operação, no mesmo cartão das ações. */
+@Composable
+private fun BackupFeedback(state: BackupState) {
+    if (!state.busy && state.step != BackupStep.SUCCESS && state.step != BackupStep.ERROR) return
+    Column(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        val feedback = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(stringResource(R.string.backup_working), feedback) }
+        if (state.step == BackupStep.SUCCESS) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.backup_success), feedback)
+        }
+        if (state.step == BackupStep.ERROR) Text(stringResource(when (state.error) {
+            BackupFailure.ROLLED_BACK -> R.string.backup_rolled_back
+            BackupFailure.INCOMPATIBLE_VERSION -> R.string.backup_incompatible_version
+            else -> R.string.backup_failed
+        }), feedback, color = MaterialTheme.colorScheme.error)
     }
 }
 

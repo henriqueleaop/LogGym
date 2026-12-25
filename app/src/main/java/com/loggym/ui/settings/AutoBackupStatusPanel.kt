@@ -21,28 +21,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
 import com.loggym.domain.backup.auto.*
 import com.loggym.ui.components.LoadError
-import com.loggym.ui.components.LoadingState
-import com.loggym.ui.components.SectionHeading
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatSessionDate
 import java.time.Instant
 
-/** Resumo em Ajustes; as opções ficam na tela própria. */
+/** Situação em Configurações; as opções e "Fazer backup agora" ficam na tela própria. */
 @Composable
-internal fun AutoBackupSummary(viewModel: AutoBackupViewModel, enabled: Boolean, onConfigure: () -> Unit) {
+internal fun AutoBackupRow(viewModel: AutoBackupViewModel, enabled: Boolean, onConfigure: () -> Unit) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    val task by viewModel.task.collectAsStateWithLifecycle()
-    val message by viewModel.message.collectAsStateWithLifecycle()
-    HorizontalDivider()
-    SectionHeading(stringResource(R.string.auto_backup_title))
     val overview = ui.overview
     if (ui.failed) { LoadError(viewModel::retry); return }
-    if (overview == null) { LoadingState(); return }
-    AutoBackupStatusPanel(overview, message)
-    if (overview.state.config.destination != null) Button(onClick = viewModel::backupNow,
-        enabled = enabled && task == null && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
-    OutlinedButton(onClick = onConfigure, enabled = enabled, modifier = Modifier.testTag("auto-backup-configure")) {
-        Text(stringResource(R.string.auto_backup_configure))
+    SettingsActionRow(stringResource(R.string.auto_backup_title), enabled && overview != null, onConfigure, Modifier.testTag("auto-backup-configure")) {
+        if (overview == null) return@SettingsActionRow
+        val attention = overview.status in ATTENTION
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+            if (attention) Icon(Icons.Filled.Warning, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+            Text(stringResource(overview.status.labelRes(overview.state.config.enabled)), style = MaterialTheme.typography.bodySmall,
+                color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        overview.state.lastSuccessAt?.let {
+            SettingsHelp(stringResource(R.string.auto_backup_last_success, Instant.ofEpochMilli(it).formatSessionDate()))
+        }
     }
 }
 

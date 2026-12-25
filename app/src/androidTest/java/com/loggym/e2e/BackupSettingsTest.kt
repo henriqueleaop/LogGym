@@ -55,9 +55,10 @@ class BackupSettingsTest {
     }
     @Test fun exportOffersTwoModesThenUsesCreateDocumentAndAcceptsCancellation() {
         compose.onNodeWithText("Exportar backup").performClick()
-        compose.onNodeWithText("Completo: tudo, inclusive histórico e treino em andamento.\n\nSem histórico: planos, exercícios e configurações.").assertExists()
+        compose.onNodeWithText("Completo").assertIsSelected(); compose.onNodeWithText("Tudo, inclusive histórico e treino em andamento.").assertExists()
         compose.onNodeWithText("Este arquivo não está criptografado. Quem tiver acesso a ele poderá ler seus dados.").assertExists()
-        compose.onNodeWithText("Sem histórico").performClick()
+        compose.onNodeWithText("Sem histórico").performClick().assertIsSelected(); assertNull("escolher não exporta", mode)
+        compose.onNodeWithText("Exportar").performClick()
         assertEquals(BackupMode.WITHOUT_HISTORY, mode); assertEquals("padrão do manual", BackupFileFormat.LOGGYM, format)
         compose.runOnIdle { state.value = BackupState(BackupStep.DESTINATION, "token", "teste.loggym") }
         compose.waitUntil(5000) { intent != null }
@@ -70,7 +71,7 @@ class BackupSettingsTest {
         compose.onNodeWithText("Exportar backup").performClick()
         compose.onNodeWithText(".txt").performScrollTo().performClick()
         compose.onNodeWithText(".txt").assertIsSelected(); compose.onNodeWithText(".loggym").assertIsNotSelected()
-        compose.onNodeWithText("Completo").performClick()
+        compose.onNodeWithText("Exportar").performClick()
         assertEquals(BackupMode.FULL, mode); assertEquals(BackupFileFormat.TXT, format)
         compose.runOnIdle { state.value = BackupState(BackupStep.DESTINATION, "token", "teste.txt", format = BackupFileFormat.TXT) }
         compose.waitUntil(5000) { intent != null }
@@ -79,6 +80,9 @@ class BackupSettingsTest {
         assertEquals("token" to "content://a/teste.txt", delivered)
         compose.onNodeWithText("Exportar backup").performClick()
         compose.onNodeWithText(".loggym").assertIsSelected()
+        // Cancelar tem o próprio lugar e não exporta.
+        mode = null; compose.onNodeWithText("Cancelar").performClick()
+        compose.onNodeWithText("Tipo do arquivo").assertDoesNotExist(); assertNull(mode)
     }
     @Test fun informationIsAvailableOnDemandAndDoesNotStartAnOperation() {
         val explanation = hasText("Completo: tudo", substring = true)

@@ -55,7 +55,7 @@ class UserPreferencesTest {
             val repository = DataStoreUserPreferencesRepository(store)
             val key = androidx.datastore.preferences.core.stringPreferencesKey("week_start")
             assertEquals(WeekStart.MONDAY, repository.settings.first().weekStart)
-            store.updateData { it.toMutablePreferences().apply { set(key, "friday") } }
+            store.updateData { it.toMutablePreferences().apply { set(key, "feriado") } }
             assertEquals(WeekStart.MONDAY, repository.settings.first().weekStart)
             assertEquals(WeekStart.MONDAY, repository.snapshot().settings.weekStart)
             repository.setWeekStart(WeekStart.SATURDAY)

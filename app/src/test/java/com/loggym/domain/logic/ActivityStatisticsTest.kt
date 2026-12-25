@@ -69,9 +69,9 @@ class ActivityStatisticsTest {
             assertTrue(s.weeks.last().any { it.date == today })
             assertEquals(2, s.trainedDaysInGrid)
         }
-        assertEquals(listOf(1, 0, 2), WeekStart.entries.map { summary(it).thisWeekDays })
-        assertEquals(listOf(2, 1, 1), WeekStart.entries.map { summary(it).weekStreak })
-        assertEquals(listOf(1.0, 2.0, 2.0), WeekStart.entries.map { summary(it).averageDaysPerWeek })
+        assertEquals(listOf(1, 0, 2), listOf(WeekStart.SUNDAY, WeekStart.MONDAY, WeekStart.SATURDAY).map { summary(it).thisWeekDays })
+        assertEquals(listOf(2, 1, 1), listOf(WeekStart.SUNDAY, WeekStart.MONDAY, WeekStart.SATURDAY).map { summary(it).weekStreak })
+        assertEquals(listOf(1.0, 2.0, 2.0), listOf(WeekStart.SUNDAY, WeekStart.MONDAY, WeekStart.SATURDAY).map { summary(it).averageDaysPerWeek })
         assertEquals(summary(WeekStart.MONDAY), ActivityStatistics.summary(days, today))
     }
 }

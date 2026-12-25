@@ -251,7 +251,7 @@ class RootNavigationTest {
         click("Exportar backup")
         compose.onNodeWithTag("tab-home").assertIsNotEnabled()
         val host = compose.activity
-        compose.onNode(hasText("Completo") and hasClickAction() and isEnabled())
+        compose.onNode(hasText("Exportar") and hasClickAction() and isEnabled())
             .assertIsDisplayed()
             .performClick()
 
