@@ -7,24 +7,34 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | ID / origem | Proposta | Refinamento necessário |
 | --- | --- | --- |
 | UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
-| UX-FB-35, etapas 2 a 5 (Rhuan e Henrique) | **Novas estatísticas**: volume por músculo, progressão por exercício e aderência ao plano, em uma tela organizada por assunto. A etapa 1, que guarda os dados, está pronta | Escolha do que entra e em que ordem, definição de cada número e revisão da seção 18 da especificação. [Panorama](decisoes/treino-planejado.md#panorama-das-estatísticas) |
-| UX-FB-36 (Rhuan) | **Legenda de cores no calendário do Histórico**, semelhante à do mapa de frequência das Estatísticas | Aprovado em 25/12/2026 para sair junto com as telas do UX-FB-35 |
+| UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real, comparação entre lados e histórico de mudanças do plano | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
+| UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
+| UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
 
 O UX-FB-30, de 21/12/2026, está só registrado ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026)).
 
-As etapas 2 a 5 do UX-FB-35 estão só registradas. Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
+Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
 
 Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
 RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial) e RF-139 (alternância kg/lb) foram deixados fora da S17 e retirados do backlog em 20/12/2026, por decisão do responsável. Os requisitos continuam na especificação como registro histórico.
 
-O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md) e dado como concluído pelo Rhuan em 21/12/2026. Os itens originalmente fora do MVP, como supersets, RPE, recordes, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
+O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md) e dado como concluído pelo Rhuan em 21/12/2026. Os itens originalmente fora do MVP, como supersets, RPE, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
+## Implementados depois da 0.9.2
+
+Plano aprovado pelo Rhuan em 25/12/2026. [Homologação](homologacao/HOMOLOGACAO-ESTATISTICAS.md) pendente.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-35, etapas 2 a 5 | Estatísticas em quatro abas: volume por músculo, recordes e aderência ao plano. Recordes também na folha do exercício e ao finalizar | [Estatísticas](decisoes/estatisticas.md) |
+| UX-FB-36 | Legenda de cores no calendário do Histórico | [Estatísticas](decisoes/estatisticas.md#telas) |
+
 ## Implementados na 0.9.2
 
-Planos aprovados pelo Rhuan em 24/12/2026. [Semana e divisões](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) foi homologado por ele na mesma data; [planejado, catálogo e subgrupos](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) está pendente. As duas entregas saem juntas na próxima versão.
+Planos aprovados pelo Rhuan em 24/12/2026. [Semana e divisões](homologacao/HOMOLOGACAO-SEMANA-DIVISOES.md) e [planejado, catálogo e subgrupos](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) foram homologados por ele na mesma data.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |

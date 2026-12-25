@@ -391,3 +391,14 @@ UX-FB-33, do Henrique, UX-FB-34, do Rhuan, e etapa 1 do UX-FB-35, dos dois, com 
 - **Dados:** Room **v12**, backup público **v12** e catálogo **v5**. Arquivos v2–v11 continuam importáveis; o app 0.9.1 não abre o v12.
 - **Versão:** 0.9.2 (versionCode 14). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 24/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 24/12/2026](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md).
+
+## Telas de estatísticas
+
+UX-FB-35, etapas 2 a 5, do Rhuan e do Henrique, e UX-FB-36, do Rhuan, com plano aprovado por ele em 25/12/2026. Branch `feature/UX-FB-35-36-estatisticas`, sobre `origin/main` em `139056f` (0.9.2). [Decisão](decisoes/estatisticas.md).
+
+- **Estatísticas:** abas Geral, Músculos, Exercícios e Plano, com detalhe por músculo ligado ao Histórico.
+- **Exercício:** aba Recordes e gráfico de repetições na carga, também na biblioteca e no treino.
+- **Histórico:** legenda no calendário e séries previstas no detalhe do treino. **Home:** recordes ao finalizar.
+- **Dados:** nada muda em Room (v12), backup (v12), DataStore ou catálogo.
+- **Versão:** continua 0.9.2 no código. A mudança para 0.10.0, push, PR, merge e release dependem de homologação e autorização.
+- **Verificação:** [registro de implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-ESTATISTICAS.md).

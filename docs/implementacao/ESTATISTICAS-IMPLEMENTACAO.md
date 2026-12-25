@@ -1,0 +1,57 @@
+# Implementação: telas de estatísticas
+
+Registro de 25/12/2026. Branch `feature/UX-FB-35-36-estatisticas`, sobre `139056f` (0.9.2). [Decisão](../decisoes/estatisticas.md).
+
+## Alterações
+
+- **Regras:** `MuscleStatistics`, `ExerciseRecords`, `PlanAdherence` e a duração em `HistoryStatistics`, sem dependência de Android.
+- **Dados:** duas consultas novas em `SessionDao`, só de leitura. Room v12, backup v12, catálogo v5 e DataStore sem mudança.
+- **Estatísticas:** quatro abas e a tela do músculo, com um arquivo por aba.
+- **Folha do exercício:** aba Recordes e gráfico de repetições na carga. Com fonte grande, as abas rolam em vez de quebrar os nomes.
+- **Histórico:** abre com o filtro escolhido nas Estatísticas, mostra as séries previstas de cada treino e a legenda do calendário.
+- **Home:** recordes no resumo do treino finalizado. A tela agora volta ao topo quando ele aparece; antes, com a lista rolada, o resumo ficava escondido.
+- **Navegação:** um treino aberto pela aba Plano volta para ela. Se for excluído, abre a lista do Histórico, onde dá para desfazer.
+
+## Verificação automática
+
+Windows 11, em 25/12/2026.
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 28 avisos |
+| `testDebugUnitTest` | 657 testes, 0 falhas, 0 erros, 1 ignorado (gerador de demonstração) |
+| Suíte instrumentada completa | 304 testes (161 + 143): 303 aprovados e 1 falha, só no emulador redimensionado (abaixo) |
+
+Emuladores temporários com API 37, em 320×640 e densidade 1, como na CI: um criado nesse tamanho e outro redimensionado para ele. A suíte também rodou em duas metades, uma em 411 dp e a outra em 320 dp, com 304 aprovados (161 + 143), antes de duas correções finais.
+
+- **Falha no emulador redimensionado:** `ExerciseMusclesFlowTest.nativeIsEditedCountsByFactorAndReturnsToTheOriginal` não achou visível um aviso do editor de exercício, tela que esta entrega não altera. Repetido três vezes em cada um, falhou sempre no redimensionado e passou sempre no criado em 320×640.
+- **Testes ajustados para tela pequena:** `PrescriptionClearAndPrefillFlowTest`, `SaveHistoryAndClearFlowTest`, `SessionHistoryAndStatisticsFlowTest` e `HistoryInsightsFlowTest`. A legenda e o cartão novo empurram o conteúdo para baixo, e eles tocavam sem rolar.
+- **Teste travado por uma mudança desta entrega:** `TestViewModelStore.clear()` passou a esperar as tarefas canceladas e, no aparelho, podia bloquear a thread principal. A espera ficou só nos testes JVM.
+- **Defeito encontrado pelo lint e corrigido:** `LocalDate.EPOCH` só existe a partir do Android 14, e abrir as Estatísticas fecharia o app em versões anteriores. Os emuladores, com API 37, não o mostrariam.
+
+## Backups reais
+
+Os dois arquivos fornecidos pelo Rhuan (10 treinos e 180 séries; 7 treinos e 148 séries) foram importados em um banco temporário. O resultado foi comparado com uma conta independente, em Python, feita direto sobre os arquivos. Eles não estão no repositório.
+
+- Séries por músculo: 176 valores, nas quatro janelas, sem diferença.
+- Recordes: 20 e 9, idênticos. Melhores séries e durações também.
+- Aba Plano: vazia, como esperado, porque os treinos são anteriores à 0.9.2.
+
+## Desempenho
+
+Histórico simulado de 3 anos, com 783 treinos e 12.006 séries, no emulador: leitura em 0,5 a 0,6 s e cálculo de cada aba em até 0,3 s, fora da thread principal. É uma medição única, em emulador, e não representa um aparelho específico.
+
+## Mutações
+
+24 regras quebradas de propósito, em músculos, recordes, topo da meta, plano, duração, dados, legenda e filtro: todas detectadas. Uma delas, a leitura de séries não concluídas, só foi detectada depois de reforçar `StatisticsDataTest`.
+
+## Capturas
+
+Todas as abas, o detalhe do músculo, a folha do exercício, o Histórico e a Home, em 411 dp claro e escuro com fonte 1, em 320 dp claro com fonte 1 e em 320 dp claro e escuro com fonte 1,6. Três textos quebravam no meio da palavra com fonte 1,6 e foram corrigidos. As capturas não são versionadas.
+
+## Pendências
+
+- CI com API 35, que depende de push autorizado.
+- Teste em aparelho ou emulador com Android anterior ao 14: só há imagem da API 37 neste computador.
+- TalkBack em aparelho físico.
+- [Homologação humana](../homologacao/HOMOLOGACAO-ESTATISTICAS.md).

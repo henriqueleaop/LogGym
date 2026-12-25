@@ -303,3 +303,7 @@ Plano dos UX-FB-31 e 32 aprovado pelo Rhuan em 24/12/2026, implementado na branc
 ## Treino planejado, catálogo e subgrupos
 
 Plano do UX-FB-33, do UX-FB-34 e da etapa 1 do UX-FB-35 aprovado pelo Rhuan em 24/12/2026, implementado na branch `feature/UX-FB-33-35-catalogo-subgrupos-planejado`, sobre a anterior. Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md) e [subgrupos](decisoes/subgrupos-musculares.md). [Implementação](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md). Versão 0.9.2 (versionCode 14), push, PR e merge autorizados pelo Rhuan em 24/12/2026, com acompanhamento da CI. A release é publicada por ele.
+
+## Telas de estatísticas
+
+Plano das etapas 2 a 5 do UX-FB-35 e do UX-FB-36 aprovado pelo Rhuan em 25/12/2026, implementado na branch `feature/UX-FB-35-36-estatisticas`. [Decisão](decisoes/estatisticas.md), [implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-ESTATISTICAS.md). Push, PR, merge e a versão 0.10.0 ainda não foram autorizados.

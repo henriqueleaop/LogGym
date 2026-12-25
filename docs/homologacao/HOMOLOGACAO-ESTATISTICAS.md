@@ -1,0 +1,43 @@
+# Homologação: telas de estatísticas
+
+Situação: **pendente**. Regras na [decisão](../decisoes/estatisticas.md).
+
+Instale o APK desta branch por cima do atual. Os dados não mudam de formato, então os backups da 0.9.2 continuam valendo nos dois sentidos. Marque cada item com OK, Falhou ou Não testado.
+
+A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao menos um treino completo.
+
+## Geral e Músculos
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F01 | Abra Estatísticas | Quatro abas. Em Geral, séries, recordes e plano da semana; a frequência e o resumo continuam como antes |
+| F02 | Toque em cada número de "Esta semana" | Abre a aba que o explica |
+| F03 | Em Músculos, alterne entre 7, 14, 30 e 90 dias | Os números fazem sentido para o que você treina, com diretas e indiretas separadas e o traço do plano |
+| F04 | Abra um músculo e toque em "Ver treinos" | O Histórico abre filtrado, e "Séries equivalentes" é igual ao "Total no período" do músculo |
+| F05 | Volte a Estatísticas e abra Costas, Ombros ou Peito | Mostra os subgrupos e os exercícios que contribuíram |
+
+## Exercícios e recordes
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F06 | Em Exercícios, confira a melhor série de três exercícios que você conhece bem | Correta |
+| F07 | Abra um exercício em que você subiu repetições sem subir a carga | Em Recordes, aparece como recorde de repetições. Em Evolução, "Repetições na carga" mostra a subida |
+| F08 | Abra o histórico do mesmo exercício pela biblioteca e durante um treino | As mesmas três abas |
+| F09 | Conclua um treino batendo uma carga | O resumo na Home mostra o recorde |
+| F10 | Conclua um treino como parcial | Nenhum recorde é mostrado |
+
+## Plano e Histórico
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F11 | Faça um treino pulando um exercício e trocando outro. Veja a aba Plano | O pulado aparece em "Mais pulados"; as séries do substituto contam como feitas |
+| F12 | Adiante em uma divisão um exercício de outra, na mesma semana, e depois faça a outra sem ele | A semana conta o exercício como feito; o detalhe do segundo treino continua dizendo que faltou |
+| F13 | Abra no Histórico um treino novo e um antigo | O novo mostra as séries previstas; o antigo não mostra nada sobre isso |
+| F14 | No calendário do Histórico, mude de mês | A legenda mostra só as divisões daquele mês, e "Parcial" quando houver |
+
+## Aparência
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F15 | Repita F03, F05, F07 e F11 no tema escuro e com fonte grande | Nada cortado |
+| F16 | Use o TalkBack em Músculos e no gráfico de 12 semanas | Lê o músculo com os números e os valores de cada semana |

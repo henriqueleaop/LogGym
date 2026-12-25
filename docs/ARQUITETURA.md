@@ -69,12 +69,18 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - `session_planned_exercises` guarda o que a divisão previa ao iniciar o treino e não muda depois. `session_exercises.planned_id` e `session_sets.completed_at` completam o registro; nulo quer dizer sem dado. [Decisão](decisoes/treino-planejado.md).
 - `ExerciseSearch`, no domínio, é a única busca de exercícios do app. A lista já sai em ordem de relevância. [Decisão](decisoes/catalogo-e-busca.md).
 
+### Estatísticas
+
+- `StatisticsSource` reúne o que as telas leem. As regras são funções puras no domínio: `MuscleStatistics`, `ExerciseRecords` e `PlanAdherence`, todas a partir de `PerformedExercise` (séries concluídas de treinos concluídos). [Decisão](decisoes/estatisticas.md).
+- Só a aba aberta é calculada, em `Dispatchers.Default`. Nenhum resultado é gravado: uma correção no histórico ou na classificação muda os números na hora.
+- O filtro escolhido nas Estatísticas chega ao Histórico pelo `savedStateHandle` da rota, no mesmo formato em que ele já é salvo.
+
 ### Grupos musculares e participação (S21)
 
 - `MuscleHierarchy` reúne os dois níveis de grupos e a regra de contagem: no grupo vale a maior participação entre os subgrupos. [Decisão](decisoes/subgrupos-musculares.md).
 - `MuscleGroupId` é uma chave nativa (`MuscleGroup`) ou personalizada (`custom:<uuid>`, tabela `custom_muscle_groups`). `MuscleParticipations` reúne grupos, fatores em centésimos e o principal; a coluna `muscle_groups` guarda `back=100,biceps=50`.
 - O histórico lê a classificação atual do exercício. A cópia em `session_exercises` só vale quando o exercício não existe mais e é atualizada na exclusão de um personalizado.
-- O fator é aplicado só em `HistoryFilter`, sobre séries e volume já calculados. Não há fórmula de fator em SQL.
+- O fator é aplicado em `HistoryFilter` e em `MuscleStatistics`, sobre séries e volume já calculados, e um teste confere que os dois dão o mesmo total em todos os grupos. Não há fórmula de fator em SQL.
 - Os rótulos vêm de `LocalMuscleGroups`, alimentado na raiz do app. Excluir um grupo reclassifica quem o usa, no cadastro, nos treinos e no planejado, com a regra de `MuscleHierarchy.without`. `MuscleGroupRepository` só exclui se os impactos confirmados ainda forem os atuais, na mesma transação.
 
 ### Séries, pré-preenchimento e volume
