@@ -8,6 +8,7 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | --- | --- | --- |
 | UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
 | UX-FB-35, etapas 2 a 5 (Rhuan e Henrique) | **Novas estatísticas**: volume por músculo, progressão por exercício e aderência ao plano, em uma tela organizada por assunto. A etapa 1, que guarda os dados, está pronta | Escolha do que entra e em que ordem, definição de cada número e revisão da seção 18 da especificação. [Panorama](decisoes/treino-planejado.md#panorama-das-estatísticas) |
+| UX-FB-36 (Rhuan) | **Legenda de cores no calendário do Histórico**, semelhante à do mapa de frequência das Estatísticas | Aprovado em 25/12/2026 para sair junto com as telas do UX-FB-35 |
 
 O UX-FB-30, de 21/12/2026, está só registrado ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026)).
 

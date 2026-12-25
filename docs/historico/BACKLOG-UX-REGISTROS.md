@@ -558,3 +558,11 @@ Impacto previsto nos dados: músculos, recordes e comparação de séries usam o
 - Falta de dado aparece como falta de dado, e não como zero.
 - Mudar o plano não altera a aderência de treinos já feitos.
 - A tela abre sem travar com histórico longo e funciona em 320 dp, com fonte grande, TalkBack e nos temas claro e escuro. Os gráficos têm o valor também em texto.
+
+### Legenda no calendário do Histórico (Rhuan, 25/12/2026)
+
+| ID | Proposta |
+| --- | --- |
+| UX-FB-36 | "incluir legenda para as cores de treino no calendário do histórico semelhante a do calendário de estatísticas" |
+
+As cores do calendário indicam a divisão do dia, mas só o mapa das Estatísticas diz qual cor é de qual divisão. No mesmo dia, o Rhuan decidiu incluir a legenda na entrega das telas de estatísticas.
