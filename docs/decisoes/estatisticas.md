@@ -93,6 +93,6 @@ Pedidos pelo Rhuan em 25/12/2026, depois de testar as telas (RF-264 a RF-267). S
 
 - Regras puras em `MuscleStatistics`, `ExerciseRecords` e `PlanAdherence`, a partir de `PerformedExercise`. A contagem por grupo continua só em `MuscleHierarchy`.
 - `StatisticsPeriod` reúne as janelas prontas e as datas escolhidas. A lista, o detalhe, a rota e o filtro do Histórico partem dele.
-- O calendário de datas (`RangeDialog`) e os botões de filtro (`FilterControls`) saíram do Histórico para `ui/components` e servem às duas telas. A folha e a tela do exercício têm o mesmo conteúdo.
+- O [seletor de datas](seletor-de-datas.md) e os botões de filtro (`FilterControls`) ficam em `ui/components` e servem às duas telas. A folha e a tela do exercício têm o mesmo conteúdo.
 - `SessionDao.observePerformedSets` e `observePlannedRows` leem apenas treinos concluídos. Só a aba aberta é calculada, fora da thread principal.
 - Um exercício excluído do cadastro continua nas estatísticas, com o nome e a classificação gravados no treino.

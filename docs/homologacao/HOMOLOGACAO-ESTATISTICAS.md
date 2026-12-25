@@ -47,6 +47,19 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 | F23 | Em Exercícios, escolha Costas e depois um subgrupo. Combine com a busca e com a ordem | Só aparece o que atende a tudo. "Todos" remove o filtro, e sem resultado há "Limpar filtros" |
 | F24 | Role a lista filtrada, abra um exercício e volte pela seta e pelo gesto | Abre em tela cheia, com Treinos, Evolução e Recordes. A lista volta igual e no mesmo ponto |
 
+## Seletor de datas
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| F25 | Em Histórico, Período, Personalizado, toque em dois dias de semanas diferentes e aplique | Faixa contínua entre os dias. A lista e o campo mostram o período |
+| F26 | Abra de novo e toque no título do mês. Leve as rodas a uma data de um ano atrás e volte ao calendário | Dia, mês e ano mudam sem passar mês a mês, e o calendário volta nessa data |
+| F27 | Nas rodas, deixe o início depois do fim | Aviso, e "Aplicar" desligado até corrigir |
+| F28 | Com um grupo e um período aplicados, toque no "X" do período | O período sai na hora, sem abrir o seletor. O grupo continua |
+| F29 | Aplique um período em Músculos, abra o seletor e toque em "Limpar" e "Fechar" | A tela volta aos 30 dias sem outra confirmação |
+| F30 | Aplique períodos diferentes na lista de músculos, no detalhe e na aba Histórico | Um não muda o outro |
+| F31 | Edite a data de um treino concluído | O mesmo seletor, com uma data só e sem "Limpar" |
+| F32 | No calendário do Histórico, toque no título | Rodas de mês e ano, só entre o primeiro treino e o mês atual, e "Ir para o mês atual" |
+
 ## Backup
 
 | # | Passo | Esperado |
@@ -57,5 +70,5 @@ A aba Plano só usa treinos feitos a partir da 0.9.2. Para testá-la, faça ao m
 
 | # | Passo | Esperado |
 | --- | --- | --- |
-| F15 | Repita F03, F05, F07 e F11 no tema escuro e com fonte grande | Nada cortado |
-| F16 | Use o TalkBack em Músculos e no gráfico por semana | Lê o músculo com os números e os valores de cada semana |
+| F15 | Repita F03, F05, F07, F11, F25 e F26 no tema escuro e com fonte grande | Nada cortado |
+| F16 | Use o TalkBack em Músculos e no gráfico por semana. No seletor de datas, passe pelos dias e pelas rodas | Lê o músculo com os números e os valores de cada semana. Lê a data inteira e o que ela é no período; as rodas mudam de valor pelo gesto de ajuste |

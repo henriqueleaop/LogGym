@@ -76,6 +76,10 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - "Ver treinos" abre `MuscleHistoryRoute` por cima do músculo: é a mesma `HistoryScreen`, com estado próprio, e o grupo e o período vêm da rota. `ExerciseHistoryRoute` faz o mesmo com o histórico de um exercício.
 - Ao voltar para uma lista, o ViewModel mantém o último resultado enquanto refaz a conta. Passar por "carregando" encurtaria a lista e perderia a rolagem.
 
+### Datas
+
+- Toda escolha de data passa por `DateRangeDialog` ou `SingleDateDialog`, e todo campo de filtro de data, por `DateFilterChip`. Não use o seletor do Material direto em uma tela. [Decisão](decisoes/seletor-de-datas.md).
+
 ### Grupos musculares e participação (S21)
 
 - `MuscleHierarchy` reúne os dois níveis de grupos e a regra de contagem: no grupo vale a maior participação entre os subgrupos. [Decisão](decisoes/subgrupos-musculares.md).

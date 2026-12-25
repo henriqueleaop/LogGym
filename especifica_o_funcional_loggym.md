@@ -624,3 +624,14 @@ Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e b
 | RF-267 | Nas barras de séries diretas e indiretas, só as pontas externas são arredondadas. |
 
 Decisão: [telas de estatísticas](docs/decisoes/estatisticas.md).
+
+## Seletor de datas
+
+| RF | Requisito |
+| --- | --- |
+| RF-268 | Toda escolha de data usa o mesmo seletor, com calendário por mês e rodas de dia, mês e ano, para datas únicas e períodos. |
+| RF-269 | O campo de um filtro de data aplicado mostra um "X", que remove o filtro sem abrir o seletor. |
+| RF-270 | O seletor permite limpar a escolha. Se havia um filtro aplicado, ele sai na hora, sem outra confirmação. |
+| RF-271 | O calendário do Histórico permite ir a um mês pelas rodas de mês e ano, entre o primeiro treino e o mês atual. |
+
+Decisão: [seletor de datas](docs/decisoes/seletor-de-datas.md).

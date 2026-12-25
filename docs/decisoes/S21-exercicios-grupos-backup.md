@@ -4,6 +4,8 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 
 ## UX-FB-28: seletor de período
 
+*Substituído em 25/12/2026 pelo [seletor de datas único](seletor-de-datas.md).*
+
 - O cabeçalho do seletor de datas mostra "Início" e "Fim", cada um com sua data. Quando não cabem lado a lado, ficam em duas linhas. A data não quebra no meio de uma palavra e a fonte não é reduzida.
 - Abaixo de 360 dp de largura, a grade de dias encolhe na proporção da tela. Antes, a coluna de sábado ficava cortada.
 - Um único dia tocado vale como início e fim. A conversão de datas (UTC do seletor para o dia local) não muda.

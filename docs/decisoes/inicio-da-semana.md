@@ -17,7 +17,7 @@ Restaurar um backup antigo desfaz a escolha feita no aparelho. A confirmação d
 ## Como funciona
 
 - `WeekStart` guarda a chave estável e a regra `weekOf`, usada por `HistoryFilter`, `ActivityStatistics` e pelo calendário.
-- O seletor de período é o do Material 3, que tira o primeiro dia da região do idioma. `rangeLocale` escolhe uma região em português que comece no dia desejado; os textos continuam iguais. O teste confere os dois pontos no aparelho.
+- O seletor de período é o do Material 3, que tira o primeiro dia da região do idioma. `rangeLocale` escolhe uma região em português que comece no dia desejado; os textos continuam iguais. O teste confere os dois pontos no aparelho. *Substituído em 25/12/2026 pelo [seletor próprio](seletor-de-datas.md), que usa `WeekStart` direto.*
 - A preferência entra na comparação do backup automático. A primeira execução depois de atualizar pode gravar uma cópia a mais.
 
 ## O que substitui

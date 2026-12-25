@@ -75,7 +75,28 @@ Pedidos pelo Rhuan em 25/12/2026, depois de testar as telas. [Regras](../decisoe
 | Suíte instrumentada completa | 308 testes, todos aprovados nos dois emuladores: 320×640 com densidade 1, como na CI, e 411 dp |
 | Mutações | 13 regras quebradas de propósito, todas detectadas |
 
-Os emuladores usam API 37. A troca do enum veio depois da suíte completa; com ela, foram repetidos os 12 testes das telas afetadas, em 320×640. Capturas em 411 dp e 320 dp, claro e escuro com fonte 1, e em 320 dp escuro com fonte 1,6. O filtro "Personalizado" do Histórico corta o fim da data com fonte 1,6, como já fazia.
+Os emuladores usam API 37. A troca do enum veio depois da suíte completa; com ela, foram repetidos os 12 testes das telas afetadas, em 320×640. Capturas em 411 dp e 320 dp, claro e escuro com fonte 1, e em 320 dp escuro com fonte 1,6. O filtro "Personalizado" do Histórico corta o fim da data com fonte 1,6, como já fazia (corrigido no [seletor de datas](#seletor-de-datas)).
+
+## Seletor de datas
+
+Pedido pelo Rhuan em 25/12/2026, com capturas de referência. [Regras](../decisoes/seletor-de-datas.md). Room, backup, catálogo e DataStore não mudam.
+
+- **Componente:** `DateDialog.kt` (janela e calendário), `DateWheels.kt` (rodas), `DateSelection.kt` (regras) e `DateFilterChip` em `FilterControls.kt` (campo com o "X"). O app não usa mais o seletor de datas do Material.
+- **Telas:** filtro do Histórico, lista e detalhe dos músculos e data de um treino concluído. O calendário mensal do Histórico ganhou as rodas de mês e ano.
+- **Início da semana:** a data de um treino concluído seguia a região do aparelho e agora segue as Configurações.
+- **Deixa de existir:** digitar a data no teclado, que era do seletor do Material. As rodas cumprem esse papel.
+- **Tela deitada:** as datas e as ações ficam ao lado do calendário. Uma captura mostrou que, empilhadas, escondiam o centro das rodas.
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 28 avisos, como antes |
+| `testDebugUnitTest` | 677 testes, 0 falhas, 0 erros, 1 ignorado (gerador de demonstração) |
+| Suíte instrumentada completa | 321 testes em cada emulador: 321 aprovados em 411 dp; 320 aprovados e 1 falha em 320×640 (abaixo) |
+| Depois da suíte | O arranjo para tela deitada veio depois dela. Repetidos os 25 testes das três classes que usam datas, nos dois emuladores, e os 18 do seletor com a tela deitada: todos aprovados |
+| Mutações | 19 regras quebradas de propósito, todas detectadas |
+
+- **Falha encontrada:** `ExerciseMusclesFlowTest.nativeIsEditedCountsByFactorAndReturnsToTheOriginal`, a mesma registrada acima no emulador redimensionado. Em tela pequena, o teclado pode cobrir o aviso abaixo do campo, e o teste não rolava até ele. Com a correção do teste, a classe passou duas vezes em cada emulador, os dois em 320×640.
+- **Capturas:** 411 dp e 320 dp, claro e escuro, com fonte 1; 320 dp escuro com fonte 1,6; e tela deitada, claro e escuro.
 
 ## Pendências
 
