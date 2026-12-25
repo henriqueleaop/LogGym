@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +49,11 @@ fun SectionHeading(title: String) {
 
 @Composable
 fun OperationError(onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss,
-        text = { Text(stringResource(R.string.operation_failed)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss_error)) } })
+    LogGymDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.operation_failed_title),
+        confirmButton = { DialogAction(stringResource(R.string.dismiss_error), onDismiss) },
+    ) {
+        Text(stringResource(R.string.operation_failed))
+    }
 }

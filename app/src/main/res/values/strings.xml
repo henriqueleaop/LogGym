@@ -322,6 +322,7 @@
     <string name="wrong_workout_warning">Esta divisão não pertence ao plano ativo.</string>
     <string name="session_start_error">Não foi possível iniciar. Tente novamente.</string>
     <string name="session_discard_error">Não foi possível descartar. Tente novamente.</string>
+    <string name="operation_failed_title">Algo deu errado</string>
     <string name="operation_failed">Não foi possível concluir. Tente novamente.</string>
     <string name="load_failed">Não foi possível carregar os dados. Tente novamente.</string>
     <string name="dismiss_error">Fechar aviso</string>

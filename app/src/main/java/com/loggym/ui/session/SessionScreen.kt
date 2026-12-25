@@ -4,6 +4,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.runtime.key
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.ui.components.ExerciseReorderState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.withFrameNanos
@@ -582,75 +584,74 @@ fun SessionScreen(
     }
     state.dialog?.let { dialog ->
         val removeTarget = state.session?.exercises?.firstOrNull { it.id == state.removeExerciseId }
-        AlertDialog(
+        LogGymDialog(
             onDismissRequest = viewModel::dismissDialog,
-            title = { Text(when (dialog) {
+            title = when (dialog) {
                 SessionDialog.CLEAR_EXERCISE -> resources.getString(R.string.clear_exercise_named,
                     state.session?.exercises?.firstOrNull { it.id == state.clearExerciseId }?.name.orEmpty())
                 SessionDialog.REMOVE_EXERCISE -> resources.getString(R.string.remove_exercise_named,
                     removeTarget?.name.orEmpty())
                 SessionDialog.DISCARD -> resources.getString(R.string.ui_descartar_treino)
                 SessionDialog.FINISH -> resources.getString(R.string.ui_finalizar_treino_2)
-            }) },
-            text = {
-                when (dialog) {
-                    SessionDialog.CLEAR_EXERCISE -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                        Text(stringResource(R.string.clear_exercise_help))
-                        state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                    }
-                    SessionDialog.REMOVE_EXERCISE -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                        Text(stringResource(R.string.remove_exercise_help))
-                        val completedCount = removeTarget?.sets?.count { it.isCompleted } ?: 0
-                        if (completedCount > 0) {
-                            Text(
-                                pluralStringResource(R.plurals.remove_exercise_completed_warning, completedCount, completedCount),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                    }
-                    SessionDialog.DISCARD -> Text(
-                        resources.getString(R.string.ui_o_treino_em_andamento_sera_apagado_e_nao_aparecera_no_historico),
-                    )
-                    SessionDialog.FINISH -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                        val pending = state.session?.pendingSetCount ?: 0
-                        if (pending > 0) Text(resources.getQuantityString(R.plurals.pending_sets, pending, pending))
-                        val half = state.session?.halfDoneSetCount ?: 0
-                        if (half > 0) Text(resources.getQuantityString(R.plurals.half_done_sets, half, half),
-                            color = MaterialTheme.colorScheme.error)
-                        if (state.incompleteCount > 0) Text(resources.getQuantityString(R.plurals.incomplete_sets, state.incompleteCount, state.incompleteCount))
-                        // S15: registro parcial — conta presença, fica fora das métricas; pode ser alterado no histórico.
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish-partial")
-                                .toggleable(value = state.finishAsPartial, enabled = !state.busy, role = Role.Switch,
-                                    onValueChange = viewModel::setFinishAsPartial),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.partial_record), style = MaterialTheme.typography.bodyLarge)
-                                Text(stringResource(R.string.partial_record_hint), style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(checked = state.finishAsPartial, onCheckedChange = null)
-                        }
-                    }
-                }
             },
-            confirmButton = { TextButton(enabled = !state.busy, onClick = {
+            confirmButton = { DialogAction(resources.getString(when (dialog) {
+                SessionDialog.CLEAR_EXERCISE -> R.string.clear_action
+                SessionDialog.REMOVE_EXERCISE -> R.string.remove_action
+                SessionDialog.DISCARD -> R.string.ui_descartar
+                SessionDialog.FINISH -> R.string.ui_finalizar
+            }), {
                 when (dialog) {
                     SessionDialog.CLEAR_EXERCISE -> viewModel.confirmClearExercise()
                     SessionDialog.REMOVE_EXERCISE -> viewModel.confirmRemoveExercise()
                     SessionDialog.DISCARD -> viewModel.confirmDiscard()
                     SessionDialog.FINISH -> viewModel.confirmFinish()
                 }
-            }) { Text(resources.getString(when (dialog) {
-                SessionDialog.CLEAR_EXERCISE -> R.string.clear_action
-                SessionDialog.REMOVE_EXERCISE -> R.string.remove_action
-                SessionDialog.DISCARD -> R.string.ui_descartar
-                SessionDialog.FINISH -> R.string.ui_finalizar
-            })) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissDialog, enabled = !state.busy) { Text(resources.getString(R.string.ui_cancelar)) } },
-        )
+            }, enabled = !state.busy, destructive = dialog != SessionDialog.FINISH) },
+            dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), viewModel::dismissDialog, enabled = !state.busy) },
+        ) {
+            when (dialog) {
+                SessionDialog.CLEAR_EXERCISE -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    Text(stringResource(R.string.clear_exercise_help))
+                    state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                }
+                SessionDialog.REMOVE_EXERCISE -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    Text(stringResource(R.string.remove_exercise_help))
+                    val completedCount = removeTarget?.sets?.count { it.isCompleted } ?: 0
+                    if (completedCount > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.remove_exercise_completed_warning, completedCount, completedCount),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                }
+                SessionDialog.DISCARD -> Text(
+                    resources.getString(R.string.ui_o_treino_em_andamento_sera_apagado_e_nao_aparecera_no_historico),
+                )
+                SessionDialog.FINISH -> Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    val pending = state.session?.pendingSetCount ?: 0
+                    if (pending > 0) Text(resources.getQuantityString(R.plurals.pending_sets, pending, pending))
+                    val half = state.session?.halfDoneSetCount ?: 0
+                    if (half > 0) Text(resources.getQuantityString(R.plurals.half_done_sets, half, half),
+                        color = MaterialTheme.colorScheme.error)
+                    if (state.incompleteCount > 0) Text(resources.getQuantityString(R.plurals.incomplete_sets, state.incompleteCount, state.incompleteCount))
+                    // S15: registro parcial — conta presença, fica fora das métricas; pode ser alterado no histórico.
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish-partial")
+                            .toggleable(value = state.finishAsPartial, enabled = !state.busy, role = Role.Switch,
+                                onValueChange = viewModel::setFinishAsPartial),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.partial_record), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.partial_record_hint), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = state.finishAsPartial, onCheckedChange = null)
+                    }
+                }
+            }
+        }
     }
     when (val current = addExerciseDialog) {
         is SessionAddExerciseDialog.PickExercise -> {
@@ -791,8 +792,8 @@ private fun AllDoneDialog(elapsedSeconds: Long, metrics: SessionSummaryMetrics, 
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             com.loggym.ui.components.ConfettiBurst(Modifier.fillMaxSize())
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp, modifier = Modifier.padding(horizontal = 32.dp).fillMaxWidth().testTag("all-done-dialog")) {
+            Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor,
+                tonalElevation = AlertDialogDefaults.TonalElevation, modifier = Modifier.padding(horizontal = 32.dp).fillMaxWidth().testTag("all-done-dialog")) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🎉", style = MaterialTheme.typography.displayMedium, modifier = Modifier.clearAndSetSemantics {})

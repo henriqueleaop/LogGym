@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -37,31 +38,39 @@ internal fun FilterButton(tag: String, title: String, value: String?, onClick: (
             .then(if (value == null) Modifier else Modifier.semantics { contentDescription = "$title: $value" }))
 }
 
+/** Filtro de data: o mesmo campo dos outros filtros, com o ícone de calendário. */
+@Composable
+internal fun DateFilterChip(tag: String, title: String, value: String?, onClick: () -> Unit, onClear: () -> Unit) =
+    ClearableFilterChip(tag, title, value, stringResource(R.string.date_filter_clear), onClick, onClear, icon = Icons.Filled.DateRange)
+
 /**
- * Filtro de data. Sem período aplicado ([value] nulo), abre o seletor; com ele, mostra as datas e um "X" que só remove o
- * filtro. São dois alvos lado a lado, para o "X" nunca abrir o seletor.
+ * Filtro com "X". Sem [value], abre as opções; com ele, mostra a escolha e um "X" que só remove este filtro. São dois alvos
+ * lado a lado, para o "X" nunca abrir as opções. Sem [icon], o campo vazio mostra a seta de lista.
  */
 @Composable
-internal fun DateFilterChip(tag: String, title: String, value: String?, onClick: () -> Unit, onClear: () -> Unit) {
-    if (value == null) return FilterChip(selected = false, onClick = onClick, label = { Text(title) }, modifier = Modifier.testTag(tag),
-        leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) })
+internal fun ClearableFilterChip(tag: String, title: String, value: String?, clearLabel: String, onClick: () -> Unit, onClear: () -> Unit,
+    icon: ImageVector? = null) {
+    if (value == null) return if (icon == null) FilterButton(tag, title, null, onClick)
+    else FilterChip(selected = false, onClick = onClick, label = { Text(title) }, modifier = Modifier.testTag(tag),
+        leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) })
     val open = remember { MutableInteractionSource() }
     val clear = remember { MutableInteractionSource() }
     Box(contentAlignment = Alignment.CenterEnd) {
         Box(Modifier.heightIn(min = LogGymSpacing.touchTarget).clickable(open, indication = null, role = Role.Button, onClick = onClick)
             .testTag(tag).semantics { contentDescription = "$title: $value"; selected = true }, contentAlignment = Alignment.Center) {
-            Surface(Modifier.heightIn(min = FilterChipDefaults.Height).clip(FilterChipDefaults.shape).indication(open, ripple()), FilterChipDefaults.shape,
+            // Mesmo com um nome curto, sobra um alvo de 48 dp à esquerda do "X".
+            Surface(Modifier.widthIn(min = 104.dp).heightIn(min = FilterChipDefaults.Height).clip(FilterChipDefaults.shape).indication(open, ripple()), FilterChipDefaults.shape,
                 MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) {
-                Row(Modifier.padding(start = LogGymSpacing.small, end = 34.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                    Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize), tint = MaterialTheme.colorScheme.primary)
-                    Text(value, style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.padding(start = if (icon == null) LogGymSpacing.screen else LogGymSpacing.small, end = 34.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    if (icon != null) Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize), tint = MaterialTheme.colorScheme.primary)
+                    Text(value, Modifier.widthIn(max = 220.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         Box(Modifier.size(LogGymSpacing.touchTarget).clickable(clear, indication = null, role = Role.Button, onClick = onClear).testTag("$tag-clear")
             .padding(end = LogGymSpacing.small), contentAlignment = Alignment.CenterEnd) {
-            Icon(Icons.Filled.Close, stringResource(R.string.date_filter_clear), Modifier.size(FilterChipDefaults.IconSize)
+            Icon(Icons.Filled.Close, clearLabel, Modifier.size(FilterChipDefaults.IconSize)
                 .indication(clear, ripple(bounded = false, radius = 16.dp)), tint = MaterialTheme.colorScheme.onSecondaryContainer)
         }
     }
@@ -73,22 +82,21 @@ internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sel
     var query by rememberSaveable { mutableStateOf("") }
     val key = ExerciseNames.searchKey(query)
     val visible = if (key.isEmpty()) options else options.filter { ExerciseNames.searchKey(it.second).contains(key) }
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
+        title = title,
         modifier = Modifier.testTag("history-filter-dialog"),
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                if (options.size > 15) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.history_filter_search)) }, singleLine = true)
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    if (key.isEmpty()) item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
-                    items(visible) { (value, label) -> ChoiceRow(label, value == selected) { onPick(value) } }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        confirmButton = {},
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+        scrollable = false,
+    ) {
+        if (options.size > 15) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.history_filter_search)) }, singleLine = true)
+        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+            if (key.isEmpty()) item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+            items(visible) { (value, label) -> ChoiceRow(label, value == selected) { onPick(value) } }
+        }
+    }
 }
 
 @Composable

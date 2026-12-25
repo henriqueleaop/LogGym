@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -74,6 +73,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
@@ -223,20 +224,17 @@ fun HomeScreen(
 
     draftToDiscard?.let { sessionId ->
         // RF-104: o descarte exige confirmação explícita.
-        AlertDialog(
+        LogGymDialog(
             onDismissRequest = { draftToDiscard = null },
-            title = { Text(resources.getString(R.string.ui_descartar_treino)) },
-            text = { Text(resources.getString(R.string.ui_o_treino_em_andamento_sera_apagado_e_nao_aparecera_no_historico)) },
-            confirmButton = {
-                TextButton(enabled = !state.isBusy, onClick = {
+            title = resources.getString(R.string.ui_descartar_treino),
+            confirmButton = { DialogAction(resources.getString(R.string.ui_descartar), {
                     viewModel.discardDraft(sessionId)
                     draftToDiscard = null
-                }) { Text(resources.getString(R.string.ui_descartar)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { draftToDiscard = null }) { Text(resources.getString(R.string.ui_cancelar)) }
-            },
-        )
+                }, enabled = !state.isBusy, destructive = true) },
+            dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), { draftToDiscard = null }) },
+        ) {
+            Text(resources.getString(R.string.ui_o_treino_em_andamento_sera_apagado_e_nao_aparecera_no_historico))
+        }
     }
 }
 

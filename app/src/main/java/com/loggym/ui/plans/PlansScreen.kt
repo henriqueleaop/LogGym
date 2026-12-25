@@ -3,6 +3,9 @@ package com.loggym.ui.plans
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.components.NameDialog
 import com.loggym.ui.navigation.RootNavigationLock
 
 import com.loggym.ui.components.LoadError
@@ -19,12 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -36,7 +36,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -204,38 +203,42 @@ fun PlansScreen(
     }
 
     when (val current = dialog) {
-        is PlansDialog.CreatePlan -> CreatePlanDialog(
-            dialog = current,
+        is PlansDialog.CreatePlan -> NameDialog(
+            title = resources.getString(R.string.ui_novo_plano),
+            label = resources.getString(R.string.ui_nome_do_plano),
+            name = current.name,
+            showBlankError = current.showBlankError,
             onNameChange = viewModel::onPlanNameChange,
             onConfirm = { viewModel.createPlan(onCreated = onOpenPlan) },
             onDismiss = viewModel::dismissDialog,
+            confirmLabel = resources.getString(R.string.ui_criar),
         )
         PlansDialog.ChooseTemplate -> ChooseTemplateDialog(
             templates = viewModel.templates,
             onSelect = viewModel::createFromTemplate,
             onDismiss = viewModel::dismissDialog,
         )
-        is PlansDialog.AskActivate -> AlertDialog(
+        is PlansDialog.AskActivate -> LogGymDialog(
             onDismissRequest = viewModel::dismissDialog,
-            title = { Text(resources.getString(R.string.ui_plano_criado)) },
-            text = { Text(resources.getString(R.string.ui_ativar_agora_o_plano_ativo_e_o_usado_para_iniciar_treinos)) },
-            confirmButton = { TextButton(onClick = { viewModel.activate(current.planId) }) { Text(resources.getString(R.string.ui_ativar)) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissDialog) { Text(resources.getString(R.string.ui_agora_nao)) } },
-        )
-        is PlansDialog.ConfirmDelete -> AlertDialog(
+            title = resources.getString(R.string.ui_plano_criado),
+            confirmButton = { DialogAction(resources.getString(R.string.ui_ativar), { viewModel.activate(current.planId) }) },
+            dismissButton = { DialogAction(resources.getString(R.string.ui_agora_nao), viewModel::dismissDialog) },
+        ) {
+            Text(resources.getString(R.string.ui_ativar_agora_o_plano_ativo_e_o_usado_para_iniciar_treinos))
+        }
+        is PlansDialog.ConfirmDelete -> LogGymDialog(
             onDismissRequest = viewModel::dismissDialog,
-            title = { Text(resources.getString(R.string.ui_excluir_1_s, current.plan.name)) },
-            text = {
-                val activeWarning = if (current.plan.isActive) {
-                    resources.getString(R.string.ui_este_e_o_plano_ativo_voce_ficara_sem_plano_ativo_ate_escolher_outro)
-                } else {
-                    ""
-                }
-                Text(resources.getString(R.string.ui_1_sos_treinos_ja_registrados_no_historico_nao_mudam, activeWarning))
-            },
-            confirmButton = { TextButton(onClick = viewModel::confirmDelete) { Text(resources.getString(R.string.ui_excluir)) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissDialog) { Text(resources.getString(R.string.ui_cancelar)) } },
-        )
+            title = resources.getString(R.string.ui_excluir_1_s, current.plan.name),
+            confirmButton = { DialogAction(resources.getString(R.string.ui_excluir), viewModel::confirmDelete, destructive = true) },
+            dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), viewModel::dismissDialog) },
+        ) {
+            val activeWarning = if (current.plan.isActive) {
+                resources.getString(R.string.ui_este_e_o_plano_ativo_voce_ficara_sem_plano_ativo_ate_escolher_outro)
+            } else {
+                ""
+            }
+            Text(resources.getString(R.string.ui_1_sos_treinos_ja_registrados_no_historico_nao_mudam, activeWarning))
+        }
         null -> Unit
     }
 }
@@ -280,66 +283,34 @@ private fun PlanCard(plan: PlanSummary, onOpen: () -> Unit, onActivate: () -> Un
 }
 
 @Composable
-private fun CreatePlanDialog(
-    dialog: PlansDialog.CreatePlan,
-    onNameChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.ui_novo_plano)) },
-        text = {
-            OutlinedTextField(
-                value = dialog.name,
-                onValueChange = onNameChange,
-                label = { Text(resources.getString(R.string.ui_nome_do_plano)) },
-                singleLine = true,
-                isError = dialog.showBlankError,
-                supportingText = { if (dialog.showBlankError) Text(resources.getString(R.string.ui_informe_um_nome)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(resources.getString(R.string.ui_criar)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
-}
-
-@Composable
 private fun ChooseTemplateDialog(
     templates: List<PlanTemplate>,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val resources = LocalResources.current
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
-        title = { Text(resources.getString(R.string.ui_planos_prontos)) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
-            ) {
-                templates.forEach { template ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(template.key) }
-                            .padding(vertical = 8.dp),
-                    ) {
-                        Text(template.name, style = MaterialTheme.typography.titleMedium)
-                        Text(template.description, style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            template.workouts.joinToString(" · ") { it.name },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        },
+        title = resources.getString(R.string.ui_planos_prontos),
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(resources.getString(R.string.ui_cancelar)) } },
-    )
+        dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), onDismiss) },
+        spacing = LogGymSpacing.extraSmall,
+    ) {
+        templates.forEach { template ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect(template.key) }
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(template.name, style = MaterialTheme.typography.titleMedium)
+                Text(template.description, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    template.workouts.joinToString(" · ") { it.name },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }

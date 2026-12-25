@@ -18,6 +18,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.logic.HistoryFilter
 import com.loggym.domain.logic.HistoryFilterResult
@@ -101,34 +103,35 @@ private fun GroupDialog(used: Set<MuscleGroupId>, selected: MuscleGroupId?, onDi
     val options = rememberMuscleGroupOptions(used)
     val hierarchy = LocalMuscleGroups.current.hierarchy
     var expanded by rememberSaveable { mutableStateOf(selected?.takeIf { hierarchy.parentOf(it) != null }?.let { hierarchy.rootOf(it).key }) }
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
+        title = stringResource(R.string.history_filter_group),
         modifier = Modifier.testTag("history-filter-dialog"),
-        title = { Text(stringResource(R.string.history_filter_group)) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
-                options.forEach { (group, all) ->
-                    val subgroups = all.filter { it in used }
-                    val open = expanded == group.key
-                    item(key = group.key) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            ChoiceRow(group.optionLabel(), selected == group, Modifier.weight(1f)) { onPick(group) }
-                            if (subgroups.isNotEmpty()) IconButton(onClick = { expanded = group.key.takeUnless { open } },
-                                modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("history-group-expand-${group.key}")) {
-                                Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                    stringResource(if (open) R.string.muscle_groups_collapse else R.string.muscle_groups_expand, group.label()))
-                            }
+        confirmButton = {},
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+        scrollable = false,
+    ) {
+        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+            item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+            options.forEach { (group, all) ->
+                val subgroups = all.filter { it in used }
+                val open = expanded == group.key
+                item(key = group.key) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChoiceRow(group.optionLabel(), selected == group, Modifier.weight(1f)) { onPick(group) }
+                        if (subgroups.isNotEmpty()) IconButton(onClick = { expanded = group.key.takeUnless { open } },
+                            modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("history-group-expand-${group.key}")) {
+                            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                stringResource(if (open) R.string.muscle_groups_collapse else R.string.muscle_groups_expand, group.label()))
                         }
                     }
-                    if (open) items(subgroups, key = { it.key }) { subgroup ->
-                        ChoiceRow(subgroup.optionLabel(), selected == subgroup, Modifier.padding(start = LogGymSpacing.screen)) { onPick(subgroup) }
-                    }
+                }
+                if (open) items(subgroups, key = { it.key }) { subgroup ->
+                    ChoiceRow(subgroup.optionLabel(), selected == subgroup, Modifier.padding(start = LogGymSpacing.screen)) { onPick(subgroup) }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        }
+    }
 }
 
 /**

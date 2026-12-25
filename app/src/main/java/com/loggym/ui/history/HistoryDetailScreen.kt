@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.WeightFormat
@@ -276,46 +278,40 @@ private fun EditTimesDialog(session: Session, today: LocalDate, weekStart: WeekS
     var endTime by remember { mutableStateOf(end.toLocalTime().withSecond(0).withNano(0)) }
     var picker by remember { mutableStateOf<String?>(null) }
     val (newStart, newEnd) = resolveTimes(date, startTime, endTime, zone)
-    AlertDialog(
+    LogGymDialog(
         onDismissRequest = onDismiss,
+        title = stringResource(R.string.history_edit_times),
         modifier = Modifier.testTag("history-times-dialog"),
-        title = { Text(stringResource(R.string.history_edit_times)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-                PickerRow(stringResource(R.string.history_edit_date), DateLabel.format(date).replace(".", "")
-                    .replaceFirstChar { it.titlecase(PtBr) }, "history-times-date") { picker = "date" }
-                PickerRow(stringResource(R.string.history_edit_start), TimeLabel.format(startTime), "history-times-start") { picker = "start" }
-                PickerRow(stringResource(R.string.history_edit_end), TimeLabel.format(endTime) +
-                    if (newEnd.atZone(zone).toLocalDate() != date) " " + stringResource(R.string.history_edit_next_day) else "",
-                    "history-times-end") { picker = "end" }
-                Text(stringResource(R.string.history_edit_duration, compactDuration(java.time.Duration.between(newStart, newEnd).seconds)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(newStart, newEnd) }, enabled = !busy, modifier = Modifier.testTag("history-times-save")) {
-                Text(stringResource(R.string.ui_salvar))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
-    )
+        confirmButton = { DialogAction(stringResource(R.string.ui_salvar), { onSave(newStart, newEnd) }, modifier = Modifier.testTag("history-times-save"), enabled = !busy) },
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss, enabled = !busy) },
+        spacing = LogGymSpacing.extraSmall,
+    ) {
+        PickerRow(stringResource(R.string.history_edit_date), DateLabel.format(date).replace(".", "")
+            .replaceFirstChar { it.titlecase(PtBr) }, "history-times-date") { picker = "date" }
+        PickerRow(stringResource(R.string.history_edit_start), TimeLabel.format(startTime), "history-times-start") { picker = "start" }
+        PickerRow(stringResource(R.string.history_edit_end), TimeLabel.format(endTime) +
+            if (newEnd.atZone(zone).toLocalDate() != date) " " + stringResource(R.string.history_edit_next_day) else "",
+            "history-times-end") { picker = "end" }
+        Text(stringResource(R.string.history_edit_duration, compactDuration(java.time.Duration.between(newStart, newEnd).seconds)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     when (picker) {
         "date" -> SingleDateDialog(date, today, weekStart, onDismiss = { picker = null }) { date = it; picker = null }
         "start", "end" -> {
             val initial = if (picker == "start") startTime else endTime
             val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-            AlertDialog(
+            LogGymDialog(
                 onDismissRequest = { picker = null },
-                text = { TimePicker(state) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val chosen = LocalTime.of(state.hour, state.minute)
-                        if (picker == "start") startTime = chosen else endTime = chosen
-                        picker = null
-                    }) { Text(stringResource(R.string.ui_ok)) }
-                },
-                dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.ui_cancelar)) } },
-            )
+                title = stringResource(if (picker == "start") R.string.history_edit_start else R.string.history_edit_end),
+                confirmButton = { DialogAction(stringResource(R.string.ui_ok), {
+                    val chosen = LocalTime.of(state.hour, state.minute)
+                    if (picker == "start") startTime = chosen else endTime = chosen
+                    picker = null
+                }) },
+                dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), { picker = null }) },
+            ) {
+                TimePicker(state, Modifier.align(Alignment.CenterHorizontally))
+            }
         }
     }
 }
