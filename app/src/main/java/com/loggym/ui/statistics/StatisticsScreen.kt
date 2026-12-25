@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -16,13 +15,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.domain.logic.ExerciseStanding
+import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.model.MuscleGroupId
-import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
-import com.loggym.ui.history.EXERCISE_HISTORY_RECORDS
-import com.loggym.ui.history.ExerciseHistoryHost
 import com.loggym.ui.theme.LogGymSpacing
 
 private fun StatisticsTab.labelRes() = when (this) {
@@ -37,13 +35,16 @@ private fun StatisticsTab.labelRes() = when (this) {
 @Composable
 fun StatisticsScreen(
     onOpenDay: ((java.time.LocalDate) -> Unit)? = null,
-    onOpenMuscle: (MuscleGroupId, com.loggym.domain.logic.StatisticsWindow) -> Unit = { _, _ -> },
+    onOpenMuscle: (MuscleGroupId, StatisticsPeriod) -> Unit = { _, _ -> },
+    onOpenExercise: (ExerciseStanding) -> Unit = {},
     onOpenSession: (Long) -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
-    var exercise by rememberSaveable(saver = ExerciseTargetSaver) { mutableStateOf(null) }
+    val muscleOrder by viewModel.muscleOrder.collectAsStateWithLifecycle()
+    // Cada aba tem a própria rolagem, mantida ao trocar de aba e ao voltar de um detalhe.
+    val lists = StatisticsTab.entries.associateWith { rememberLazyListState() }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.statistics_title), Modifier.semantics { heading() }) })
@@ -58,21 +59,19 @@ fun StatisticsScreen(
                         modifier = Modifier.testTag("statistics-tab-${tab.name}"))
                 }
             }
-            // Cada aba tem a própria rolagem.
-            key(state.tab) {
-                val list = rememberLazyListState()
-                LazyColumn(Modifier.fillMaxSize().testTag("statistics-list"), list, PaddingValues(LogGymSpacing.screen),
+            // Fora da lista: com um único item ela perderia a posição a que precisa voltar.
+            if (state.isLoading) LoadingState(Modifier.padding(LogGymSpacing.screen))
+            else key(state.tab) {
+                LazyColumn(Modifier.fillMaxSize().testTag("statistics-list"), lists.getValue(state.tab), PaddingValues(LogGymSpacing.screen),
                     verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
                     when {
-                        state.isLoading -> item(key = "loading") { LoadingState() }
                         state.failed -> item(key = "error") { LoadError(viewModel::retry, stringResource(R.string.statistics_load_error)) }
                         state.overview == null -> item(key = "empty") { EmptyState(stringResource(R.string.statistics_empty)) }
                         else -> when (state.tab) {
                             StatisticsTab.GENERAL -> generalItems(state, onOpenDay, viewModel::selectTab)
-                            StatisticsTab.MUSCLES -> muscleItems(state, viewModel::selectWindow) { onOpenMuscle(it, state.window) }
-                            StatisticsTab.EXERCISES -> exerciseItems(state, query, viewModel::onQueryChange, viewModel::selectOrder) {
-                                exercise = ExerciseTargetRef(it.exerciseId, it.name, it.trackingType)
-                            }
+                            StatisticsTab.MUSCLES -> muscleItems(state, muscleOrder, viewModel::selectMusclePeriod, viewModel::selectMuscleOrder) { onOpenMuscle(it, state.musclePeriod) }
+                            StatisticsTab.EXERCISES -> exerciseItems(state, query, viewModel::onQueryChange, viewModel::selectGroup, viewModel::selectOrder,
+                                viewModel::clearExerciseFilters, onOpenExercise)
                             StatisticsTab.PLAN -> planItems(state, viewModel::selectPeriod, onOpenSession)
                         }
                     }
@@ -80,17 +79,7 @@ fun StatisticsScreen(
             }
         }
     }
-    exercise?.let { target ->
-        ExerciseHistoryHost(target.id, target.name, target.type, onClose = { exercise = null }, initialTab = EXERCISE_HISTORY_RECORDS)
-    }
 }
-
-/** Exercício com a folha aberta; sobrevive à rotação mesmo que ele não exista mais no cadastro. */
-internal data class ExerciseTargetRef(val id: Long, val name: String, val type: TrackingType)
-
-internal val ExerciseTargetSaver = androidx.compose.runtime.saveable.Saver<MutableState<ExerciseTargetRef?>, ArrayList<String>>(
-    save = { state -> state.value?.let { arrayListOf(it.id.toString(), it.name, it.type.name) } ?: arrayListOf() },
-    restore = { saved -> mutableStateOf(saved.takeIf { it.size == 3 }?.let { ExerciseTargetRef(it[0].toLong(), it[1], TrackingType.valueOf(it[2])) }) })
 
 private fun LazyListScope.generalItems(state: StatisticsUiState, onOpenDay: ((java.time.LocalDate) -> Unit)?, onSelectTab: (StatisticsTab) -> Unit) {
     state.week?.let { week -> item(key = "week") { WeekCard(week, onSelectTab) } }

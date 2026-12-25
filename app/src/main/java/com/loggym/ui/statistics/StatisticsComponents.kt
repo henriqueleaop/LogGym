@@ -3,37 +3,60 @@ package com.loggym.ui.statistics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.loggym.R
+import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.SessionMetrics
+import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.logic.StatisticsWindow
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.components.LegendItem
 import com.loggym.ui.components.LogGymCardDefaults
+import com.loggym.ui.components.RangeDialog
+import com.loggym.ui.components.rangeLabel
 import com.loggym.ui.theme.LogGymSpacing
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 @Composable
-internal fun StatisticsCard(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun StatisticsCard(title: String?, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     OutlinedCard(modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            if (title != null) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (title != null) TitleWithAction(title, action)
             content()
         }
+    }
+}
+
+/** Título da seção e, no fim da linha, uma ação sobre ela; a ação desce quando os dois não cabem lado a lado. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TitleWithAction(title: String, action: (@Composable () -> Unit)?) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        action?.invoke()
     }
 }
 
@@ -45,9 +68,27 @@ internal fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, tag: S
     }
 }
 
+/** Janelas prontas e datas escolhidas, em uma única seleção. Com datas, o próprio botão mostra quais; tocar nele de novo as altera. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WindowChips(selected: StatisticsWindow, onSelect: (StatisticsWindow) -> Unit) =
-    ChoiceChips(StatisticsWindow.entries.map { it to stringResource(R.string.statistics_window_days, it.days) }, selected, "statistics-window", onSelect)
+internal fun PeriodChips(selected: StatisticsPeriod, today: LocalDate, weekStart: WeekStart, onSelect: (StatisticsPeriod) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val custom = selected as? CustomPeriod
+    FlowRow(Modifier.testTag("statistics-window"), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        StatisticsWindow.entries.forEach { window ->
+            FilterChip(window == selected, { onSelect(window) }, label = { Text(stringResource(R.string.statistics_window_days, window.days)) })
+        }
+        val title = stringResource(R.string.history_filter_custom)
+        val range = custom?.let { rangeLabel(it.from, it.to) }
+        FilterChip(custom != null, { choosing = true }, label = { Text(range ?: title) },
+            leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            modifier = Modifier.testTag("statistics-custom-period").then(if (range == null) Modifier else Modifier.semantics { contentDescription = "$title: $range" }))
+    }
+    if (choosing) RangeDialog(custom?.from, custom?.to, weekStart, latest = today, onDismiss = { choosing = false }) { from, to ->
+        choosing = false
+        onSelect(CustomPeriod(minOf(from, to), maxOf(from, to)))
+    }
+}
 
 @Composable
 internal fun Hint(text: String, modifier: Modifier = Modifier) =
@@ -69,8 +110,8 @@ internal fun StatisticsBar(full: Float, light: Float, mark: Float?, max: Float, 
         drawRoundRect(track, Offset(0f, inset), area, radius)
         if (max <= 0f) return@Canvas
         fun x(value: Float) = (value / max).coerceIn(0f, 1f) * size.width
-        if (full > 0f) drawRoundRect(color, Offset(0f, inset), Size(x(full), area.height), radius)
-        if (light > 0f) lightPart(color, Offset(x(full), inset), Size(x(full + light) - x(full), area.height), radius)
+        val split = x(full).roundToInt().toFloat()
+        composedBar(color, Rect(0f, inset, split, inset + area.height), Rect(split, inset, x(full + light), inset + area.height), radius)
         if (mark != null && mark > 0f) {
             val at = x(mark).coerceIn(1.dp.toPx(), size.width - 1.dp.toPx())
             drawLine(ink, Offset(at, 0f), Offset(at, size.height), 2.dp.toPx())
@@ -78,12 +119,22 @@ internal fun StatisticsBar(full: Float, light: Float, mark: Float?, max: Float, 
     }
 }
 
-/** Indiretas: tom claro com contorno, para não depender só da cor. */
-internal fun DrawScope.lightPart(color: androidx.compose.ui.graphics.Color, topLeft: Offset, size: Size, radius: CornerRadius) {
-    val stroke = 1.dp.toPx()
-    drawRoundRect(color.copy(alpha = 0.25f), topLeft, size, radius)
-    if (size.width > 2 * stroke && size.height > 2 * stroke) drawRoundRect(color, topLeft + Offset(stroke / 2, stroke / 2),
-        Size(size.width - stroke, size.height - stroke), radius, Stroke(stroke))
+/**
+ * Barra de duas partes encostadas, deitada ou em pé: cheia nas diretas; clara com contorno nas indiretas, para não depender
+ * só da cor. O formato é um só, com a barra inteira arredondada, e cada parte pinta apenas o seu trecho dele. Assim o
+ * encontro fica reto em qualquer proporção, sem vão, e uma parte sozinha tem as quatro pontas arredondadas.
+ */
+internal fun DrawScope.composedBar(color: Color, direct: Rect, indirect: Rect, radius: CornerRadius) {
+    val parts = listOf(direct, indirect).filter { it.width > 0f && it.height > 0f }
+    if (parts.isEmpty()) return
+    val whole = Rect(parts.minOf { it.left }, parts.minOf { it.top }, parts.maxOf { it.right }, parts.maxOf { it.bottom })
+    if (direct in parts) clipRect(direct.left, direct.top, direct.right, direct.bottom) { drawRoundRect(color, whole.topLeft, whole.size, radius) }
+    if (indirect in parts) clipRect(indirect.left, indirect.top, indirect.right, indirect.bottom) {
+        drawRoundRect(color.copy(alpha = 0.25f), whole.topLeft, whole.size, radius)
+        val stroke = 1.dp.toPx()
+        if (whole.width > 2 * stroke && whole.height > 2 * stroke) drawRoundRect(color, whole.topLeft + Offset(stroke / 2, stroke / 2),
+            Size(whole.width - stroke, whole.height - stroke), CornerRadius(radius.x - stroke / 2), Stroke(stroke))
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

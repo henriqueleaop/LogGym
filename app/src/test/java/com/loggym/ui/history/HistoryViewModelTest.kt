@@ -108,18 +108,20 @@ class HistoryViewModelTest {
     }
 
     /** UX-FB-35: filtro escolhido nas Estatísticas, no lugar do dia que estava selecionado. */
-    @Test fun openingAFilterFromStatisticsReplacesTheSelectedDay() = runTest {
+    /** Rota aberta por um músculo das Estatísticas: já começa filtrada, e limpar vale também depois de recriar. */
+    @Test fun openedFromAMuscleStartsWithItsGroupAndPeriod() = runTest {
         repository.history.value = listOf(summary(2, "2026-12-10T20:00:00Z", partial = true), summary(1, "2026-12-08T12:00:00Z"))
         repository.exercises.value = listOf(com.loggym.domain.logic.HistoryExerciseTotals(2, 7, "E", MuscleParticipations.of(MuscleGroup.CALVES), 3, null))
-        val vm = list()
-        vm.uiState.awaitFirst { !it.isLoading }
-        vm.selectDate(LocalDate.of(2026, 12, 8)); vm.uiState.awaitFirst { it.selectedDate != null }
+        val saved = SavedStateHandle(mapOf("groupKey" to "calves", "from" to "2026-12-04", "to" to "2026-12-10"))
+        fun model() = models.retain(HistoryViewModel(repository, saved, clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
+        val vm = model()
         val filter = com.loggym.domain.logic.HistoryFilter(com.loggym.domain.logic.HistoryPeriod.CUSTOM, LocalDate.of(2026, 12, 4),
             LocalDate.of(2026, 12, 10), MuscleGroup.CALVES, includePartials = true)
-        vm.openFilter(encodeFilter(filter)!!)
         val state = vm.uiState.awaitFirst { it.filtered != null }
         assertEquals(filter, state.filter); assertNull(state.selectedDate)
         assertEquals(listOf(2L), state.filtered!!.rows.map { it.session.id })
+        vm.clearFilter()
+        assertNull(model().uiState.awaitFirst { !it.isLoading }.filtered)
     }
 
     @Test fun detailShowsAdherenceOnlyWithThePlannedCopy() = runTest {

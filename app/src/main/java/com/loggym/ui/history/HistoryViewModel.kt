@@ -92,6 +92,13 @@ class HistoryViewModel @Inject constructor(
     val operationFailed = operations.failed
     fun dismissError() = operations.dismissError()
 
+    init {
+        // Aberto por um músculo das Estatísticas: começa no mesmo grupo e período. Quem limpar os filtros não os vê voltar.
+        val group = savedState.get<String>("groupKey")?.let(MuscleGroupId::parse)
+        if (group != null && KEY_FILTER !in savedState) setFilter(HistoryFilter(HistoryPeriod.CUSTOM, LocalDate.parse(savedState["from"]),
+            LocalDate.parse(savedState["to"]), group, includePartials = true))
+    }
+
     private val refresh = MutableStateFlow(0)
     private val month = savedState.getStateFlow<String?>(KEY_MONTH, null)
     private val day = savedState.getStateFlow<String?>(KEY_DAY, null)
@@ -112,7 +119,8 @@ class HistoryViewModel @Inject constructor(
             preferences.settings.map { it.weekStart }.distinctUntilChanged(),
             muscleGroups.observeCustom().map { com.loggym.domain.model.MuscleHierarchy(it) }, ::Loaded)
             .map<Loaded, Result<Loaded>?> { Result.success(it) }
-            .onStart { emit(null) }
+            // Ao voltar de um treino, a última lista fica à vista enquanto é refeita: passar por "carregando" perderia a rolagem.
+            .onStart { if (uiState.value.let { it.isLoading || it.failed }) emit(null) }
             .catch { emit(Result.failure(it)) }
     }
 
@@ -187,12 +195,6 @@ class HistoryViewModel @Inject constructor(
         savedState[KEY_DAY] = date.toString()
     }
 
-    /** Vindo das Estatísticas, no formato de [encodeFilter]. */
-    fun openFilter(encoded: ArrayList<String?>) {
-        savedState[KEY_DAY] = null
-        savedState[KEY_FILTER] = encoded
-    }
-
     fun setFilter(filter: HistoryFilter) { savedState[KEY_FILTER] = encodeFilter(filter) }
     fun clearFilter() { savedState[KEY_FILTER] = null }
 
@@ -241,7 +243,7 @@ class HistoryViewModel @Inject constructor(
 }
 
 /** Lista de textos: cabe no estado salvo sem depender da serialização da classe. Nulo quando nada é filtrado. */
-internal fun encodeFilter(filter: HistoryFilter): ArrayList<String?>? = if (!filter.isActive) null else arrayListOf(
+private fun encodeFilter(filter: HistoryFilter): ArrayList<String?>? = if (!filter.isActive) null else arrayListOf(
     filter.period?.name, filter.from?.toString(), filter.to?.toString(), filter.group?.key,
     filter.exerciseId?.toString(), filter.workoutName, filter.includePartials.toString())
 

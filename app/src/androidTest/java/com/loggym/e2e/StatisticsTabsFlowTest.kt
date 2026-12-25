@@ -105,12 +105,22 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-open-history"))
         compose.onNodeWithTag("muscle-open-history").performScrollTo().performClick()
         compose.awaitTag("history-filter-summary"); capture("08-historico-filtrado")
-        compose.onNodeWithTag("tab-history").assertIsSelected()
         compose.onNodeWithTag("history-filter-summary").assert(hasText("2 treinos", substring = true)).assert(hasText("8 séries", substring = true))
 
-        // A aba volta como estava, no detalhe do músculo.
-        tab("statistics"); compose.awaitTag("muscle-volume"); compose.pressBackWhenWindowFocused()
-        compose.awaitTag("muscles-card")
+        // Abrir um treino e voltar mantém o filtro; a seta volta ao músculo, no mesmo período e no mesmo ponto da tela.
+        compose.openHistorySession("Push"); compose.waitForNode("Detalhes do treino"); compose.pressBackWhenWindowFocused()
+        compose.awaitTag("history-list"); compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("history-filter-summary"))
+        compose.onNodeWithTag("history-filter-summary").assert(hasText("2 treinos", substring = true))
+        compose.clickNode("Voltar")
+        compose.awaitTag("muscle-detail"); compose.onNodeWithTag("muscle-open-history").assertIsDisplayed()
+        // O gesto do sistema faz o mesmo caminho, e o período continua em 7 dias.
+        compose.onNodeWithTag("muscle-open-history").performClick(); compose.awaitTag("history-filter-summary")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscle-detail")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("statistics-window"))
+        compose.onNode(hasText("7 dias") and hasClickAction()).assertIsSelected()
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+        // A aba Histórico não recebeu o filtro.
+        tab("history"); compose.awaitTag("history-calendar"); tab("statistics"); compose.awaitTag("muscles-card")
 
         compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick()
         compose.awaitTag("statistics-search"); capture("09-exercicios")
@@ -126,9 +136,10 @@ class StatisticsTabsFlowTest {
         compose.clickNode("Repetições na carga"); compose.awaitTag("progress-loads")
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("progress-value") and hasText("10 rep.")).fetchSemanticsNodes().isNotEmpty() }
         capture("12-repeticoes-na-carga")
-        // A folha é uma janela própria: voltar fecha só ela.
-        androidx.test.espresso.Espresso.pressBack()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("progress-chart").fetchSemanticsNodes().isEmpty() }
+        // Voltar pela seta mantém a busca.
+        compose.clickNode("Voltar"); compose.awaitTag("statistics-search")
+        compose.onNodeWithTag("statistics-search").assert(hasText("supino s22", substring = true))
+        assertTrue(compose.onAllNodesWithTag("standing-$row").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("statistics-tab-PLAN").performScrollTo().performClick()
         compose.awaitTag("plan-total"); capture("13-plano")
         compose.onNodeWithTag("plan-total").assert(hasAnyDescendant(hasText("11 de 13 séries previstas", substring = true)))
@@ -149,6 +160,128 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("delete-session-confirm").performClick()
         compose.clickNode("Desfazer"); compose.awaitTag("history-list")
         compose.waitUntil(10_000) { runBlocking { sessions.observeSession(lastPush).first() } != null }
+    }
+
+    @Test fun exercisesFilterByGroupAndKeepEverythingWhenComingBack() {
+        // Uma divisão longa, para a lista rolar em qualquer tela.
+        val extras = runBlocking {
+            val workout = plans.addWorkout(plans.observeActivePlan().first()!!.id, "Pernas")
+            val ids = List(12) { create("Agachamento ${it + 1} S22", MuscleGroup.QUADS to 100) }
+            // A puxada entra aqui porque o outro treino dela é parcial, que fica fora dos recordes.
+            (ids + pulldown).forEach { plans.addExerciseToWorkout(workout, it, target(1)) }
+            assertTrue(sessions.startSession(workout) is StartSessionResult.Started)
+            val draft = sessions.observeDraft().first()!!
+            draft.exercises.forEach { sessions.saveSetAndSetCompleted(it.sets.single().id, SetValues(60.0, 8), true) }
+            sessions.finishSession(draft.id, partial = false); ids
+        }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
+        assertTrue(compose.onAllNodesWithTag("statistics-subgroup").fetchSemanticsNodes().isEmpty())
+
+        choose("statistics-group", "Costas"); awaitRows(row to true, pulldown to true, press to false); capture("40-grupo")
+        choose("statistics-subgroup", "Dorsais"); awaitRows(pulldown to true, row to false); capture("41-subgrupo")
+        // Trocar de grupo desfaz o subgrupo; busca sem resultado oferece limpar tudo.
+        choose("statistics-group", "Peito"); awaitRows(press to true, fly to true, pulldown to false)
+        compose.onNodeWithTag("statistics-search").performTextInput("remada"); compose.hideKeyboard()
+        compose.waitForNode("Nenhum exercício feito com estes filtros."); capture("42-sem-resultado")
+        compose.onNodeWithTag("exercises-clear").performClick(); awaitRows(extras.first() to true)
+
+        choose("statistics-group", "Quadríceps"); awaitRows(extras.first() to true, press to false)
+        compose.onNodeWithTag("statistics-order").performClick(); compose.onNodeWithTag("statistics-order-LONGEST_WITHOUT_RECORD").performClick()
+        val last = "standing-${extras.last()}"
+        scrollTo(last); compose.onNodeWithTag(last).performClick()
+        compose.awaitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-tab-2").assertIsSelected(); capture("43-exercicio")
+        compose.onNodeWithTag("exercise-history-tab-0").performClick(); compose.awaitTag("exercise-sessions"); capture("44-exercicio-treinos")
+        compose.pressBackWhenWindowFocused()
+        // A mesma linha continua à vista, com o grupo e a ordem escolhidos.
+        compose.awaitTag(last); compose.onNodeWithTag(last).assertIsDisplayed()
+        scrollTo("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Grupo muscular: Quadríceps"))
+        scrollTo("statistics-order"); compose.onNodeWithTag("statistics-order").assert(hasContentDescription("Ordenar por: Há mais tempo sem recorde"))
+        compose.activityRule.scenario.recreate()
+        compose.awaitTag("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Grupo muscular: Quadríceps"))
+    }
+
+    @Test fun musclesAreSortedAndFollowTheChosenDates() {
+        // Bíceps com séries diretas e indiretas, para a barra ter as duas partes.
+        runBlocking {
+            val arms = plans.addWorkout(plans.observeActivePlan().first()!!.id, "Braços"); val curl = create("Rosca S22", MuscleGroup.BICEPS to 100)
+            plans.addExerciseToWorkout(arms, curl, target(2)); train(arms, null) { curl to List(2) { 12.0 to 10 } }
+        }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-MUSCLES").performScrollTo().performClick(); compose.awaitTag("muscles-card")
+        fun top(group: String) = compose.onNodeWithTag("muscle-$group").fetchSemanticsNode().positionInRoot.y
+        assertTrue("maior volume primeiro", top("chest") < top("back"))
+        compose.onNodeWithTag("muscles-order").performScrollTo().performClick(); capture("50-ordem")
+        compose.onNodeWithTag("muscles-order-NAME").performClick()
+        compose.waitUntil(10_000) { top("biceps") < top("back") && top("back") < top("chest") && top("chest") < top("triceps") }
+        compose.onNodeWithTag("muscles-order").assert(hasContentDescription("Ordenar por: Alfabética")); capture("51-alfabetica")
+
+        compose.onNodeWithTag("muscle-biceps").performScrollTo().performClick(); compose.awaitTag("muscle-volume"); capture("51b-diretas-e-indiretas")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-weeks")); capture("51c-colunas")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+
+        // Mês passado só teve Pull: 3 séries em um treino completo e 1 em um parcial.
+        val month = YearMonth.now().minusMonths(1)
+        scrollTo("statistics-custom-period"); compose.onNodeWithTag("statistics-custom-period").performClick()
+        compose.awaitTag("history-range"); capture("52-calendario")
+        typeRange(month.atDay(1), month.atEndOfMonth())
+        val label = month.atDay(1).label() + " a " + month.atEndOfMonth().label()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(label)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and hasText("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        capture("53-personalizado")
+        compose.onNodeWithTag("muscle-back").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("statistics-custom-period").assert(hasText(label)).assertIsSelected()
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasText("Total no período: 4 séries equivalentes.")); capture("54-musculo-personalizado")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-weeks")); compose.waitForNode("Semanas do período"); capture("55-semanas-do-periodo")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-open-history"))
+        compose.onNodeWithTag("muscle-open-history").performScrollTo().performClick(); compose.awaitTag("history-filter-summary")
+        compose.onNodeWithTag("history-filter-period").assert(hasContentDescription("Período: $label"))
+        compose.onNodeWithTag("history-filter-summary").assert(hasText("4 séries · 2 treinos")); capture("56-historico-do-periodo")
+        // Excluir daqui volta para esta lista, com o filtro, e ainda dá para desfazer.
+        compose.openHistorySession("Pull"); compose.waitForNode("Detalhes do treino")
+        compose.onNodeWithTag("history-detail-menu").performClick(); compose.onNodeWithTag("history-detail-delete").performClick()
+        compose.onNodeWithTag("delete-session-confirm").performClick()
+        compose.clickNode("Desfazer"); compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("history-filter-summary"))
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("history-filter-summary") and hasText("4 séries · 2 treinos")).fetchSemanticsNodes().isNotEmpty() }
+
+        // Do músculo ao exercício e de volta, no mesmo ponto; depois, à lista ordenada e com as datas.
+        compose.clickNode("Voltar"); compose.awaitTag("muscle-detail"); compose.waitForNode("Remada S22")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-contributors"))
+        compose.clickNode("Remada S22"); compose.awaitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-tab-0").assertIsSelected()
+        compose.clickNode("Voltar"); compose.awaitTag("muscle-contributors"); compose.onNodeWithText("Remada S22").assertIsDisplayed()
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+        compose.onNodeWithTag("muscles-order").assert(hasContentDescription("Ordenar por: Alfabética"))
+        scrollTo("statistics-window"); compose.onNodeWithTag("statistics-custom-period").assert(hasText(label))
+        compose.onNode(hasText("7 dias") and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText("Personalizado")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun LocalDate.label() = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy").format(this)
+    private fun typeRange(from: LocalDate, to: LocalDate) {
+        val inDialog = hasAnyAncestor(hasTestTag("history-range"))
+        compose.onNode(inDialog and hasClickAction() and (hasContentDescription("text input", substring = true, ignoreCase = true) or
+            hasContentDescription("entrada de texto", substring = true, ignoreCase = true))).performClick()
+        val digits = java.time.format.DateTimeFormatter.ofPattern("ddMMyyyy")
+        compose.onAllNodes(inDialog and hasSetTextAction())[0].performTextInput(digits.format(from))
+        compose.onAllNodes(inDialog and hasSetTextAction())[1].performTextInput(digits.format(to))
+        compose.hideKeyboard()
+        compose.onNodeWithText("Aplicar").assertIsEnabled().performClick()
+    }
+    private fun choose(tag: String, option: String) {
+        scrollTo("statistics-group"); compose.onNodeWithTag(tag).performClick(); compose.awaitTag("history-filter-dialog")
+        val inDialog = hasAnyAncestor(hasTestTag("history-filter-dialog"))
+        compose.onNode(hasScrollToNodeAction() and inDialog).performScrollToNode(hasText(option))
+        compose.onNode(hasText(option) and inDialog).performClick(); compose.waitForIdle()
+    }
+    /** Em tela pequena só parte da lista existe: rola até quem deve aparecer antes de conferir quem não deve. */
+    private fun awaitRows(vararg rows: Pair<Long, Boolean>) {
+        rows.filter { it.second }.forEach { (id) ->
+            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("statistics-list").performScrollToNode(hasTestTag("standing-$id")) }.isSuccess }
+        }
+        rows.filterNot { it.second }.forEach { (id) ->
+            assertTrue("standing-$id", runCatching { compose.onNodeWithTag("statistics-list").performScrollToNode(hasTestTag("standing-$id")) }.isFailure)
+        }
+        scrollTo("statistics-search")
     }
 
     @Test fun calendarLegendFollowsTheVisibleMonth() {

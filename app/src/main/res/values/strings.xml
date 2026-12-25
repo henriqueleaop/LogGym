@@ -876,7 +876,21 @@
     <string name="muscles_contributor_direct">%1$s · direta · participação %2$s</string>
     <string name="muscles_contributor_indirect">%1$s · indireta · participação %2$s</string>
     <string name="muscles_contributors_hint">Total do período, em séries equivalentes.</string>
+    <string name="muscles_order_total">Volume total</string>
+    <string name="muscles_order_name">Alfabética</string>
+    <string name="muscles_period_weeks">Semanas do período</string>
+    <string name="muscles_period_months">Meses do período</string>
+    <string name="muscles_period_chart_empty">Nenhuma série no período.</string>
+    <string name="muscles_period_chart_hint">A primeira e a última coluna contam só os dias do período.</string>
+    <string name="muscles_month_description">Mês %1$s: %2$s</string>
     <string name="sort_by">Ordenar por: %1$s</string>
+    <string name="exercises_filter_group">Grupo muscular</string>
+    <string name="exercises_filter_subgroup">Subgrupo</string>
+    <string name="exercises_filter_empty">Nenhum exercício feito com estes filtros.</string>
+    <plurals name="exercises_count">
+        <item quantity="one">%d exercício</item>
+        <item quantity="other">%d exercícios</item>
+    </plurals>
     <string name="exercises_order_recent">Recentes</string>
     <string name="exercises_order_stale">Há mais tempo sem recorde</string>
     <string name="exercises_not_found">Nenhum exercício feito com esse nome.</string>

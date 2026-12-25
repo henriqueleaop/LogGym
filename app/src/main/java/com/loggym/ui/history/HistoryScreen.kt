@@ -55,9 +55,8 @@ fun HistoryScreen(
     /** Dia escolhido no mapa de frequência (ISO). */
     openDate: String? = null,
     onOpenDateConsumed: () -> Unit = {},
-    /** Filtro escolhido nas Estatísticas, no formato de [encodeFilter]. */
-    openFilter: ArrayList<String?>? = null,
-    onOpenFilterConsumed: () -> Unit = {},
+    /** Presente quando a tela foi aberta por outra, e não pela aba. */
+    onBack: (() -> Unit)? = null,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,7 +80,6 @@ fun HistoryScreen(
     val activity = androidx.activity.compose.LocalActivity.current
     DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) viewModel.messageShown() } }
     LaunchedEffect(openDate) { openDate?.let { viewModel.openDate(LocalDate.parse(it)); onOpenDateConsumed() } }
-    LaunchedEffect(openFilter) { openFilter?.let { viewModel.openFilter(it); onOpenFilterConsumed() } }
     val rows: @Composable (List<SessionSummary>) -> Unit = { sessions ->
         OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
             sessions.forEachIndexed { index, session ->
@@ -94,7 +92,7 @@ fun HistoryScreen(
         }
     }
     Scaffold(
-        topBar = { HistoryTopBar(stringResource(R.string.history_title), showBack = false) },
+        topBar = { HistoryTopBar(stringResource(R.string.history_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
@@ -291,9 +289,12 @@ internal fun DeleteSessionDialog(startedAt: java.time.Instant, busy: Boolean, on
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HistoryTopBar(title: String, onBack: () -> Unit = {}, showBack: Boolean = true, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(title = { Text(title, Modifier.semantics { heading() }) }, navigationIcon = {
-        if (showBack) IconButton(onClick = onBack) {
+internal fun HistoryTopBar(title: String, onBack: (() -> Unit)?, titleStyle: androidx.compose.ui.text.TextStyle? = null, maxLines: Int = Int.MAX_VALUE,
+    actions: @Composable RowScope.() -> Unit = {}) {
+    TopAppBar(title = {
+        Text(title, Modifier.semantics { heading() }, style = titleStyle ?: LocalTextStyle.current, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }, navigationIcon = {
+        if (onBack != null) IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
         }
     }, actions = actions)

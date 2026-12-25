@@ -28,8 +28,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.loggym.R
+import com.loggym.domain.model.TrackingType
 import com.loggym.ui.exercises.ExerciseEditorScreen
 import com.loggym.ui.plans.PlanEditorViewModel
+import com.loggym.ui.history.EXERCISE_HISTORY_RECORDS
+import com.loggym.ui.history.ExerciseHistoryScreen
 import com.loggym.ui.history.HistoryDetailScreen
 import com.loggym.ui.history.HistoryScreen
 import com.loggym.ui.home.HomeScreen
@@ -47,7 +50,6 @@ import com.loggym.ui.statistics.StatisticsScreen
 private const val KEY_HOME_FEEDBACK = "homeFeedbackMessage"
 private const val KEY_HOME_FINISHED = "homeFinishedSessionId"
 private const val KEY_HISTORY_DATE = "historyOpenDate"
-private const val KEY_HISTORY_FILTER = "historyOpenFilter"
 private const val KEY_HISTORY_FEEDBACK = "historyFeedbackMessage"
 
 @Composable
@@ -185,9 +187,13 @@ fun LogGymNavHost(
                 if (!locked && navController.currentBackStackEntry == entry) {
                     navController.openHistoryList()?.savedStateHandle?.set(KEY_HISTORY_DATE, date.toString())
                 }
-            }, onOpenMuscle = { group, window ->
+            }, onOpenMuscle = { group, period ->
                 if (!locked && navController.currentBackStackEntry == entry) {
-                    navController.navigate(StatisticsMuscleRoute(group.key, window.name)) { launchSingleTop = true }
+                    navController.navigate(StatisticsMuscleRoute(group.key, period.key)) { launchSingleTop = true }
+                }
+            }, onOpenExercise = { exercise ->
+                if (!locked && navController.currentBackStackEntry == entry) {
+                    navController.navigate(ExerciseHistoryRoute(exercise.exerciseId, exercise.name, exercise.trackingType.name, EXERCISE_HISTORY_RECORDS)) { launchSingleTop = true }
                 }
             }, onOpenSession = { id ->
                 if (!locked && navController.currentBackStackEntry == entry) {
@@ -196,11 +202,26 @@ fun LogGymNavHost(
             })
         } }
         composable<StatisticsMuscleRoute> { entry ->
-            com.loggym.ui.statistics.StatisticsMuscleScreen(onBack = navigateBack, onOpenHistory = { filter ->
+            com.loggym.ui.statistics.StatisticsMuscleScreen(onBack = navigateBack, onOpenHistory = { range ->
                 if (navController.currentBackStackEntry == entry) {
-                    navController.openHistoryList()?.savedStateHandle?.set(KEY_HISTORY_FILTER, com.loggym.ui.history.encodeFilter(filter))
+                    val group = entry.toRoute<StatisticsMuscleRoute>().groupKey
+                    navController.navigate(MuscleHistoryRoute(group, range.start.toString(), range.endInclusive.toString())) { launchSingleTop = true }
                 }
+            }, onOpenExercise = { id, name, type ->
+                if (navController.currentBackStackEntry == entry) navController.navigate(ExerciseHistoryRoute(id, name, type.name, tab = 0)) { launchSingleTop = true }
             })
+        }
+        composable<MuscleHistoryRoute> { entry ->
+            HistoryScreen(
+                onOpenSession = { if (navController.currentBackStackEntry == entry) navController.navigate(HistoryDetailRoute(it)) },
+                feedback = entry.savedStateHandle.getStateFlow<Int?>(KEY_HISTORY_FEEDBACK, null).collectAsState().value,
+                onFeedbackConsumed = { entry.savedStateHandle[KEY_HISTORY_FEEDBACK] = null },
+                onBack = navigateBack,
+            )
+        }
+        composable<ExerciseHistoryRoute> { entry ->
+            val route = entry.toRoute<ExerciseHistoryRoute>()
+            ExerciseHistoryScreen(route.exerciseId, route.name, TrackingType.valueOf(route.type), navigateBack, route.tab)
         }
         composable<PlanEditorRoute> { entry ->
             val route = entry.toRoute<PlanEditorRoute>()
@@ -292,8 +313,6 @@ fun LogGymNavHost(
                 onFeedbackConsumed = { entry.savedStateHandle[KEY_HISTORY_FEEDBACK] = null },
                 openDate = entry.savedStateHandle.getStateFlow<String?>(KEY_HISTORY_DATE, null).collectAsState().value,
                 onOpenDateConsumed = { entry.savedStateHandle[KEY_HISTORY_DATE] = null },
-                openFilter = entry.savedStateHandle.getStateFlow<ArrayList<String?>?>(KEY_HISTORY_FILTER, null).collectAsState().value,
-                onOpenFilterConsumed = { entry.savedStateHandle[KEY_HISTORY_FILTER] = null },
             )
         } }
         composable<HistoryDetailRoute> { entry ->

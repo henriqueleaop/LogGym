@@ -5,8 +5,7 @@ import com.loggym.StubSessionRepository
 import com.loggym.TestViewModelStore
 import com.loggym.awaitFirst
 import androidx.lifecycle.SavedStateHandle
-import com.loggym.domain.logic.HistoryFilter
-import com.loggym.domain.logic.HistoryPeriod
+import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.PlanPeriod
 import com.loggym.domain.logic.PlannedCount
 import com.loggym.domain.logic.StatisticsFixtures.done
@@ -20,6 +19,7 @@ import com.loggym.domain.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.*
@@ -108,14 +108,15 @@ class StatisticsViewModelTest {
     @Test fun eachTabIsCalculatedOnlyWhenOpenAndSurvivesRecreation() = runTest {
         workout(1, "12-02", done(1, "12-02", 7, sets(4), muscles(MuscleGroup.CHEST to 100)))
         val vm = models.retain(viewModel())
-        vm.selectTab(StatisticsTab.MUSCLES); vm.selectWindow(StatisticsWindow.DAYS_7)
-        val muscles = vm.uiState.awaitFirst { it.muscles != null && it.window == StatisticsWindow.DAYS_7 }
+        vm.selectTab(StatisticsTab.MUSCLES); vm.selectMusclePeriod(StatisticsWindow.DAYS_7); vm.selectMuscleOrder(MuscleOrder.INDIRECT)
+        val muscles = vm.uiState.awaitFirst { it.muscles != null && it.musclePeriod == StatisticsWindow.DAYS_7 }
         assertEquals(listOf(MuscleGroup.CHEST), muscles.muscles!!.map { it.group }); assertNull(muscles.activity); assertNull(muscles.week)
         vm.selectTab(StatisticsTab.PLAN); vm.selectPeriod(PlanPeriod.TWELVE_WEEKS)
         val adherence = vm.uiState.awaitFirst { it.adherence != null && it.period == PlanPeriod.TWELVE_WEEKS }.adherence!!
         assertNull(adherence.total); assertEquals(1, adherence.sessionsWithoutData)
-        val restored = models.retain(viewModel()).uiState.awaitFirst { !it.isLoading }
-        assertEquals(listOf(StatisticsTab.PLAN, PlanPeriod.TWELVE_WEEKS, StatisticsWindow.DAYS_7), listOf(restored.tab, restored.period, restored.window))
+        val again = models.retain(viewModel()); val restored = again.uiState.awaitFirst { !it.isLoading }
+        assertEquals(listOf(StatisticsTab.PLAN, PlanPeriod.TWELVE_WEEKS, StatisticsWindow.DAYS_7), listOf(restored.tab, restored.period, restored.musclePeriod))
+        assertEquals(MuscleOrder.INDIRECT, again.muscleOrder.awaitFirst { it != MuscleOrder.TOTAL })
     }
 
     /** A pesquisa é a da biblioteca, com sinônimos; exercício excluído é achado pelo nome gravado. */
@@ -134,14 +135,73 @@ class StatisticsViewModelTest {
         assertTrue(vm.uiState.awaitFirst { it.query == "inexistente" }.exercises!!.isEmpty())
     }
 
-    @Test fun muscleDetailOpensTheSameWindowInTheHistory() = runTest {
+    /** Grupo e subgrupo como na biblioteca, junto com busca e ordem. Quem saiu do cadastro usa a classificação do treino. */
+    @Test fun exercisesAreFilteredByGroupAndSubgroup() = runTest {
+        fun exercise(id: Long, name: String, vararg groups: Pair<MuscleGroupId, Int>) = Exercise(id, name, muscles(*groups), null, null, true)
+        library.value = listOf(exercise(1, "Remada", MuscleGroup.UPPER_BACK to 100, MuscleGroup.BICEPS to 50), exercise(2, "Puxada", MuscleGroup.LATS to 100),
+            exercise(3, "Rosca", MuscleGroup.BICEPS to 100), exercise(4, "Nunca feito", MuscleGroup.CHEST to 100))
+        workout(1, "12-01", done(1, "12-01", 1, listOf(set(50.0, 8)), name = "Remada"), done(1, "12-01", 2, listOf(set(40.0, 8)), name = "Puxada"), done(1, "12-01", 3, listOf(set(10.0, 8)), name = "Rosca"))
+        workout(2, "12-02", done(2, "12-02", 1, listOf(set(55.0, 8)), name = "Remada"), done(2, "12-02", 2, listOf(set(40.0, 8)), name = "Puxada"))
+        workout(3, "12-03", done(3, "12-03", 9, listOf(set(5.0, 8)), muscles(MuscleGroup.LATS to 100), name = "Puxada apagada"))
+        val vm = models.retain(viewModel()); vm.selectTab(StatisticsTab.EXERCISES)
+        suspend fun ids(group: MuscleGroupId?, order: ExerciseOrder = ExerciseOrder.RECENT, query: String = "") =
+            vm.uiState.awaitFirst { it.exercises != null && it.group == group && it.order == order && it.query == query }.exercises!!.map { it.exerciseId }
+        assertEquals(setOf(MuscleGroup.BACK, MuscleGroup.UPPER_BACK, MuscleGroup.LATS, MuscleGroup.BICEPS), vm.uiState.awaitFirst { it.exercises != null }.exerciseGroups)
+        vm.selectGroup(MuscleGroup.BACK); assertEquals(listOf(9L, 2L, 1L), ids(MuscleGroup.BACK))
+        // Só o principal conta: a remada não aparece em bíceps.
+        vm.selectGroup(MuscleGroup.BICEPS); assertEquals(listOf(3L), ids(MuscleGroup.BICEPS))
+        vm.selectGroup(MuscleGroup.LATS); assertEquals(listOf(9L, 2L), ids(MuscleGroup.LATS))
+        // A ordem escolhida continua valendo com busca e grupo.
+        vm.selectOrder(ExerciseOrder.LONGEST_WITHOUT_RECORD); vm.onQueryChange("puxada")
+        assertEquals(listOf(2L, 9L), ids(MuscleGroup.LATS, ExerciseOrder.LONGEST_WITHOUT_RECORD, "puxada"))
+        vm.onQueryChange("rosca"); assertTrue(ids(MuscleGroup.LATS, ExerciseOrder.LONGEST_WITHOUT_RECORD, "rosca").isEmpty())
+        assertEquals(MuscleGroup.LATS, models.retain(viewModel()).uiState.awaitFirst { it.exercises != null }.group)
+        vm.clearExerciseFilters(); assertEquals(4, ids(null, ExerciseOrder.LONGEST_WITHOUT_RECORD).size)
+    }
+
+    @Test fun customPeriodFiltersTheMusclesAndSurvivesRecreation() = runTest {
+        workout(1, "11-10", done(1, "11-10", 1, sets(4), muscles(MuscleGroup.CHEST to 100)))
+        workout(2, "12-02", done(2, "12-02", 2, sets(3), muscles(MuscleGroup.BICEPS to 100)))
+        val period = CustomPeriod(java.time.LocalDate.parse("2026-11-09"), java.time.LocalDate.parse("2026-11-15"))
+        val vm = models.retain(viewModel()); vm.selectTab(StatisticsTab.MUSCLES); vm.selectMusclePeriod(period)
+        assertEquals(listOf(MuscleGroup.CHEST), vm.uiState.awaitFirst { it.muscles != null && it.musclePeriod == period }.muscles!!.map { it.group })
+        assertEquals(period, models.retain(viewModel()).uiState.awaitFirst { it.muscles != null }.musclePeriod)
+    }
+
+    /** Voltar de um detalhe depois de mais de cinco segundos refaz a conta sem trocar a lista por "carregando". */
+    @Test fun returningToTheScreenKeepsTheListWhileItIsRebuilt() = runTest {
+        workout(1, "12-02", done(1, "12-02", 7, sets(4)))
+        val vm = models.retain(viewModel()); vm.uiState.awaitFirst { !it.isLoading }
+        kotlinx.coroutines.delay(6_000)
+        val seen = mutableListOf<Boolean>()
+        repository.history.value += session(2, "12-03")
+        vm.uiState.onEach { seen += it.isLoading }.awaitFirst { it.overview?.completedCount == 2 }
+        assertFalse("$seen", seen.any { it })
+    }
+
+    @Test fun musclesAreSortedInEveryOrder() {
+        fun row(group: MuscleGroupId, direct: Int, indirect: Int) = com.loggym.domain.logic.MuscleOverview(group,
+            com.loggym.domain.logic.MuscleSets(direct.toBigDecimal(), indirect.toBigDecimal()), null, null)
+        val rows = listOf(row(MuscleGroup.TRICEPS, 1, 9), row(MuscleGroup.CHEST, 6, 0), row(MuscleGroup.ABS, 3, 0))
+        val names = mapOf(MuscleGroup.TRICEPS to "Tríceps", MuscleGroup.CHEST to "Peito", MuscleGroup.ABS to "Ábdômen")
+        fun sorted(order: MuscleOrder) = sortMuscles(rows, order) { names.getValue(it as MuscleGroup) }.map { it.group }
+        assertEquals(rows.map { it.group }, sorted(MuscleOrder.TOTAL))
+        assertEquals(listOf(MuscleGroup.CHEST, MuscleGroup.ABS, MuscleGroup.TRICEPS), sorted(MuscleOrder.DIRECT))
+        assertEquals(listOf(MuscleGroup.TRICEPS, MuscleGroup.CHEST, MuscleGroup.ABS), sorted(MuscleOrder.INDIRECT))
+        assertEquals(listOf(MuscleGroup.ABS, MuscleGroup.CHEST, MuscleGroup.TRICEPS), sorted(MuscleOrder.NAME))
+    }
+
+    @Test fun muscleDetailOpensTheSamePeriodInTheHistory() = runTest {
         workout(1, "12-02", done(1, "12-02", 7, sets(4), muscles(MuscleGroup.CHEST to 100)))
         val vm = models.retain(StatisticsMuscleViewModel(statisticsSource(repository, preferences, plan), clock, ZoneOffset.UTC,
-            SavedStateHandle(mapOf("groupKey" to "chest", "window" to "DAYS_7"))))
+            SavedStateHandle(mapOf("groupKey" to "chest", "period" to "DAYS_7"))))
         val state = vm.uiState.awaitFirst { it.detail != null }
         assertEquals("4.00", state.detail!!.total.direct.toPlainString()); assertEquals(mapOf(7L to TrackingType.WEIGHT_REPS), state.types)
-        assertEquals(HistoryFilter(HistoryPeriod.CUSTOM, java.time.LocalDate.parse("2026-11-30"), java.time.LocalDate.parse("2026-12-06"), MuscleGroup.CHEST,
-            includePartials = true), vm.historyFilter())
+        assertEquals(java.time.LocalDate.parse("2026-11-30")..java.time.LocalDate.parse("2026-12-06"), vm.historyRange())
+        val period = CustomPeriod(java.time.LocalDate.parse("2026-11-01"), java.time.LocalDate.parse("2026-11-30"))
+        vm.selectPeriod(period)
+        assertEquals("0", vm.uiState.awaitFirst { it.period == period }.detail!!.total.total.toPlainString())
+        assertEquals(period.from..period.to, vm.historyRange())
     }
 
     private class FakeRepository : StubSessionRepository() {

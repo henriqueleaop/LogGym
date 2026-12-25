@@ -7,31 +7,58 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import com.loggym.R
 import com.loggym.domain.logic.MuscleOverview
-import com.loggym.domain.logic.StatisticsWindow
+import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.ui.components.EmptyState
+import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.SortMenu
 import com.loggym.ui.components.label
+import com.loggym.ui.components.name
+import com.loggym.ui.components.sortedMuscleGroups
 import com.loggym.ui.theme.LogGymSpacing
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-internal fun LazyListScope.muscleItems(state: StatisticsUiState, onWindow: (StatisticsWindow) -> Unit, onOpen: (MuscleGroupId) -> Unit) {
+private fun MuscleOrder.labelRes() = when (this) {
+    MuscleOrder.TOTAL -> R.string.muscles_order_total
+    MuscleOrder.DIRECT -> R.string.muscles_direct
+    MuscleOrder.INDIRECT -> R.string.muscles_indirect
+    MuscleOrder.NAME -> R.string.muscles_order_name
+}
+
+/** [rows] já vem por volume total, e essa ordem decide os empates das outras. */
+internal fun sortMuscles(rows: List<MuscleOverview>, order: MuscleOrder, name: (MuscleGroupId) -> String): List<MuscleOverview> = when (order) {
+    MuscleOrder.TOTAL -> rows
+    MuscleOrder.DIRECT -> rows.sortedByDescending { it.perWeek.direct }
+    MuscleOrder.INDIRECT -> rows.sortedByDescending { it.perWeek.indirect }
+    MuscleOrder.NAME -> rows.associateBy { it.group }.let { byGroup -> sortedMuscleGroups(byGroup.keys, name).map(byGroup::getValue) }
+}
+
+internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOrder, onPeriod: (StatisticsPeriod) -> Unit, onOrder: (MuscleOrder) -> Unit,
+    onOpen: (MuscleGroupId) -> Unit) {
     val rows = state.muscles ?: return
-    item(key = "window") { WindowChips(state.window, onWindow) }
+    item(key = "window") { PeriodChips(state.musclePeriod, state.today, state.weekStart, onPeriod) }
     if (rows.isEmpty()) { item(key = "muscles-empty") { EmptyState(stringResource(R.string.muscles_empty)) }; return }
     item(key = "muscles") {
         val max = rows.maxOf { maxOf(it.perWeek.total, it.planned ?: java.math.BigDecimal.ZERO) }.toFloat()
         val withPlan = rows.any { it.planned != null }
-        StatisticsCard(stringResource(R.string.muscles_per_week), Modifier.testTag("muscles-card")) {
+        val resources = LocalResources.current
+        val catalog = LocalMuscleGroups.current
+        val sorted = remember(rows, order, resources, catalog) { sortMuscles(rows, order) { it.name(resources, catalog) } }
+        StatisticsCard(stringResource(R.string.muscles_per_week), Modifier.testTag("muscles-card"), action = {
+            SortMenu(MuscleOrder.entries.map { it to stringResource(it.labelRes()) }, order, "muscles-order", onSelect = onOrder)
+        }) {
             MuscleLegend(withPlan)
-            rows.forEachIndexed { index, row ->
+            sorted.forEachIndexed { index, row ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 MuscleRow(row, max, state.today) { onOpen(row.group) }
             }

@@ -7,7 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -16,13 +17,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import com.loggym.R
 import com.loggym.domain.logic.ExerciseStanding
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.ui.components.ChoiceDialog
+import com.loggym.ui.components.ClearMissingGroup
 import com.loggym.ui.components.EmptyState
+import com.loggym.ui.components.FilterButton
+import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.SortMenu
+import com.loggym.ui.components.label
+import com.loggym.ui.components.optionLabel
+import com.loggym.ui.components.rememberMuscleGroupOptions
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import com.loggym.ui.util.recordValue
 
-internal fun LazyListScope.exerciseItems(state: StatisticsUiState, query: String, onQuery: (String) -> Unit, onOrder: (ExerciseOrder) -> Unit,
-    onOpen: (ExerciseStanding) -> Unit) {
+internal fun LazyListScope.exerciseItems(state: StatisticsUiState, query: String, onQuery: (String) -> Unit, onGroup: (MuscleGroupId?) -> Unit,
+    onOrder: (ExerciseOrder) -> Unit, onClear: () -> Unit, onOpen: (ExerciseStanding) -> Unit) {
     val rows = state.exercises ?: return
     item(key = "search") {
         OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().testTag("statistics-search"), label = { Text(stringResource(R.string.history_filter_search)) },
@@ -30,15 +40,48 @@ internal fun LazyListScope.exerciseItems(state: StatisticsUiState, query: String
                 IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, stringResource(R.string.statistics_clear_search)) }
             }))
     }
-    item(key = "order") {
-        ChoiceChips(listOf(ExerciseOrder.RECENT to stringResource(R.string.exercises_order_recent),
-            ExerciseOrder.LONGEST_WITHOUT_RECORD to stringResource(R.string.exercises_order_stale)), state.order, "statistics-order", onOrder)
-    }
+    // Sem nenhum exercício feito não há o que filtrar.
+    if (state.exerciseGroups.isNotEmpty() || state.group != null) item(key = "groups") { GroupFilter(state.group, state.exerciseGroups, onGroup) }
     if (rows.isEmpty()) item(key = "exercises-empty") {
-        EmptyState(stringResource(if (state.query.isBlank()) R.string.records_empty else R.string.exercises_not_found))
+        val filtered = state.query.isNotBlank() || state.group != null
+        Column {
+            EmptyState(stringResource(when {
+                !filtered -> R.string.records_empty
+                state.group == null -> R.string.exercises_not_found
+                else -> R.string.exercises_filter_empty
+            }))
+            if (filtered) TextButton(onClear, Modifier.testTag("exercises-clear")) { Text(stringResource(R.string.history_filter_clear)) }
+        }
+    } else item(key = "order") {
+        TitleWithAction(pluralStringResource(R.plurals.exercises_count, rows.size, rows.size)) {
+            SortMenu(listOf(ExerciseOrder.RECENT to stringResource(R.string.exercises_order_recent),
+                ExerciseOrder.LONGEST_WITHOUT_RECORD to stringResource(R.string.exercises_order_stale)), state.order, "statistics-order", onSelect = onOrder)
+        }
     }
     items(rows, key = { "exercise-${it.exerciseId}-${it.trackingType}" }) { row -> ExerciseRow(row) { onOpen(row) } }
     if (rows.isNotEmpty()) item(key = "exercises-hint") { Hint(stringResource(R.string.records_hint)) }
+}
+
+/** Grupo e, depois de escolhido, os subgrupos dele; só os que têm exercício feito. A classificação é a da biblioteca. */
+@Composable
+private fun GroupFilter(selected: MuscleGroupId?, used: Set<MuscleGroupId>, onSelect: (MuscleGroupId?) -> Unit) {
+    ClearMissingGroup(selected) { onSelect(null) }
+    val hierarchy = LocalMuscleGroups.current.hierarchy
+    val options = rememberMuscleGroupOptions(used)
+    val root = selected?.let(hierarchy::rootOf)
+    val subgroups = options.firstOrNull { it.group == root }?.subgroups.orEmpty().filter { it in used || it == selected }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val close = { open = null }
+    val groupTitle = stringResource(R.string.exercises_filter_group)
+    val subgroupTitle = stringResource(R.string.exercises_filter_subgroup)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        FilterButton("statistics-group", groupTitle, root?.label()) { open = "group" }
+        if (root != null && subgroups.isNotEmpty()) FilterButton("statistics-subgroup", subgroupTitle, selected.takeIf { it != root }?.label()) { open = "subgroup" }
+    }
+    when (open) {
+        "group" -> ChoiceDialog(groupTitle, options.map { it.group }.filter { it in used }.map { it to it.optionLabel() }, root, close) { close(); onSelect(it) }
+        "subgroup" -> ChoiceDialog(subgroupTitle, subgroups.map { it to it.optionLabel() }, selected.takeIf { it != root }, close) { close(); onSelect(it ?: root) }
+    }
 }
 
 @Composable

@@ -4,13 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -24,51 +24,54 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
 import com.loggym.domain.logic.ExerciseProgress
-import com.loggym.domain.logic.HistoryFilter
+import com.loggym.domain.logic.MuscleChart
 import com.loggym.domain.logic.MuscleDetail
 import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.logic.MuscleWeek
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.label
-import com.loggym.ui.history.ExerciseHistoryHost
 import com.loggym.ui.history.HistoryTopBar
 import com.loggym.ui.theme.LogGymSpacing
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 private val DayMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
+private val MonthYear: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yy")
 
 @Composable
-fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (HistoryFilter) -> Unit, viewModel: StatisticsMuscleViewModel = hiltViewModel()) {
+fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<LocalDate>) -> Unit, onOpenExercise: (Long, String, TrackingType) -> Unit,
+    viewModel: StatisticsMuscleViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var exercise by rememberSaveable(saver = ExerciseTargetSaver) { mutableStateOf(null) }
     val title = viewModel.group?.label().orEmpty()
     Scaffold(topBar = { HistoryTopBar(title, onBack) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("muscle-detail"), contentPadding = PaddingValues(LogGymSpacing.screen),
+        val list = rememberLazyListState()
+        // Fora da lista: com um único item ela perderia a posição a que precisa voltar.
+        if (state.isLoading) LoadingState(Modifier.padding(padding).padding(LogGymSpacing.screen))
+        else LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("muscle-detail"), list, contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
             val detail = state.detail
             when {
-                state.isLoading -> item(key = "loading") { LoadingState() }
                 state.failed || detail == null -> item(key = "error") { LoadError(viewModel::retry, stringResource(R.string.statistics_load_error)) }
                 else -> {
-                    item(key = "window") { WindowChips(state.window, viewModel::selectWindow) }
-                    item(key = "volume") { VolumeCard(detail, onHistory = { onOpenHistory(viewModel.historyFilter()) }) }
-                    item(key = "weeks") { WeeksCard(detail.weeks) }
+                    item(key = "window") { PeriodChips(state.period, state.today, state.weekStart, viewModel::selectPeriod) }
+                    item(key = "volume") { VolumeCard(detail, onHistory = { onOpenHistory(viewModel.historyRange()) }) }
+                    item(key = "weeks") { WeeksCard(detail.chart, detail.weeks) }
                     if (detail.parts.isNotEmpty()) item(key = "parts") { PartsCard(viewModel.group!!, detail) }
                     item(key = "frequency") { FrequencyCard(detail, state.today) }
                     item(key = "contributors") {
-                        ContributorsCard(detail) { id, name -> state.types[id]?.let { exercise = ExerciseTargetRef(id, name, it) } }
+                        ContributorsCard(detail) { id, name -> state.types[id]?.let { onOpenExercise(id, name, it) } }
                     }
                 }
             }
         }
     }
-    exercise?.let { target -> ExerciseHistoryHost(target.id, target.name, target.type, onClose = { exercise = null }) }
 }
 
 @Composable
@@ -94,20 +97,26 @@ private fun VolumeCard(detail: MuscleDetail, onHistory: () -> Unit) {
     }
 }
 
-/** Colunas por semana, com a atual no fim. O TalkBack lê os valores de todas. */
+/** Colunas por semana ou, em um período longo, por mês. O TalkBack lê os valores de todas. */
 @Composable
-private fun WeeksCard(weeks: List<MuscleWeek>) {
-    StatisticsCard(stringResource(R.string.muscles_weeks), Modifier.testTag("muscle-weeks")) {
+private fun WeeksCard(chart: MuscleChart, weeks: List<MuscleWeek>) {
+    val format = if (chart == MuscleChart.PERIOD_MONTHS) MonthYear else DayMonth
+    StatisticsCard(stringResource(when (chart) {
+        MuscleChart.LAST_WEEKS -> R.string.muscles_weeks
+        MuscleChart.PERIOD_WEEKS -> R.string.muscles_period_weeks
+        MuscleChart.PERIOD_MONTHS -> R.string.muscles_period_months
+    }), Modifier.testTag("muscle-weeks")) {
         val max = weeks.maxOf { it.sets.total }.toDouble()
-        if (max <= 0.0) { EmptyState(stringResource(R.string.muscles_weeks_empty)); return@StatisticsCard }
+        if (max <= 0.0) { EmptyState(stringResource(if (chart == MuscleChart.LAST_WEEKS) R.string.muscles_weeks_empty else R.string.muscles_period_chart_empty)); return@StatisticsCard }
         val ticks = remember(max) { ExerciseProgress.ticks(0.0, max) }
-        val spoken = weeks.map { stringResource(R.string.muscles_week_description, DayMonth.format(it.start), average(it.sets.total)) }.joinToString(". ")
+        val description = if (chart == MuscleChart.PERIOD_MONTHS) R.string.muscles_month_description else R.string.muscles_week_description
+        val spoken = weeks.map { stringResource(description, format.format(it.start), average(it.sets.total)) }.joinToString(". ")
         val color = MaterialTheme.colorScheme.primary
         val grid = MaterialTheme.colorScheme.outlineVariant
         val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
         val measurer = rememberTextMeasurer()
         val tickLabels = remember(ticks, style) { ticks.map { measurer.measure(average(BigDecimal.valueOf(it)), style) } }
-        val dates = remember(weeks, style) { listOf(weeks.first(), weeks.last()).map { measurer.measure(DayMonth.format(it.start), style) } }
+        val dates = remember(weeks, format, style) { listOf(weeks.first(), weeks.last()).map { measurer.measure(format.format(it.start), style) } }
         val gutter = tickLabels.maxOf { it.size.width }
         val dateHeight = dates.maxOf { it.size.height }
         Canvas(Modifier.fillMaxWidth().height(160.dp).testTag("muscle-weeks-chart").semantics { contentDescription = spoken }) {
@@ -120,18 +129,18 @@ private fun WeeksCard(weeks: List<MuscleWeek>) {
                 drawText(tickLabels[index], topLeft = Offset((gutter - tickLabels[index].size.width).toFloat(), y(tick) - tickLabels[index].size.height / 2f))
             }
             val slot = (size.width - left) / weeks.size
-            val width = slot * 0.7f
+            // Poucas colunas não se alargam até virar blocos.
+            val width = minOf(slot * 0.7f, 32.dp.toPx())
             val radius = CornerRadius(3.dp.toPx())
             weeks.forEachIndexed { index, week ->
                 val x = left + slot * index + (slot - width) / 2
-                val direct = week.sets.direct.toDouble()
-                if (direct > 0) drawRoundRect(color, Offset(x, y(direct)), Size(width, bottom - y(direct)), radius)
-                val total = week.sets.total.toDouble()
-                if (total > direct) lightPart(color, Offset(x, y(total)), Size(width, y(direct) - y(total)), radius)
+                val split = y(week.sets.direct.toDouble()).roundToInt().toFloat().coerceAtMost(bottom)
+                composedBar(color, Rect(x, split, x + width, bottom), Rect(x, y(week.sets.total.toDouble()), x + width, split), radius)
             }
             drawText(dates[0], topLeft = Offset(left, size.height - dateHeight))
-            drawText(dates[1], topLeft = Offset(size.width - dates[1].size.width, size.height - dateHeight))
+            if (weeks.size > 1) drawText(dates[1], topLeft = Offset(size.width - dates[1].size.width, size.height - dateHeight))
         }
+        if (chart != MuscleChart.LAST_WEEKS) { Hint(stringResource(R.string.muscles_period_chart_hint)); return@StatisticsCard }
         val last = weeks.last()
         Text(stringResource(R.string.muscles_this_week, average(last.sets.total)), style = MaterialTheme.typography.bodyMedium)
     }
