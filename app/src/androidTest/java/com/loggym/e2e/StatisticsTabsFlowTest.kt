@@ -380,7 +380,7 @@ class StatisticsTabsFlowTest {
         compose.clickNode("45 kg")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Dados insuficientes para comparação.").fetchSemanticsNodes().isNotEmpty() }; capture("83-insuficiente")
         compose.onNodeWithTag("progress-since-first").assertDoesNotExist()
-        compose.pressBackWhenWindowFocused(); compose.awaitTag("statistics-search")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("statistics-list")
         scrollTo("standing-$fly"); compose.onNodeWithTag("standing-$fly").performClick(); compose.awaitTag("exercise-progress")
         compose.onNodeWithTag("progress-since-previous").assert(hasText("Sem alteração em relação ao treino anterior")); capture("84-sem-alteracao")
     }

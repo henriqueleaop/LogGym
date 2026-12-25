@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 fun TapTooltip(text: String, modifier: Modifier = Modifier, content: @Composable (isOpen: Boolean, toggle: () -> Unit) -> Unit) {
     val state = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
-    val maxHeight = LocalWindowInfo.current.containerDpSize.height / 2
+    val maxHeight = LocalWindowInfo.current.containerDpSize.height * 0.4f
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
