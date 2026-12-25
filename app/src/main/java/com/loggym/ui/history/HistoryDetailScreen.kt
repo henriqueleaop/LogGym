@@ -30,11 +30,13 @@ import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.SessionSet
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.WeekStart
 import com.loggym.domain.model.summary
 import com.loggym.ui.components.CompactNumberField
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.OperationError
+import com.loggym.ui.components.SingleDateDialog
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.sessionDurationSeconds
 import com.loggym.ui.util.sessionWhen
@@ -42,7 +44,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -61,6 +62,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
     val editing by viewModel.editing.collectAsStateWithLifecycle()
     val editDialog by viewModel.editDialog.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val weekStart by viewModel.weekStart.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val messageText = message?.let { stringResource(it) }
     LaunchedEffect(messageText) { if (messageText != null) { viewModel.messageShown(); snackbar.showSnackbar(messageText) } }
@@ -135,7 +137,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
     state.session?.let { session ->
         if (confirmDelete) DeleteSessionDialog(session.startedAt, busy, viewModel::confirmDelete, viewModel::dismissDelete)
         when (val dialog = editDialog) {
-            HistoryEditDialog.Times -> EditTimesDialog(session, busy, viewModel::saveTimes, viewModel::dismissEditDialog)
+            HistoryEditDialog.Times -> EditTimesDialog(session, viewModel.today, weekStart, busy, viewModel::saveTimes, viewModel::dismissEditDialog)
             is HistoryEditDialog.Note -> session.exercises.firstOrNull { it.id == dialog.sessionExerciseId }?.let { exercise ->
                 // UX-FB-24: só as anotações de treinos anteriores a este; editar exige o modo de edição.
                 LaunchedEffect(exercise.id, exercise.exerciseId) {
@@ -265,7 +267,7 @@ private val TimeLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditTimesDialog(session: Session, busy: Boolean, onSave: (Instant, Instant) -> Unit, onDismiss: () -> Unit) {
+private fun EditTimesDialog(session: Session, today: LocalDate, weekStart: WeekStart, busy: Boolean, onSave: (Instant, Instant) -> Unit, onDismiss: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val start = session.startedAt.atZone(zone)
     val end = (session.finishedAt ?: session.startedAt).atZone(zone)
@@ -298,19 +300,7 @@ private fun EditTimesDialog(session: Session, busy: Boolean, onSave: (Instant, I
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } },
     )
     when (picker) {
-        "date" -> {
-            val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-            DatePickerDialog(
-                onDismissRequest = { picker = null },
-                confirmButton = {
-                    TextButton(onClick = {
-                        state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                        picker = null
-                    }) { Text(stringResource(R.string.ui_ok)) }
-                },
-                dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.ui_cancelar)) } },
-            ) { DatePicker(state) }
-        }
+        "date" -> SingleDateDialog(date, today, weekStart, onDismiss = { picker = null }) { date = it; picker = null }
         "start", "end" -> {
             val initial = if (picker == "start") startTime else endTime
             val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)

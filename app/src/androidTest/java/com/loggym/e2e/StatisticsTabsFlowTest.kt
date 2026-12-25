@@ -223,8 +223,8 @@ class StatisticsTabsFlowTest {
         // Mês passado só teve Pull: 3 séries em um treino completo e 1 em um parcial.
         val month = YearMonth.now().minusMonths(1)
         scrollTo("statistics-custom-period"); compose.onNodeWithTag("statistics-custom-period").performClick()
-        compose.awaitTag("history-range"); capture("52-calendario")
-        typeRange(month.atDay(1), month.atEndOfMonth())
+        compose.awaitTag("date-dialog"); capture("52-calendario")
+        compose.pickDates(month.atDay(1), month.atEndOfMonth())
         val label = month.atDay(1).label() + " a " + month.atEndOfMonth().label()
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(label)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and hasText("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
@@ -252,21 +252,21 @@ class StatisticsTabsFlowTest {
         compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
         compose.onNodeWithTag("muscles-order").assert(hasContentDescription("Ordenar por: Alfabética"))
         scrollTo("statistics-window"); compose.onNodeWithTag("statistics-custom-period").assert(hasText(label))
-        compose.onNode(hasText("7 dias") and hasClickAction()).performClick()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText("Personalizado")).fetchSemanticsNodes().isNotEmpty() }
+        // O X volta aos 30 dias sem abrir o seletor, e o detalhe tem o próprio período.
+        compose.onNodeWithTag("muscle-back").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("statistics-custom-period-clear").performClick(); awaitCustom("Personalizado")
+        compose.onNodeWithTag("date-dialog").assertDoesNotExist(); compose.onNode(hasText("30 dias") and hasClickAction()).assertIsSelected()
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+        scrollTo("statistics-window"); compose.onNodeWithTag("statistics-custom-period").assert(hasText(label)).performClick()
+        compose.awaitTag("date-dialog"); compose.onNodeWithTag("date-clear").performClick()
+        compose.onNodeWithTag("date-cancel").assert(hasText("Fechar")).performClick(); awaitCustom("Personalizado")
+        compose.onNode(hasText("30 dias") and hasClickAction()).assertIsSelected()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and !hasText("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun awaitCustom(text: String) =
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
     private fun LocalDate.label() = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy").format(this)
-    private fun typeRange(from: LocalDate, to: LocalDate) {
-        val inDialog = hasAnyAncestor(hasTestTag("history-range"))
-        compose.onNode(inDialog and hasClickAction() and (hasContentDescription("text input", substring = true, ignoreCase = true) or
-            hasContentDescription("entrada de texto", substring = true, ignoreCase = true))).performClick()
-        val digits = java.time.format.DateTimeFormatter.ofPattern("ddMMyyyy")
-        compose.onAllNodes(inDialog and hasSetTextAction())[0].performTextInput(digits.format(from))
-        compose.onAllNodes(inDialog and hasSetTextAction())[1].performTextInput(digits.format(to))
-        compose.hideKeyboard()
-        compose.onNodeWithText("Aplicar").assertIsEnabled().performClick()
-    }
     private fun choose(tag: String, option: String) {
         scrollTo("statistics-group"); compose.onNodeWithTag(tag).performClick(); compose.awaitTag("history-filter-dialog")
         val inDialog = hasAnyAncestor(hasTestTag("history-filter-dialog"))

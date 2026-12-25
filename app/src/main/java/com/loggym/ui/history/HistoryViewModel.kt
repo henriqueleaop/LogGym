@@ -59,10 +59,7 @@ data class HistoryUiState(
     val workoutOptions: List<String> = emptyList(),
     /** Grupos com participação em algum treino: mantêm no filtro os arquivados que ainda têm registros. */
     val usedGroups: Set<MuscleGroupId> = emptySet(),
-) {
-    val canGoBack: Boolean get() = month > monthRange.start
-    val canGoForward: Boolean get() = month < monthRange.endInclusive
-}
+)
 
 private val PtBrCollator: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
     .let { collator -> Comparator { a, b -> collator.compare(a, b) } }
@@ -176,8 +173,6 @@ class HistoryViewModel @Inject constructor(
         savedState[KEY_DAY] = null
     }
 
-    fun previousMonth() = showMonth(uiState.value.month.minusMonths(1))
-    fun nextMonth() = showMonth(uiState.value.month.plusMonths(1))
     fun goToToday() = showMonth(YearMonth.from(uiState.value.today))
 
     /** Tocar no dia selecionado limpa o filtro; dias sem treino não filtram. */
@@ -274,7 +269,13 @@ class HistoryDetailViewModel @Inject constructor(
     private val repository: SessionRepository,
     exercises: ExerciseRepository,
     persistence: PersistenceCoordinator,
+    preferences: UserPreferencesRepository,
+    private val clock: Clock,
+    private val zone: ZoneId,
 ) : ViewModel() {
+    /** Para o seletor de datas. */
+    val weekStart: StateFlow<WeekStart> = preferences.settings.map { it.weekStart }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeekStart.DEFAULT)
+    val today: LocalDate get() = LocalDate.now(clock.withZone(zone))
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
     private val operations = UiOperation(viewModelScope, persistence)
     val busy = operations.busy

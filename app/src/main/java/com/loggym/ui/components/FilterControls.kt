@@ -1,5 +1,8 @@
 package com.loggym.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -7,11 +10,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -29,6 +35,36 @@ internal fun FilterButton(tag: String, title: String, value: String?, onClick: (
         trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(18.dp)) },
         modifier = Modifier.testTag(tag)
             .then(if (value == null) Modifier else Modifier.semantics { contentDescription = "$title: $value" }))
+}
+
+/**
+ * Filtro de data. Sem período aplicado ([value] nulo), abre o seletor; com ele, mostra as datas e um "X" que só remove o
+ * filtro. São dois alvos lado a lado, para o "X" nunca abrir o seletor.
+ */
+@Composable
+internal fun DateFilterChip(tag: String, title: String, value: String?, onClick: () -> Unit, onClear: () -> Unit) {
+    if (value == null) return FilterChip(selected = false, onClick = onClick, label = { Text(title) }, modifier = Modifier.testTag(tag),
+        leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) })
+    val open = remember { MutableInteractionSource() }
+    val clear = remember { MutableInteractionSource() }
+    Box(contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.heightIn(min = LogGymSpacing.touchTarget).clickable(open, indication = null, role = Role.Button, onClick = onClick)
+            .testTag(tag).semantics { contentDescription = "$title: $value"; selected = true }, contentAlignment = Alignment.Center) {
+            Surface(Modifier.heightIn(min = FilterChipDefaults.Height).clip(FilterChipDefaults.shape).indication(open, ripple()), FilterChipDefaults.shape,
+                MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) {
+                Row(Modifier.padding(start = LogGymSpacing.small, end = 34.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                    Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize), tint = MaterialTheme.colorScheme.primary)
+                    Text(value, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        Box(Modifier.size(LogGymSpacing.touchTarget).clickable(clear, indication = null, role = Role.Button, onClick = onClear).testTag("$tag-clear")
+            .padding(end = LogGymSpacing.small), contentAlignment = Alignment.CenterEnd) {
+            Icon(Icons.Filled.Close, stringResource(R.string.date_filter_clear), Modifier.size(FilterChipDefaults.IconSize)
+                .indication(clear, ripple(bounded = false, radius = 16.dp)), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+    }
 }
 
 /** Escolha única; "Todos" remove o filtro. Listas longas ganham busca. */

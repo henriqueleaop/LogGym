@@ -28,11 +28,12 @@ import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.ChoiceDialog
 import com.loggym.ui.components.ChoiceRow
 import com.loggym.ui.components.ClearMissingGroup
+import com.loggym.ui.components.DateFilterChip
+import com.loggym.ui.components.DateRangeDialog
 import com.loggym.ui.components.FilterButton
 import com.loggym.ui.components.label
 import com.loggym.ui.components.optionLabel
 import com.loggym.ui.components.LocalMuscleGroups
-import com.loggym.ui.components.RangeDialog
 import com.loggym.ui.components.rangeLabel
 import com.loggym.ui.components.rememberMuscleGroupOptions
 import com.loggym.ui.theme.LogGymSpacing
@@ -59,11 +60,12 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
     val exerciseTitle = stringResource(R.string.history_filter_exercise)
     val exerciseLabel = filter.exerciseId?.let { id -> state.exerciseOptions.firstOrNull { it.first == id }?.second ?: exerciseTitle }
     ClearMissingGroup(filter.group) { onChange(filter.copy(group = null)) }
+    val clearPeriod = { onChange(filter.copy(period = null, from = null, to = null)) }
     val scroll = rememberScrollState()
     LaunchedEffect(filter.isActive) { if (!filter.isActive) scroll.scrollTo(0) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).testTag("history-filters"),
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-        FilterButton("history-filter-period", stringResource(R.string.history_filter_period), periodLabel) { open = "period" }
+        DateFilterChip("history-filter-period", stringResource(R.string.history_filter_period), periodLabel, { open = "period" }, clearPeriod)
         FilterButton("history-filter-group", stringResource(R.string.history_filter_group), filter.group?.label()) { open = "group" }
         FilterButton("history-filter-exercise", exerciseTitle, exerciseLabel) { open = "exercise" }
         FilterButton("history-filter-workout", stringResource(R.string.history_filter_workout), filter.workoutName) { open = "workout" }
@@ -82,7 +84,8 @@ internal fun HistoryFilterBar(state: HistoryUiState, onChange: (HistoryFilter) -
             if (it == HistoryPeriod.CUSTOM) open = "range"
             else { onChange(filter.copy(period = it, from = null, to = null)); close() }
         }
-        "range" -> RangeDialog(filter.from, filter.to, state.weekStart, onDismiss = close) { from, to ->
+        // Um período pronto abre com as datas dele, para ajustar a partir daí.
+        "range" -> DateRangeDialog(range?.start, range?.endInclusive, state.today, state.weekStart, onDismiss = close, onClear = clearPeriod) { from, to ->
             onChange(filter.copy(period = HistoryPeriod.CUSTOM, from = from, to = to)); close()
         }
         "group" -> GroupDialog(state.usedGroups, filter.group, close) { onChange(filter.copy(group = it)); close() }

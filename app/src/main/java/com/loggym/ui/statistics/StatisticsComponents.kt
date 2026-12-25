@@ -3,8 +3,6 @@ package com.loggym.ui.statistics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +18,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -32,7 +29,8 @@ import com.loggym.domain.logic.StatisticsWindow
 import com.loggym.domain.model.WeekStart
 import com.loggym.ui.components.LegendItem
 import com.loggym.ui.components.LogGymCardDefaults
-import com.loggym.ui.components.RangeDialog
+import com.loggym.ui.components.DateFilterChip
+import com.loggym.ui.components.DateRangeDialog
 import com.loggym.ui.components.rangeLabel
 import com.loggym.ui.theme.LogGymSpacing
 import java.math.BigDecimal
@@ -68,25 +66,23 @@ internal fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, tag: S
     }
 }
 
-/** Janelas prontas e datas escolhidas, em uma única seleção. Com datas, o próprio botão mostra quais; tocar nele de novo as altera. */
+/** Janelas prontas e datas escolhidas, em uma única seleção. Com datas, o próprio botão mostra quais, e limpar volta à janela padrão. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PeriodChips(selected: StatisticsPeriod, today: LocalDate, weekStart: WeekStart, onSelect: (StatisticsPeriod) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val custom = selected as? CustomPeriod
+    val clear = { onSelect(StatisticsPeriod.DEFAULT) }
     FlowRow(Modifier.testTag("statistics-window"), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
         StatisticsWindow.entries.forEach { window ->
             FilterChip(window == selected, { onSelect(window) }, label = { Text(stringResource(R.string.statistics_window_days, window.days)) })
         }
-        val title = stringResource(R.string.history_filter_custom)
-        val range = custom?.let { rangeLabel(it.from, it.to) }
-        FilterChip(custom != null, { choosing = true }, label = { Text(range ?: title) },
-            leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
-            modifier = Modifier.testTag("statistics-custom-period").then(if (range == null) Modifier else Modifier.semantics { contentDescription = "$title: $range" }))
+        DateFilterChip("statistics-custom-period", stringResource(R.string.history_filter_custom), custom?.let { rangeLabel(it.from, it.to) },
+            onClick = { choosing = true }, onClear = clear)
     }
-    if (choosing) RangeDialog(custom?.from, custom?.to, weekStart, latest = today, onDismiss = { choosing = false }) { from, to ->
+    if (choosing) DateRangeDialog(custom?.from, custom?.to, today, weekStart, latest = today, onDismiss = { choosing = false }, onClear = clear) { from, to ->
         choosing = false
-        onSelect(CustomPeriod(minOf(from, to), maxOf(from, to)))
+        onSelect(CustomPeriod(from, to))
     }
 }
 

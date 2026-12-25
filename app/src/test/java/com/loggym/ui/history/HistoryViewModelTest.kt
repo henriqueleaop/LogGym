@@ -38,7 +38,7 @@ class HistoryViewModelTest {
     @After fun close() { models.clearAndJoin() }
 
     private fun list() = models.retain(HistoryViewModel(repository, SavedStateHandle(), clock, zone, PersistenceCoordinator(), preferences, com.loggym.FakeMuscleGroups()))
-    private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, library, PersistenceCoordinator()))
+    private fun detail() = models.retain(HistoryDetailViewModel(SavedStateHandle(mapOf("sessionId" to 7L)), repository, library, PersistenceCoordinator(), preferences, clock, zone))
     private fun summary(id: Long, start: String, partial: Boolean = false) =
         SessionSummary(id, "Plano", "Divisão $id", Instant.parse(start), Instant.parse(start).plusSeconds(3_000), isPartial = partial)
 
@@ -61,14 +61,13 @@ class HistoryViewModelTest {
         var state = vm.uiState.awaitFirst { !it.isLoading }
         assertEquals(YearMonth.of(2026, 12), state.month)
         assertEquals(listOf(3L), state.visible.map { it.id })
-        assertTrue(state.canGoBack); assertFalse(state.canGoForward)
+        assertEquals(YearMonth.of(2026, 10)..YearMonth.of(2026, 12), state.monthRange)
         assertEquals(TrainingDayStatus.COMPLETE, state.days[LocalDate.of(2026, 11, 30)])
-        vm.previousMonth()
+        vm.showMonth(vm.uiState.value.month.minusMonths(1))
         state = vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 11) }
         assertEquals(listOf(2L), state.visible.map { it.id })
         vm.showMonth(YearMonth.of(2020, 1))
         state = vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 10) }
-        assertFalse(state.canGoBack)
         vm.goToToday()
         assertEquals(YearMonth.of(2026, 12), vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 12) }.month)
     }
@@ -103,7 +102,7 @@ class HistoryViewModelTest {
         val vm = list()
         assertEquals(setOf(0x112233, 0x445566), vm.uiState.awaitFirst { !it.isLoading }.legend.map { it.first }.toSet())
         assertEquals(2, vm.uiState.value.legend.size)
-        vm.previousMonth()
+        vm.showMonth(vm.uiState.value.month.minusMonths(1))
         assertEquals(listOf(0x778899 to "Pull"), vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 11) }.legend)
     }
 
@@ -211,9 +210,9 @@ class HistoryViewModelTest {
         assertEquals(listOf(1L), vm.uiState.awaitFirst { it.selectedDate != null }.visible.map { it.id })
         vm.clearDate()
         assertEquals(YearMonth.of(2026, 11), vm.uiState.awaitFirst { it.selectedDate == null }.month)
-        vm.nextMonth()
+        vm.showMonth(vm.uiState.value.month.plusMonths(1))
         assertEquals(listOf(2L), vm.uiState.awaitFirst { it.month == YearMonth.of(2026, 12) }.visible.map { it.id })
-        vm.nextMonth() // não passa do mês atual
+        vm.showMonth(vm.uiState.value.month.plusMonths(1)) // não passa do mês atual
         assertEquals(YearMonth.of(2026, 12), vm.uiState.value.month)
     }
 

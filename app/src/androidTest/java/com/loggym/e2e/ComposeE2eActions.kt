@@ -1,5 +1,6 @@
 package com.loggym.e2e
 
+import androidx.compose.ui.semantics.SemanticsActions
 import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -268,4 +269,25 @@ internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule
         )
     }
     waitForIdle()
+}
+
+/** Com a tela deitada, partes do seletor de datas ficam fixas e não há o que rolar. */
+internal fun SemanticsNodeInteraction.scrollIfNeeded(): SemanticsNodeInteraction = apply { runCatching { performScrollTo() } }
+
+/** Leva uma roda do seletor de datas a [value], pela ação que o leitor de tela usa. */
+internal fun ComposeTestRule.spinWheel(tag: String, value: Int) {
+    onNodeWithTag(tag).scrollIfNeeded().performSemanticsAction(SemanticsActions.SetProgress) { it(value.toFloat()) }
+    waitForIdle()
+}
+
+/** Escolhe uma data, ou o início e o fim, pelas rodas do seletor aberto e aplica. */
+internal fun ComposeTestRule.pickDates(vararg dates: java.time.LocalDate) {
+    val inDialog = hasAnyAncestor(hasTestTag("date-dialog"))
+    onNode(hasTestTag("calendar-title") and inDialog).scrollIfNeeded().performClick()
+    dates.forEachIndexed { index, date ->
+        if (dates.size > 1) onNodeWithTag(if (index == 0) "date-start" else "date-end").scrollIfNeeded().performClick()
+        awaitTag("wheel-year")
+        spinWheel("wheel-year", date.year); spinWheel("wheel-month", date.monthValue); spinWheel("wheel-day", date.dayOfMonth)
+    }
+    onNodeWithTag("date-apply").assertIsEnabled().performClick(); waitForIdle()
 }

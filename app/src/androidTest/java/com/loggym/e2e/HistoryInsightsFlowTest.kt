@@ -127,6 +127,49 @@ class HistoryInsightsFlowTest {
         compose.clickNode("Volume"); capture("10-evolucao-volume")
     }
 
+    /** RF-268 a RF-270: datas no Histórico e na edição de um treino, e as rodas do calendário mensal. */
+    @Test fun datesAreChosenAndClearedInTheHistory() {
+        val period = "history-filter-period"
+        fun awaitPeriod(text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(period) and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        val format = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy")
+        val old = monday.minusWeeks(3)
+        tab("history"); waitTag(period)
+        compose.onNodeWithTag("$period-clear").assertDoesNotExist()
+        pick("period", "Personalizado"); waitTag("date-dialog"); compose.pickDates(old.minusDays(1), old)
+        val label = "${format.format(old.minusDays(1))} a ${format.format(old)}"
+        awaitPeriod(label); waitTag("history-filter-summary"); capture("20-periodo")
+        compose.onNodeWithTag("history-filter-summary").assert(hasText("1 treino", substring = true))
+        // Outro filtro continua quando só o período sai.
+        pick("group", "Panturrilhas"); compose.onNodeWithTag(period).performScrollTo()
+        compose.onNodeWithTag("$period-clear").performClick(); awaitPeriod("Período")
+        compose.onNodeWithTag("date-dialog").assertDoesNotExist(); compose.onNodeWithTag("history-filter-dialog").assertDoesNotExist()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("history-filter-summary") and hasText("7 treinos", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        // Um período pronto abre com as datas dele; limpar no seletor tira o filtro.
+        pick("period", "Esta semana"); pick("period", "Personalizado"); waitTag("date-dialog")
+        compose.onNodeWithTag("date-start").assert(hasContentDescription("Início: segunda-feira, ${monday.dayOfMonth} de ", substring = true))
+        compose.onNodeWithTag("date-clear").performClick(); compose.onNodeWithTag("date-cancel").performClick(); awaitPeriod("Período")
+        pick("group", "Todos"); waitTag("history-calendar")
+
+        // Rodas do calendário mensal, só entre o primeiro treino e o mês atual.
+        val first = YearMonth.from(monday.minusWeeks(6))
+        compose.onNodeWithTag("calendar-title").performScrollTo().performClick(); waitTag("wheel-month"); capture("21-rodas-do-mes")
+        compose.spinWheel("wheel-year", first.year); compose.spinWheel("wheel-month", first.monthValue)
+        compose.onNodeWithTag("calendar-title").performClick(); waitTag("calendar-previous"); compose.onNodeWithTag("calendar-previous").assertIsNotEnabled()
+        compose.onNodeWithTag("calendar-title").performClick(); waitTag("calendar-today")
+        compose.onNodeWithTag("calendar-today").performScrollTo().performClick(); waitTag("calendar-next"); compose.onNodeWithTag("calendar-next").assertIsNotEnabled()
+
+        // Data de um treino concluído: única e obrigatória.
+        val latest = runBlocking { sessions.observeHistory().first().first() }
+        compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("history-row-${latest.id}")) }.isSuccess }
+        compose.onNodeWithTag("history-row-${latest.id}").performClick(); compose.waitForNode("Detalhes do treino")
+        compose.onNodeWithTag("history-detail-menu").performClick(); compose.onNodeWithTag("history-detail-edit").performClick()
+        waitTag("history-edit-times"); compose.onNodeWithTag("history-edit-times").performClick(); waitTag("history-times-dialog"); compose.onNodeWithTag("history-times-date").performClick()
+        waitTag("date-dialog"); compose.onNodeWithTag("date-clear").assertDoesNotExist(); capture("22-data-do-treino")
+        compose.onNodeWithTag("date-day-$monday").assertIsSelected(); compose.pickDates(monday.minusDays(2)); compose.onNodeWithTag("history-times-save").performClick()
+        fun LocalDate.at() = atTime(0, 5).atZone(ZoneId.systemDefault()).toInstant()
+        compose.waitUntil(10_000) { runBlocking { sessions.observeSession(latest.id).first()!!.startedAt } == monday.minusDays(2).at() }
+    }
+
     private fun pick(filter: String, option: String) {
         compose.onNodeWithTag("history-filter-$filter").performScrollTo().performClick()
         waitTag("history-filter-dialog")

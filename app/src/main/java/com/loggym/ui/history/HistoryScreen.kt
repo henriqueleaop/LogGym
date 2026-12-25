@@ -129,9 +129,7 @@ fun HistoryScreen(
                         TrainingMonthCalendar(
                             month = state.month, days = state.days, dayColors = state.dayColors, today = state.today, selected = state.selectedDate,
                             weekStart = state.weekStart,
-                            canGoBack = state.canGoBack, canGoForward = state.canGoForward,
-                            onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth,
-                            onTitleClick = viewModel::goToToday, onSelect = viewModel::selectDate,
+                            monthRange = state.monthRange, onMonth = viewModel::showMonth, onToday = viewModel::goToToday, onSelect = viewModel::selectDate,
                         )
                     }
                     if (state.legend.isNotEmpty()) item(key = "legend") {
