@@ -49,24 +49,31 @@ object BackupFormat {
      * treinos e os campos alterados dos nativos.
      * UX-FB-31: v11 acrescenta o dia de início da semana às preferências.
      * UX-FB-34/35: v12 acrescenta o planejado de cada treino, a hora de conclusão das séries e os subgrupos.
+     * UX-FB-37/40: v13 acrescenta as versões do plano e aceita qualquer dia como início da semana.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 12
+    const val VERSION = 13
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
     const val WEEK_START_SINCE = 11
     const val PLANNED_SINCE = 12
+    const val PLAN_VERSIONS_SINCE = 13
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
     const val MAX_ROWS = 500_000
     val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false }
     /** Na ordem de gravação: um grupo personalizado vem antes de quem o cita. */
-    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "sessions", "session_planned_exercises", "session_exercises", "session_sets")
+    val tables = listOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises", "plan_versions", "plan_version_exercises",
+        "sessions", "session_planned_exercises", "session_exercises", "session_sets")
     /** Cadastro, presente também no backup sem histórico. As demais são do histórico. */
     val catalogTables = setOf("custom_muscle_groups", "exercises", "plans", "workouts", "workout_exercises")
     fun tablesOf(version: Int): List<String> = tables - setOfNotNull("custom_muscle_groups".takeIf { version < MUSCLE_FACTORS_SINCE },
-        "session_planned_exercises".takeIf { version < PLANNED_SINCE })
+        "session_planned_exercises".takeIf { version < PLANNED_SINCE }) -
+        (if (version < PLAN_VERSIONS_SINCE) setOf("plan_versions", "plan_version_exercises") else emptySet())
+    /** Até a v12 só havia três opções; um arquivo dessas versões com outro dia não foi gravado pelo app. */
+    private fun weekStarts(version: Int): Set<String> = if (version >= PLAN_VERSIONS_SINCE) WeekStart.entries.mapTo(HashSet()) { it.key }
+        else setOf("sunday", "monday", "saturday")
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
@@ -166,7 +173,7 @@ object BackupFormat {
                     if (!legacyUndo) require(prefs.getValue("autoCompleteEnabled").jsonPrimitive.let { !it.isString && it.booleanOrNull != null })
                     if (version >= 8) require(prefs.getValue("restSoundEnabled").let { it != JsonNull && it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } }) { "Preferência de som inválida" }
                     prefs["weekStart"]?.takeIf { it != JsonNull }?.let {
-                        require(it.jsonPrimitive.isString && WeekStart.entries.any { day -> day.key == it.jsonPrimitive.content }) { "Início da semana inválido" }
+                        require(it.jsonPrimitive.isString && it.jsonPrimitive.content in weekStarts(version)) { "Início da semana inválido" }
                     }
                     require(fields.getValue("previousOnboarding").let { it == JsonNull || it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } })
                     metadata = json.decodeFromJsonElement<BackupHeader>(data)

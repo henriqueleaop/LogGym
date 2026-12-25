@@ -132,7 +132,7 @@ class BackupFormatTest {
         read(encode(BackupMode.WITHOUT_HISTORY, sequenceOf(group)))
         val text = "\"version\":${BackupFormat.VERSION}"
         val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(9))) }
-        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups" - "session_planned_exercises", read(old).floors.keys)
+        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups" - "session_planned_exercises" - "plan_versions" - "plan_version_exercises", read(old).floors.keys)
         // Cabeçalho da v10 rotulado como v9, e o contrário.
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), text, "\"version\":9")) }
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(old, "\"version\":9", text)) }
@@ -155,7 +155,7 @@ class BackupFormatTest {
         assertEquals("sunday", read(bytes).preferences.weekStart)
         for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"weekStart\":null")))
             assertEquals(WeekStart.MONDAY, WeekStart.fromKey(read(edited).preferences.weekStart))
-        for (value in listOf("\"friday\"", "1", "true", "\"\"")) assertRejects<IllegalArgumentException>("Início da semana inválido") {
+        for (value in listOf("\"feriado\"", "1", "true", "\"\"")) assertRejects<IllegalArgumentException>("Início da semana inválido") {
             read(editBackupText(bytes, field, "\"weekStart\":$value"))
         }
         val v10 = rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(10))) }
@@ -163,5 +163,29 @@ class BackupFormatTest {
         // Um arquivo v10 com o campo novo não é um v10 válido.
         val version = "\"version\":${BackupFormat.VERSION}"
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, version, "\"version\":10")) }
+    }
+
+    /** UX-FB-37: os quatro dias novos só existem a partir da v13. */
+    @Test fun v13AcceptsEveryWeekStartAndOlderVersionsOnlyThree() {
+        fun file(day: String) = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, weekStart = day)), emptySequence()) }.toByteArray()
+        for (start in WeekStart.entries) {
+            assertEquals(start.key, read(file(start.key)).preferences.weekStart)
+            for (version in 11..12) {
+                val old = rewriteBackupHeader(file(start.key)) { JsonObject(it + ("version" to JsonPrimitive(version))) }
+                if (start in setOf(WeekStart.SUNDAY, WeekStart.MONDAY, WeekStart.SATURDAY)) assertEquals(start.key, read(old).preferences.weekStart)
+                else assertRejects<IllegalArgumentException>("Início da semana inválido") { read(old) }
+            }
+        }
+    }
+
+    /** UX-FB-40: as versões são histórico; não faltam na v13, não aparecem antes dela nem em um backup sem histórico. */
+    @Test fun planVersionsAreHistoryAndOnlyExistFromV13() {
+        val rows = sequenceOf(BackupRow("plan_versions", buildJsonObject { put("id", 1) }))
+        read(encode(rows = rows))
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { encode(BackupMode.WITHOUT_HISTORY, rows) }
+        val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(12))) }
+        assertEquals(BackupFormat.tables.toSet() - "plan_versions" - "plan_version_exercises", read(old).floors.keys)
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), "\"version\":${BackupFormat.VERSION}", "\"version\":12")) }
     }
 }

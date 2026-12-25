@@ -167,6 +167,37 @@ class BackupValidationTest {
             }
         }
     }
+    /** UX-FB-40: parte de duas versões válidas e muda um campo por vez. */
+    @Test fun rejectsInconsistentPlanVersions(): Unit = runBlocking {
+        database.withTransaction {
+            fun version(id: Int, start: Int, end: Int?) = row("plan_versions", "id" to id, "plan_id" to 1, "plan_name" to "A", "started_at" to start, "ended_at" to end,
+                "is_baseline" to 0).copy(version = BackupFormat.VERSION)
+            val exercise = row("plan_version_exercises", "id" to 1, "version_id" to 1, "exercise_id" to 1, "exercise_name" to "Remada", "muscle_groups" to "back=100",
+                "primary_group" to "back", "target_sets" to 10).copy(version = BackupFormat.VERSION)
+            BackupData.insert(db, completedSession().first())
+            BackupData.insert(db, version(1, 1000, 2000)); BackupData.insert(db, version(2, 2000, null)); BackupData.insert(db, exercise)
+            isolated { BackupData.validate(db, header(), "test", names) }
+            listOf("UPDATE plan_versions SET ended_at=NULL" to "Mais de uma versão vigente do plano",
+                "UPDATE plan_versions SET ended_at=999 WHERE id=1" to "Versão do plano com fim antes do início",
+                "UPDATE plan_versions SET ended_at=2001 WHERE id=1" to "Versões do plano sobrepostas",
+                "UPDATE plan_version_exercises SET muscle_groups='custom:00000000-0000-4000-8000-000000000009=100'" to "Grupo muscular desconhecido",
+                "UPDATE plan_versions SET plan_id=900000" to "Piso de identidade inválido", "UPDATE plan_version_exercises SET exercise_id=900000" to "Piso de identidade inválido",
+                ).forEach { (mutation, reason) -> isolated {
+                val header = header(); db.execSQL(mutation)
+                try { assertRejects<IllegalArgumentException>(reason) { BackupData.validate(db, header, "test", names) } }
+                catch (error: AssertionError) { throw AssertionError(mutation, error) }
+            } }
+            for (change in listOf("target_sets" to 0, "version_id" to 0, "exercise_name" to " ", "muscle_groups" to "back=101", "primary_group" to "biceps")) isolated {
+                try { assertRejects<IllegalArgumentException> { BackupData.insert(db, exercise.with("id" to 2).with("exercise_id" to 2).with(change)) } }
+                catch (error: AssertionError) { throw AssertionError(change.toString(), error) }
+            }
+            isolated { BackupData.insert(db, exercise.with("id" to 2).with("exercise_id" to 2)) }
+            for (change in listOf("started_at" to -1, "is_baseline" to 2, "plan_name" to " ")) isolated {
+                try { assertRejects<IllegalArgumentException> { BackupData.insert(db, version(3, 0, 1).with(change)) } }
+                catch (error: AssertionError) { throw AssertionError(change.toString(), error) }
+            }
+        }
+    }
     /** UX-FB-21/22/23: cada caso parte de linhas v10 válidas e muda um único campo; o motivo da recusa é o da regra. */
     @Test fun rejectsInvalidGroupsFactorsPrimaryAndOverrides(): Unit = runBlocking {
         database.withTransaction {

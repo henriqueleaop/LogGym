@@ -18,6 +18,11 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
         val end = lines.last()
         lines.subList(1, lines.size).clear(); lines += kept; lines += end
     }
+    val withoutVersions = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.PLAN_VERSIONS_SINCE } == true
+    if (withoutVersions) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - PLAN_VERSION_TABLES))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        lines.removeAll { line -> PLAN_VERSION_TABLES.any { line.contains("\"recordType\":\"$it\"") } }
+    }
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -31,7 +36,8 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
     val data = end.getValue("data").jsonObject.let { data ->
-        val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned })
+        val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned }) +
+            (if (withoutVersions) PLAN_VERSION_TABLES else emptySet())
         if (missing.isEmpty()) data else JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - missing)))
     }
     val counted = if (newerNatives == 0) data else data.getValue("counts").jsonObject.let { counts ->
@@ -40,6 +46,9 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val footer = JsonObject(end + ("data" to JsonObject(counted + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
     return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
 }
+
+/** Antes da v13 não havia versões do plano. */
+private val PLAN_VERSION_TABLES = setOf("plan_versions", "plan_version_exercises")
 
 /** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */
 private fun withoutPlanned(line: String): String {

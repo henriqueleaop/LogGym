@@ -69,7 +69,7 @@ internal object BackupData {
         listOf("target_sets", "rep_max", "target_duration_seconds", "duration_seconds").forEach { key ->
             require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong())
         }
-        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides", "is_archived").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
+        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides", "is_archived", "is_baseline").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
         require(long("reps_right") == null || long("reps_right")!! in 0..Int.MAX_VALUE.toLong())
         listOf("duration_seconds_right", "set_timer_target_seconds").forEach { key -> require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong()) }
         require(long("is_unilateral") != 1L || long("is_alternating") != 1L)
@@ -82,10 +82,11 @@ internal object BackupData {
             if (row.version >= BackupFormat.RGB_COLORS_SINCE) require(color != null && color in 0L..com.loggym.domain.model.WorkoutColors.MAX_RGB.toLong()) { "Cor inválida" }
             else require(color == null || color in 0L until com.loggym.domain.model.LegacyWorkoutColors.COUNT.toLong()) { "Cor inválida" }
         }
-        listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id", "planned_id").forEach { key ->
+        listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id", "planned_id", "version_id").forEach { key ->
             require(long(key) == null || long(key)!! > 0)
         }
         require(long("completed_at") == null || long("completed_at")!! >= 0)
+        listOf("started_at", "ended_at").forEach { key -> if (row.table == "plan_versions") require(long(key) == null || long(key)!! >= 0) }
         require(long("reps") == null || long("reps")!! in 0..Int.MAX_VALUE.toLong())
         require(long("rest_seconds") == null || long("rest_seconds")!! in 0L..600L)
         for (name in listOf("name", "exercise_name", "plan_name", "workout_name"))
@@ -125,6 +126,11 @@ internal object BackupData {
             if (header.version < BackupFormat.RGB_COLORS_SINCE) com.loggym.data.local.LegacyWorkoutColorConversion.convert(db)
             if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) com.loggym.data.local.LegacyMuscleGroupConversion.convert(db)
         }
+    /** UX-FB-40: um arquivo sem versões começa o registro com o plano ativo dele, na data em que foi gravado. */
+    fun startPlanVersions(db: SupportSQLiteDatabase, header: BackupHeader) {
+        if (header.version < BackupFormat.PLAN_VERSIONS_SINCE || header.mode == BackupMode.WITHOUT_HISTORY)
+            com.loggym.data.local.PlanVersionBaseline.create(db, header.createdAt)
+    }
     fun clearBusiness(db: SupportSQLiteDatabase) { BackupFormat.tables.asReversed().forEach { db.execSQL("DELETE FROM `$it`") } }
     fun restoreFloors(db: SupportSQLiteDatabase, imported: Map<String, Long>, previous: Map<String, Long>) {
         for (table in BackupFormat.tables) {
@@ -144,6 +150,9 @@ internal object BackupData {
         for ((table, parent) in listOf("workouts" to "plan_id", "workout_exercises" to "workout_id", "session_planned_exercises" to "session_id", "session_exercises" to "session_id", "session_sets" to "session_exercise_id")) {
             require(count("SELECT COUNT(*) FROM (SELECT $parent, position FROM $table GROUP BY $parent, position HAVING COUNT(*)>1)") == 0L) { "Posições duplicadas" }
         }
+        require(count("SELECT COUNT(*) FROM plan_versions WHERE ended_at IS NULL") <= 1) { "Mais de uma versão vigente do plano" }
+        require(count("SELECT COUNT(*) FROM plan_versions WHERE ended_at < started_at") == 0L) { "Versão do plano com fim antes do início" }
+        require(count("SELECT COUNT(*) FROM plan_versions a JOIN plan_versions b ON a.id < b.id WHERE a.started_at < COALESCE(b.ended_at, ${Long.MAX_VALUE}) AND b.started_at < COALESCE(a.ended_at, ${Long.MAX_VALUE})") == 0L) { "Versões do plano sobrepostas" }
         require(count("SELECT COUNT(*) FROM session_sets WHERE completed_at IS NOT NULL AND is_completed=0") == 0L) { "Horário em série não concluída" }
         require(count("SELECT COUNT(*) FROM session_exercises se WHERE se.planned_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM session_planned_exercises p WHERE p.id=se.planned_id AND p.session_id=se.session_id)") == 0L) { "Exercício ligado a um planejado de outro treino" }
         require(count("SELECT COUNT(*) FROM session_sets WHERE confirmed_side IS NOT NULL AND is_completed=1") == 0L) { "Confirmação por lado inválida" }
@@ -167,7 +176,7 @@ internal object BackupData {
             require(native != null || parent in groupKeys) { "Grupo principal desconhecido" }
             require(if (native != null) native.parent == null else groupParents[parent] == null) { "Subgrupo dentro de outro subgrupo" }
         }
-        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises UNION SELECT muscle_groups FROM session_planned_exercises").use { c -> while(c.moveToNext())
+        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises UNION SELECT muscle_groups FROM session_planned_exercises UNION SELECT muscle_groups FROM plan_version_exercises").use { c -> while(c.moveToNext())
             require(Converters.decodeFactors(c.getString(0)).keys.all { it is MuscleGroup || it.key in groupKeys }) { "Grupo muscular desconhecido" }
         }
         val exerciseNames = db.query("SELECT name FROM exercises").use { c -> buildSet { while(c.moveToNext()) add(ExerciseNames.comparisonKey(c.getString(0))) } }
@@ -196,7 +205,7 @@ internal object BackupData {
                 c.number("sides_split")==1L,c.optionalDouble("weight_kg_right"),c.optionalNumber("reps_right")?.toInt(),c.optionalNumber("duration_seconds_right")?.toInt())
                 .validate(TrackingType.valueOf(c.text("tracking_type")), c.number("is_unilateral")==1L || c.number("sides_split")==1L)
         } }
-        val references = mapOf("exercises" to "SELECT MAX(id) FROM (SELECT MAX(exercise_id) AS id FROM session_exercises UNION ALL SELECT MAX(exercise_id) FROM session_planned_exercises)", "plans" to "SELECT MAX(source_plan_id) FROM sessions", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
+        val references = mapOf("exercises" to "SELECT MAX(id) FROM (SELECT MAX(exercise_id) AS id FROM session_exercises UNION ALL SELECT MAX(exercise_id) FROM session_planned_exercises UNION ALL SELECT MAX(exercise_id) FROM plan_version_exercises)", "plans" to "SELECT MAX(id) FROM (SELECT MAX(source_plan_id) AS id FROM sessions UNION ALL SELECT MAX(plan_id) FROM plan_versions)", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
         for(table in BackupFormat.tables) {
             val max=count("SELECT COALESCE(MAX(id),0) FROM $table")
             val weak=references[table]?.let { sql -> db.query(sql).use { it.moveToFirst(); if(it.isNull(0)) 0L else it.getLong(0) } } ?: 0L

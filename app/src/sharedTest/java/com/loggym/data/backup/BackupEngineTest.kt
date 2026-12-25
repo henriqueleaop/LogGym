@@ -359,6 +359,28 @@ class BackupEngineTest {
         assertTrue(opened.exercises.all { e -> e.plannedId == null && e.sets.all { it.isCompleted && it.completedAt == null } })
     }
 
+    /** UX-FB-40: as versões voltam iguais; sem elas no arquivo, o registro começa com o plano dele, na data em que foi gravado. */
+    @Test fun v13KeepsPlanVersionsAndOlderOrLightFilesStartFromTheActivePlan() = runBlocking {
+        val plan = fixture()
+        suspend fun versions() = plans.observePlanVersions().first()
+        val item = plans.observePlan(plan).first()!!.workouts.single().exercises.first()
+        plans.updateWorkoutExercise(item.id, ExerciseTarget.Repetitions(5, 0, 10, Duration.ofSeconds(37)))
+        val before = versions(); assertEquals(listOf(4, 7), before.map { it.totalSets }.sorted())
+        val full = exported(BackupMode.FULL); val again = exported(BackupMode.FULL); val undone = token(); val light = exported(BackupMode.WITHOUT_HISTORY); val v12 = exported(BackupMode.FULL)
+        engine.file(v12, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(12))) }) }
+        engine.file(v12, "import").copyTo(engine.file(undone, "import"))
+        plans.deletePlan(plan)
+        assertTrue(engine.restore(full)); assertEquals(before, versions())
+        for (t in listOf(v12, light)) {
+            assertTrue(engine.restore(t))
+            val only = versions().single()
+            assertEquals(listOf("Plano original", 7, clock.instant(), null), listOf(only.planName, only.totalSets, only.startedAt, only.endedAt))
+        }
+        // A reversão repõe exatamente as versões anteriores.
+        assertTrue(engine.restore(again)); engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(undone)); assertEquals(before, versions())
+    }
+
     /** S21: arquivo v9 recebe fatores padrão pelo principal gravado, no cadastro e nos treinos. */
     @Test fun v9BackupReceivesDefaultFactors() = runBlocking {
         fixture()

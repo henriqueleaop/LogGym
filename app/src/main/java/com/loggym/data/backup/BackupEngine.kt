@@ -192,6 +192,7 @@ class BackupEngine @Inject constructor(
                     val imported = source.inputStream().use { input ->
                         BackupData.import(db, input)
                     }
+                    BackupData.startPlanVersions(db, imported)
                     BackupData.restoreFloors(db, imported.floors, previous)
                     // S16: backup de catálogo anterior recebe os nativos/metadados vigentes dentro da mesma transação.
                     com.loggym.data.local.NativeCatalogSync.sync(db)
@@ -234,6 +235,7 @@ class BackupEngine @Inject constructor(
             val old = FileInputStream(previous).use { input ->
                 BackupData.import(db, input, internal = true)
             }
+            BackupData.startPlanVersions(db, old)
             BackupData.restoreFloors(db, old.floors, floors)
             old
         }
