@@ -103,7 +103,6 @@ fun HomeScreen(
     onOpenSession: () -> Unit,
     onOpenPlans: () -> Unit,
     onEditWorkout: (planId: Long, workoutId: Long?) -> Unit = { _, _ -> },
-    onOpenHistoryDetail: (Long) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val resources = LocalResources.current
@@ -134,14 +133,6 @@ fun HomeScreen(
         }
     }
 
-    // O resumo entra acima do que já estava na tela: sem rolar, ele ficaria escondido. Só na primeira vez que aparece.
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    var shownFinished by rememberSaveable { mutableStateOf<Long?>(null) }
-    val finishedId = state.finished?.session?.id
-    LaunchedEffect(finishedId) {
-        if (finishedId != null && finishedId != shownFinished) { shownFinished = finishedId; list.scrollToItem(0) }
-    }
-
     RootNavigationLock(state.isBusy || draftToDiscard != null)
     Scaffold(
         topBar = { TopAppBar(title = { LogGymHomeTitle() }) },
@@ -152,17 +143,11 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .testTag("home-list"),
-            state = list,
             contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
         ) {
             if (state.isLoading) item { LoadingState() }
             if (state.failed) item { LoadError(viewModel::retry) }
-            state.finished?.let { finished ->
-                item(key = "finished") {
-                    FinishedCard(finished, onOpen = { onOpenHistoryDetail(finished.session.id) }, onClose = viewModel::dismissFinished)
-                }
-            }
             state.draft?.let { draft ->
                 item(key = "draft") {
                     DraftCard(
@@ -771,53 +756,5 @@ internal fun formatDraftProgress(
             resources.getQuantityString(R.plurals.home_draft_progress_yesterday, quantity, start.time, done, total)
         is DraftStartDisplay.OnDate ->
             resources.getQuantityString(R.plurals.home_draft_progress_date, quantity, start.date, start.time, done, total)
-    }
-}
-
-private const val MAX_FINISHED_RECORDS = 3
-
-/** S16: resumo curto do treino recém-finalizado, com comparação de volume quando há base. */
-@Composable
-private fun FinishedCard(finished: com.loggym.domain.logic.FinishedSummary, onOpen: () -> Unit, onClose: () -> Unit) {
-    val session = finished.session
-    val parts = buildList {
-        com.loggym.ui.util.sessionDurationSeconds(session.startedAt, session.finishedAt)?.let {
-            add(com.loggym.domain.logic.SessionMetrics.formatElapsedDuration(it))
-        }
-        add(androidx.compose.ui.res.pluralStringResource(R.plurals.history_sets, session.completedSetCount, session.completedSetCount))
-        session.volumeKg?.let { add(com.loggym.domain.logic.SessionMetrics.formatVolumeKg(it)) }
-    }
-    Card(Modifier.fillMaxWidth().testTag("home-finished-card"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-        Column(Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.small, top = LogGymSpacing.small,
-            bottom = LogGymSpacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_finished_title, session.workoutName.trim()), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium)
-                IconButton(onClick = onClose, modifier = Modifier.testTag("home-finished-close")) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.home_finished_close))
-                }
-            }
-            Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-            finished.volumeDeltaPercent?.let { delta ->
-                Text(stringResource(R.string.home_finished_delta, (if (delta > 0) "+" else "") + delta),
-                    Modifier.padding(top = LogGymSpacing.extraSmall).testTag("home-finished-delta"),
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            if (finished.records.isNotEmpty()) Column(Modifier.padding(top = LogGymSpacing.small).testTag("home-finished-records")) {
-                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_count, finished.records.size, finished.records.size),
-                    style = MaterialTheme.typography.titleSmall)
-                finished.records.take(MAX_FINISHED_RECORDS).forEach { record ->
-                    Text(stringResource(R.string.record_line, record.name, com.loggym.ui.util.recordValue(record.mark, record.durationSeconds)),
-                        style = MaterialTheme.typography.bodyMedium)
-                }
-                val more = finished.records.size - MAX_FINISHED_RECORDS
-                if (more > 0) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_more, more, more), style = MaterialTheme.typography.bodyMedium)
-            }
-            TextButton(onClick = onOpen, modifier = Modifier.testTag("home-finished-open")) {
-                Text(stringResource(R.string.home_finished_open))
-            }
-        }
     }
 }

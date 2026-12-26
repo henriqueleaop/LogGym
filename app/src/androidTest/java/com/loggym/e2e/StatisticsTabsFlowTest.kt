@@ -477,7 +477,7 @@ class StatisticsTabsFlowTest {
         assertEquals(listOf(0, 1), listOf(legend("Push"), legend("Parcial"))); capture("21-legenda-anterior")
     }
 
-    @Test fun finishingShowsTheRecordsOfTheWorkoutAtHome() {
+    @Test fun finishingOpensTheSummaryWithRecordsAndEvolution() {
         runBlocking {
             assertTrue(sessions.startSession(push) is StartSessionResult.Started)
             sessions.observeDraft().first()!!.exercises.forEach { exercise ->
@@ -485,9 +485,15 @@ class StatisticsTabsFlowTest {
             }
         }
         compose.clickNode("Retomar"); compose.clickNode("Finalizar")
-        compose.awaitTag("home-finished-records"); capture("30-home")
-        compose.onNodeWithTag("home-finished-records").assertIsDisplayed().assert(hasAnyDescendant(hasText("1 recorde")))
-            .assert(hasAnyDescendant(hasText("Supino S22: 55 kg × 8"))).assert(!hasAnyDescendant(hasText("Crucifixo S22", substring = true)))
+        compose.awaitTag("summary-records"); capture("30-resumo")
+        compose.onNodeWithTag("summary-records").performScrollTo().assert(hasAnyDescendant(hasText("1 recorde")))
+            .assert(hasAnyDescendant(hasText("Supino S22"))).assert(!hasAnyDescendant(hasText("Crucifixo S22"))); capture("31-resumo-recordes")
+        compose.onNode(hasText("50 kg → 55 kg", substring = true)).assertExists(); compose.onNode(hasText("+5 kg", substring = true)).assertExists()
+        compose.onNodeWithTag("summary-exercises").performScrollTo(); compose.onNode(hasText("Crucifixo S22")).performScrollTo(); capture("32-resumo-exercicios")
+        // Rotação mantém o resumo; o histórico abre no lugar dele e Voltar leva ao Início.
+        compose.activityRule.scenario.recreate(); compose.awaitTag("summary-open-history")
+        compose.onNodeWithTag("summary-open-history").performClick(); compose.waitForNode("Detalhes do treino")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("home-list"); compose.onNodeWithTag("session-summary").assertDoesNotExist()
     }
 
     private fun scrollTo(tag: String) { compose.onNodeWithTag("statistics-list").performScrollToNode(hasTestTag(tag)); compose.waitForIdle() }

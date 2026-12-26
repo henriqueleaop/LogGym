@@ -138,10 +138,12 @@ class RestFeedbackAndNavbarTest {
             compose.onAllNodesWithText("1 série será salva com campos vazios.").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNode(androidx.compose.ui.test.isEnabled() and hasText("Finalizar")).performClick()
-        // S16: a confirmação passou a ser o cartão de resumo na Home (substitui o snackbar).
+        // UX-FB-42: a confirmação é a tela de resumo; Voltar dela leva ao Início, e não ao treino que acabou.
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("home-finished-card").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("summary-close").fetchSemanticsNodes().isNotEmpty()
         }
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("tab-home").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-home").assertIsDisplayed()
 
         // 2. Iniciar novo treino e descartar pela tela de sessão -> feedback na Home.

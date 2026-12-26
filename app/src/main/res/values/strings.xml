@@ -607,10 +607,27 @@
     <string name="all_done_question">Deseja finalizar o treino agora?</string>
     <string name="all_done_finish">Finalizar treino</string>
     <string name="all_done_continue">Continuar treinando</string>
-    <string name="home_finished_title">Treino concluído · %1$s</string>
-    <string name="home_finished_delta">%1$s%% de volume vs. o último</string>
-    <string name="home_finished_open">Ver no histórico</string>
-    <string name="home_finished_close">Fechar resumo</string>
+    <string name="session_finished_title">Treino concluído</string>
+    <string name="summary_open_history">Ver no histórico</string>
+    <string name="summary_done">Concluir</string>
+    <string name="summary_duration">duração</string>
+    <plurals name="summary_sets">
+        <item quantity="one">série</item>
+        <item quantity="other">séries</item>
+    </plurals>
+    <string name="summary_volume">volume</string>
+    <string name="summary_partial">Treino parcial: fica fora dos recordes e da evolução.</string>
+    <string name="summary_volume_title">Volume dos últimos treinos</string>
+    <string name="summary_volume_delta">%1$d%% em relação ao último</string>
+    <string name="summary_volume_same">Mesmo volume do último</string>
+    <string name="summary_volume_up_a11y">Volume %1$d%% maior que o do último treino</string>
+    <string name="summary_volume_down_a11y">Volume %1$d%% menor que o do último treino</string>
+    <string name="summary_exercises">Exercícios</string>
+    <string name="summary_exercises_hint">Melhor série, comparada com a do treino anterior.</string>
+    <string name="summary_same">igual</string>
+    <string name="summary_up_a11y">subiu %1$s</string>
+    <string name="summary_down_a11y">desceu %1$s</string>
+    <string name="summary_same_a11y">igual ao treino anterior</string>
     <string name="set_timer_notification_title">Série de tempo</string>
     <string name="set_timer_stop">Parar</string>
     <string name="set_timer_cancel">Cancelar</string>
@@ -837,14 +854,9 @@
     <string name="records_kind_load">Carga</string>
     <string name="records_kind_reps">Repetições</string>
     <string name="records_kind_duration">Duração</string>
-    <string name="record_line">%1$s: %2$s</string>
     <plurals name="records_count">
         <item quantity="one">%d recorde</item>
         <item quantity="other">%d recordes</item>
-    </plurals>
-    <plurals name="records_more">
-        <item quantity="one">e mais %d</item>
-        <item quantity="other">e mais %d</item>
     </plurals>
     <string name="statistics_tab_general">Geral</string>
     <string name="statistics_tab_muscles">Músculos</string>

@@ -92,7 +92,7 @@ class SaveHistoryAndClearFlowTest {
         field("Carga (kg)", 0).performTextReplacement("0")
         field("Repetições", 0).performTextReplacement("0")
         click("Concluir série"); awaitCount(2)
-        click("Finalizar"); click("Finalizar")
+        click("Finalizar"); click("Finalizar"); click("Concluir")
         click("Histórico"); compose.openHistorySession("Misto S6")
         compose.waitForDescriptionPart("Duração: 46 s")
         compose.waitForDescriptionPart("Carga: 0 kg")

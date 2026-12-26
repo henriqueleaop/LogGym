@@ -35,6 +35,10 @@ data class PlanEditorRoute(val planId: Long, val focusWorkoutId: Long? = null)
 @Serializable
 data object SessionRoute
 
+/** UX-FB-42: aberta ao concluir um treino. */
+@Serializable
+data class SessionSummaryRoute(val sessionId: Long)
+
 @Serializable
 data object HistoryRoute
 

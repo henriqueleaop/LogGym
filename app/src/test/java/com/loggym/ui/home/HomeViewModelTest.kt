@@ -261,22 +261,22 @@ class HomeViewModelTest {
             sessions.startSession(id); val draft = sessions.observeDraft().first()!!
             sessions.saveSetAndSetCompleted(draft.exercises.single().sets.single().id, SetValues(60.0, 10), true); sessions.finishSession(draft.id, partial)
         }
-        suspend fun names(vararg expected: String) { viewModel.uiState.awaitFirst { state -> state.workouts.map { it.name } == expected.toList() } }
+        // O estado esperado é o conferido: `value` pode voltar a carregar por um instante quando a coleta recomeça.
+        suspend fun names(vararg expected: String) = viewModel.uiState.awaitFirst { state -> state.workouts.map { it.name } == expected.toList() }
         // Quarta-feira.
         now = java.time.Instant.parse("2026-12-23T12:00:00Z")
         train(ids[0]); train(ids[1], partial = true)
         names("Push", "Ômega", "Abdômen")
         viewModel.selectOrder(com.loggym.domain.model.WorkoutOrder.NAME); names("Abdômen", "Ômega", "Push")
-        viewModel.selectOrder(com.loggym.domain.model.WorkoutOrder.DONE_LAST); names("Ômega", "Abdômen", "Push")
-        assertEquals(setOf(ids[0]), viewModel.uiState.value.doneThisWeek)
+        viewModel.selectOrder(com.loggym.domain.model.WorkoutOrder.DONE_LAST); assertEquals(setOf(ids[0]), names("Ômega", "Abdômen", "Push").doneThisWeek)
         assertEquals(ids, plans.observeActivePlan().first()!!.workouts.map { it.id })
         // Com a semana começando na quinta, o treino de quarta já é da semana passada no dia seguinte.
         now = now.plus(Duration.ofDays(1)); preferences.setWeekStart(com.loggym.domain.model.WeekStart.THURSDAY)
-        names("Push", "Ômega", "Abdômen"); assertTrue(viewModel.uiState.value.doneThisWeek.isEmpty())
+        assertTrue(names("Push", "Ômega", "Abdômen").doneThisWeek.isEmpty())
     }
 
     @Test
-    fun `resumo do treino finalizado aparece ate ser fechado`() = runTest {
+    fun `resumo do treino concluido traz series volume e fecha se ele nao existe`() = runTest {
         val planId = plans.createPlan("P"); plans.setActivePlan(planId)
         val workoutId = plans.addWorkout(planId, "Push")
         val exerciseId = (exercises.createCustom(ExerciseDraft("Supino B5")) as SaveExerciseResult.Saved).exerciseId
@@ -286,13 +286,13 @@ class HomeViewModelTest {
         sessions.saveSetAndSetCompleted(draft.exercises.single().sets.single().id, SetValues(60.0, 10), true)
         sessions.finishSession(draft.id)
 
-        assertNull(viewModel.uiState.awaitFirst { !it.isLoading }.finished)
-        viewModel.showFinished(draft.id)
-        val summary = viewModel.uiState.awaitFirst { it.finished != null }.finished!!
-        assertEquals(draft.id, summary.session.id)
-        assertEquals(600.0, summary.session.volumeKg!!, 0.0)
-        viewModel.dismissFinished()
-        assertNull(viewModel.uiState.awaitFirst { it.finished == null }.finished)
+        fun summary(id: Long) = models.retain(com.loggym.ui.session.summary.SessionSummaryViewModel(androidx.lifecycle.SavedStateHandle(mapOf("sessionId" to id)), sessions))
+        val ready = summary(draft.id).uiState.awaitFirst { it is com.loggym.ui.session.summary.SessionSummaryUiState.Ready } as com.loggym.ui.session.summary.SessionSummaryUiState.Ready
+        assertEquals(draft.id, ready.summary.session.id)
+        assertEquals(600.0, ready.summary.session.volumeKg!!, 0.0)
+        assertEquals(1, ready.sets)
+        assertEquals(listOf("Supino B5"), ready.summary.exercises.map { it.name })
+        summary(draft.id + 1).uiState.awaitFirst { it == com.loggym.ui.session.summary.SessionSummaryUiState.Missing }
     }
 
     private class FakePreferences : UserPreferencesRepository {

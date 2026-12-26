@@ -86,6 +86,8 @@ class SessionHistoryAndStatisticsFlowTest {
         assertNotNull(runBlocking { sessions.observeDraft().first() })
         click("Finalizar")
         click("Finalizar")
+        // UX-FB-42: três das seis séries foram feitas; as outras não são registradas.
+        waitFor("Treino concluído"); compose.onNodeWithTag("summary-sets").assert(hasText("3")); click("Concluir")
         click("Estatísticas")
         // RF-169: resumo geral migrado para a aba Estatísticas, calculado só com a sessão finalizada.
         waitFor("Resumo")
