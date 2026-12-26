@@ -8,7 +8,20 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import com.loggym.domain.logic.ExerciseSearch
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.exercises.picker.BaseRow
+import com.loggym.ui.exercises.picker.ExerciseLibrary
+import com.loggym.ui.exercises.picker.TypeChoice
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Alignment
@@ -43,23 +56,26 @@ internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
 @Composable
 internal fun ExerciseEditorFields(editor: ExerciseEditorState,
     onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, modifier: Modifier = Modifier,
-    isNative: Boolean = false, onManageGroups: () -> Unit = {}, onRestoreOriginal: (() -> Unit)? = null) {
+    isNative: Boolean = false, onManageGroups: () -> Unit = {}, onRestoreOriginal: (() -> Unit)? = null,
+    library: ExerciseLibrary = ExerciseLibrary(), conflict: Exercise? = null, onBase: (ExerciseSearch.BaseMatch?) -> Unit = {}) {
     val resources = LocalResources.current
     Column(
         modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (isNative) Hint(R.string.exercise_native_hint)
+        BaseFields(editor, library, isNative, conflict, onChange, onBase)
         OutlinedTextField(
             value = editor.name,
             onValueChange = { value -> onChange { it.copy(name = value) } },
             label = { Text(resources.getString(R.string.ui_nome)) },
             singleLine = true,
-            isError = editor.error in setOf(EditorError.BLANK_NAME, EditorError.DUPLICATE_NAME, EditorError.NOT_EDITABLE),
+            isError = editor.error in setOf(EditorError.BLANK_NAME, EditorError.DUPLICATE_NAME, EditorError.NOT_EDITABLE, EditorError.DUPLICATE_BASE),
             supportingText = {
                 when (editor.error) {
                     EditorError.BLANK_NAME -> Text(resources.getString(R.string.ui_informe_um_nome))
                     EditorError.DUPLICATE_NAME -> Text(resources.getString(R.string.ui_ja_existe_um_exercicio_com_esse_nome))
+                    EditorError.DUPLICATE_BASE -> Text(resources.getString(R.string.editor_base_taken))
                     EditorError.NOT_EDITABLE -> Text(resources.getString(R.string.ui_este_exercicio_nao_pode_ser_editado))
                     else -> Text(resources.getString(R.string.ui_ex_movimento_variacao_equipamento))
                 }
@@ -127,6 +143,47 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
                 Text(resources.getString(R.string.exercise_restore_original))
             }
             if (editor.error == EditorError.ORIGINAL_NAME_TAKEN) ErrorText(R.string.exercise_restore_name_taken)
+        }
+    }
+}
+
+/** UX-FB-30: de qual exercício pai é esta variação e qual o tipo dela. Num nativo, os dois são os do catálogo. */
+@Composable
+private fun BaseFields(editor: ExerciseEditorState, library: ExerciseLibrary, isNative: Boolean, conflict: Exercise?,
+    onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, onBase: (ExerciseSearch.BaseMatch?) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val options = remember(library, editor.baseKey) { editor.baseKey?.let(library::options) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.editor_base_title), style = MaterialTheme.typography.labelLarge)
+            Text(options?.base?.name ?: stringResource(R.string.editor_base_new), Modifier.testTag("exercise-base"), style = MaterialTheme.typography.bodyLarge)
+            if (editor.baseKey == null) Hint(R.string.editor_base_new_hint)
+        }
+        if (!isNative) TextButton(onClick = { choosing = true }, modifier = Modifier.testTag("exercise-base-change")) { Text(stringResource(R.string.editor_base_change)) }
+    }
+    if (options != null && !isNative) TypeChoice(options, editor.form(options).type, editor.newType, { type -> onChange { it.copy(type = type, newType = null) } },
+        { text -> onChange { it.copy(newType = text) } })
+    if (isNative && editor.type.name != null) Text(stringResource(R.string.editor_native_type, editor.type.name), style = MaterialTheme.typography.bodyMedium)
+    if (conflict != null) Text(stringResource(R.string.editor_variation_exists, conflict.name), Modifier.testTag("exercise-conflict").semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    else if (editor.error == EditorError.DUPLICATE_VARIATION) ErrorText(R.string.editor_variation_duplicate)
+    if (choosing) BaseChoiceDialog(library, onPick = { choosing = false; onBase(it) }, onDismiss = { choosing = false })
+}
+
+@Composable
+private fun BaseChoiceDialog(library: ExerciseLibrary, onPick: (ExerciseSearch.BaseMatch?) -> Unit, onDismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = remember(library, query) { library.search(query, null, MuscleHierarchy.NATIVE) }
+    LogGymDialog(onDismissRequest = onDismiss, title = stringResource(R.string.editor_base_title), confirmButton = {},
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) }, scrollable = false) {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("exercise-base-search"), placeholder = { Text(stringResource(R.string.ui_buscar_exercicio)) },
+            leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true)
+        LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exercise-base-options")) {
+            item(key = "new") {
+                ListItem(headlineContent = { Text(stringResource(R.string.editor_base_new)) }, supportingContent = { Text(stringResource(R.string.editor_base_new_hint)) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable { onPick(null) }.testTag("exercise-base-new"))
+            }
+            items(matches, key = { it.base.key }) { match -> BaseRow(match, library, Modifier.clickable { onPick(match) }) }
         }
     }
 }

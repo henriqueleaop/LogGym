@@ -172,9 +172,9 @@ fun LogGymNavHost(
                         navController.navigate(ExerciseEditorRoute())
                     }
                 },
-                onEditExercise = { id ->
+                onOpenBase = { key ->
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                        navController.navigate(ExerciseEditorRoute(id))
+                        navController.navigate(ExerciseBaseRoute(key)) { launchSingleTop = true }
                     }
                 },
                 onManageGroups = { navController.navigate(MuscleGroupsRoute) { launchSingleTop = true } },
@@ -249,6 +249,13 @@ fun LogGymNavHost(
                     }
                 },
             )
+        }
+        composable<ExerciseBaseRoute> { entry ->
+            val open: (ExerciseEditorRoute) -> Unit = {
+                if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) navController.navigate(it)
+            }
+            com.loggym.ui.exercises.ExerciseBaseScreen(onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                onEditExercise = { open(ExerciseEditorRoute(it)) }, onCreateVariation = { open(ExerciseEditorRoute(baseKey = entry.toRoute<ExerciseBaseRoute>().baseKey)) })
         }
         composable<ExerciseEditorRoute> { entry ->
             ExerciseEditorScreen(onBack = navigateBack, onManageGroups = {

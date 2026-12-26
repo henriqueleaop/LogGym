@@ -16,7 +16,7 @@ data class ExerciseDraft(
     val isUnilateral: Boolean = false,
     val equipment: com.loggym.domain.model.Equipment? = null,
     val isAlternating: Boolean = false,
-    /** UX-FB-30: pai da variação. Nulo ao criar abre um pai novo com o nome do exercício; ao editar, mantém o atual. */
+    /** UX-FB-30: pai da variação. Nulo ao criar abre um pai novo com o nome do exercício; ao editar, mantém o atual, a não ser que haja [newBaseName]. */
     val baseKey: String? = null,
     /** Nulo mantém o tipo atual. Num nativo, pai e tipo são sempre os do catálogo. */
     val type: VariationType? = null,

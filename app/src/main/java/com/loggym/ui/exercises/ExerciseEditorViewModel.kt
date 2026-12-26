@@ -3,7 +3,12 @@ package com.loggym.ui.exercises
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.loggym.domain.logic.ExerciseSearch
+import com.loggym.domain.logic.Execution
 import com.loggym.domain.logic.MuscleFactors
+import com.loggym.domain.logic.VariationForm
+import com.loggym.domain.logic.VariationNames
+import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.Equipment
@@ -13,7 +18,11 @@ import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.VariationDraft
+import com.loggym.domain.model.VariationType
 import com.loggym.domain.repository.*
+import com.loggym.ui.exercises.picker.ExerciseLibrary
+import com.loggym.ui.exercises.picker.observeLibrary
 import com.loggym.ui.util.UiOperation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -40,7 +49,41 @@ data class ExerciseEditorState(
     val primaryGroup: MuscleGroupId? = null,
     /** Grupos cujo fator foi escolhido: trocar o principal não mexe neles. */
     val chosen: Set<MuscleGroupId> = emptySet(),
+    /** UX-FB-30: pai da variação; nulo cria um pai com o nome do exercício. */
+    val baseKey: String? = null,
+    val type: VariationType = VariationType.SINGLE,
+    /** Texto de "Criar outra"; nulo quando o tipo veio das opções. */
+    val newType: String? = null,
+    /** Mexidos pela pessoa: param de acompanhar a combinação escolhida. */
+    val touched: Set<SuggestedField> = emptySet(),
 ) {
+    val execution: Execution get() = Execution.of(isUnilateral, isAlternating)
+    fun form(options: VariationOptions?) = VariationForm(newType?.let { text -> options?.typeNamed(text) ?: VariationType(null, text) } ?: type, equipment, execution)
+
+    /** Passa para outro pai. Uma variação nova assume a combinação sugerida; uma existente só muda de lugar. */
+    fun withBase(options: VariationOptions?, suggested: VariationForm? = null): ExerciseEditorState = when {
+        options == null -> copy(baseKey = null, type = VariationType.SINGLE, newType = null)
+        editingId != null -> copy(baseKey = options.base.key, type = form(null).type.name?.let(options::typeNamed) ?: VariationType.SINGLE, newType = null)
+        else -> (suggested ?: options.initial())?.let { copy(baseKey = options.base.key, type = it.type, newType = null, equipment = it.equipment,
+            isUnilateral = it.execution.isUnilateral, isAlternating = it.execution.isAlternating) } ?: copy(baseKey = options.base.key)
+    }
+
+    /** Variação nova de um pai existente: o que não foi mexido acompanha a combinação. */
+    fun withSuggestions(options: VariationOptions?): ExerciseEditorState {
+        if (options == null || editingId != null) return this
+        val resolved = options.resolve(form(options))
+        val name = resolved.catalog?.name ?: VariationNames.suggest(options.base.name,
+            VariationDraft(options.base.key, resolved.form.type, equipment, isUnilateral, isAlternating))
+        return copy(
+            name = if (SuggestedField.NAME in touched) this.name else name,
+            trackingType = if (SuggestedField.TRACKING in touched) trackingType else resolved.trackingType,
+            description = if (SuggestedField.DESCRIPTION in touched) description else resolved.catalog?.description.orEmpty(),
+        ).let { if (SuggestedField.MUSCLES in touched) it else it.withMuscles(resolved.muscles) }
+    }
+
+    /** Falta corrigir um fator ou dar nome ao tipo novo. */
+    val isIncomplete: Boolean get() = hasInvalidFactor || newType?.isBlank() == true
+
     val hasInvalidFactor: Boolean get() = factors.values.any { MuscleFactors.parse(it) == null }
 
     /** Exige fatores válidos ([hasInvalidFactor]). */
@@ -48,7 +91,8 @@ data class ExerciseEditorState(
 
     /** Exige fatores válidos ([hasInvalidFactor]). */
     fun toDraft() = ExerciseDraft(name, toMuscles(),
-        description, trackingType, isUnilateral, equipment, isAlternating)
+        description, trackingType, isUnilateral, equipment, isAlternating, baseKey, type = form(null).type.takeIf { baseKey != null },
+        newBaseName = name.takeIf { baseKey == null })
 
     /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
     fun toggleGroup(group: MuscleGroupId, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): ExerciseEditorState {
@@ -103,12 +147,14 @@ data class ExerciseEditorState(
             isUnilateral = exercise.isUnilateral,
             equipment = exercise.equipment,
             isAlternating = exercise.isAlternating,
+            baseKey = exercise.baseKey,
+            type = exercise.type,
         ).withMuscles(exercise.muscles)
 
         /** Só a participação, para editar uma variação ainda não gravada. */
         fun withMuscles(muscles: MuscleParticipations) = ExerciseEditorState(null).withMuscles(muscles)
 
-        private fun ExerciseEditorState.withMuscles(muscles: MuscleParticipations) = copy(
+        internal fun ExerciseEditorState.withMuscles(muscles: MuscleParticipations) = copy(
             factors = muscles.factors.mapValues { MuscleFactors.format(it.value) },
             primaryGroup = muscles.primary,
             // O que já foge do padrão foi uma escolha.
@@ -117,6 +163,9 @@ data class ExerciseEditorState(
         )
     }
 }
+
+/** O que o cadastro preenche sozinho a partir da combinação. */
+enum class SuggestedField { NAME, TRACKING, MUSCLES, DESCRIPTION }
 
 enum class EditorLoad { LOADING, READY, FAILED, NOT_FOUND }
 
@@ -134,32 +183,42 @@ class ExerciseEditorViewModel @Inject constructor(
     val failed = operations.failed
     fun dismissError() = operations.dismissError()
 
-    /** Argumento da rota tipada `ExerciseEditorRoute(exerciseId)`. */
+    /** Argumentos da rota tipada `ExerciseEditorRoute(exerciseId, baseKey)`. */
     val editingId: Long? = savedState["exerciseId"]
+    private val newVariationOf: String? = savedState["baseKey"]
     private val original = MutableStateFlow(ExerciseEditorState(editingId))
     private val state = MutableStateFlow(restored() ?: original.value)
     val editor = state.asStateFlow()
-    private val _load = MutableStateFlow(if (editingId == null) EditorLoad.READY else EditorLoad.LOADING)
+    private val _load = MutableStateFlow(if (editingId == null && newVariationOf == null) EditorLoad.READY else EditorLoad.LOADING)
     val load = _load.asStateFlow()
     val hasChanges: Boolean get() = _load.value == EditorLoad.READY && state.value.comparable() != original.value.comparable()
-    private fun ExerciseEditorState.comparable() = copy(error = null, chosen = emptySet())
+    private fun ExerciseEditorState.comparable() = copy(error = null, chosen = emptySet(), touched = emptySet())
     private val _source = MutableStateFlow<Exercise?>(null)
 
     /** Exercício em edição, como está gravado; nulo no cadastro. */
     val source = _source.asStateFlow()
     val savedId = savedState.getStateFlow<Long?>("savedId", null)
 
-    init { if (editingId != null) loadExercise(editingId) }
-    fun retryLoad() { if (editingId != null && _load.value == EditorLoad.FAILED) loadExercise(editingId) }
+    val library: StateFlow<ExerciseLibrary> = repository.observeLibrary().catch { emit(ExerciseLibrary()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ExerciseLibrary())
 
-    private fun loadExercise(id: Long) {
+    init { if (_load.value == EditorLoad.LOADING) load() }
+    fun retryLoad() { if (_load.value == EditorLoad.FAILED) load() }
+
+    private fun load() {
         _load.value = EditorLoad.LOADING
         viewModelScope.launch {
             try {
-                val exercise = repository.observeAll().first().firstOrNull { it.id == id }
-                if (exercise == null) { _load.value = EditorLoad.NOT_FOUND; return@launch }
-                _source.value = exercise
-                original.value = ExerciseEditorState.from(exercise)
+                original.value = if (editingId != null) {
+                    val exercise = repository.observeAll().first().firstOrNull { it.id == editingId }
+                    if (exercise == null) { _load.value = EditorLoad.NOT_FOUND; return@launch }
+                    _source.value = exercise
+                    ExerciseEditorState.from(exercise)
+                } else {
+                    val options = repository.observeLibrary().first().options(checkNotNull(newVariationOf))
+                    if (options == null) { _load.value = EditorLoad.NOT_FOUND; return@launch }
+                    ExerciseEditorState(null).withBase(options, options.firstUnused()).withSuggestions(options)
+                }
                 state.value = restored() ?: original.value
                 _load.value = EditorLoad.READY
             } catch (error: Exception) {
@@ -167,6 +226,16 @@ class ExerciseEditorViewModel @Inject constructor(
                 _load.value = EditorLoad.FAILED
             }
         }
+    }
+
+    /** Outra variação do mesmo pai com esta combinação: seria o mesmo exercício, com o mesmo histórico. */
+    val conflict: StateFlow<Exercise?> = combine(state, library) { form, library ->
+        form.baseKey?.let(library::options)?.let { options -> options.resolve(form.form(options)).existing?.takeIf { it.id != editingId } }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setBase(match: ExerciseSearch.BaseMatch?) {
+        val options = match?.let { library.value.options(it.base.key) }
+        update { it.withBase(options, match?.variation?.let { key -> options?.find(key) } ?: options?.firstUnused()) }
     }
 
     private fun restored(): ExerciseEditorState? = if (!savedState.contains("name")) null else ExerciseEditorState(
@@ -177,13 +246,24 @@ class ExerciseEditorViewModel @Inject constructor(
         primaryGroup = savedState.get<String>("primaryGroup")?.let(MuscleGroupId::parse),
         factors = savedGroups("groups").zip(savedState.get<ArrayList<String>>("factors").orEmpty()).toMap(),
         chosen = savedGroups("chosen").toSet(),
+        baseKey = savedState["variationBase"], type = VariationType(savedState["variationType"], savedState["variationTypeName"]),
+        newType = savedState["variationNewType"],
+        touched = savedState.get<ArrayList<String>>("touched").orEmpty().map(SuggestedField::valueOf).toSet(),
     )
 
     private fun savedGroups(key: String) = savedState.get<ArrayList<String>>(key).orEmpty().mapNotNull(MuscleGroupId::parse)
 
     fun update(transform: (ExerciseEditorState) -> ExerciseEditorState) {
         if (busy.value || savedId.value != null || _load.value != EditorLoad.READY) return
-        persist(transform(state.value).copy(error = null))
+        val before = state.value
+        val next = transform(before).copy(error = null)
+        val touched = buildSet {
+            if (next.name != before.name) add(SuggestedField.NAME)
+            if (next.trackingType != before.trackingType) add(SuggestedField.TRACKING)
+            if (next.description != before.description) add(SuggestedField.DESCRIPTION)
+            if (next.factors != before.factors || next.primaryGroup != before.primaryGroup) add(SuggestedField.MUSCLES)
+        }
+        persist(next.copy(touched = before.touched + touched).withSuggestions(next.baseKey?.let(library.value::options)))
     }
 
     private fun persist(next: ExerciseEditorState) {
@@ -198,6 +278,11 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["groups"] = ArrayList(next.factors.keys.map { it.key })
         savedState["factors"] = ArrayList(next.factors.values)
         savedState["chosen"] = ArrayList(next.chosen.map { it.key })
+        savedState["variationBase"] = next.baseKey
+        savedState["variationType"] = next.type.key
+        savedState["variationTypeName"] = next.type.name
+        savedState["variationNewType"] = next.newType
+        savedState["touched"] = ArrayList(next.touched.map { it.name })
     }
 
     /**
@@ -220,8 +305,8 @@ class ExerciseEditorViewModel @Inject constructor(
 
     fun save() {
         if (savedId.value != null || _load.value != EditorLoad.READY) return
-        val form = state.value
-        if (form.hasInvalidFactor) return
+        val form = state.value.let { state -> state.copy(type = state.form(state.baseKey?.let(library.value::options)).type, newType = null) }
+        if (state.value.isIncomplete || conflict.value != null) return
         operations.launch {
             finish(form, if (editingId == null) repository.createCustom(form.toDraft()) else repository.update(editingId, form.toDraft()))
         }

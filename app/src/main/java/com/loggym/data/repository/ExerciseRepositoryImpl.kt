@@ -16,6 +16,7 @@ import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.NativeField
+import com.loggym.domain.model.VariationType
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.SaveExerciseResult
@@ -85,8 +86,13 @@ class ExerciseRepositoryImpl @Inject constructor(
         if (name.isNotEmpty() && existing?.trackingType != draft.trackingType) return@writing SaveExerciseResult.NotEditable
         problemWith(name, draft.muscles, existing)?.let { return@writing it }
         if (draft.baseKey != null && variations.baseName(draft.baseKey) == null) return@writing SaveExerciseResult.NotEditable
-        val edited = checkNotNull(existing).withDraft(draft, name).let { if (existing.isCustom) it.placed(draft) else it }
+        // Sem pai e com nome para um novo, o personalizado passa a ter o próprio pai.
+        val newBase = draft.newBaseName?.takeIf { draft.baseKey == null && checkNotNull(existing).isCustom }?.let(ExerciseNames::clean)?.ifEmpty { null }
+        if (newBase != null && isBaseNameTaken(newBase)) return@writing SaveExerciseResult.DuplicateBase
+        val placed = if (newBase == null) draft else draft.copy(baseKey = CustomExerciseBaseKey.new(), type = draft.type ?: VariationType.SINGLE)
+        val edited = checkNotNull(existing).withDraft(draft, name).let { if (existing.isCustom) it.placed(placed) else it }
         if (edited.combination != existing.combination) duplicateOf(edited)?.let { return@writing it }
+        if (newBase != null) exerciseDao.insertBase(CustomExerciseBaseEntity(key = edited.baseKey, name = newBase))
         save(existing, edited.copy(overrides = if (existing.isCustom) emptySet() else existing.overrides + changes(existing, edited)), cleared)
     }
 

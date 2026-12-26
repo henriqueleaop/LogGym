@@ -1,5 +1,7 @@
 package com.loggym.ui.exercises
 
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.flow.first
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.MainDispatcherRule
 import com.loggym.awaitFirst
@@ -27,18 +29,37 @@ class ExerciseLibraryViewModelTest {
 
     @Test
     fun `busca e filtro sobrevivem a um novo ViewModel sem serializar exercicios`() = runTest {
-        val handle = androidx.lifecycle.SavedStateHandle()
-        val first = ExerciseLibraryViewModel(repository, savedState = handle, muscleGroups = com.loggym.FakeMuscleGroups())
+        val handle = SavedStateHandle()
+        val first = ExerciseLibraryViewModel(repository, handle, com.loggym.FakeMuscleGroups())
         first.onQueryChange("supino")
         first.onGroupFilterChange(MuscleGroup.CHEST)
-        first.toggleFamily("supino")
-        val expected = first.uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST && it.expandedFamily == "supino" }
-        val restoredHandle = androidx.lifecycle.SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
-        val restored = ExerciseLibraryViewModel(repository, savedState = restoredHandle, muscleGroups = com.loggym.FakeMuscleGroups())
+        val expected = first.uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST }
+        assertEquals("Supino", expected.matches.first().base.name)
+        val restoredHandle = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+        val restored = ExerciseLibraryViewModel(repository, restoredHandle, com.loggym.FakeMuscleGroups())
             .uiState.awaitFirst { !it.isLoading && it.query == "supino" && it.groupFilter == MuscleGroup.CHEST }
-        assertEquals("supino", restored.expandedFamily)
-        assertEquals(expected.exercises.map { it.id }, restored.exercises.map { it.id })
-        assertEquals(setOf("library-query", "library-group", "library-family"), restoredHandle.keys())
+        assertEquals(expected.matches, restored.matches)
+        assertEquals(setOf("library-query", "library-group"), restoredHandle.keys())
+    }
+
+    /** UX-FB-30: a biblioteca só tem pais; um personalizado aparece pelo pai dele e um retirado, só para quem o usa. */
+    @Test
+    fun `biblioteca lista os 48 pais e os do usuario`() = runTest {
+        // A biblioteca de teste guarda exercícios de 17 pais retirados: continuam visíveis para quem os tem.
+        val withRetired = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups()).uiState.awaitFirst { !it.isLoading }.matches
+        assertEquals(17, withRetired.count { it.base.isRetired })
+        database.close()
+        database = inMemoryDatabase(full = false)
+        repository = ExerciseRepositoryImpl(database, database.exerciseDao())
+        val viewModel = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups())
+        val before = viewModel.uiState.awaitFirst { !it.isLoading }.matches
+        assertEquals(48, before.size)
+        assertTrue(before.none { it.base.isRetired })
+        repository.createCustom(ExerciseDraft("Remada da casa", com.loggym.domain.model.MuscleParticipations.of(MuscleGroup.BACK)))
+        val after = viewModel.uiState.awaitFirst { it.matches.size == 49 }
+        assertEquals("Remada da casa", after.matches.single { it.base.isCustom }.base.name)
+        val names = after.matches.map { it.base.name }
+        assertEquals(names.sortedWith(java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))), names)
     }
 
     @get:Rule
@@ -46,13 +67,11 @@ class ExerciseLibraryViewModelTest {
 
     private lateinit var database: LogGymDatabase
     private lateinit var repository: ExerciseRepositoryImpl
-    private lateinit var viewModel: ExerciseLibraryViewModel
 
     @Before
     fun setUp() {
         database = inMemoryDatabase()
         repository = ExerciseRepositoryImpl(database, database.exerciseDao())
-        viewModel = ExerciseLibraryViewModel(repository, savedState = androidx.lifecycle.SavedStateHandle(), muscleGroups = com.loggym.FakeMuscleGroups())
     }
 
     @After
@@ -60,7 +79,8 @@ class ExerciseLibraryViewModelTest {
 
     @Test
     fun `nativos nao abrem exclusao - RF-19`() = runTest {
-        val native = viewModel.allExercises.awaitFirst { it.isNotEmpty() }.first { !it.isCustom }
+        val viewModel = base("supino")
+        val native = viewModel.uiState.awaitFirst { it.saved.isNotEmpty() }.saved.first { !it.isCustom }
 
         viewModel.requestDelete(native)
 
@@ -74,7 +94,9 @@ class ExerciseLibraryViewModelTest {
         val planId = plans.createPlan("Plano")
         plans.addExerciseToWorkout(plans.addWorkout(planId, "A"), id, InputRules.DEFAULT_TARGET)
         plans.addExerciseToWorkout(plans.addWorkout(planId, "B"), id, InputRules.DEFAULT_TARGET)
-        val custom = viewModel.allExercises.awaitFirst { list -> list.any { it.id == id } }.single { it.id == id }
+        val key = repository.observeAll().first().single { it.id == id }.baseKey
+        val viewModel = base(key)
+        val custom = viewModel.uiState.awaitFirst { it.saved.isNotEmpty() }.saved.single()
 
         viewModel.requestDelete(custom)
         val confirm = viewModel.dialog.awaitFirst { it is ExerciseDialog.ConfirmDelete }
@@ -82,6 +104,42 @@ class ExerciseLibraryViewModelTest {
 
         viewModel.confirmDelete()
         viewModel.dialog.awaitFirst { it == null }
-        viewModel.allExercises.awaitFirst { list -> list.none { it.id == id } }
+        // Sem variações, o pai criado pelo usuário some junto.
+        assertNull(viewModel.uiState.awaitFirst { !it.isLoading && it.base == null }.find(id))
     }
+
+    @Test
+    fun `tirar da biblioteca muda de lista e nao tira do plano nem apaga`() = runTest {
+        val plans = PlanRepositoryImpl(database, database.planDao(), database.exerciseDao(), fixedClock)
+        val viewModel = base("supino")
+        val exercise = viewModel.uiState.awaitFirst { it.saved.isNotEmpty() }.saved.first()
+        val planId = plans.createPlan("Plano")
+        plans.addExerciseToWorkout(plans.addWorkout(planId, "A"), exercise.id, InputRules.DEFAULT_TARGET)
+        viewModel.setInLibrary(exercise.id, false)
+        val state = viewModel.uiState.awaitFirst { it.others.isNotEmpty() }
+        assertEquals(exercise.copy(inLibrary = false), state.others.single())
+        assertEquals(exercise.id, plans.observePlan(planId).first()!!.workouts.single().exercises.single().exercise.id)
+        viewModel.busy.awaitFirst { !it }
+        viewModel.setInLibrary(exercise.id, true)
+        assertTrue(viewModel.uiState.awaitFirst { it.others.isEmpty() && it.saved.isNotEmpty() }.saved.any { it.id == exercise.id })
+    }
+
+    @Test
+    fun `renomear pai recusa vazio e nome em uso`() = runTest {
+        repository.createCustom(ExerciseDraft("Meu pai"))
+        val viewModel = base(repository.observeBases().first().single { it.isCustom }.key)
+        viewModel.uiState.awaitFirst { it.base != null }
+        fun error() = (viewModel.dialog.value as ExerciseDialog.RenameBase).error
+        viewModel.openRename()
+        viewModel.onBaseNameChange("  "); viewModel.saveBaseName()
+        assertEquals(ExerciseDialog.RenameBase.Error.BLANK, error())
+        viewModel.onBaseNameChange("ROSCA"); viewModel.saveBaseName()
+        viewModel.dialog.awaitFirst { (it as? ExerciseDialog.RenameBase)?.error == ExerciseDialog.RenameBase.Error.TAKEN }
+        viewModel.busy.awaitFirst { !it }
+        viewModel.onBaseNameChange("Pai novo"); viewModel.saveBaseName()
+        viewModel.uiState.awaitFirst { it.base?.name == "Pai novo" }
+        viewModel.dialog.awaitFirst { it == null }
+    }
+
+    private fun base(key: String) = ExerciseBaseViewModel(SavedStateHandle(mapOf("baseKey" to key)), repository)
 }

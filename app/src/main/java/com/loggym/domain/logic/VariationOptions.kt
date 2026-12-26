@@ -46,7 +46,7 @@ data class ResolvedVariation(
  * qualquer outra continua possível e recebe a participação e o registro da mais parecida.
  */
 class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
-    private class Known(val form: VariationForm, val trackingType: TrackingType, val muscles: MuscleParticipations)
+    private data class Known(val form: VariationForm, val trackingType: TrackingType, val muscles: MuscleParticipations)
 
     private val known: List<Known> =
         base.common.map { Known(VariationForm(it.type, it.equipment, Execution.of(it.isUnilateral, it.isAlternating)), it.trackingType, it.muscles) } +
@@ -80,6 +80,9 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
         return saved.firstOrNull { it.id !in excluded }?.let(::formOf)
             ?: (known.firstOrNull { it.form.key(base.key) !in taken } ?: known.firstOrNull())?.form
     }
+
+    /** Para criar: a primeira combinação comum que ainda não foi gravada. */
+    fun firstUnused(): VariationForm? = known.firstOrNull { (form) -> own.none { it.combination == form.key(base.key) } }?.form ?: initial()
 
     /** Trocar de tipo mantém equipamento e execução quando são comuns nele; senão, assume a primeira combinação comum. */
     fun withType(form: VariationForm, type: VariationType): VariationForm = nearest(form.copy(type = type))

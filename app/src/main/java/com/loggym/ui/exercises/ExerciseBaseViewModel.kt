@@ -1,0 +1,105 @@
+package com.loggym.ui.exercises
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.loggym.domain.backup.PersistenceCoordinator
+import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.InputRules
+import com.loggym.domain.repository.ExerciseRepository
+import com.loggym.ui.exercises.picker.observeLibrary
+import com.loggym.ui.util.UiOperation
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.*
+import java.time.Instant
+import javax.inject.Inject
+
+data class ExerciseBaseUiState(
+    val isLoading: Boolean = true,
+    val failed: Boolean = false,
+    /** Nulo depois de carregar: a última variação do pai foi excluída. */
+    val base: ExerciseBase? = null,
+    val saved: List<Exercise> = emptyList(),
+    /** Já usadas ou retiradas da biblioteca; mantêm histórico, observação e lugar nos planos. */
+    val others: List<Exercise> = emptyList(),
+    val lastTrained: Map<Long, Instant> = emptyMap(),
+) {
+    fun find(id: Long): Exercise? = (saved + others).firstOrNull { it.id == id }
+}
+
+/** Diálogo aberto na tela; no máximo um por vez. */
+sealed interface ExerciseDialog {
+    data class Details(val exerciseId: Long) : ExerciseDialog
+    data class ConfirmDelete(val exercise: Exercise, val planUsages: Int) : ExerciseDialog
+    data class RenameBase(val name: String, val error: Error? = null) : ExerciseDialog {
+        enum class Error { BLANK, TAKEN }
+    }
+}
+
+/** UX-FB-30: um exercício pai e as variações dele. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, private val repository: ExerciseRepository,
+    persistence: PersistenceCoordinator = PersistenceCoordinator()) : ViewModel() {
+    /** Argumento da rota tipada `ExerciseBaseRoute(baseKey)`. */
+    val baseKey: String = checkNotNull(savedState["baseKey"])
+    private val operations = UiOperation(viewModelScope, persistence)
+    val busy = operations.busy
+    val operationFailed = operations.failed
+    fun dismissError() = operations.dismissError()
+
+    private val refresh = MutableStateFlow(0)
+    val uiState: StateFlow<ExerciseBaseUiState> = refresh.flatMapLatest {
+        repository.observeLibrary().map { library ->
+            val (saved, others) = library.variationsOf(baseKey).partition { it.inLibrary }
+            ExerciseBaseUiState(isLoading = false, base = library.base(baseKey), saved = saved, others = others, lastTrained = library.lastTrained)
+        }.onStart { emit(ExerciseBaseUiState()) }.catch { emit(ExerciseBaseUiState(isLoading = false, failed = true)) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseBaseUiState())
+    fun retry() { refresh.update { it + 1 } }
+
+    private val _dialog = MutableStateFlow<ExerciseDialog?>(null)
+    val dialog: StateFlow<ExerciseDialog?> = _dialog.asStateFlow()
+    fun dismissDialog() { _dialog.value = null }
+    fun openDetails(exercise: Exercise) { _dialog.value = ExerciseDialog.Details(exercise.id) }
+
+    /** RF-133. */
+    fun saveNote(exerciseId: Long, note: String) {
+        operations.launch { repository.updateUserNote(exerciseId, note.take(InputRules.USER_NOTE_MAX_LENGTH)) }
+    }
+
+    fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
+        operations.launch { repository.updatePrefillOverride(exerciseId, override) }
+    }
+
+    /** Sair da biblioteca não apaga nada: a variação passa para "Fora da biblioteca". */
+    fun setInLibrary(exerciseId: Long, inLibrary: Boolean) {
+        operations.launch { repository.setInLibrary(exerciseId, inLibrary) }
+    }
+
+    /** RF-17/RF-21: consulta o uso em planos antes de pedir confirmação. */
+    fun requestDelete(exercise: Exercise) {
+        if (!exercise.isCustom) return
+        operations.launch { _dialog.value = ExerciseDialog.ConfirmDelete(exercise, repository.countPlanUsages(exercise.id)) }
+    }
+
+    fun confirmDelete() {
+        val confirm = _dialog.value as? ExerciseDialog.ConfirmDelete ?: return
+        operations.launch {
+            repository.deleteCustom(confirm.exercise.id)
+            _dialog.value = null
+        }
+    }
+
+    fun openRename() { uiState.value.base?.takeIf { it.isCustom }?.let { _dialog.value = ExerciseDialog.RenameBase(it.name) } }
+    fun onBaseNameChange(name: String) { _dialog.update { if (it is ExerciseDialog.RenameBase) ExerciseDialog.RenameBase(name) else it } }
+    fun saveBaseName() {
+        val rename = _dialog.value as? ExerciseDialog.RenameBase ?: return
+        if (ExerciseNames.clean(rename.name).isEmpty()) { _dialog.value = rename.copy(error = ExerciseDialog.RenameBase.Error.BLANK); return }
+        operations.launch {
+            _dialog.value = if (repository.renameBase(baseKey, rename.name)) null else rename.copy(error = ExerciseDialog.RenameBase.Error.TAKEN)
+        }
+    }
+}

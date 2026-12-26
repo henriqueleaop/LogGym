@@ -19,7 +19,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.text.Collator
 import java.time.Instant
+import java.util.Locale
 
 /** Pais, variações gravadas e quando cada uma foi treinada pela última vez. */
 data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exercises: List<Exercise> = emptyList(),
@@ -33,9 +35,12 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
     fun groupsOf(base: ExerciseBase): Set<MuscleGroupId> =
         variationsOf(base.key).flatMapTo(LinkedHashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } + listOfNotNull(base.mainGroup)
 
+    /** Os do usuário no meio dos nativos: sem busca, a ordem é só a alfabética. */
+    private val alphabetical by lazy { Collator.getInstance(Locale.forLanguageTag("pt-BR")).let { c -> bases.sortedWith { a, b -> c.compare(a.name, b.name) } } }
+
     /** Pais da busca e do grupo; com [type], só os que têm alguma variação com esse tipo de registro. */
     fun search(query: String, group: MuscleGroupId?, hierarchy: MuscleHierarchy, type: TrackingType? = null): List<ExerciseSearch.BaseMatch> =
-        ExerciseSearch.bases(bases, exercises, query).filter { (base) ->
+        ExerciseSearch.bases(if (query.isBlank()) alphabetical else bases, exercises, query).filter { (base) ->
             (group == null || base.mainGroup == group || (hierarchy.parentOf(group) == null && base.mainGroup?.let(hierarchy::rootOf) == group) ||
                 variationsOf(base.key).any { hierarchy.matches(it, group) }) &&
                 (type == null || base.common.any { it.trackingType == type } || variationsOf(base.key).any { it.trackingType == type })

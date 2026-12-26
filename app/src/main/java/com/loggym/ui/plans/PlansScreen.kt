@@ -69,7 +69,7 @@ internal enum class PlansSection { PLANS, EXERCISES }
 fun PlansScreen(
     onOpenPlan: (Long) -> Unit,
     onCreateExercise: () -> Unit = {},
-    onEditExercise: (Long) -> Unit = {},
+    onOpenBase: (String) -> Unit = {},
     onManageGroups: () -> Unit = {},
     openPlansSignal: Int = 0,
     viewModel: PlansViewModel = hiltViewModel(),
@@ -81,9 +81,6 @@ fun PlansScreen(
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
 
-    val exerciseOperationFailed by exerciseViewModel.operationFailed.collectAsStateWithLifecycle()
-    val exerciseDialog by exerciseViewModel.dialog.collectAsStateWithLifecycle()
-    val exerciseBusy by exerciseViewModel.busy.collectAsStateWithLifecycle()
 
     var section by rememberSaveable { mutableStateOf(PlansSection.PLANS) }
     var handledOpenPlansSignal by rememberSaveable { mutableIntStateOf(openPlansSignal) }
@@ -91,22 +88,18 @@ fun PlansScreen(
         if (openPlansSignal != handledOpenPlansSignal) {
             handledOpenPlansSignal = openPlansSignal
             section = PlansSection.PLANS
-            exerciseViewModel.dismissError()
         }
     }
     val plansListState = rememberLazyListState()
     val exercisesListState = rememberLazyListState()
 
-    val hasActiveWorkOrDialog = busy || exerciseBusy || dialog != null || exerciseDialog != null
-    val activeOperationFailed = if (section == PlansSection.PLANS) operationFailed else exerciseOperationFailed
-    // Bloqueia apenas enquanto há trabalho/diálogo ativo ou erro visível na sub-aba atual,
-    // evitando travamento permanente caso a outra sub-aba tenha erro não visível.
-    RootNavigationLock(hasActiveWorkOrDialog || activeOperationFailed)
+    val hasActiveWorkOrDialog = busy || dialog != null
+    // Bloqueia apenas enquanto há trabalho, diálogo ou erro visível na sub-aba atual.
+    RootNavigationLock(hasActiveWorkOrDialog || (section == PlansSection.PLANS && operationFailed))
 
     fun selectSection(target: PlansSection) {
         if (target == section || hasActiveWorkOrDialog) return
         if (section == PlansSection.PLANS && operationFailed) viewModel.dismissError()
-        if (section == PlansSection.EXERCISES && exerciseOperationFailed) exerciseViewModel.dismissError()
         section = target
     }
 
@@ -194,7 +187,7 @@ fun PlansScreen(
             PlansSection.EXERCISES -> ExerciseLibraryContent(
                 viewModel = exerciseViewModel,
                 listState = exercisesListState,
-                onEditExercise = onEditExercise,
+                onOpenBase = onOpenBase,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
