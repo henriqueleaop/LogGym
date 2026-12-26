@@ -7,6 +7,7 @@ UX-FB-41, pedido do Henrique em 25/12/2026. Muda só a exibição: posições, d
 | Opções | Ordem do plano (padrão), Concluídos por último e Alfabética |
 | Onde escolher | No cabeçalho do plano, na tela inicial, e em Configurações, no grupo Treino. É a mesma escolha |
 | Concluído | A divisão teve um treino completo nesta semana. Escolha do Henrique |
+| Aparência no Início | Só um ícone de ordenação, desde 26/12/2026, a pedido do Henrique. O menu marca a opção atual, e o leitor de tela a anuncia |
 | Volta a pendente | Quando a semana vira, conforme o [início escolhido](inicio-da-semana.md) |
 | Treino parcial ou em andamento | A divisão continua pendente |
 | Ordem dentro de cada parte | A do plano |

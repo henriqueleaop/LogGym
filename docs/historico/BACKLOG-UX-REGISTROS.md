@@ -611,3 +611,9 @@ Registrado como UX-FB-42, depois do uso dos exercícios pai. Texto do pedido:
 > eu acho que pode dar uma incrementada e uma especificada melhor nos subgrupos. também colocar observação opcional pra exercícío ou variação. talvez também especificar se a máquina tem lados independentes, se é anilha ou placa, etc. coisas do tipo. além disso, não gostei da solução do "Outro" nas opções. tipo, gostei da solução de não mostrar tudo e já ter configurações sugeridas, mas ficou muito feio do jeito que foi implementado. melhore. além disso, ao concluir o treino, aparece uns textos soltos informando da progressão. deveria ser algo mais visual, não desse jeito.
 
 As escolhas feitas a partir dele estão na [decisão](../decisoes/detalhes-do-exercicio-e-resumo.md#escolhas-do-henrique).
+
+Complemento do mesmo dia, com uma captura de "Cadastrar exercício":
+
+> tire esse "Ordem do plano" da tela inicial ou coloque apenas um ícone discreto de sort. a UI dessa parte também tá uma bosta
+
+Ficou o ícone, e a tela de cadastro foi [refeita](../decisoes/detalhes-do-exercicio-e-resumo.md#tela-de-cadastro).

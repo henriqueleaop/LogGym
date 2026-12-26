@@ -22,3 +22,8 @@ Faça um backup manual antes. Um backup feito nesta versão não abre nas anteri
 | D14 | Com TalkBack, faça o D03, o D05 e o D10 | Cada opção diz se está marcada; as colunas e a evolução são lidas com data, valor e sentido |
 | D15 | Use em um aparelho físico, com fonte grande e tema escuro | Nada cortado ou sobreposto |
 | D16 | Peça a revisão da classificação a um profissional de educação física | Partes e participações corretas |
+| D17 | No Início, toque no ícone de ordenação e escolha Alfabética | A lista muda; ao abrir o menu de novo, Alfabética está marcada |
+| D18 | Em Planos, Exercícios, cadastre um exercício só com o nome | Salva sem pedir mais nada |
+| D19 | Cadastre outro com Unilateral, Máquina, Dorsais e Bíceps | Cada linha mostra o valor escolhido; em Grupos musculares aparecem só os dois, com o principal marcado |
+| D20 | No mesmo cadastro, gire o aparelho antes de salvar | Nada se perde |
+| D21 | Edite um exercício nativo | Exercício pai, Variação e Tipo de registro aparecem sem permitir troca |

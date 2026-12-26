@@ -84,7 +84,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 ### Janelas
 
 - Toda janela usa `LogGymDialog` e `DialogAction`; só o seletor de datas e "Tudo feito" têm arranjo próprio. Não use `AlertDialog` direto em uma tela.
-- Toda folha inferior usa `LogGymSheet`, e toda linha de Configurações, os componentes de `SettingsComponents`. [Decisão](decisoes/configuracoes-e-janelas.md).
+- Toda folha inferior usa `LogGymSheet`, e toda linha de Configurações e do cadastro de exercício, os componentes de `FormRows`. [Decisão](decisoes/configuracoes-e-janelas.md).
 
 ### Datas
 

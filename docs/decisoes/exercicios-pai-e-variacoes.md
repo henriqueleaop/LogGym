@@ -42,7 +42,7 @@ A variação e o lugar dela no plano ou no treino são gravados na mesma transa�
 
 - A aba Exercícios lista só pais, com busca e filtro por grupo. Um subgrupo também encontra o pai pelas variações comuns do catálogo.
 - O pai mostra **Variações salvas**, **Fora da biblioteca** (recolhida) e **Criar variação**. Cada variação abre histórico, observação, preenchimento, edição e a saída ou volta à biblioteca.
-- **Novo exercício** cria um pai e a primeira variação. Em **Mudar**, a pessoa escolhe um pai existente.
+- **Novo exercício** cria um pai e a primeira variação. Na linha **Exercício pai**, a pessoa escolhe um existente. [Como é a tela](detalhes-do-exercicio-e-resumo.md#tela-de-cadastro).
 - Numa variação nova, nome, participação e tipo de registro acompanham a combinação até serem editados.
 - Uma variação personalizada pode mudar de pai com o mesmo histórico. Um nativo não muda de pai nem de tipo.
 - Pais criados pela pessoa podem ser renomeados. Renomear o único exercício de um pai com o mesmo nome renomeia os dois. Dois pais não podem ter o mesmo nome.

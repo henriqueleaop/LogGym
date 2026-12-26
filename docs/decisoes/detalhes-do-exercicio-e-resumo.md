@@ -47,6 +47,15 @@ Substitui as opções "Outro" e "Outra".
 - **Variação:** **Nova** abre o campo de nome livre no lugar das opções.
 - A opção marcada tem fundo e contorno da cor principal.
 
+## Tela de cadastro
+
+Refeita em 26/12/2026: o Henrique achou ruim a tela anterior, uma sequência longa de botões de opção. As regras do cadastro não mudaram.
+
+- O nome vem primeiro. Exercício pai, variação, tipo de registro, execução e equipamento são linhas com o valor atual, no padrão das Configurações. Tocar abre as opções.
+- **Equipamento:** os sugeridos vêm antes, e a lista completa logo abaixo. "Não informado" retira a escolha.
+- **Grupos musculares:** a tela mostra só os marcados, com o principal e a participação. **Escolher músculos** abre a lista completa, com os subgrupos sob o grupo marcado. A participação muscular da folha usa os mesmos campos.
+- **Descrição e observação:** uma linha cada, que vira campo ao tocar.
+
 ## Observações
 
 | Onde | Regra |

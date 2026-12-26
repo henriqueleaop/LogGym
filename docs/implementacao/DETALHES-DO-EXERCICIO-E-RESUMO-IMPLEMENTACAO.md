@@ -49,6 +49,24 @@ Emuladores com API 37, sem janela, um em 411 dp e outro em 320×640 dp. A CI usa
 
 Telas revistas: folha, lista de equipamentos, cadastro e resumo em 411 dp claro; folha e resumo em 411 dp escuro com fonte 1,3× e em 320 dp escuro com fonte 2×; resumo com recorde em 320 dp claro.
 
+## Ícone de ordenação e tela de cadastro
+
+Complemento de 26/12/2026, na mesma branch. Não muda dados, backup nem regras.
+
+- **Início:** `SortMenu` ganhou o modo só com ícone. As Estatísticas continuam com o texto.
+- **Cadastro:** as linhas das Configurações passaram a componentes comuns, em `FormRows`. O formulário usa essas linhas, e os grupos musculares são escolhidos em uma janela. A folha de variação usa os mesmos campos de participação.
+
+| Verificação, em 26/12/2026 | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 27 avisos |
+| `testDebugUnitTest` | 767 testes, 0 falhas, 2 ignorados |
+| Suíte instrumentada, 411 dp e 320×640 dp, API 37 | 356 de 357 em cada tamanho. A falha era do teste novo, que media o desenho do ícone, e não a área de toque |
+| Depois da correção do teste | Ordem, músculos e catálogo repetidos: 19 de 19 em cada tamanho. A suíte inteira não foi repetida |
+| Mutações | Duas, detectadas: lista de equipamentos sem "Não informado" e grupo que não marca |
+
+- **Telas revistas:** 411 dp escuro, 411 dp claro com fonte 1,3× e 320 dp escuro com fonte 2×.
+- **Falhas de ferramenta:** o Gradle travou uma vez em um laço interno, e o lint falhou uma vez por erro próprio. As duas execuções passaram ao repetir, sem mudança relacionada no código.
+
 ## Limites
 
 - TalkBack, aparelho físico e revisão da classificação por profissional de educação física estão no [roteiro](../homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).
