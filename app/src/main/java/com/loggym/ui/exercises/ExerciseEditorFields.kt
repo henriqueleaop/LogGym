@@ -133,8 +133,8 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
 
 /** UX-FB-22/23: quais grupos participam, qual é o principal e quanto de cada série conta para cada um. */
 @Composable
-private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
-    onManageGroups: () -> Unit) {
+internal fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
+    onManageGroups: (() -> Unit)?) {
     val options = rememberMuscleGroupOptions(editor.factors.keys)
     val hierarchy = LocalMuscleGroups.current.hierarchy
     val marked = editor.factors.keys.mapTo(HashSet(), hierarchy::rootOf)
@@ -161,7 +161,7 @@ private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditor
     }
     if (editor.error == EditorError.INVALID_GROUP) ErrorText(R.string.exercise_group_invalid)
     // Sem margem lateral, o texto fica na mesma linha dos títulos e dos chips.
-    TextButton(onClick = onManageGroups, modifier = Modifier.testTag("exercise-manage-groups"),
+    if (onManageGroups != null) TextButton(onClick = onManageGroups, modifier = Modifier.testTag("exercise-manage-groups"),
         contentPadding = PaddingValues(vertical = 8.dp)) { Text(stringResource(R.string.muscle_groups_manage)) }
     if (editor.factors.isEmpty()) return
     Text(stringResource(R.string.exercise_factors_title), style = MaterialTheme.typography.labelLarge)

@@ -20,6 +20,7 @@ enum class RepetitionMode { FIXED, RANGE }
  * Campos da prescrição de um exercício na divisão (seção 6).
  * Começa vazio; o padrão só é aplicado se o usuário escolher (RF-143).
  */
+@kotlinx.serialization.Serializable
 data class TargetForm(
     val sets: String = "",
     val repMin: String = "",

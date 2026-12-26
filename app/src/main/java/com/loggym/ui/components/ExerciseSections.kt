@@ -136,10 +136,9 @@ internal fun ClearMissingGroup(selected: MuscleGroupId?, onClear: () -> Unit) {
 }
 
 @Composable
-internal fun MuscleGroupFilterRow(selected: MuscleGroupId?, onSelect: (MuscleGroupId?) -> Unit, exercises: List<Exercise>,
+internal fun MuscleGroupFilterRow(selected: MuscleGroupId?, onSelect: (MuscleGroupId?) -> Unit, used: Set<MuscleGroupId>,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
     val hierarchy = LocalMuscleGroups.current.hierarchy
-    val used = remember(exercises) { exercises.flatMapTo(HashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } }
     val sorted = rememberMuscleGroupOptions(used)
     val root = selected?.let(hierarchy::rootOf)
     // Só subgrupos com algum exercício: um vazio não teria o que mostrar.

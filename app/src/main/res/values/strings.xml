@@ -996,4 +996,38 @@
     <string name="progress_since_first_load_period">%1$s em relação ao primeiro treino do período com esta carga</string>
     <string name="progress_since_previous">%1$s em relação ao treino anterior</string>
     <string name="progress_since_previous_load">%1$s em relação ao treino anterior com esta carga</string>
+    <!-- UX-FB-30: escolha guiada de exercício e variação -->
+    <string name="picker_back">Voltar à lista</string>
+    <string name="picker_replacing">No lugar de %1$s</string>
+    <string name="picker_your_variations">Suas variações</string>
+    <string name="picker_type">Variação</string>
+    <string name="picker_standard_type">Padrão</string>
+    <string name="picker_new_type">Criar outra</string>
+    <string name="picker_new_type_name">Nome da variação</string>
+    <string name="picker_new_type_hint">Exemplo: Com pausa. O nome do exercício já vem antes.</string>
+    <string name="picker_other_equipment">Outro</string>
+    <string name="picker_other_execution">Outra</string>
+    <string name="picker_no_equipment">Não informado</string>
+    <string name="picker_other_variation">Criar outra variação</string>
+    <string name="picker_trained">Já treinada · último treino em %1$s</string>
+    <string name="picker_never_trained">Já cadastrada, ainda sem treinos</string>
+    <string name="picker_new_variation">Variação nova, com histórico próprio</string>
+    <string name="picker_save">Salvar na biblioteca</string>
+    <string name="picker_save_hint">Aparece em “Suas variações” nas próximas vezes.</string>
+    <string name="picker_participation">Participação muscular</string>
+    <string name="picker_no_participation">Nenhum grupo informado</string>
+    <string name="picker_participation_locked">Para mudar, edite esta variação na biblioteca.</string>
+    <string name="picker_current">É a variação atual. Escolha outra para trocar.</string>
+    <string name="picker_already_there">Esta variação já está neste treino.</string>
+    <string name="picker_other_tracking">Só dá para trocar por uma variação com o mesmo tipo de registro.</string>
+    <string name="picker_target">Meta</string>
+    <string name="picker_target_kept">A meta atual continua valendo.</string>
+    <string name="picker_add">Adicionar</string>
+    <string name="picker_replace">Trocar</string>
+    <string name="replace_variation_menu">Trocar variação</string>
+    <plurals name="base_saved_variations">
+        <item quantity="one">%1$d variação salva</item>
+        <item quantity="many">%1$d variações salvas</item>
+        <item quantity="other">%1$d variações salvas</item>
+    </plurals>
 </resources>

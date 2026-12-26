@@ -1,6 +1,12 @@
 package com.loggym.ui.session
 
 import androidx.lifecycle.SavedStateHandle
+import com.loggym.domain.model.ExerciseChoice
+import com.loggym.ui.exercises.picker.ExerciseLibrary
+import com.loggym.ui.exercises.picker.ExercisePicker
+import com.loggym.ui.exercises.picker.ExercisePickerState
+import com.loggym.ui.exercises.picker.PickerRules
+import com.loggym.ui.exercises.picker.observeLibrary
 import com.loggym.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -108,22 +114,6 @@ enum class SessionDialog { FINISH, DISCARD, CLEAR_EXERCISE, REMOVE_EXERCISE }
 
 enum class SessionExitOutcome { BACK, FINISHED, DISCARDED }
 
-sealed interface SessionAddExerciseDialog {
-    /** UX-FB-04: seleção de exercício livre da biblioteca para o treino em andamento. */
-    data class PickExercise(val query: String = "",
-        /** UX-FB-17: ocorrência do treino a trocar; nulo adiciona. */
-        val replacingId: Long? = null) : SessionAddExerciseDialog
-
-    /** UX-FB-04: definição de séries, faixa/duração e descanso do exercício livre. */
-    data class Target(
-        val exerciseId: Long,
-        val exerciseName: String,
-        val form: TargetForm = TargetForm(),
-        val error: TargetFormError? = null,
-        val replacingId: Long? = null,
-    ) : SessionAddExerciseDialog
-}
-
 data class SessionUiState(
     val isLoading: Boolean = true,
     val session: Session? = null,
@@ -212,156 +202,73 @@ class SessionViewModel @Inject constructor(
     private val libraryRefresh = MutableStateFlow(0)
     private val libraryFailure = MutableStateFlow(false)
     val libraryFailed: StateFlow<Boolean> = libraryFailure.asStateFlow()
-    val library: StateFlow<List<Exercise>> = libraryRefresh.flatMapLatest {
-        exerciseRepository?.observeAll()
-            ?.onEach(::resolveCreatedExercise)
+    /** UX-FB-04 e UX-FB-30: exercício livre ou troca no treino em andamento. */
+    val picker = ExercisePicker(savedStateHandle)
+    val library: StateFlow<ExerciseLibrary> = libraryRefresh.flatMapLatest {
+        exerciseRepository?.observeLibrary()
+            ?.onEach(picker::resolveCreated)
             ?.onStart { libraryFailure.value = false }
-            ?.catch { libraryFailure.value = true; emit(emptyList()) }
-            ?: flowOf(emptyList())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    private val _addExerciseDialog = MutableStateFlow<SessionAddExerciseDialog?>(
-        if (savedStateHandle.get<Boolean>(KEY_PICKER_OPEN) == true &&
-            savedStateHandle.get<Boolean>(KEY_PICKER_SUSPENDED) != true
-        ) {
-            SessionAddExerciseDialog.PickExercise(savedStateHandle[KEY_PICKER_QUERY] ?: "", savedStateHandle[KEY_PICKER_REPLACING])
-        } else {
-            null
-        },
-    )
-    val addExerciseDialog: StateFlow<SessionAddExerciseDialog?> = _addExerciseDialog.asStateFlow()
-
-    val pickerIndex: Int get() = savedStateHandle[KEY_PICKER_INDEX] ?: 0
-    val pickerOffset: Int get() = savedStateHandle[KEY_PICKER_OFFSET] ?: 0
-
-    fun rememberPickerPosition(index: Int, offset: Int) {
-        savedStateHandle[KEY_PICKER_INDEX] = index
-        savedStateHandle[KEY_PICKER_OFFSET] = offset
-    }
+            ?.catch { libraryFailure.value = true; emit(ExerciseLibrary()) }
+            ?: flowOf(ExerciseLibrary())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibrary())
 
     fun retryLibrary() {
         libraryRefresh.update { it + 1 }
     }
 
-    fun openAddExercise() = openPicker(replacingId = null)
+    private val canOpenPicker get() = persistence.canEdit && !state.value.busy && !state.value.exitReady && state.value.session != null
+
+    fun openAddExercise() { if (canOpenPicker) picker.open() }
 
     /** UX-FB-17: troca só neste treino; o plano não muda. */
     fun openReplaceExercise(sessionExerciseId: Long) {
-        if (state.value.session?.exercises?.any { it.id == sessionExerciseId } == true) openPicker(sessionExerciseId)
+        if (canOpenPicker && state.value.session?.exercises?.any { it.id == sessionExerciseId } == true) picker.open(replacingId = sessionExerciseId)
     }
 
-    private fun openPicker(replacingId: Long?) {
-        if (!persistence.canEdit || state.value.busy || state.value.exitReady || state.value.session == null) return
-        savedStateHandle[KEY_PICKER_OPEN] = true
-        savedStateHandle[KEY_PICKER_REPLACING] = replacingId
-        savedStateHandle[KEY_PICKER_QUERY] = ""
-        savedStateHandle[KEY_PICKER_SUSPENDED] = false
-        rememberPickerPosition(0, 0)
-        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(replacingId = replacingId)
+    /** UX-FB-30: mesma troca, já no exercício pai atual. Um exercício excluído do cadastro cai na lista. */
+    fun openReplaceVariation(sessionExerciseId: Long) {
+        val exerciseId = state.value.session?.exercises?.firstOrNull { it.id == sessionExerciseId }?.exerciseId
+        val exercise = library.value.exercises.firstOrNull { it.id == exerciseId } ?: return openReplaceExercise(sessionExerciseId)
+        if (canOpenPicker) picker.openVariation(exercise, library.value, replacingId = sessionExerciseId)
     }
 
-    fun onAddExerciseQueryChange(query: String) {
-        savedStateHandle[KEY_PICKER_QUERY] = query
-        rememberPickerPosition(0, 0)
-        _addExerciseDialog.update {
-            if (it is SessionAddExerciseDialog.PickExercise) it.copy(query = query) else it
-        }
+    fun suspendPicker() = picker.suspend()
+    fun resumePicker(createdId: Long?) = picker.resume(createdId, library.value)
+
+    fun pickerRules(pick: ExercisePickerState, session: Session?): PickerRules {
+        val replaced = pick.replacingId?.let { id -> session?.exercises?.firstOrNull { it.id == id } }
+        return PickerRules(replaced?.name, replaced?.exerciseId, keepTargetFor = replaced?.trackingType,
+            excluded = session?.exercises.orEmpty().mapNotNullTo(HashSet()) { it.exerciseId })
     }
 
-    fun suspendPicker() {
-        savedStateHandle[KEY_PICKER_SUSPENDED] = true
-        _addExerciseDialog.value = null
-    }
-
-    fun resumePicker(createdId: Long?) {
-        if (savedStateHandle.get<Boolean>(KEY_PICKER_SUSPENDED) != true) return
-        savedStateHandle[KEY_PICKER_SUSPENDED] = false
-        if (savedStateHandle.get<Boolean>(KEY_PICKER_OPEN) != true) return
-        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(savedStateHandle[KEY_PICKER_QUERY] ?: "", savedStateHandle[KEY_PICKER_REPLACING])
-        if (createdId != null) {
-            savedStateHandle[KEY_PICKER_CREATED] = createdId
-            resolveCreatedExercise(library.value)
-        }
-    }
-
-    private fun resolveCreatedExercise(exercises: List<Exercise>) {
-        val id = savedStateHandle.get<Long>(KEY_PICKER_CREATED) ?: return
-        val exercise = exercises.firstOrNull { it.id == id } ?: return
-        if (savedStateHandle.get<Boolean>(KEY_PICKER_OPEN) != true) return
-        savedStateHandle[KEY_PICKER_QUERY] = exercise.name
-        rememberPickerPosition(0, 0)
-        _addExerciseDialog.value = SessionAddExerciseDialog.PickExercise(exercise.name, savedStateHandle[KEY_PICKER_REPLACING])
-        savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
-    }
-
-    fun pickExerciseToAdd(exercise: Exercise) {
-        val pick = _addExerciseDialog.value as? SessionAddExerciseDialog.PickExercise ?: return
-        if (state.value.busy) return
-        val replaced = pick.replacingId?.let { id -> state.value.session?.exercises?.firstOrNull { it.id == id } }
-        if (pick.replacingId != null && replaced == null) { dismissAddExerciseDialog(); return }
-        if (replaced != null && replaced.trackingType == exercise.trackingType) {
-            replaceExercise(replaced.id, exercise.id, replaced.target)
-            return
-        }
-        savedStateHandle.remove<Boolean>(KEY_PICKER_OPEN)
-        savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
-        _addExerciseDialog.value = SessionAddExerciseDialog.Target(
-            exerciseId = exercise.id,
-            exerciseName = exercise.name,
-            form = TargetForm(trackingType = exercise.trackingType, unilateral = exercise.isUnilateral),
-            replacingId = replaced?.id,
-        )
-    }
-
-    fun updateAddExerciseForm(transform: (TargetForm) -> TargetForm) {
-        _addExerciseDialog.update {
-            if (it is SessionAddExerciseDialog.Target) it.copy(form = transform(it.form), error = null) else it
-        }
-    }
-
-    fun saveAddedExercise() {
-        val dialog = _addExerciseDialog.value as? SessionAddExerciseDialog.Target ?: return
-        when (val result = dialog.form.validate()) {
-            is TargetFormResult.Invalid -> _addExerciseDialog.value = dialog.copy(error = result.error)
-            is TargetFormResult.Valid -> if (dialog.replacingId != null) {
-                replaceExercise(dialog.replacingId, dialog.exerciseId, result.target)
-            } else operation {
-                cancelDebounces()
-                if (!flush()) return@operation
-                val sessionId = state.value.session?.id ?: return@operation
-                val addedId = repository.addExerciseToSession(sessionId, dialog.exerciseId, result.target)
-                if (addedId != null) {
-                    savedStateHandle.remove<Boolean>(KEY_PICKER_OPEN)
-                    savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
-                    _addExerciseDialog.value = null
-                    state.update { it.copy(message = R.string.session_exercise_added) }
-                }
+    /** Grava a variação e o exercício no treino de uma vez. */
+    fun confirmPick() {
+        val pick = picker.state.value ?: return
+        val session = state.value.session
+        if (state.value.busy || session == null) return
+        val replaced = pick.replacingId?.let { id -> session.exercises.firstOrNull { it.id == id } }
+        if (pick.replacingId != null && replaced == null) return picker.close()
+        val picked = picker.confirm(library.value, pickerRules(pick, session)) ?: return
+        if (replaced != null) replaceExercise(replaced.id, picked.choice, picked.target ?: replaced.target)
+        else operation {
+            cancelDebounces()
+            if (!flush()) return@operation
+            if (repository.addExerciseToSession(session.id, picked.choice, checkNotNull(picked.target)) != null) {
+                picker.close()
+                state.update { it.copy(message = R.string.session_exercise_added) }
             }
         }
     }
 
-    private fun replaceExercise(sessionExerciseId: Long, exerciseId: Long, target: ExerciseTarget) = operation {
+    private fun replaceExercise(sessionExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget) = operation {
         cancelDebounces()
         if (!flush()) return@operation
         val session = state.value.session ?: return@operation
         val previous = session.exercises.firstOrNull { it.id == sessionExerciseId } ?: return@operation
-        if (repository.replaceSessionExercise(session.id, sessionExerciseId, exerciseId, target) == null) return@operation
-        closePicker()
+        if (repository.replaceSessionExercise(session.id, sessionExerciseId, choice, target) == null) return@operation
+        picker.close()
         state.update { it.copy(message = if (previous.completedSetCount > 0) R.string.session_exercise_replaced_kept
             else R.string.session_exercise_replaced) }
-    }
-
-    fun dismissAddExerciseDialog() {
-        if (state.value.busy) return
-        closePicker()
-    }
-
-    private fun closePicker() {
-        savedStateHandle.remove<Boolean>(KEY_PICKER_OPEN)
-        savedStateHandle.remove<Boolean>(KEY_PICKER_SUSPENDED)
-        savedStateHandle.remove<Long>(KEY_PICKER_REPLACING)
-        savedStateHandle.remove<Long>(KEY_PICKER_CREATED)
-        _addExerciseDialog.value = null
     }
 
     /** Reflete o commit de imediato; a emissão do Room pode chegar depois. */
@@ -1031,12 +938,5 @@ class SessionViewModel @Inject constructor(
     companion object {
         private const val MIN_TICK_DELAY_MILLIS = 16L
         private const val DEFAULT_TICK_DELAY_MILLIS = 1_000L
-        private const val KEY_PICKER_OPEN = "sessionPickerOpen"
-        private const val KEY_PICKER_QUERY = "sessionPickerQuery"
-        private const val KEY_PICKER_REPLACING = "sessionPickerReplacing"
-        private const val KEY_PICKER_SUSPENDED = "sessionPickerSuspended"
-        private const val KEY_PICKER_CREATED = "sessionPickerCreated"
-        private const val KEY_PICKER_INDEX = "sessionPickerIndex"
-        private const val KEY_PICKER_OFFSET = "sessionPickerOffset"
     }
 }

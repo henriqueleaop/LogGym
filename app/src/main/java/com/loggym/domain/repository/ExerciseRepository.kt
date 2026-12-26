@@ -55,6 +55,9 @@ interface ExerciseRepository {
     /** UX-FB-30: todos os exercícios pai, nativos e criados pelo usuário, com as combinações comuns do catálogo. */
     fun observeBases(): Flow<List<ExerciseBase>> = kotlinx.coroutines.flow.flowOf(emptyList())
 
+    /** Último treino concluído de cada variação com ao menos uma série feita. */
+    fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+
     /** Falso se o nome estiver vazio ou em uso por outro pai. */
     suspend fun renameBase(baseKey: String, name: String): Boolean = false
 

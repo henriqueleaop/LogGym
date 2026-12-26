@@ -10,6 +10,16 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExerciseDao {
+    /** UX-FB-30: último treino concluído de cada variação, só com séries feitas. */
+    @Query("""
+        SELECT se.exercise_id AS exerciseId, MAX(s.started_at) AS startedAt FROM sessions s
+        INNER JOIN session_exercises se ON se.session_id = s.id
+        WHERE s.status = 'COMPLETED' AND se.exercise_id IS NOT NULL
+            AND EXISTS (SELECT 1 FROM session_sets ss WHERE ss.session_exercise_id = se.id AND ss.is_completed = 1)
+        GROUP BY se.exercise_id
+    """)
+    fun observeLastTrained(): Flow<List<LastTrainedRow>>
+
     @Query("SELECT * FROM exercises ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<ExerciseEntity>>
 
@@ -99,3 +109,5 @@ interface ExerciseDao {
     @Query("SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = :exerciseId")
     suspend fun countPlanUsages(exerciseId: Long): Int
 }
+
+data class LastTrainedRow(val exerciseId: Long, val startedAt: java.time.Instant)

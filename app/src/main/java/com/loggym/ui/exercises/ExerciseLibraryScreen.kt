@@ -83,7 +83,7 @@ internal fun ExerciseLibraryContent(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        MuscleGroupFilterRow(selected = state.groupFilter, onSelect = viewModel::onGroupFilterChange, exercises = allExercises)
+        MuscleGroupFilterRow(selected = state.groupFilter, onSelect = viewModel::onGroupFilterChange, used = remember(allExercises) { allExercises.flatMapTo(HashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } })
         HorizontalDivider()
         if (operationFailed) OperationError(viewModel::dismissError)
         if (state.isLoading) LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen))

@@ -1,6 +1,7 @@
 package com.loggym.ui.history
 
 import androidx.lifecycle.SavedStateHandle
+import com.loggym.ui.exercises.picker.choose
 import com.loggym.MainDispatcherRule
 import com.loggym.TestViewModelStore
 import com.loggym.awaitFirst
@@ -27,10 +28,13 @@ class HistoryViewModelTest {
     private val models = TestViewModelStore()
     private val repository = FakeRepository()
     private val preferences = com.loggym.FakeUserPreferences()
+    private val content = com.loggym.ui.exercises.picker.libraryOf(Exercise(50, "Novo", MuscleParticipations.NONE, null, null, false))
     private val library = object : com.loggym.domain.repository.ExerciseRepository by
         (java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(com.loggym.domain.repository.ExerciseRepository::class.java)) { _, _, _ ->
             error("Não utilizado") } as com.loggym.domain.repository.ExerciseRepository) {
-        override fun observeAll() = flowOf(emptyList<Exercise>())
+        override fun observeAll() = flowOf(content.exercises)
+        override fun observeBases() = flowOf(content.bases)
+        override fun observeLastTrained() = flowOf(emptyMap<Long, Instant>())
     }
     private val zone = ZoneId.of("America/Sao_Paulo")
     /** 18/12/2026 12:00 em São Paulo. */
@@ -158,13 +162,14 @@ class HistoryViewModelTest {
         repository.session.value = Session(7, SessionStatus.COMPLETED, "P", "A", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null, listOf(exercise(3), exercise(4)))
         val vm = detail()
         vm.uiState.awaitFirst { it.session != null }
-        val chosen = Exercise(50, "Novo", MuscleParticipations.NONE, null, null, false)
-        vm.openPicker(); assertNull(vm.editDialog.value)
+        vm.library.awaitFirst { it.bases.isNotEmpty() }
+        fun pick() { vm.picker.choose(content.exercises.single(), content); vm.confirmPick() }
+        vm.openPicker(); assertNull(vm.picker.state.value)
         vm.startEditing()
-        vm.openPicker(replacingId = 3); vm.pick(chosen)
+        vm.openPicker(replacingId = 3); pick()
         assertEquals(listOf(3L to 50L), repository.replaced)
-        assertNull(vm.editDialog.value)
-        vm.openPicker(); vm.pick(chosen)
+        assertNull(vm.editDialog.value); assertNull(vm.picker.state.value)
+        vm.openPicker(); pick()
         assertEquals(HistoryEditDialog.EditSet(77), vm.editDialog.value)
         vm.dismissEditDialog()
         vm.move(3, -1); assertNull(repository.order)

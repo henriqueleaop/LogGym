@@ -123,6 +123,7 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
                 items(session.exercises, key = { "exercise-${it.id}" }) { exercise ->
                     ExerciseCard(exercise, editing, busy, onEditSet = { viewModel.openSet(it.id) }, onAddSet = { viewModel.addSet(exercise.id) },
                         onEditNote = { viewModel.openNote(exercise.id) }, onReplace = { viewModel.openPicker(exercise.id) },
+                        onReplaceVariation = if (exercise.exerciseId != null) ({ viewModel.openVariationPicker(exercise.id) }) else null,
                         onMoveUp = if (exercise.id != session.exercises.first().id) ({ viewModel.move(exercise.id, -1) }) else null,
                         onMoveDown = if (exercise.id != session.exercises.last().id) ({ viewModel.move(exercise.id, 1) }) else null,
                         modifier = Modifier.animateItem())
@@ -139,6 +140,16 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
     }
     state.session?.let { session ->
         if (confirmDelete) DeleteSessionDialog(session.startedAt, busy, viewModel::confirmDelete, viewModel::dismissDelete)
+        // Sempre observada na edição, para "Trocar variação" já abrir com a biblioteca pronta.
+        if (editing) {
+            val library by viewModel.library.collectAsStateWithLifecycle()
+            val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
+            val pick by viewModel.picker.state.collectAsStateWithLifecycle()
+            pick?.let { current ->
+                com.loggym.ui.exercises.picker.ExercisePickerHost(viewModel.picker, current, library, viewModel.pickerRules(current, session), busy,
+                    libraryFailed, viewModel::retryLibrary, onConfirm = viewModel::confirmPick, onCreate = null)
+            }
+        }
         when (val dialog = editDialog) {
             HistoryEditDialog.Times -> EditTimesDialog(session, viewModel.today, weekStart, busy, viewModel::saveTimes, viewModel::dismissEditDialog)
             is HistoryEditDialog.Note -> session.exercises.firstOrNull { it.id == dialog.sessionExerciseId }?.let { exercise ->
@@ -159,20 +170,6 @@ fun HistoryDetailScreen(onBack: () -> Unit, onDeleted: () -> Unit = onBack, view
                 if (exercise != null && set != null) EditSetSheet(exercise, set, exercise.sets.indexOf(set) + 1, dialog.error, busy,
                     onSave = { entry -> viewModel.saveSet(set.id, entry) }, onRemove = { viewModel.removeSet(set.id) },
                     onDismiss = viewModel::dismissEditDialog)
-            }
-            is HistoryEditDialog.Pick -> {
-                val library by viewModel.library.collectAsStateWithLifecycle()
-                val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
-                val replaced = session.exercises.firstOrNull { it.id == dialog.replacingId }
-                com.loggym.ui.components.PickExerciseDialog(
-                    title = replaced?.let { stringResource(R.string.replace_exercise_title, it.name) } ?: stringResource(R.string.ui_adicionar_exercicio),
-                    query = dialog.query,
-                    // Trocar corrige a identidade e mantém as séries: só faz sentido com o mesmo tipo de registro.
-                    exercises = com.loggym.ui.exercises.filterExercises(library, dialog.query, group = null)
-                        .filter { replaced == null || (it.trackingType == replaced.trackingType && it.id != replaced.exerciseId) },
-                    onQueryChange = viewModel::onPickQuery, onPick = viewModel::pick, onDismiss = viewModel::dismissEditDialog,
-                    failed = libraryFailed, onRetry = viewModel::retryLibrary, initialIndex = 0, initialOffset = 0,
-                    onPosition = { _, _ -> }, onCreate = null)
             }
             null -> Unit
         }
@@ -223,7 +220,7 @@ private fun DetailHeader(session: Session, adherence: com.loggym.domain.logic.Se
 
 @Composable
 private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Boolean, onEditSet: (SessionSet) -> Unit, onAddSet: () -> Unit,
-    onEditNote: () -> Unit, onReplace: () -> Unit, onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?, modifier: Modifier = Modifier) {
+    onEditNote: () -> Unit, onReplace: () -> Unit, onReplaceVariation: (() -> Unit)?, onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
     OutlinedCard(modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.medium), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
@@ -236,6 +233,7 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
                         Icon(Icons.Filled.MoreVert, stringResource(R.string.history_exercise_actions, exercise.name))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        if (onReplaceVariation != null) DropdownMenuItem(text = { Text(stringResource(R.string.replace_variation_menu)) }, onClick = { menu = false; onReplaceVariation() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.replace_exercise_menu)) }, onClick = { menu = false; onReplace() })
                         if (onMoveUp != null) DropdownMenuItem(text = { Text(stringResource(R.string.history_move_up)) }, onClick = { menu = false; onMoveUp() })
                         if (onMoveDown != null) DropdownMenuItem(text = { Text(stringResource(R.string.history_move_down)) }, onClick = { menu = false; onMoveDown() })

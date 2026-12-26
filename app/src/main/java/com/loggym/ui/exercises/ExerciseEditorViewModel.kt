@@ -44,7 +44,10 @@ data class ExerciseEditorState(
     val hasInvalidFactor: Boolean get() = factors.values.any { MuscleFactors.parse(it) == null }
 
     /** Exige fatores válidos ([hasInvalidFactor]). */
-    fun toDraft() = ExerciseDraft(name, MuscleParticipations(factors.mapValues { checkNotNull(MuscleFactors.parse(it.value)) }, primaryGroup),
+    fun toMuscles() = MuscleParticipations(factors.mapValues { checkNotNull(MuscleFactors.parse(it.value)) }, primaryGroup)
+
+    /** Exige fatores válidos ([hasInvalidFactor]). */
+    fun toDraft() = ExerciseDraft(name, toMuscles(),
         description, trackingType, isUnilateral, equipment, isAlternating)
 
     /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
@@ -95,16 +98,22 @@ data class ExerciseEditorState(
         fun from(exercise: Exercise) = ExerciseEditorState(
             editingId = exercise.id,
             name = exercise.name,
-            factors = exercise.muscles.factors.mapValues { MuscleFactors.format(it.value) },
             description = exercise.description.orEmpty(),
             trackingType = exercise.trackingType,
             isUnilateral = exercise.isUnilateral,
             equipment = exercise.equipment,
             isAlternating = exercise.isAlternating,
-            primaryGroup = exercise.mainGroup,
+        ).withMuscles(exercise.muscles)
+
+        /** Só a participação, para editar uma variação ainda não gravada. */
+        fun withMuscles(muscles: MuscleParticipations) = ExerciseEditorState(null).withMuscles(muscles)
+
+        private fun ExerciseEditorState.withMuscles(muscles: MuscleParticipations) = copy(
+            factors = muscles.factors.mapValues { MuscleFactors.format(it.value) },
+            primaryGroup = muscles.primary,
             // O que já foge do padrão foi uma escolha.
-            chosen = MuscleParticipations.defaults(exercise.muscleGroups, exercise.mainGroup).factors
-                .filter { (group, factor) -> exercise.muscles.factors[group] != factor }.keys.toSet(),
+            chosen = MuscleParticipations.defaults(muscles.groups, muscles.primary).factors
+                .filter { (group, factor) -> muscles.factors[group] != factor }.keys.toSet(),
         )
     }
 }

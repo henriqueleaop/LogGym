@@ -77,6 +77,7 @@ internal fun SessionExerciseBlock(
     onClear: () -> Unit,
     onRemove: () -> Unit,
     onReplace: () -> Unit,
+    onReplaceVariation: () -> Unit,
     onNote: () -> Unit,
     sets: @Composable () -> Unit,
 ) {
@@ -204,6 +205,12 @@ internal fun SessionExerciseBlock(
                             Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (exercise.exerciseId != null) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.replace_variation_menu)) },
+                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                                onClick = { menu = false; onReplaceVariation() },
+                                modifier = Modifier.testTag("exercise-replace-variation-${exercise.id}"),
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.replace_exercise_menu)) },
                                 leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },

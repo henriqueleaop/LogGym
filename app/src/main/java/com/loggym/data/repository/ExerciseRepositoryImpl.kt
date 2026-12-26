@@ -48,6 +48,9 @@ class ExerciseRepositoryImpl @Inject constructor(
         }
     }.distinctUntilChanged()
 
+    override fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> =
+        exerciseDao.observeLastTrained().map { rows -> rows.associate { it.exerciseId to it.startedAt } }.distinctUntilChanged()
+
     override suspend fun renameBase(baseKey: String, name: String): Boolean = coordinator.write { database.withTransaction {
         val clean = ExerciseNames.clean(name)
         clean.isNotEmpty() && !isBaseNameTaken(clean, exceptKey = baseKey) && exerciseDao.renameBase(baseKey, clean) > 0

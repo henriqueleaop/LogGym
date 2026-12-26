@@ -3,6 +3,11 @@ package com.loggym.ui.history
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.loggym.ui.exercises.picker.ExerciseLibrary
+import com.loggym.ui.exercises.picker.ExercisePicker
+import com.loggym.ui.exercises.picker.ExercisePickerState
+import com.loggym.ui.exercises.picker.PickerRules
+import com.loggym.ui.exercises.picker.observeLibrary
 import com.loggym.R
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.logic.HistoryExerciseTotals
@@ -258,8 +263,6 @@ sealed interface HistoryEditDialog {
     data class EditSet(val setId: Long, val error: Int? = null) : HistoryEditDialog
     /** 0.6.1: anotação do exercício. */
     data class Note(val sessionExerciseId: Long) : HistoryEditDialog
-    /** Adicionar ao treino ou, com [replacingId], corrigir qual exercício foi feito. */
-    data class Pick(val query: String = "", val replacingId: Long? = null) : HistoryEditDialog
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -329,23 +332,36 @@ class HistoryDetailViewModel @Inject constructor(
     private val libraryRefresh = MutableStateFlow(0)
     private val _libraryFailed = MutableStateFlow(false)
     val libraryFailed: StateFlow<Boolean> = _libraryFailed.asStateFlow()
-    val library: StateFlow<List<Exercise>> = libraryRefresh.flatMapLatest {
-        exercises.observeAll().onStart { _libraryFailed.value = false }.catch { _libraryFailed.value = true; emit(emptyList()) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** UX-FB-30: a mesma escolha do plano, sem a meta. */
+    val picker = ExercisePicker(savedStateHandle)
+    val library: StateFlow<ExerciseLibrary> = libraryRefresh.flatMapLatest {
+        exercises.observeLibrary().onStart { _libraryFailed.value = false }.catch { _libraryFailed.value = true; emit(ExerciseLibrary()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibrary())
     fun retryLibrary() { libraryRefresh.update { it + 1 } }
 
-    fun openPicker(replacingId: Long? = null) { if (!busy.value && editing.value) _editDialog.value = HistoryEditDialog.Pick(replacingId = replacingId) }
-    fun onPickQuery(query: String) { _editDialog.update { if (it is HistoryEditDialog.Pick) it.copy(query = query) else it } }
-    fun pick(exercise: Exercise) {
-        val dialog = _editDialog.value as? HistoryEditDialog.Pick ?: return
+    /** Adiciona ao treino ou, com [replacingId], corrige qual exercício foi feito. */
+    fun openPicker(replacingId: Long? = null) { if (!busy.value && editing.value) picker.open(replacingId = replacingId) }
+    fun openVariationPicker(replacingId: Long) {
+        val exerciseId = uiState.value.session?.exercises?.firstOrNull { it.id == replacingId }?.exerciseId
+        val exercise = library.value.exercises.firstOrNull { it.id == exerciseId } ?: return openPicker(replacingId)
+        if (!busy.value && editing.value) picker.openVariation(exercise, library.value, replacingId = replacingId)
+    }
+
+    /** Trocar corrige a identidade e mantém as séries: só faz sentido com o mesmo tipo de registro. */
+    fun pickerRules(pick: ExercisePickerState, session: Session?): PickerRules {
+        val replaced = pick.replacingId?.let { id -> session?.exercises?.firstOrNull { it.id == id } }
+        return PickerRules(replaced?.name, replaced?.exerciseId, requiredType = replaced?.trackingType, withTarget = false)
+    }
+
+    fun confirmPick() {
+        val pick = picker.state.value ?: return
+        if (busy.value) return
+        val picked = picker.confirm(library.value, pickerRules(pick, uiState.value.session)) ?: return
         operations.launch {
-            if (dialog.replacingId != null) {
-                check(repository.replaceCompletedExercise(dialog.replacingId, exercise.id))
-                _editDialog.value = null
-            } else {
-                // Abre a série vazia para preencher em seguida.
-                _editDialog.value = HistoryEditDialog.EditSet(checkNotNull(repository.addCompletedExercise(sessionId, exercise.id)))
-            }
+            if (pick.replacingId != null) check(repository.replaceCompletedExercise(pick.replacingId, picked.choice))
+            // Abre a série vazia para preencher em seguida.
+            else _editDialog.value = HistoryEditDialog.EditSet(checkNotNull(repository.addCompletedExercise(sessionId, picked.choice)))
+            picker.close()
         }
     }
 

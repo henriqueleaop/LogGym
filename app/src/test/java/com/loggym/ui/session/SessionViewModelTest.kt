@@ -1,5 +1,8 @@
 package com.loggym.ui.session
 
+import com.loggym.ui.exercises.picker.choose
+import com.loggym.ui.exercises.picker.libraryOf
+import com.loggym.ui.exercises.picker.target
 import com.loggym.assertRejects
 import com.loggym.domain.backup.PreparationException
 import com.loggym.domain.backup.PreparationFailure
@@ -36,30 +39,47 @@ class SessionViewModelTest {
     }
     @After fun close() { store.clear(); Dispatchers.resetMain() }
 
+    /** Biblioteca só para leitura, com um pai para cada exercício. */
+    private fun exercisesOf(library: MutableStateFlow<com.loggym.ui.exercises.picker.ExerciseLibrary>) = object : com.loggym.domain.repository.ExerciseRepository {
+        override fun observeAll() = library.map { it.exercises }
+        override fun observeBases() = library.map { it.bases }
+        override suspend fun createCustom(draft: com.loggym.domain.repository.ExerciseDraft) = error("Não utilizado")
+        override suspend fun update(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) = error("Não utilizado")
+        override suspend fun restoreNative(exerciseId: Long) = error("Não utilizado")
+        override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
+        override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit
+        override suspend fun countPlanUsages(exerciseId: Long) = 0
+        override suspend fun deleteCustom(exerciseId: Long) = false
+    }
+
     @Test fun replacingFlushesTypedValuesKeepsTargetAndAsksForOneWhenTypeChanges() = runTest(dispatcher) {
+        val firstType = repository.draft.value!!.exercises[0].trackingType
+        val otherType = TrackingType.entries.first { it != firstType }
+        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", MuscleParticipations.NONE, null, null, true, type)
+        val library = libraryOf(exercise(77, firstType), exercise(78, otherType))
+        vm = store.retain(SessionViewModel(repository, clock, persistence, draftTimerStore, exerciseRepository = exercisesOf(MutableStateFlow(library))))
+        backgroundScope.launch(dispatcher) { vm.library.collect {} }
         runCurrent()
         val first = vm.uiState.value.session!!.exercises[0]
-        fun exercise(id: Long, type: TrackingType) = Exercise(id, "Novo $id", MuscleParticipations.NONE, null, null, true, type)
         vm.edit(10) { it.copy(weight = "31") }
         vm.openReplaceExercise(first.id)
-        assertEquals(SessionAddExerciseDialog.PickExercise(replacingId = first.id), vm.addExerciseDialog.value)
-        vm.pickExerciseToAdd(exercise(77, first.trackingType)); runCurrent()
+        assertEquals(first.id, vm.picker.state.value!!.replacingId)
+        vm.picker.choose(library.exercises[0], library); vm.confirmPick(); runCurrent()
         assertEquals(listOf(listOf(first.id, 77L, first.target)), repository.replaced)
         assertEquals(31.0, repository.updates[10L]!!.weightKg!!, 0.0)
-        assertNull(vm.addExerciseDialog.value)
+        assertNull(vm.picker.state.value)
         assertTrue(repository.addedExercises.isEmpty())
 
-        val otherType = TrackingType.entries.first { it != first.trackingType }
         vm.openReplaceExercise(first.id)
-        vm.pickExerciseToAdd(exercise(78, otherType)); runCurrent()
-        assertEquals(first.id, (vm.addExerciseDialog.value as SessionAddExerciseDialog.Target).replacingId)
+        vm.picker.choose(library.exercises[1], library); vm.confirmPick(); runCurrent()
+        assertNotNull(vm.picker.state.value!!.selection!!.targetError)
         assertEquals(1, repository.replaced.size)
-        vm.updateAddExerciseForm { it.copy(sets = "2", durationSeconds = "30", repMax = "10") }
-        vm.saveAddedExercise(); runCurrent()
+        vm.picker.target { it.copy(sets = "2", durationSeconds = "30", repMax = "10") }
+        vm.confirmPick(); runCurrent()
         assertEquals(78L, repository.replaced[1][1])
         // Depois da troca, "adicionar" volta a adicionar.
         vm.openAddExercise()
-        assertNull((vm.addExerciseDialog.value as SessionAddExerciseDialog.PickExercise).replacingId)
+        assertNull(vm.picker.state.value!!.replacingId)
     }
     @Test fun editingOnlyTheRightSideOrTheSplitIsSaved() = runTest(dispatcher) {
         repository.changeSet(10) { it.copy(weightKg = 20.0, reps = 10) }; recreateModel(); runCurrent()
@@ -703,78 +723,43 @@ class SessionViewModelTest {
     }
 
     @Test fun addingFreeExerciseValidatesTargetSavesIntoDraftAndResumesPickerAfterCreate() = runTest(dispatcher) {
-        val libraryFlow = MutableStateFlow(
-            listOf(
-                Exercise(10L, "Elevação lateral", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", false, TrackingType.WEIGHT_REPS),
-                Exercise(11L, "Prancha lateral", MuscleParticipations.of(MuscleGroup.ABS), "", "", false, TrackingType.TIME),
-            ),
-        )
-        val fakeExercises = object : com.loggym.domain.repository.ExerciseRepository {
-            override fun observeAll() = libraryFlow
-            override suspend fun createCustom(draft: com.loggym.domain.repository.ExerciseDraft) =
-                error("Não utilizado")
-            override suspend fun update(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) =
-                error("Não utilizado")
-            override suspend fun restoreNative(exerciseId: Long) = error("Não utilizado")
-            override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
-            override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit
-            override suspend fun countPlanUsages(exerciseId: Long) = 0
-            override suspend fun deleteCustom(exerciseId: Long) = false
-        }
-        val handle = androidx.lifecycle.SavedStateHandle()
-        val sessionVm = SessionViewModel(
-            repository = repository,
-            clock = clock,
-            persistence = persistence,
-            draftTimerStore = draftTimerStore,
-            exerciseRepository = fakeExercises,
-            savedStateHandle = handle,
-        )
-        val collectJob = backgroundScope.launch(dispatcher) { sessionVm.library.collect {} }
+        fun library(vararg more: Exercise) = libraryOf(
+            Exercise(10L, "Elevação lateral", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", false, TrackingType.WEIGHT_REPS),
+            Exercise(11L, "Prancha lateral", MuscleParticipations.of(MuscleGroup.ABS), "", "", false, TrackingType.TIME), *more)
+        val libraryFlow = MutableStateFlow(library())
+        val sessionVm = store.retain(SessionViewModel(repository = repository, clock = clock, persistence = persistence, draftTimerStore = draftTimerStore,
+            exerciseRepository = exercisesOf(libraryFlow), savedStateHandle = androidx.lifecycle.SavedStateHandle()))
+        backgroundScope.launch(dispatcher) { sessionVm.library.collect {} }
         runCurrent()
+        val picker = sessionVm.picker
 
-        // Abre seletor, busca e suspende/retoma após criar exercício personalizado
+        // Cancelar o cadastro preserva busca e posição.
         sessionVm.openAddExercise()
-        assertEquals(SessionAddExerciseDialog.PickExercise(""), sessionVm.addExerciseDialog.value)
-        sessionVm.onAddExerciseQueryChange("lateral")
-        sessionVm.rememberPickerPosition(2, 15)
+        picker.onQuery("lateral")
+        picker.rememberPosition(2, 15)
         sessionVm.suspendPicker()
-        assertNull(sessionVm.addExerciseDialog.value)
-
-        // Cancelar criação preserva busca e posição
         sessionVm.resumePicker(null)
-        assertEquals(SessionAddExerciseDialog.PickExercise("lateral"), sessionVm.addExerciseDialog.value)
-        assertEquals(2, sessionVm.pickerIndex)
-        assertEquals(15, sessionVm.pickerOffset)
+        assertEquals("lateral" to false, picker.state.value!!.let { it.query to it.suspended })
+        assertEquals(2 to 15, picker.index to picker.offset)
 
-        // Criar exercício novo preenche busca com o nome dele ao retornar
+        // O exercício criado já volta escolhido, mesmo que a biblioteca o traga depois.
         sessionVm.suspendPicker()
-        val created = Exercise(12L, "Crucifixo invertido", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", true, TrackingType.WEIGHT_REPS)
-        libraryFlow.value = libraryFlow.value + created
-        sessionVm.resumePicker(created.id)
+        sessionVm.resumePicker(12L)
+        assertNull(picker.state.value!!.selection)
+        libraryFlow.value = library(Exercise(12L, "Crucifixo invertido", MuscleParticipations.of(MuscleGroup.SHOULDERS), "", "", true, TrackingType.WEIGHT_REPS))
         runCurrent()
-        assertEquals(SessionAddExerciseDialog.PickExercise("Crucifixo invertido"), sessionVm.addExerciseDialog.value)
+        assertEquals("base-12", picker.state.value!!.selection!!.baseKey)
 
-        // Seleciona exercício, valida formulário vazio e salva com padrão
-        sessionVm.pickExerciseToAdd(created)
-        val targetDialog = sessionVm.addExerciseDialog.value as SessionAddExerciseDialog.Target
-        assertEquals(created.id, targetDialog.exerciseId)
-        sessionVm.saveAddedExercise()
-        assertEquals(
-            com.loggym.ui.plans.TargetFormError.MISSING_SETS,
-            (sessionVm.addExerciseDialog.value as SessionAddExerciseDialog.Target).error,
-        )
-
-        sessionVm.updateAddExerciseForm { it.withDefault() }
-        sessionVm.saveAddedExercise()
+        sessionVm.confirmPick()
+        assertEquals(com.loggym.ui.plans.TargetFormError.MISSING_SETS, picker.state.value!!.selection!!.targetError)
+        picker.target { it.withDefault() }
+        sessionVm.confirmPick()
         runCurrent()
 
-        assertNull(sessionVm.addExerciseDialog.value)
+        assertNull(picker.state.value)
         assertEquals(com.loggym.R.string.session_exercise_added, sessionVm.uiState.value.message)
-        assertEquals(1, repository.addedExercises.size)
-        assertEquals(created.id, repository.addedExercises.single().second)
+        assertEquals(12L, repository.addedExercises.single().second)
         assertEquals(3, sessionVm.uiState.value.session!!.exercises.size)
-        collectJob.cancel()
     }
 
     private class MutableClock(var now: Instant = Instant.parse("2026-10-22T12:00:00Z")) : Clock() {

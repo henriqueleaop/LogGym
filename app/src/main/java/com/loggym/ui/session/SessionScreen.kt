@@ -76,10 +76,8 @@ import com.loggym.domain.logic.SessionSummaryMetrics
 import com.loggym.domain.model.*
 import com.loggym.ui.components.ExerciseDragPlaceholder
 import com.loggym.ui.components.ExerciseReorderDefaults
-import com.loggym.ui.components.ExerciseTargetDialog
 import com.loggym.ui.components.LogGymCardDefaults
-import com.loggym.ui.components.PickExerciseDialog
-import com.loggym.ui.exercises.filterExercises
+import com.loggym.ui.exercises.picker.ExercisePickerHost
 import com.loggym.ui.history.ExerciseHistorySheet
 import com.loggym.ui.history.ExerciseHistoryViewModel
 import com.loggym.ui.theme.LogGymSpacing
@@ -107,7 +105,7 @@ fun SessionScreen(
 ) {
     val resources = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val addExerciseDialog by viewModel.addExerciseDialog.collectAsStateWithLifecycle()
+    val pick by viewModel.picker.state.collectAsStateWithLifecycle()
     val library by viewModel.library.collectAsStateWithLifecycle()
     val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
     val history by historyViewModel.uiState.collectAsStateWithLifecycle()
@@ -249,8 +247,8 @@ fun SessionScreen(
         reorder.draggedId?.let { scrollToDropped(it, persistedIds) }
         reorder.cancel()
     }
-    LaunchedEffect(state.busy, editingId, historyId, state.dialog, addExerciseDialog) {
-        if (state.busy || editingId != null || historyId != null || state.dialog != null || addExerciseDialog != null) cancelDrag()
+    LaunchedEffect(state.busy, editingId, historyId, state.dialog, pick) {
+        if (state.busy || editingId != null || historyId != null || state.dialog != null || pick != null) cancelDrag()
     }
 
     /** Leva os valores da folha ao ViewModel pelo mesmo caminho da digitação (debounce/protocolo S6). */
@@ -447,6 +445,7 @@ fun SessionScreen(
                                     onClear = { viewModel.requestClearExercise(exercise.id) },
                                     onRemove = { viewModel.requestRemoveExercise(exercise.id) },
                                     onReplace = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceExercise(exercise.id) },
+                                    onReplaceVariation = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceVariation(exercise.id) },
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
                                 ) {
                                     SetTilesRow(exercise, state.entries, state.busy,
@@ -653,36 +652,9 @@ fun SessionScreen(
             }
         }
     }
-    when (val current = addExerciseDialog) {
-        is SessionAddExerciseDialog.PickExercise -> {
-            val alreadyInSession = state.session?.exercises?.mapNotNull { it.exerciseId }?.toSet().orEmpty()
-            val replaced = current.replacingId?.let { id -> state.session?.exercises?.firstOrNull { it.id == id }?.name }
-            PickExerciseDialog(
-                title = replaced?.let { resources.getString(R.string.replace_exercise_title, it) }
-                    ?: resources.getString(R.string.ui_adicionar_exercicio),
-                query = current.query,
-                exercises = filterExercises(library, current.query, group = null).filterNot { it.id in alreadyInSession },
-                onQueryChange = viewModel::onAddExerciseQueryChange,
-                onPick = viewModel::pickExerciseToAdd,
-                onDismiss = viewModel::dismissAddExerciseDialog,
-                failed = libraryFailed,
-                onRetry = viewModel::retryLibrary,
-                initialIndex = viewModel.pickerIndex,
-                initialOffset = viewModel.pickerOffset,
-                onPosition = viewModel::rememberPickerPosition,
-                onCreate = onCreateExercise,
-            )
-        }
-        is SessionAddExerciseDialog.Target -> ExerciseTargetDialog(
-            exerciseName = current.exerciseName,
-            form = current.form,
-            error = current.error,
-            confirmEnabled = !state.busy,
-            onChange = viewModel::updateAddExerciseForm,
-            onSave = viewModel::saveAddedExercise,
-            onDismiss = viewModel::dismissAddExerciseDialog,
-        )
-        null -> Unit
+    pick?.let { current ->
+        ExercisePickerHost(viewModel.picker, current, library, viewModel.pickerRules(current, state.session), state.busy, libraryFailed,
+            viewModel::retryLibrary, onConfirm = viewModel::confirmPick, onCreate = onCreateExercise)
     }
 }
 

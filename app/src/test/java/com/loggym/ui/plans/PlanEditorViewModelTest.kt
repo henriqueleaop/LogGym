@@ -2,6 +2,9 @@ package com.loggym.ui.plans
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.domain.model.Equipment
+import com.loggym.ui.exercises.picker.choose
+import com.loggym.ui.exercises.picker.target
 import com.loggym.MainDispatcherRule
 import com.loggym.awaitFirst
 import com.loggym.data.local.LogGymDatabase
@@ -123,26 +126,26 @@ class PlanEditorViewModelTest {
     @Test
     fun `configuracao comeca vazia e exige valores validos - RF-49 e RF-143`() = runTest {
         val workout = workoutWithLibraryLoaded("Push")
-        val supino = viewModel.library.value.first { it.name == "Supino reto com barra" }
+        val supino = viewModel.library.value.exercises.first { it.name == "Supino reto com barra" }
 
         viewModel.openPickExercise(workout)
-        viewModel.pickExercise(supino)
-        val target = viewModel.dialog.value as PlanEditorDialog.Target
-        assertEquals(TargetForm(), target.form)
+        viewModel.picker.choose(supino, viewModel.library.value)
+        fun selection() = viewModel.picker.state.value!!.selection!!
+        assertEquals(TargetForm(), selection().target)
 
-        viewModel.saveTarget()
-        assertEquals(TargetFormError.MISSING_SETS, (viewModel.dialog.value as PlanEditorDialog.Target).error)
+        viewModel.confirmPick()
+        assertEquals(TargetFormError.MISSING_SETS, selection().targetError)
     }
 
     @Test
     fun `adicionar exercicio com o padrao escolhido pelo usuario - RF-46 e RF-143`() = runTest {
         val workout = workoutWithLibraryLoaded("Push")
-        val supino = viewModel.library.value.first { it.name == "Supino reto com barra" }
+        val supino = viewModel.library.value.exercises.first { it.name == "Supino reto com barra" }
 
         viewModel.openPickExercise(workout)
-        viewModel.pickExercise(supino)
-        viewModel.updateTargetForm { it.withDefault() }
-        viewModel.saveTarget()
+        viewModel.picker.choose(supino, viewModel.library.value)
+        viewModel.picker.target { it.withDefault() }
+        viewModel.confirmPick()
 
         val added = awaitPlan { plan -> plan.workouts.single().exercises.isNotEmpty() }.workouts.single().exercises.single()
         assertEquals(supino.id, added.exercise.id)
@@ -152,7 +155,7 @@ class PlanEditorViewModelTest {
     @Test
     fun `editar a configuracao de um exercicio da divisao - RF-49 a RF-57`() = runTest {
         val workout = workoutWithLibraryLoaded("Push")
-        plans.addExerciseToWorkout(workout.id, viewModel.library.value.first().id, InputRules.DEFAULT_TARGET)
+        plans.addExerciseToWorkout(workout.id, viewModel.library.value.exercises.first().id, InputRules.DEFAULT_TARGET)
         val item = awaitPlan { it.workouts.single().exercises.isNotEmpty() }.workouts.single().exercises.single()
 
         viewModel.openEditTarget(workout, item)
@@ -170,7 +173,7 @@ class PlanEditorViewModelTest {
     fun `reordenar divisoes e exercicios - RF-44 e RF-48`() = runTest {
         plans.addWorkout(planId, "A")
         plans.addWorkout(planId, "B")
-        val (first, second) = viewModel.library.awaitFirst { it.size >= 2 }
+        val (first, second) = viewModel.library.awaitFirst { it.exercises.size >= 2 }.exercises
         val loaded = awaitPlan { it.workouts.size == 2 }
         plans.addExerciseToWorkout(loaded.workouts[0].id, first.id, InputRules.DEFAULT_TARGET)
         plans.addExerciseToWorkout(loaded.workouts[0].id, second.id, InputRules.DEFAULT_TARGET)
@@ -220,7 +223,7 @@ class PlanEditorViewModelTest {
     @Test
     fun `arrastar aplica a ordem final dos exercicios e ignora listas incoerentes`() = runTest {
         plans.addWorkout(planId, "A")
-        val exercises = viewModel.library.awaitFirst { it.size >= 3 }.take(3)
+        val exercises = viewModel.library.awaitFirst { it.exercises.size >= 3 }.exercises.take(3)
         val workoutId = awaitPlan { it.workouts.size == 1 }.workouts[0].id
         exercises.forEach { plans.addExerciseToWorkout(workoutId, it.id, InputRules.DEFAULT_TARGET) }
         val items = awaitPlan { it.workouts[0].exercises.size == 3 }.workouts[0].exercises
@@ -235,7 +238,7 @@ class PlanEditorViewModelTest {
     @Test
     fun `remover exercicio e excluir divisao com confirmacao - RF-43 e RF-47`() = runTest {
         val workout = workoutWithLibraryLoaded("Push")
-        plans.addExerciseToWorkout(workout.id, viewModel.library.value.first().id, InputRules.DEFAULT_TARGET)
+        plans.addExerciseToWorkout(workout.id, viewModel.library.value.exercises.first().id, InputRules.DEFAULT_TARGET)
         val item = awaitPlan { it.workouts.single().exercises.isNotEmpty() }.workouts.single().exercises.single()
 
         viewModel.removeExercise(item)
@@ -273,24 +276,52 @@ class PlanEditorViewModelTest {
 
     @Test fun `cadastro cancelado preserva busca e posicao e salvar nao adiciona ao plano`() = runTest {
         val workout = workoutWithLibraryLoaded("A")
+        val picker = viewModel.picker
         viewModel.openPickExercise(workout)
-        viewModel.onPickQueryChange("busca anterior")
-        viewModel.rememberPickerPosition(4, 20)
+        picker.onQuery("busca anterior")
+        picker.rememberPosition(4, 20)
         viewModel.suspendPicker()
-        assertNull(viewModel.dialog.value)
+        assertTrue(picker.state.value!!.suspended)
         viewModel.resumePicker(null)
-        assertEquals("busca anterior", (viewModel.dialog.value as PlanEditorDialog.PickExercise).query)
-        assertEquals(4, viewModel.pickerIndex)
-        assertEquals(20, viewModel.pickerOffset)
+        assertEquals("busca anterior" to false, picker.state.value!!.let { it.query to it.suspended })
+        assertEquals(4 to 20, picker.index to picker.offset)
         viewModel.suspendPicker()
         val id = (ExerciseRepositoryImpl(database, database.exerciseDao()).createCustom(
             com.loggym.domain.repository.ExerciseDraft("Novo exercício S4")) as com.loggym.domain.repository.SaveExerciseResult.Saved).exerciseId
         viewModel.resumePicker(id)
-        viewModel.library.awaitFirst { list -> list.any { it.id == id } }
-        val pick = viewModel.dialog.awaitFirst { (it as? PlanEditorDialog.PickExercise)?.query == "Novo exercício S4" } as PlanEditorDialog.PickExercise
-        assertEquals(workout.id, pick.workoutId)
-        assertEquals(0, viewModel.pickerIndex)
+        val library = viewModel.library.awaitFirst { list -> list.exercises.any { it.id == id } }
+        val pick = picker.state.awaitFirst { it?.selection != null }!!
+        val options = library.options(pick.selection!!.baseKey)!!
+        assertEquals(id, options.resolve(pick.selection!!.form(options)).existing!!.id)
+        assertEquals(workout.id, pick.contextId)
         assertTrue(awaitPlan { it.workouts.isNotEmpty() }.workouts.single().exercises.isEmpty())
+    }
+
+    /** UX-FB-30: a variação nova nasce junto com o exercício do plano; cancelar não deixa nada gravado. */
+    @Test fun `variacao nova entra na divisao e trocar variacao mantem posicao e meta`() = runTest {
+        val workout = workoutWithLibraryLoaded("A")
+        val before = database.exerciseDao().getAll().size
+        fun pick(query: String) = viewModel.library.value.let { viewModel.picker.pick(it.search(query, null, com.loggym.domain.model.MuscleHierarchy.NATIVE).first(), it) }
+        viewModel.openPickExercise(workout); pick("rosca martelo")
+        val options = viewModel.library.value.options("rosca_de_biceps")!!
+        viewModel.picker.change { it.copy(equipment = Equipment.KETTLEBELL.key, execution = com.loggym.domain.logic.Execution.ALTERNATING).aligned(options) }
+        viewModel.picker.close()
+        assertEquals(before, database.exerciseDao().getAll().size)
+        viewModel.openPickExercise(workout); pick("rosca martelo")
+        viewModel.picker.change { it.copy(equipment = Equipment.KETTLEBELL.key, execution = com.loggym.domain.logic.Execution.ALTERNATING).aligned(options) }
+        viewModel.picker.target { it.withDefault() }
+        viewModel.confirmPick()
+        val first = awaitPlan { it.workouts.single().exercises.size == 1 }.workouts.single()
+        val item = first.exercises.single()
+        assertEquals("Rosca martelo alternada com kettlebell" to false, item.exercise.let { it.name to it.inLibrary })
+        assertNull(viewModel.picker.state.value)
+
+        viewModel.library.awaitFirst { list -> list.exercises.any { it.id == item.exercise.id } }
+        viewModel.openReplaceVariation(first, item)
+        viewModel.picker.change { it.copy(execution = com.loggym.domain.logic.Execution.BILATERAL, save = true).aligned(options) }
+        viewModel.confirmPick()
+        val swapped = awaitPlan { it.workouts.single().exercises.single().exercise.id != item.exercise.id }.workouts.single().exercises.single()
+        assertEquals(listOf(item.id, item.target, true), listOf(swapped.id, swapped.target, swapped.exercise.inLibrary))
     }
 
     @Test
@@ -324,7 +355,7 @@ class PlanEditorViewModelTest {
         plans.setActivePlan(planId)
         val workoutAId = plans.addWorkout(planId, "Push")
         val workoutBId = plans.addWorkout(planId, "Pull")
-        val lib = syncedVm.library.awaitFirst { it.size >= 3 }
+        val lib = syncedVm.library.awaitFirst { it.exercises.size >= 3 }.exercises
         val ex1 = lib[0]
         val ex2 = lib[1]
         val ex3 = lib[2]
@@ -368,9 +399,9 @@ class PlanEditorViewModelTest {
 
         // 2) Adicionar exercício em Push pergunta -> "Só no plano" mantém rascunho inalterado.
         syncedVm.openPickExercise(workoutA)
-        syncedVm.pickExercise(ex3)
-        syncedVm.updateTargetForm { it.withDefault() }
-        syncedVm.saveTarget()
+        syncedVm.picker.choose(ex3, syncedVm.library.value)
+        syncedVm.picker.target { it.withDefault() }
+        syncedVm.confirmPick()
         val addPrompt = awaitApplyPrompt()
         assertTrue(addPrompt.change is DraftSyncChange.AddExercise)
         assertEquals(started.sessionId, addPrompt.sessionId)
@@ -441,7 +472,7 @@ class PlanEditorViewModelTest {
             ExerciseRepositoryImpl(database, database.exerciseDao()), sessionRepository = sessions)
         plans.setActivePlan(planId)
         val workoutId = plans.addWorkout(planId, "Push")
-        val library = vm.library.awaitFirst { it.size > 10 }
+        val library = vm.library.awaitFirst { it.exercises.size > 10 }.exercises
         val (first, second, third) = library.filter { it.trackingType == com.loggym.domain.model.TrackingType.WEIGHT_REPS }
         val timed = library.first { it.trackingType == com.loggym.domain.model.TrackingType.TIME }
         plans.addExerciseToWorkout(workoutId, first.id, InputRules.DEFAULT_TARGET)
@@ -453,7 +484,8 @@ class PlanEditorViewModelTest {
 
         val before = workout { it.size == 2 }
         vm.openReplaceExercise(before, before.exercises[0])
-        vm.pickExercise(third)
+        vm.picker.choose(third, vm.library.value)
+        vm.confirmPick()
         val prompt = vm.dialog.awaitFirst { it is PlanEditorDialog.ApplyToDraft } as PlanEditorDialog.ApplyToDraft
         vm.busy.awaitFirst { !it }
         assertEquals(first.name, (prompt.change as DraftSyncChange.ReplaceExercise).previousName)
@@ -469,21 +501,22 @@ class PlanEditorViewModelTest {
 
         // Tipo diferente: pede nova meta antes de trocar; cancelar não altera o plano.
         vm.openReplaceExercise(swapped, swapped.exercises[1])
-        vm.pickExercise(timed)
-        assertTrue((vm.dialog.value as PlanEditorDialog.Target).replacing)
-        vm.dismissDialog()
+        vm.picker.choose(timed, vm.library.value)
+        vm.confirmPick()
+        assertEquals(TargetFormError.MISSING_SETS, vm.picker.state.value!!.selection!!.targetError)
+        vm.picker.close()
         assertEquals(second.id, workout { it.size == 2 }.exercises[1].exercise.id)
         vm.openReplaceExercise(swapped, swapped.exercises[1])
-        vm.pickExercise(timed)
-        vm.updateTargetForm { it.copy(sets = "2", durationSeconds = "40") }
-        vm.saveTarget()
+        vm.picker.choose(timed, vm.library.value)
+        vm.picker.target { it.copy(sets = "2", durationSeconds = "40") }
+        vm.confirmPick()
         val timedItem = workout { it[1] == timed.id }.exercises[1]
         assertEquals(40, timedItem.target.durationSeconds)
     }
 
     private suspend fun workoutWithLibraryLoaded(name: String) = run {
         plans.addWorkout(planId, name)
-        viewModel.library.awaitFirst { it.isNotEmpty() }
+        viewModel.library.awaitFirst { it.exercises.isNotEmpty() }
         awaitPlan { it.workouts.isNotEmpty() }.workouts.single()
     }
 
@@ -499,7 +532,7 @@ class PlanEditorViewModelTest {
         plans.setActivePlan(planId)
         val push = plans.addWorkout(planId, "Push")
         val pull = plans.addWorkout(planId, "Pull")
-        val (first, second, third) = vm.library.awaitFirst { it.size > 10 }.filter { it.trackingType == com.loggym.domain.model.TrackingType.WEIGHT_REPS }
+        val (first, second, third) = vm.library.awaitFirst { it.exercises.size > 10 }.exercises.filter { it.trackingType == com.loggym.domain.model.TrackingType.WEIGHT_REPS }
         listOf(first, second).forEach { plans.addExerciseToWorkout(push, it.id, InputRules.DEFAULT_TARGET) }
         listOf(second, third).forEach { plans.addExerciseToWorkout(pull, it.id, InputRules.DEFAULT_TARGET) }
         sessions.startSession(push)
@@ -557,7 +590,7 @@ class PlanEditorViewModelTest {
         }
         val vm = PlanEditorViewModel(SavedStateHandle(mapOf("planId" to planId)), broken, ExerciseRepositoryImpl(database, database.exerciseDao()))
         val push = plans.addWorkout(planId, "Push"); val pull = plans.addWorkout(planId, "Pull")
-        val exercise = vm.library.awaitFirst { it.isNotEmpty() }.first()
+        val exercise = vm.library.awaitFirst { it.exercises.isNotEmpty() }.exercises.first()
         plans.addExerciseToWorkout(push, exercise.id, InputRules.DEFAULT_TARGET)
         val state = vm.uiState.awaitFirst { (it as? PlanEditorUiState.Loaded)?.plan?.workouts?.firstOrNull()?.exercises?.size == 1 } as PlanEditorUiState.Loaded
         vm.openMoveExercise(state.plan.workouts[0], state.plan.workouts[0].exercises[0])
