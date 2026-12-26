@@ -7,11 +7,7 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | ID / origem | Proposta | Refinamento necessário |
 | --- | --- | --- |
 | UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
-| UX-FB-37 (Rhuan, 25/12/2026) | **Início da semana em um dropdown, com qualquer dia.** Em Configurações, a escolha passa a ser um dropdown com os sete dias, na ordem da semana: Domingo, Segunda-feira, Terça-feira, Quarta-feira, Quinta-feira, Sexta-feira e Sábado. Hoje são três opções em lista (domingo, segunda e sábado) | Compatibilidade do backup: a 0.9.2 recusa um arquivo com um dia que ela não conhece, então pode ser preciso uma nova versão do formato. Amplia o [UX-FB-31](decisoes/inicio-da-semana.md) |
-| UX-FB-38 (Rhuan, 25/12/2026) | **Ajuste de todos os modais.** O arredondamento das bordas parece alto e as janelas não parecem harmônicas entre si | Raio das bordas e quais janelas destoam. Revê o [padrão de janelas](decisoes/estatisticas-interacao-e-dialogos.md#janelas) da 0.10.0 e deve incluir as que têm arranjo próprio, como o seletor de datas e "Tudo feito" |
-| UX-FB-39 (Rhuan, 25/12/2026) | **Melhoria da tela de Configurações.** Agrupar configurações relacionadas, quando fizer sentido, e melhorar a UI e a UX | Quais grupos criar, a ordem e o que muda em cada opção. O [UX-FB-37](#propostas-em-aberto) mexe na mesma tela |
-| UX-FB-41 (Henrique, 25/12/2026) | **Ordenação personalizada dos treinos.** Na tela inicial, um controle para escolher a ordem das divisões: padrão (a do plano), concluídos por último ou alfabética. Muda só a exibição, sem alterar o plano | O que conta como concluído e quando volta a pendente, se a escolha fica guardada e se entra no backup. [Pedido](historico/BACKLOG-UX-REGISTROS.md#ordenação-personalizada-dos-treinos-henrique-25122026) |
-| UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real, comparação entre lados e histórico de mudanças do plano | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
+| UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real e comparação entre lados | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
 
@@ -26,6 +22,18 @@ RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial
 O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md) e dado como concluído pelo Rhuan em 21/12/2026. Os itens originalmente fora do MVP, como supersets, RPE, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
+
+## Implementados, ainda sem versão
+
+Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, não integrada. [Homologação](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) pendente.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-37 (Rhuan) | Início da semana em qualquer dos sete dias | [Configurações e janelas](decisoes/configuracoes-e-janelas.md#início-da-semana) |
+| UX-FB-38 (Rhuan) | Janelas e folhas com o mesmo canto e arranjo | [Configurações e janelas](decisoes/configuracoes-e-janelas.md#janelas) |
+| UX-FB-39 (Rhuan) | Configurações em grupos | [Configurações e janelas](decisoes/configuracoes-e-janelas.md#configurações) |
+| UX-FB-40 (Henrique) | Versões do plano e comparação com a meta de cada época | [Versões do plano](decisoes/versoes-do-plano.md) |
+| UX-FB-41 (Henrique) | Ordem dos treinos na tela inicial. [Pedido](historico/BACKLOG-UX-REGISTROS.md#ordenação-personalizada-dos-treinos-henrique-25122026) | [Ordem dos treinos](decisoes/ordem-dos-treinos.md) |
 
 ## Implementados na 0.10.0
 

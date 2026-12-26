@@ -17,3 +17,11 @@ $env:LOGGYM_DEMO_OUT = "docs/demo/loggym-demo-historico.loggym"; $env:LOGGYM_DEM
 ```
 
 `LOGGYM_DEMO_WEEKS` (padrão 8) controla o período. Sem `LOGGYM_DEMO_OUT`, o gerador é ignorado na suíte normal.
+
+## Gerar a massa de carga
+
+Para testar com volume, o mesmo gerador cria um ano de treinos com várias versões do plano, um período sem plano, parciais, trocas, unilateral e tempo. O arquivo não é versionado:
+
+```powershell
+$env:LOGGYM_LOAD_OUT = "C:/caminho/carga.loggym"; ./gradlew testDebugUnitTest --tests com.loggym.demo.DemoBackupGenerator --rerun
+```

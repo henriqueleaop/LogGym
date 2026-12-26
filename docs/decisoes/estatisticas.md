@@ -35,7 +35,7 @@ Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado
 | Séries indiretas | Séries × participação nos demais casos. Diretas + indiretas = séries equivalentes do filtro do Histórico |
 | Por semana | Total ÷ semanas do período. Se o primeiro treino é mais recente que o período, divide pelo tempo desde ele, com mínimo de uma semana |
 | Grupo com subgrupos | Vale a maior participação entre eles ([regra](subgrupos-musculares.md)). As partes não somam o total |
-| Plano | Séries de uma volta por todas as divisões do plano ativo, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez; a tela explica isso. Sem plano ativo, não aparece |
+| Plano | Séries de uma volta por todas as divisões do plano ativo, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez; a tela explica isso. Sem plano ativo, não aparece. *Substituído pela [meta de cada época](versoes-do-plano.md)* |
 | Gráfico | Com 7 a 90 dias, as últimas 12 semanas do calendário. Com datas escolhidas, só o período: por semana até 26 semanas do calendário, e por mês acima disso. As colunas somam o total |
 | Período anterior | Mesma duração, logo antes. Só aparece quando o histórico cobre esse período inteiro |
 | Frequência | Dias com série direta por semana, intervalo médio entre esses dias e o último deles |

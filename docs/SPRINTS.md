@@ -405,3 +405,14 @@ UX-FB-35, etapas 2 a 5, do Rhuan e do Henrique, e UX-FB-36, do Rhuan, com plano 
 - **Dados:** nada muda em Room (v12), backup (v12), DataStore ou catálogo.
 - **Versão:** 0.10.0 (versionCode 15). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 25/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 25/12/2026](homologacao/HOMOLOGACAO-ESTATISTICAS.md).
+
+## Versões do plano, ordem dos treinos, Configurações e janelas
+
+UX-FB-37 a 39, do Rhuan, e UX-FB-40 e 41, do Henrique. Plano dos quatro primeiros aprovado pelo Henrique em 25/12/2026; o UX-FB-41 foi pedido por ele durante a implementação. Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, sobre `origin/main` em `dcf1dad`, ainda não integrada.
+
+- **Músculos:** cada período é comparado com a [meta que valia nele](decisoes/versoes-do-plano.md), com seletor de versão e traço por semana no gráfico.
+- **Início:** [ordem dos treinos](decisoes/ordem-dos-treinos.md) pelo plano, com os concluídos por último ou alfabética.
+- **Configurações e janelas:** [três grupos, sete dias para o início da semana e cantos de 16 dp](decisoes/configuracoes-e-janelas.md).
+- **Dados:** Room **v13** e backup público **v13**. Arquivos v2–v12 continuam importáveis; o app 0.10.0 não abre o v13. Catálogo sem mudança.
+- **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
+- **Verificação:** [registro de implementação](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).

@@ -651,3 +651,19 @@ Decisão: [seletor de datas](docs/decisoes/seletor-de-datas.md).
 | RF-280 | A evolução de um exercício pode ser limitada a um período de datas escolhidas. |
 
 Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-interacao-e-dialogos.md).
+
+## Versões do plano, ordem dos treinos e Configurações
+
+| RF | Requisito |
+| --- | --- |
+| RF-281 | O app guarda uma versão do plano ativo quando os exercícios ou as séries dele mudam, ou quando outro plano é ativado. Edições seguidas, sem treino no meio, formam uma versão só. |
+| RF-282 | O volume por músculo é comparado com a meta que valia em cada dia do período. Dias sem registro ficam fora da média. |
+| RF-283 | A pessoa pode comparar com uma versão específica do plano; ao escolhê-la, o período passa a ser o da vigência dela. |
+| RF-284 | O gráfico semanal do músculo mostra a meta de cada semana. |
+| RF-285 | O backup leva as versões do plano. Arquivos anteriores começam com uma versão do plano ativo. |
+| RF-286 | O início da semana pode ser qualquer um dos sete dias. |
+| RF-287 | Configurações reúne as opções em Geral, Treino, e Dados e backup. |
+| RF-288 | Janelas e folhas inferiores têm o mesmo canto, margens e posição das ações. |
+| RF-289 | A tela inicial mostra as divisões na ordem do plano, com as concluídas na semana por último ou em ordem alfabética, sem alterar o plano. A escolha também aparece em Configurações e vai no backup. |
+
+Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos treinos](docs/decisoes/ordem-dos-treinos.md), [Configurações e janelas](docs/decisoes/configuracoes-e-janelas.md).

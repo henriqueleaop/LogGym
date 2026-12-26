@@ -77,11 +77,13 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - Ao voltar para uma lista, o ViewModel mantém o último resultado enquanto refaz a conta. Passar por "carregando" encurtaria a lista e perderia a rolagem.
 
 - `PerformedExercise.origin` leva o plano e a divisão gravados no treino. `TrainingOrigins` filtra pela identidade, nunca pelo plano atual ou só pelo nome.
+- `PlanVersionRecorder` grava uma versão do plano ativo na transação que muda exercícios ou séries dele. Toda escrita nova em planos precisa passar por ele. `PlanTargets` calcula a meta de um período a partir das versões. [Decisão](decisoes/versoes-do-plano.md).
 - Uma explicação fixa vai em `InfoTip`, e o valor tocado de um gráfico, em `ChartCallout`. [Decisão](decisoes/estatisticas-interacao-e-dialogos.md).
 
 ### Janelas
 
 - Toda janela usa `LogGymDialog` e `DialogAction`; só o seletor de datas e "Tudo feito" têm arranjo próprio. Não use `AlertDialog` direto em uma tela.
+- Toda folha inferior usa `LogGymSheet`, e toda linha de Configurações, os componentes de `SettingsComponents`. [Decisão](decisoes/configuracoes-e-janelas.md).
 
 ### Datas
 
@@ -127,9 +129,10 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | S21 / 0.9.0 | v11 | v10 | Grupos musculares personalizados, participação por grupo e campos alterados dos nativos |
 | 0.9.2 (só em testes) | v11 | v11 | Dia de início da semana nas preferências; ausente nos arquivos anteriores, vale segunda-feira |
 | 0.9.2 | v12 | v12 | Treino planejado, hora da série e grupo principal de um personalizado; ausentes nos arquivos anteriores |
+| Sem versão definida | v13 | v13 | Versões do plano, os sete dias de início da semana e ordem dos treinos; arquivos anteriores começam com uma versão do plano ativo |
 
-- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→12, sem fallback destrutivo.
-- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v12 e importa v2–v12 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
+- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→13, sem fallback destrutivo.
+- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v13 e importa v2–v13 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
 - Backup completo inclui histórico e rascunho. Backup sem histórico omite todas as sessões. Restaurar substitui integralmente os dados após validação, resumo e confirmação.
 - O arquivo JSONL é legível, sem criptografia. SHA-256 detecta corrupção; limites de 64 MiB por arquivo, 1 MiB por registro e 500 mil registros.
 - O [protocolo S5](decisoes/S5-backup.md) continua sendo a base de coordenação: participantes e flush aguardável, geração, staging, journal e undo durável. Room e DataStore são armazenamentos distintos; respeitar o protocolo nas operações que coordenam os dois.

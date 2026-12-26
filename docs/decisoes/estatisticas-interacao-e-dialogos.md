@@ -50,6 +50,7 @@ O volume em redução também fica vermelho. É só a direção do número: o ap
 
 ## Janelas
 
+- *Cantos de 16 dp e folhas inferiores padronizadas depois, nas [Configurações e janelas](configuracoes-e-janelas.md#janelas).*
 - Toda janela usa `LogGymDialog`: formato, margens e tipografia do Material 3, 12 dp entre os itens, rolagem e ações na mesma ordem. Listas de opções usam menos espaço, porque a linha já tem altura própria. O tamanho segue o conteúdo.
 - "Cancelar" ocupa sempre o mesmo lugar, e o que apaga ou descarta dados usa a cor de erro.
 - Janelas de nome respeitam o teclado e só reservam espaço para o erro quando ele existe.

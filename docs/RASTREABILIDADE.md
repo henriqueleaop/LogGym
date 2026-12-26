@@ -401,3 +401,19 @@ Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca]
 | RF-279 | Exercícios que contribuíram | [StatisticsMuscleScreen](../app/src/main/java/com/loggym/ui/statistics/StatisticsMuscleScreen.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
 
 [Decisão](decisoes/estatisticas-interacao-e-dialogos.md), que inclui o padrão das janelas; homologação pendente no mesmo roteiro.
+
+## Versões do plano, ordem dos treinos e Configurações
+
+| RF | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-281 | Versões do plano | [PlanVersionRecorder](../app/src/main/java/com/loggym/data/repository/PlanVersionRecorder.kt), [PlanVersionTest](../app/src/sharedTest/java/com/loggym/data/repository/PlanVersionTest.kt), [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt) |
+| RF-282 | Meta da época | [PlanTargets](../app/src/main/java/com/loggym/domain/logic/PlanTargets.kt), [MuscleStatistics](../app/src/main/java/com/loggym/domain/logic/MuscleStatistics.kt), [PlanTargetsTest](../app/src/test/java/com/loggym/domain/logic/PlanTargetsTest.kt), [MuscleStatisticsTest](../app/src/test/java/com/loggym/domain/logic/MuscleStatisticsTest.kt) |
+| RF-283 | Seletor de versão | [PlanComparisonChip](../app/src/main/java/com/loggym/ui/statistics/PlanComparisonChip.kt), [StatisticsViewModelTest](../app/src/test/java/com/loggym/ui/statistics/StatisticsViewModelTest.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| RF-284 | Traço por semana | [SetsBarChart](../app/src/main/java/com/loggym/ui/statistics/SetsBarChart.kt), [MuscleStatisticsTest](../app/src/test/java/com/loggym/domain/logic/MuscleStatisticsTest.kt) |
+| RF-285 | Backup v13 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupData](../app/src/main/java/com/loggym/data/backup/BackupData.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
+| RF-286 | Sete dias | [UserSettings](../app/src/main/java/com/loggym/domain/model/UserSettings.kt), [WeekStartTest](../app/src/test/java/com/loggym/domain/model/WeekStartTest.kt), [WeekStartFlowTest](../app/src/androidTest/java/com/loggym/e2e/WeekStartFlowTest.kt) |
+| RF-287 | Configurações em grupos | [SettingsComponents](../app/src/main/java/com/loggym/ui/settings/SettingsComponents.kt), [SettingsScreen](../app/src/main/java/com/loggym/ui/settings/SettingsScreen.kt), [BackupSettingsTest](../app/src/androidTest/java/com/loggym/e2e/BackupSettingsTest.kt) |
+| RF-288 | Janelas e folhas | [Theme](../app/src/main/java/com/loggym/ui/theme/Theme.kt), [LogGymSheet](../app/src/main/java/com/loggym/ui/components/LogGymSheet.kt) |
+| RF-289 | Ordem dos treinos | [WorkoutOrdering](../app/src/main/java/com/loggym/domain/logic/WorkoutOrdering.kt), [HomeViewModel](../app/src/main/java/com/loggym/ui/home/HomeViewModel.kt), [HomeViewModelTest](../app/src/test/java/com/loggym/ui/home/HomeViewModelTest.kt), [WorkoutOrderFlowTest](../app/src/androidTest/java/com/loggym/e2e/WorkoutOrderFlowTest.kt) |
+
+Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md) e [Configurações e janelas](decisoes/configuracoes-e-janelas.md); [homologação pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).
