@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -167,29 +168,27 @@ fun HomeScreen(
             }
             if (plan != null) {
                 item(key = "plan-header") {
-                    val title: @Composable (Modifier) -> Unit = { modifier -> Column(
-                        modifier = modifier,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp),
+                        verticalAlignment = Alignment.Bottom,
                     ) {
-                        Text(
-                            text = resources.getString(R.string.ui_plano_ativo),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = plan.name,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    } }
-                    val order: @Composable (Modifier) -> Unit = { modifier ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = resources.getString(R.string.ui_plano_ativo),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = plan.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                        }
                         // Com uma divisão só não há o que ordenar.
-                        if (plan.workouts.size > 1) SortMenu(WorkoutOrder.entries.map { it to stringResource(it.label()) }, state.order, "home-order", modifier, viewModel::selectOrder)
-                    }
-                    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp)) {
-                        if (maxWidth / LocalDensity.current.fontScale < 340.dp) Column(Modifier.fillMaxWidth()) { title(Modifier); order(Modifier.align(Alignment.End)) }
-                        else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) { title(Modifier.weight(1f)); order(Modifier) }
+                        if (plan.workouts.size > 1) SortMenu(WorkoutOrder.entries.map { it to stringResource(it.label()) }, state.order, "home-order",
+                            // O desenho, e não a área de toque, termina na borda dos cartões.
+                            Modifier.offset(x = LogGymSpacing.medium), iconOnly = true, onSelect = viewModel::selectOrder)
                     }
                 }
                 if (plan.workouts.isEmpty()) {

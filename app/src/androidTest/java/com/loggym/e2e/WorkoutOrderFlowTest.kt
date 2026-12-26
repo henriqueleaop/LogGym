@@ -2,6 +2,7 @@ package com.loggym.e2e
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.MainActivity
 import com.loggym.domain.logic.SetValues
@@ -57,6 +58,8 @@ class WorkoutOrderFlowTest {
 
     private fun choose(order: String) {
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("home-order"))
+        // Só um ícone: a escolha atual é anunciada, e não escrita.
+        compose.onNodeWithTag("home-order").assert(hasContentDescription("Ordenar por:", substring = true)).assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
         compose.onNodeWithTag("home-order").performClick(); compose.awaitTag("home-order-$order"); compose.onNodeWithTag("home-order-$order").performClick()
     }
 

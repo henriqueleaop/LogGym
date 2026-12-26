@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,14 +110,16 @@ internal fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Mo
     }
 }
 
-/** Ordem da lista em um menu: ocupa só um botão com a escolha atual. */
+/** Ordem da lista em um menu: ocupa só um botão com a escolha atual ou, com [iconOnly], só um ícone. */
 @Composable
-internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: String, modifier: Modifier = Modifier, iconOnly: Boolean = false, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val current = options.first { it.first == selected }.second
     val description = stringResource(R.string.sort_by, current)
     Box(modifier) {
-        TextButton({ open = true }, Modifier.testTag(tag).semantics { contentDescription = description },
+        if (iconOnly) IconButton({ open = true }, Modifier.testTag(tag)) {
+            Icon(painterResource(R.drawable.ic_sort), description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else TextButton({ open = true }, Modifier.testTag(tag).semantics { contentDescription = description },
             contentPadding = PaddingValues(start = LogGymSpacing.small)) {
             Text(current, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
