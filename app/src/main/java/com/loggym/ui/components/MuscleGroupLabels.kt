@@ -41,6 +41,25 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.CALVES -> R.string.muscle_group_calves
     MuscleGroup.ADDUCTORS -> R.string.muscle_group_adductors
     MuscleGroup.ABDUCTORS -> R.string.muscle_group_abductors
+    MuscleGroup.TRAPS_UPPER -> R.string.muscle_group_traps_upper
+    MuscleGroup.TRAPS_MID_LOWER -> R.string.muscle_group_traps_mid_lower
+    MuscleGroup.BICEPS_LONG -> R.string.muscle_group_biceps_long
+    MuscleGroup.BICEPS_SHORT -> R.string.muscle_group_biceps_short
+    MuscleGroup.BRACHIALIS -> R.string.muscle_group_brachialis
+    MuscleGroup.TRICEPS_LONG -> R.string.muscle_group_triceps_long
+    MuscleGroup.TRICEPS_LATERAL_MEDIAL -> R.string.muscle_group_triceps_lateral_medial
+    MuscleGroup.FOREARM_FLEXORS -> R.string.muscle_group_forearm_flexors
+    MuscleGroup.FOREARM_EXTENSORS -> R.string.muscle_group_forearm_extensors
+    MuscleGroup.RECTUS_ABDOMINIS -> R.string.muscle_group_rectus_abdominis
+    MuscleGroup.OBLIQUES -> R.string.muscle_group_obliques
+    MuscleGroup.DEEP_CORE -> R.string.muscle_group_deep_core
+    MuscleGroup.RECTUS_FEMORIS -> R.string.muscle_group_rectus_femoris
+    MuscleGroup.VASTI -> R.string.muscle_group_vasti
+    MuscleGroup.GLUTE_MAX -> R.string.muscle_group_glute_max
+    MuscleGroup.GLUTE_MED_MIN -> R.string.muscle_group_glute_med_min
+    MuscleGroup.GASTROCNEMIUS -> R.string.muscle_group_gastrocnemius
+    MuscleGroup.SOLEUS -> R.string.muscle_group_soleus
+    MuscleGroup.TIBIALIS -> R.string.muscle_group_tibialis
 }
 
 /** Grupos personalizados cadastrados, com os arquivados. [loaded] distingue "ainda lendo" de "nenhum". */

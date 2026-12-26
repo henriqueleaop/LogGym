@@ -41,6 +41,7 @@ data class ExerciseEditorState(
     val name: String = "",
     val factors: Map<MuscleGroupId, String> = emptyMap(),
     val description: String = "",
+    val note: String = "",
     val error: EditorError? = null,
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     val isUnilateral: Boolean = false,
@@ -52,7 +53,7 @@ data class ExerciseEditorState(
     /** UX-FB-30: pai da variação; nulo cria um pai com o nome do exercício. */
     val baseKey: String? = null,
     val type: VariationType = VariationType.SINGLE,
-    /** Texto de "Criar outra"; nulo quando o tipo veio das opções. */
+    /** Nome digitado em "Nova"; nulo quando o tipo veio das opções. */
     val newType: String? = null,
     /** Mexidos pela pessoa: param de acompanhar a combinação escolhida. */
     val touched: Set<SuggestedField> = emptySet(),
@@ -92,7 +93,7 @@ data class ExerciseEditorState(
     /** Exige fatores válidos ([hasInvalidFactor]). */
     fun toDraft() = ExerciseDraft(name, toMuscles(),
         description, trackingType, isUnilateral, equipment, isAlternating, baseKey, type = form(null).type.takeIf { baseKey != null },
-        newBaseName = name.takeIf { baseKey == null })
+        newBaseName = name.takeIf { baseKey == null }, note = note)
 
     /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
     fun toggleGroup(group: MuscleGroupId, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): ExerciseEditorState {
@@ -143,6 +144,7 @@ data class ExerciseEditorState(
             editingId = exercise.id,
             name = exercise.name,
             description = exercise.description.orEmpty(),
+            note = exercise.userNote.orEmpty(),
             trackingType = exercise.trackingType,
             isUnilateral = exercise.isUnilateral,
             equipment = exercise.equipment,
@@ -239,7 +241,7 @@ class ExerciseEditorViewModel @Inject constructor(
     }
 
     private fun restored(): ExerciseEditorState? = if (!savedState.contains("name")) null else ExerciseEditorState(
-        editingId = editingId, name = savedState["name"] ?: "", description = savedState["description"] ?: "",
+        editingId = editingId, name = savedState["name"] ?: "", description = savedState["description"] ?: "", note = savedState["note"] ?: "",
         trackingType = TrackingType.entries.firstOrNull { it.key == savedState.get<String>("type") } ?: TrackingType.WEIGHT_REPS,
         isUnilateral = savedState["unilateral"] ?: false,
         equipment = Equipment.fromKey(savedState["equipment"]), isAlternating = savedState["alternating"] ?: false,
@@ -270,6 +272,7 @@ class ExerciseEditorViewModel @Inject constructor(
         state.value = next
         savedState["name"] = next.name
         savedState["description"] = next.description
+        savedState["note"] = next.note
         savedState["type"] = next.trackingType.key
         savedState["unilateral"] = next.isUnilateral
         savedState["equipment"] = next.equipment?.key

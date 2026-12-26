@@ -8,8 +8,16 @@ import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.logic.VariationNames
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.ExerciseChoice
+import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.VariationDraft
 import com.loggym.domain.model.VariationKey
+
+/** RF-133: sem espaços nas pontas; em branco é nenhuma observação. */
+internal fun String?.userNote(): String? = this?.trim()?.ifEmpty { null }.also { note ->
+    require(note == null || note.length <= InputRules.USER_NOTE_MAX_LENGTH) {
+        "A observação tem no máximo ${InputRules.USER_NOTE_MAX_LENGTH} caracteres (RF-133)."
+    }
+}
 
 /**
  * UX-FB-30: encontra ou cria a variação escolhida. Deve ser usado dentro da transação de quem a coloca no plano, no treino
@@ -43,11 +51,11 @@ internal class VariationStore(private val database: LogGymDatabase) {
     suspend fun availableNative(key: VariationKey): NativeExercise? = NativeExercises.byCombination[key]
         ?.takeIf { !it.isRetired && exercises.getByNativeKeys(listOf(it.key)).isEmpty() }
 
-    suspend fun insertNative(native: NativeExercise, inLibrary: Boolean): ExerciseEntity = save(ExerciseEntity(
+    suspend fun insertNative(native: NativeExercise, inLibrary: Boolean, note: String? = null): ExerciseEntity = save(ExerciseEntity(
         name = uniqueName(native.name), muscleGroups = native.muscles.factors, description = native.description, isCustom = false,
         nativeKey = native.key, trackingType = native.trackingType, isUnilateral = native.isUnilateral, equipment = native.equipment,
         isAlternating = native.isAlternating, primaryGroup = native.primaryGroup, baseKey = native.catalog.parentKey,
-        variationKey = native.catalog.type.key, inLibrary = inLibrary))
+        variationKey = native.catalog.type.key, inLibrary = inLibrary, userNote = note))
 
     suspend fun baseName(key: String): String? = NativeExercises.basesByKey[key]?.name ?: exercises.getCustomBase(key)?.name
 
@@ -62,12 +70,13 @@ internal class VariationStore(private val database: LogGymDatabase) {
             require(groups.all { it.key in active }) { "Grupo muscular indisponível" }
         }
         val native = availableNative(draft.combination)?.takeIf { it.trackingType == draft.trackingType && it.muscles == draft.muscles }
-        if (native != null) return insertNative(native, inLibrary)
+        val note = draft.note.userNote()
+        if (native != null) return insertNative(native, inLibrary, note)
         return save(ExerciseEntity(name = uniqueName(VariationNames.suggest(baseName, draft)), muscleGroups = draft.muscles.factors,
             description = draft.description?.trim()?.ifEmpty { null }, isCustom = true, nativeKey = null, trackingType = draft.trackingType,
             isUnilateral = draft.isUnilateral, equipment = draft.equipment, isAlternating = draft.isAlternating,
             primaryGroup = draft.muscles.primary, baseKey = draft.baseKey, variationKey = type.key,
-            variationName = type.name.takeIf { type.key == null }, inLibrary = inLibrary))
+            variationName = type.name.takeIf { type.key == null }, inLibrary = inLibrary, userNote = note))
     }
 
     private suspend fun save(exercise: ExerciseEntity) = exercise.copy(id = exercises.insert(exercise))

@@ -34,6 +34,7 @@ data class ExerciseBaseUiState(
 sealed interface ExerciseDialog {
     data class Details(val exerciseId: Long) : ExerciseDialog
     data class ConfirmDelete(val exercise: Exercise, val planUsages: Int) : ExerciseDialog
+    data class BaseNote(val text: String) : ExerciseDialog
     data class RenameBase(val name: String, val error: Error? = null) : ExerciseDialog {
         enum class Error { BLANK, TAKEN }
     }
@@ -91,6 +92,13 @@ class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, pr
             repository.deleteCustom(confirm.exercise.id)
             _dialog.value = null
         }
+    }
+
+    fun openBaseNote() { uiState.value.base?.let { _dialog.value = ExerciseDialog.BaseNote(it.note.orEmpty()) } }
+    fun onBaseNoteChange(text: String) { _dialog.update { if (it is ExerciseDialog.BaseNote) ExerciseDialog.BaseNote(text) else it } }
+    fun saveBaseNote() {
+        val note = _dialog.value as? ExerciseDialog.BaseNote ?: return
+        operations.launch { repository.updateBaseNote(baseKey, note.text); _dialog.value = null }
     }
 
     fun openRename() { uiState.value.base?.takeIf { it.isCustom }?.let { _dialog.value = ExerciseDialog.RenameBase(it.name) } }

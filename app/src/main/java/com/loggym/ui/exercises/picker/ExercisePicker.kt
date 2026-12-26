@@ -31,6 +31,10 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
     fun base(key: String): ExerciseBase? = bases.firstOrNull { it.key == key }
     fun options(baseKey: String): VariationOptions? = base(baseKey)?.let { VariationOptions(it, variationsOf(baseKey)) }
 
+    /** Observação do exercício pai e a da variação, nesta ordem. */
+    fun standingNote(exerciseId: Long?): String? = exercises.firstOrNull { it.id == exerciseId }
+        ?.let { listOfNotNull(base(it.baseKey)?.note, it.userNote).joinToString(" · ").ifEmpty { null } }
+
     /** Grupos usados para filtrar um pai: o dele, os das variações gravadas e o principal de cada variação comum do catálogo. */
     fun groupsOf(base: ExerciseBase): Set<MuscleGroupId> =
         variationsOf(base.key).flatMapTo(LinkedHashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } + listOfNotNull(base.mainGroup) + base.common.mapNotNull { it.muscles.primary }
@@ -75,6 +79,8 @@ data class VariationSelection(
     val execution: Execution = Execution.BILATERAL,
     val muscles: EditedMuscles? = null,
     val save: Boolean = false,
+    /** Observação de uma variação nova. */
+    val note: String = "",
     val target: TargetForm = TargetForm(),
     val targetError: TargetFormError? = null,
 ) {
@@ -198,7 +204,7 @@ class ExercisePicker(private val saved: SavedStateHandle) {
             is TargetFormResult.Invalid -> { change { it.copy(targetError = result.error) }; return null }
             is TargetFormResult.Valid -> result.target
         }
-        return PickedExercise(resolved.choice(selection.baseKey, selection.muscles?.toEditor()?.toMuscles(), selection.save), target)
+        return PickedExercise(resolved.choice(selection.baseKey, selection.muscles?.toEditor()?.toMuscles(), selection.save, selection.note), target)
     }
 
     private fun update(transform: (ExercisePickerState) -> ExercisePickerState) { flow.value?.let { set(transform(it)) } }

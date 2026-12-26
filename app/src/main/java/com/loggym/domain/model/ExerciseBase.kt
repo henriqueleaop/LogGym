@@ -43,6 +43,8 @@ data class ExerciseBase(
     val isRetired: Boolean = false,
     val types: List<VariationType> = emptyList(),
     val common: List<CatalogVariation> = emptyList(),
+    /** Observação do usuário, válida para todas as variações. */
+    val note: String? = null,
 ) {
     fun commonOf(type: VariationType): List<CatalogVariation> = common.filter { it.type.id == type.id }
 }
@@ -70,6 +72,8 @@ data class VariationDraft(
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     val muscles: MuscleParticipations = MuscleParticipations.NONE,
     val description: String? = null,
+    /** Observação do usuário para a variação. */
+    val note: String? = null,
 ) {
     init { require(!(isUnilateral && isAlternating)) { "Unilateral e alternada são exclusivas." } }
 

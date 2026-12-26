@@ -397,16 +397,23 @@ class BackupEngineTest {
         val variation = (exercises.createCustom(ExerciseDraft("Rosca com toalha", muscles, baseKey = "rosca_de_biceps", type = VariationType(null, "Toalha"))) as SaveExerciseResult.Saved).exerciseId
         val draft = sessions.observeDraft().first()!!
         sessions.addExerciseToSession(draft.id, ExerciseChoice.New(VariationDraft("rosca_de_biceps", VariationType("martelo", "Martelo"), Equipment.KETTLEBELL, muscles = muscles)), InputRules.DEFAULT_TARGET)
-        suspend fun state() = listOf(db.exerciseDao().getAll(), db.exerciseDao().getCustomBases(), sessions.observeDraft().first())
+        val ownBase = db.exerciseDao().getById(own)!!.baseKey
+        exercises.updateBaseNote(ownBase, "do meu"); exercises.updateBaseNote("rosca_de_biceps", "do catálogo")
+        exercises.createCustom(ExerciseDraft("Rosca articulada", muscles, equipment = Equipment.MACHINE_PLATES_INDEPENDENT, baseKey = "rosca_de_biceps", type = VariationType(null, "Articulada")))
+        suspend fun state() = listOf(db.exerciseDao().getAll(), db.exerciseDao().getCustomBases(), sessions.observeDraft().first(), db.exerciseDao().observeBaseNotes().first())
         val before = state()
-        val full = exported(BackupMode.FULL); val interrupted = exported(BackupMode.FULL); val v13 = exported(BackupMode.FULL)
+        val full = exported(BackupMode.FULL); val interrupted = exported(BackupMode.FULL); val v13 = exported(BackupMode.FULL); val v14 = exported(BackupMode.FULL)
+        engine.file(v14, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(14)) + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(6)))) }) }
         engine.file(v13, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(13)) + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(5)))) }) }
-        exercises.deleteCustom(own); exercises.setInLibrary(variation, false)
+        exercises.updateBaseNote("rosca_de_biceps", null); exercises.deleteCustom(own); exercises.setInLibrary(variation, false)
         val changed = state(); assertNotEquals(before, changed)
         engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
         assertFalse(engine.restore(interrupted)); assertEquals(changed, state())
         engine.checkpoint = {}
         assertTrue(engine.restore(full)); assertEquals(before, state())
+
+        // Um arquivo v14 é igual, sem as observações dos pais, e recebe a classificação por subgrupo dos nativos.
+        assertTrue(engine.restore(v14)); assertEquals(before.dropLast(1) + listOf(emptyList<Any>()), state())
 
         assertTrue(engine.restore(v13))
         val rows = db.exerciseDao().getAll()

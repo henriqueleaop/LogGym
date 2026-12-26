@@ -259,10 +259,11 @@ class ExerciseEditorViewModelTest {
         val martelo = library.base("rosca_de_biceps")!!.types.first { it.key == "martelo" }
         vm.update { it.copy(type = martelo, equipment = Equipment.KETTLEBELL, isUnilateral = false, isAlternating = false) }
         assertEquals("Rosca martelo com kettlebell", vm.editor.value.name)
-        assertTrue(MuscleGroup.FOREARMS in vm.editor.value.factors)
+        assertTrue(MuscleGroup.FOREARM_EXTENSORS in vm.editor.value.factors)
         vm.update { it.copy(name = "Do meu jeito") }
         vm.update { it.copy(equipment = Equipment.DUMBBELLS) }
         assertEquals("Do meu jeito", vm.editor.value.name)
+        vm.update { it.copy(note = "cotovelo parado") }
         // Os halteres já existem na biblioteca de teste: não dá para criar outra igual.
         assertEquals("rosca_martelo", vm.conflict.awaitFirst { it != null }!!.let { c -> db.exerciseDao().getById(c.id)!!.nativeKey })
         vm.save(); assertNull(vm.savedId.value)
@@ -274,6 +275,7 @@ class ExerciseEditorViewModelTest {
             .also { restored -> restored.load.awaitFirst { it == EditorLoad.READY } }.editor.value)
         vm.save()
         val saved = db.exerciseDao().getById(vm.savedId.awaitFirst { it != null }!!)!!
+        assertEquals("cotovelo parado", saved.userNote)
         assertEquals(listOf("Do meu jeito", "rosca_de_biceps", null, "Com pausa", true), listOf(saved.name, saved.baseKey, saved.variationKey, saved.variationName, saved.inLibrary))
     }
 

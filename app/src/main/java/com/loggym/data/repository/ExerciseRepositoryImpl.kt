@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.dao.ExerciseDao
 import com.loggym.data.local.entity.CustomExerciseBaseEntity
+import com.loggym.data.local.entity.ExerciseBaseNoteEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.data.mapper.toDomain
 import com.loggym.data.seed.NativeExercises
@@ -42,10 +43,12 @@ class ExerciseRepositoryImpl @Inject constructor(
     override fun observeAll(): Flow<List<Exercise>> =
         exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() } }
 
-    override fun observeBases(): Flow<List<ExerciseBase>> = combine(exerciseDao.observeCustomBases(), exerciseDao.observeAll()) { custom, exercises ->
+    override fun observeBases(): Flow<List<ExerciseBase>> = combine(exerciseDao.observeCustomBases(), exerciseDao.observeAll(),
+        exerciseDao.observeBaseNotes()) { custom, exercises, rows ->
+        val notes = rows.associate { it.baseKey to it.note }
         val byBase = exercises.groupBy { it.baseKey }
-        NativeExercises.bases + custom.map { base ->
-            ExerciseBase(base.key, base.name, byBase[base.key].orEmpty().minByOrNull { it.id }?.muscles?.primary, isCustom = true)
+        NativeExercises.bases.map { base -> notes[base.key]?.let { base.copy(note = it) } ?: base } + custom.map { base ->
+            ExerciseBase(base.key, base.name, byBase[base.key].orEmpty().minByOrNull { it.id }?.muscles?.primary, isCustom = true, note = notes[base.key])
         }
     }.distinctUntilChanged()
 
@@ -55,6 +58,19 @@ class ExerciseRepositoryImpl @Inject constructor(
     override suspend fun renameBase(baseKey: String, name: String): Boolean = coordinator.write { database.withTransaction {
         val clean = ExerciseNames.clean(name)
         clean.isNotEmpty() && !isBaseNameTaken(clean, exceptKey = baseKey) && exerciseDao.renameBase(baseKey, clean) > 0
+    } }
+
+    override suspend fun updateBaseNote(baseKey: String, note: String?) = coordinator.write { database.withTransaction {
+        val cleaned = note.userNote()
+        when {
+            cleaned == null -> exerciseDao.deleteBaseNote(baseKey)
+            exerciseDao.getBaseNote(baseKey) != null -> exerciseDao.updateBaseNote(baseKey, cleaned)
+            else -> {
+                requireNotNull(variations.baseName(baseKey)) { "Exercício pai inexistente" }
+                exerciseDao.insertBaseNote(ExerciseBaseNoteEntity(baseKey = baseKey, note = cleaned))
+            }
+        }
+        Unit
     } }
 
     override suspend fun setInLibrary(exerciseId: Long, inLibrary: Boolean) = coordinator.write { exerciseDao.setInLibrary(exerciseId, inLibrary) }
@@ -176,7 +192,8 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     private fun ExerciseEntity.withDraft(draft: ExerciseDraft, name: String) = copy(name = name, description = draft.description.cleanOrNull(),
         muscleGroups = draft.muscles.factors, primaryGroup = draft.muscles.primary, isUnilateral = draft.isUnilateral,
-        isAlternating = draft.isAlternating, equipment = draft.equipment)
+        isAlternating = draft.isAlternating, equipment = draft.equipment,
+        userNote = if (draft.note == null) userNote else draft.note.userNote())
 
     private fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
         if (before.name != after.name) add(NativeField.NAME)
@@ -189,11 +206,7 @@ class ExerciseRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateUserNote(exerciseId: Long, note: String?) = coordinator.write {
-        val cleaned = note.cleanOrNull()
-        require(cleaned == null || cleaned.length <= InputRules.USER_NOTE_MAX_LENGTH) {
-            "A observação tem no máximo ${InputRules.USER_NOTE_MAX_LENGTH} caracteres (RF-133)."
-        }
-        exerciseDao.updateUserNote(exerciseId, cleaned)
+        exerciseDao.updateUserNote(exerciseId, note.userNote())
         Unit
     }
 

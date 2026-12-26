@@ -52,7 +52,29 @@ interface ExerciseDao {
 
     /** Um pai criado pelo usuário existe enquanto tiver alguma variação. */
     @Query("DELETE FROM custom_exercise_bases WHERE `key` NOT IN (SELECT base_key FROM exercises)")
-    suspend fun deleteEmptyBases()
+    suspend fun deleteEmptyBaseRows()
+
+    @Query("DELETE FROM exercise_base_notes WHERE base_key LIKE 'base:%' AND base_key NOT IN (SELECT `key` FROM custom_exercise_bases)")
+    suspend fun deleteOrphanBaseNotes()
+
+    /** O pai vazio leva a observação dele junto. */
+    @androidx.room.Transaction
+    suspend fun deleteEmptyBases() { deleteEmptyBaseRows(); deleteOrphanBaseNotes() }
+
+    @Query("SELECT * FROM exercise_base_notes")
+    fun observeBaseNotes(): Flow<List<com.loggym.data.local.entity.ExerciseBaseNoteEntity>>
+
+    @Query("SELECT note FROM exercise_base_notes WHERE base_key = :baseKey")
+    suspend fun getBaseNote(baseKey: String): String?
+
+    @Insert
+    suspend fun insertBaseNote(note: com.loggym.data.local.entity.ExerciseBaseNoteEntity): Long
+
+    @Query("UPDATE exercise_base_notes SET note = :note WHERE base_key = :baseKey AND note <> :note")
+    suspend fun updateBaseNote(baseKey: String, note: String): Int
+
+    @Query("DELETE FROM exercise_base_notes WHERE base_key = :baseKey")
+    suspend fun deleteBaseNote(baseKey: String)
 
     /** Sem alterar quando já está assim. */
     @Query("UPDATE exercises SET in_library = :inLibrary WHERE id = :exerciseId AND in_library <> :inLibrary")

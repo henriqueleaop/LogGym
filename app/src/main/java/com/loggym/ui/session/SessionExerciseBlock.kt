@@ -79,6 +79,8 @@ internal fun SessionExerciseBlock(
     onReplace: () -> Unit,
     onReplaceVariation: () -> Unit,
     onNote: () -> Unit,
+    /** Observações do exercício e da variação: valem para todo treino, ao contrário da anotação do dia. */
+    standingNote: String? = null,
     sets: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
@@ -194,6 +196,7 @@ internal fun SessionExerciseBlock(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        com.loggym.ui.components.ExerciseNoteText(standingNote, Modifier.testTag("exercise-standing-note-${exercise.id}"))
                     }
                     if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
                         Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))

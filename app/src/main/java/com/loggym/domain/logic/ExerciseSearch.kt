@@ -63,7 +63,7 @@ object ExerciseSearch {
         Trait("halter dumbbell", "halter", equipment = setOf(Equipment.DUMBBELL, Equipment.DUMBBELLS)),
         Trait("barra barbell", "barra", "barra_w", "barra_reta", equipment = setOf(Equipment.BARBELL, Equipment.EZ_BAR)),
         Trait("polia cabo cable pulley", "polia", equipment = setOf(Equipment.CABLE, Equipment.CABLES)),
-        Trait("maquina machine aparelho", "maquina", equipment = setOf(Equipment.MACHINE)),
+        Trait("maquina machine aparelho", "maquina", equipment = Equipment.entries.filterTo(HashSet()) { it.isMachine }),
         Trait("smith", "smith", equipment = setOf(Equipment.SMITH)),
         Trait("kettlebell", "kettlebell", equipment = setOf(Equipment.KETTLEBELL)),
         Trait("elastico band banded borracha", "elastico", "miniband", equipment = setOf(Equipment.BAND)),

@@ -103,7 +103,7 @@ class ExerciseMusclesFlowTest {
         // Só quem tem subgrupos abre. A linha vai ao topo da lista, longe do botão "Novo grupo".
         val groupsList = compose.onNodeWithTag("muscle-groups-list")
         groupsList.performScrollToKey("Costas")
-        compose.onNodeWithText("Dorsais").assertDoesNotExist(); compose.onNodeWithTag("native-group-Bíceps").assertDoesNotExist()
+        compose.onNodeWithText("Dorsais").assertDoesNotExist(); compose.onNodeWithTag("native-group-Posteriores de coxa").assertDoesNotExist()
         compose.onNodeWithTag("native-group-Costas").performClick()
         compose.waitForNode("Dorsais"); capture("07b-grupo-aberto")
         groupsList.performScrollToKey("Costas"); compose.onNodeWithTag("native-group-Costas").performClick()
@@ -223,7 +223,7 @@ class ExerciseMusclesFlowTest {
         menu("Redondo maior", "Excluir")
         compose.waitForNode("Excluir \"Redondo maior\"?"); capture("18-excluir-subgrupo-em-uso")
         impact("1 exercício afetado"); impact(PULLDOWN); impact("Plano: Plano S21 · 1 treino feito")
-        impact("Fica com: Costas (sem subgrupo) 1 · Dorsais 0,4 · Bíceps 0,5")
+        impact("Fica com: Costas (sem subgrupo) 1 · Dorsais 0,4 · Bíceps (sem subgrupo) 0,5")
         compose.onNodeWithText("Cancelar").performClick()
         assertEquals(100, exercise().muscles.contribution(teres))
         menu("Redondo maior", "Excluir")
@@ -259,10 +259,10 @@ class ExerciseMusclesFlowTest {
         impact("Os subgrupos deste grupo também serão excluídos:"); impact("• Abdômen profundo")
         names.forEach { impact(it) }
         impact("Vale também para os treinos já feitos. A exclusão não pode ser desfeita."); capture("21-fim-da-lista")
-        runBlocking { groups.create("Oblíquos", core) }
+        runBlocking { groups.create("Oblíquos da casa", core) }
         compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
         compose.waitForNode("Os dados mudaram com este aviso aberto, e nada foi excluído. Confira de novo."); capture("22-aviso-refeito")
-        impact("• Oblíquos")
+        impact("• Oblíquos da casa")
         assertEquals(3, runBlocking { groups.observeCustom().first() }.size)
         compose.onNode(hasText("Excluir") and hasClickAction()).performClick()
         compose.waitUntil(10_000) { runBlocking { groups.observeCustom().first() }.isEmpty() }

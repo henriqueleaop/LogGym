@@ -55,9 +55,11 @@ object BackupFormat {
      * UX-FB-37/40: v13 acrescenta as versões do plano e aceita qualquer dia como início da semana.
      * UX-FB-30: v14 acrescenta os exercícios pai, o tipo de cada variação e o que está salvo na biblioteca; os nativos sem uso
      * deixam de ser gravados e exigidos.
+     * UX-FB-42: v15 acrescenta a observação do exercício pai, os detalhes de máquina no equipamento e os subgrupos de braços,
+     * pernas, trapézio e abdômen.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 14
+    const val VERSION = 15
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
     const val WEEK_START_SINCE = 11
@@ -65,19 +67,21 @@ object BackupFormat {
     const val PLAN_VERSIONS_SINCE = 13
     const val WORKOUT_ORDER_SINCE = 13
     const val BASES_SINCE = 14
+    const val BASE_NOTES_SINCE = 15
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
     const val MAX_ROWS = 500_000
     val json = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = false; isLenient = false }
     /** Na ordem de gravação: um grupo personalizado vem antes de quem o cita. */
-    val tables = listOf("custom_muscle_groups", "custom_exercise_bases", "exercises", "plans", "workouts", "workout_exercises", "plan_versions", "plan_version_exercises",
+    val tables = listOf("custom_muscle_groups", "custom_exercise_bases", "exercise_base_notes", "exercises", "plans", "workouts", "workout_exercises", "plan_versions", "plan_version_exercises",
         "sessions", "session_planned_exercises", "session_exercises", "session_sets")
     /** Cadastro, presente também no backup sem histórico. As demais são do histórico. */
-    val catalogTables = setOf("custom_muscle_groups", "custom_exercise_bases", "exercises", "plans", "workouts", "workout_exercises")
+    val catalogTables = setOf("custom_muscle_groups", "custom_exercise_bases", "exercise_base_notes", "exercises", "plans", "workouts", "workout_exercises")
     fun tablesOf(version: Int): List<String> = tables - setOfNotNull("custom_muscle_groups".takeIf { version < MUSCLE_FACTORS_SINCE },
         "session_planned_exercises".takeIf { version < PLANNED_SINCE },
-        "custom_exercise_bases".takeIf { version < BASES_SINCE }) -
+        "custom_exercise_bases".takeIf { version < BASES_SINCE },
+        "exercise_base_notes".takeIf { version < BASE_NOTES_SINCE }) -
         (if (version < PLAN_VERSIONS_SINCE) setOf("plan_versions", "plan_version_exercises") else emptySet())
     /** Até a v12 só havia três opções; um arquivo dessas versões com outro dia não foi gravado pelo app. */
     private fun weekStarts(version: Int): Set<String> = if (version >= PLAN_VERSIONS_SINCE) WeekStart.entries.mapTo(HashSet()) { it.key }
@@ -86,7 +90,7 @@ object BackupFormat {
     /**
      * S16: hash versionado do catálogo nativo. A v1 é o formato original (chave|nome|grupos|descrição dos nativos
      * originais) e precisa reproduzir exatamente o hash publicado; a v2 acrescenta tipo e unilateral; a v3, as variações e o grupo principal.
-     * A v5 acrescenta os retirados e a v6, o exercício pai e o tipo; até a v4 valem o nome e os grupos publicados na época.
+     * A v5 acrescenta os retirados e a v6, o exercício pai e o tipo, e a v7, os fatores; até a v4 valem o nome e os grupos publicados na época.
      * A v3 foi publicada antes de "duas polias" existir: nela, esses exercícios continuam como "polia".
      */
     fun catalogHash(version: Int): String = sha(NativeExercises.all.filter { it.catalogVersion <= version }.map { it.asOf(version) }.joinToString("\n") {
@@ -97,7 +101,8 @@ object BackupFormat {
             else -> {
                 val equipment = if (version == 3 && it.equipment == Equipment.CABLES) Equipment.CABLE else it.equipment
                 "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}" + (if (version >= 5) "|${it.isRetired}" else "") +
-                    (if (version >= 6) "|${it.catalog.parentKey}|${it.catalog.type.key}" else "")
+                    (if (version >= 6) "|${it.catalog.parentKey}|${it.catalog.type.key}" else "") +
+                    (if (version >= 7) "|${Converters.encodeFactors(it.muscles.factors)}" else "")
             }
         }
     }.toByteArray(Charsets.UTF_8))

@@ -29,6 +29,10 @@ data class NativeExercise(
     val retiredSince: Int? = null,
     /** Equipamento e execução publicados até a v5, quando mudaram na v6. */
     val beforeBases: Variation? = null,
+    /** Grupos publicados nas v5 e v6, antes dos subgrupos de braços, pernas, trapézio e abdômen. */
+    val beforeParts: Set<MuscleGroup>? = null,
+    /** Além do principal, os que também valem 1; os demais valem 0,5. */
+    val fullGroups: Set<MuscleGroup> = emptySet(),
 ) {
     data class Published(val name: String, val muscleGroups: Set<MuscleGroup>)
     data class Variation(val equipment: Equipment?, val isUnilateral: Boolean, val isAlternating: Boolean)
@@ -38,7 +42,9 @@ data class NativeExercise(
 
     /** Como o exercício era no catálogo [version]. */
     fun asOf(version: Int): NativeExercise {
-        val named = if (version >= RENAMED_SINCE || published == null) this else copy(name = published.name, muscleGroups = published.muscleGroups)
+        val grouped = if (version >= PARTS_SINCE || beforeParts == null) this else copy(muscleGroups = beforeParts, fullGroups = emptySet())
+        val named = if (version >= RENAMED_SINCE || published == null) grouped
+            else grouped.copy(name = published.name, muscleGroups = published.muscleGroups, fullGroups = emptySet())
         val varied = if (version >= BASES_SINCE || beforeBases == null) named else named.copy(equipment = beforeBases.equipment,
             isUnilateral = beforeBases.isUnilateral, isAlternating = beforeBases.isAlternating)
         return if (retiredSince != null && retiredSince > version) varied.copy(retiredSince = null) else varied
@@ -48,11 +54,15 @@ data class NativeExercise(
 
     /** Classificação original, com os fatores padrão. */
     val muscles: com.loggym.domain.model.MuscleParticipations
-        get() = com.loggym.domain.model.MuscleParticipations.defaults(muscleGroups, primaryGroup)
+        get() = com.loggym.domain.model.MuscleParticipations.defaults(muscleGroups, primaryGroup).let { defaults ->
+            if (fullGroups.isEmpty()) defaults
+            else defaults.copy(factors = defaults.factors.mapValues { (group, factor) -> if (group in fullGroups) com.loggym.domain.model.MuscleParticipations.FULL else factor })
+        }
 
     private companion object {
         const val RENAMED_SINCE = 5
         const val BASES_SINCE = 6
+        const val PARTS_SINCE = 7
     }
 }
 
@@ -69,13 +79,16 @@ object NativeExercises {
      * 0.8.1: a v4 não tem exercícios novos, só separa "duas polias" de "polia" no equipamento.
      * UX-FB-33: a v5 retira variações da biblioteca, completa nomes e classifica por subgrupos.
      * UX-FB-30: a v6 organiza as variações por exercício pai, tipo, equipamento e execução, e fica só com musculação e cardio.
+     * UX-FB-42: a v7 classifica por subgrupos também braços, pernas, trapézio e abdômen.
      */
-    const val CATALOG_VERSION = 6
+    const val CATALOG_VERSION = 7
 
     private data class Base(val name: String, val mainGroup: MuscleGroup, val aliases: List<String>, val isRetired: Boolean)
 
     private fun list(text: String) = text.split(';').filter { it.isNotEmpty() }
-    private fun groups(text: String) = text.split(',').map(MuscleGroup::valueOf).toSet()
+    private fun groups(text: String) = text.split(',').map { MuscleGroup.valueOf(it.substringBefore('=')) }.toSet()
+    /** "BICEPS_SHORT=100": vale 1 mesmo sem ser o principal. */
+    private fun fullGroups(text: String) = text.split(',').filter { it.endsWith("=100") }.map { MuscleGroup.valueOf(it.substringBefore('=')) }.toSet()
 
     private fun rows(file: String, columns: Int): List<List<String>> =
         requireNotNull(NativeExercises::class.java.getResourceAsStream("/com/loggym/data/seed/$file")) { "Catálogo ausente: $file" }
@@ -92,7 +105,7 @@ object NativeExercises {
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
     val all: List<NativeExercise> = run {
-        rows("exercises.tsv", 19).sortedBy { it[13].toInt() }.map { row ->
+        rows("exercises.tsv", 20).sortedBy { it[13].toInt() }.map { row ->
             val base = baseRows.getValue(row[1])
             val type = if (row[2].isEmpty()) VariationType(row[0], row[3]) else VariationType(row[2], typeNames.getValue(row[1] to row[2]))
             val equipment = row[8].takeIf { it.isNotEmpty() }?.let(Equipment::valueOf)
@@ -114,6 +127,8 @@ object NativeExercises {
                 beforeBases = if (row[17].isEmpty() && row[18].isEmpty()) null else NativeExercise.Variation(
                     when (row[17]) { "" -> equipment; "NONE" -> null; else -> Equipment.valueOf(row[17]) },
                     if (row[18].isEmpty()) unilateral else row[18] == "UNILATERAL", if (row[18].isEmpty()) alternating else row[18] == "ALTERNATING"),
+                beforeParts = row[19].takeIf { it.isNotEmpty() }?.let(::groups),
+                fullGroups = fullGroups(row[4]),
             )
         }
     }

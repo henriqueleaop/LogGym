@@ -1,0 +1,122 @@
+package com.loggym.ui.exercises.picker
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.loggym.R
+import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.MachineLoad
+import com.loggym.ui.components.ChoiceChip
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.components.labelRes
+import com.loggym.ui.theme.LogGymSpacing
+
+/** UX-FB-42: a lista completa, na ordem em que a pessoa procura. */
+internal val equipmentGroups: List<Pair<Int, List<Equipment>>> = listOf(
+    R.string.equipment_group_free to listOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.DUMBBELLS, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.PLATE),
+    R.string.equipment_group_machines to listOf(Equipment.MACHINE, Equipment.SMITH, Equipment.CABLE, Equipment.CABLES),
+    R.string.equipment_group_body to listOf(Equipment.BODYWEIGHT, Equipment.BAND, Equipment.ANKLE_WEIGHT),
+)
+
+/** Título de um grupo de opções, com a ação dele na mesma linha: o que é ação nunca se mistura com o que é escolha. */
+@Composable
+internal fun ChoiceHeader(title: Int, action: Int? = null, actionTag: String = "", onAction: () -> Unit = {}) =
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
+        if (action != null) TextButton(onAction, Modifier.testTag(actionTag), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(action)) }
+    }
+
+/**
+ * Equipamentos sugeridos em [common], mais o escolhido, e a lista completa em "Ver todos". Uma máquina abre os detalhes dela.
+ * Com [optional], tocar no escolhido desmarca.
+ */
+@Composable
+internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag: String, loaded: Boolean, bilateral: Boolean, optional: Boolean,
+    onSelect: (Equipment?) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val family = selected?.family
+    // Quem foi escolhido em "Ver todos" continua à mão depois de desmarcado.
+    val shown = remember(common) { LinkedHashSet(common) }.apply { if (family != null) add(family) }.toList()
+    Column {
+        ChoiceHeader(R.string.equipment_title, R.string.equipment_all, "$tag-all") { choosing = true }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEach { option ->
+                ChoiceChip(option == family, { if (option != family) onSelect(option) else if (optional) onSelect(null) },
+                    label = { Text(stringResource(option?.labelRes() ?: R.string.picker_no_equipment)) }, modifier = Modifier.testTag("$tag-${option?.key ?: "none"}"))
+            }
+        }
+        if (loaded) when (selected) {
+            Equipment.DUMBBELLS -> Hint(stringResource(R.string.equipment_dumbbells_hint))
+            Equipment.CABLES -> Hint(stringResource(R.string.equipment_cables_hint))
+            else -> Unit
+        }
+        // Num exercício de tempo não há carga a detalhar; o que já foi informado continua visível.
+        if (selected != null && selected.isMachine && (loaded || selected != Equipment.MACHINE)) MachineDetails(selected, tag, bilateral, onSelect)
+    }
+    if (choosing) EquipmentDialog(family, tag, allowsNone = optional || null in common, onDismiss = { choosing = false }) { option ->
+        choosing = false
+        if (option != family) onSelect(option)
+    }
+}
+
+@Composable
+private fun MachineDetails(machine: Equipment, tag: String, bilateral: Boolean, onSelect: (Equipment) -> Unit) =
+    Surface(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("$tag-machine-details"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.machine_details), Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MachineLoad.entries.forEach { load ->
+                    val chosen = machine.machineLoad == load
+                    ChoiceChip(chosen, { onSelect(Equipment.machine(load.takeUnless { chosen }, machine.hasIndependentSides)) },
+                        label = { Text(stringResource(if (load == MachineLoad.STACK) R.string.machine_stack else R.string.machine_plates)) },
+                        modifier = Modifier.testTag("$tag-load-${load.name.lowercase()}"))
+                }
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(machine.hasIndependentSides, role = Role.Switch) {
+                onSelect(Equipment.machine(machine.machineLoad, it))
+            }.testTag("$tag-independent"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.machine_independent), style = MaterialTheme.typography.bodyLarge)
+                    Hint(stringResource(if (machine.hasIndependentSides && bilateral) R.string.machine_independent_on_hint else R.string.machine_independent_hint))
+                }
+                Switch(machine.hasIndependentSides, onCheckedChange = null)
+            }
+        }
+    }
+
+@Composable
+private fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Boolean, onDismiss: () -> Unit, onSelect: (Equipment?) -> Unit) =
+    LogGymDialog(onDismiss, stringResource(R.string.equipment_title), confirmButton = {}, spacing = 0.dp,
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) }) {
+        @Composable
+        fun option(equipment: Equipment?) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(selected == equipment, role = Role.RadioButton) { onSelect(equipment) }.testTag("$tag-option-${equipment?.key ?: "none"}"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RadioButton(selected == equipment, onClick = null)
+            Text(stringResource(equipment?.labelRes() ?: R.string.picker_no_equipment), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Column(Modifier.selectableGroup()) {
+            if (allowsNone) option(null)
+            equipmentGroups.forEach { (title, equipments) ->
+                Text(stringResource(title), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary)
+                equipments.forEach { option(it) }
+            }
+        }
+    }
+
+@Composable
+internal fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -153,14 +153,16 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
             subtitle = rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
         Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+            ExerciseNoteText(options.base.note, Modifier.testTag("variation-base-note"))
             var showForm by rememberSaveable(options.base.key) { mutableStateOf(!options.isSingle) }
             if (showForm) {
                 SavedVariations(options, resolved, ::choose)
-                VariationFields(selection, form, options, { transform -> picker.change { transform(it).aligned(options) } }, ::choose)
+                VariationFields(selection, form, options, resolved.trackingType, { transform -> picker.change { transform(it).aligned(options) } }, ::choose)
             } else TextButton(onClick = { showForm = true }, contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.testTag("variation-other")) {
                 Text(stringResource(R.string.picker_other_variation))
             }
             VariationStatus(selection, resolved, options.base.name, library, problem) { save -> picker.change { it.copy(save = save) } }
+            VariationNote(selection, resolved.existing) { note -> picker.change { it.copy(note = note) } }
             ParticipationSection(selection, resolved) { muscles -> picker.change { it.copy(muscles = muscles) } }
             if (asksTarget) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -182,51 +184,52 @@ private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariati
     if (options.saved.isEmpty()) return
     Choice(R.string.picker_your_variations) {
         options.saved.forEach { exercise ->
-            FilterChip(resolved.existing?.id == exercise.id, { onChoose(VariationOptions.formOf(exercise)) },
+            ChoiceChip(resolved.existing?.id == exercise.id, { onChoose(VariationOptions.formOf(exercise)) },
                 label = { Text(exercise.labelInBase()) }, modifier = Modifier.testTag("saved-variation-${exercise.id}"))
         }
     }
 }
 
-/** Tipos do pai e "Criar outra", com nome livre ([newType]). Usado também no cadastro. */
+/** Tipos do pai; "Nova" abre o campo para um nome livre ([newType]), e nulo desiste dele. Usado também no cadastro. */
 @Composable
-internal fun TypeChoice(options: VariationOptions, selected: VariationType, newType: String?, onSelect: (VariationType) -> Unit, onNewType: (String) -> Unit) {
-    Choice(R.string.picker_type) {
+internal fun TypeChoice(options: VariationOptions, selected: VariationType, newType: String?, onSelect: (VariationType) -> Unit, onNewType: (String?) -> Unit) = Column {
+    ChoiceHeader(R.string.picker_type, if (newType == null) R.string.picker_new_type else R.string.ui_cancelar, "variation-type-new") { onNewType(if (newType == null) "" else null) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         (if (newType == null) options.types + selected else options.types).distinctBy { it.id }.forEach { type ->
-            FilterChip(newType == null && selected.id == type.id, { onSelect(type) },
+            ChoiceChip(newType == null && selected.id == type.id, { onSelect(type) },
                 label = { Text(type.name ?: stringResource(R.string.picker_standard_type)) }, modifier = Modifier.testTag("variation-type-${type.id}"))
         }
-        FilterChip(newType != null, { onNewType(newType ?: "") }, label = { Text(stringResource(R.string.picker_new_type)) },
-            modifier = Modifier.testTag("variation-type-new"))
     }
     if (newType != null) OutlinedTextField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) },
         Modifier.fillMaxWidth().testTag("variation-type-name"), label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true,
         supportingText = { Text(stringResource(R.string.picker_new_type_hint)) })
 }
 
-/** Tipo, equipamento e execução: os comuns primeiro e "Outro" para o resto. */
+/** Tipo, equipamento e execução; do equipamento aparecem os comuns, com o resto em "Ver todos". */
 @Composable
-private fun VariationFields(selection: VariationSelection, form: VariationForm, options: VariationOptions,
+private fun VariationFields(selection: VariationSelection, form: VariationForm, options: VariationOptions, trackingType: TrackingType,
     onChange: ((VariationSelection) -> VariationSelection) -> Unit, onChoose: (VariationForm) -> Unit) {
     TypeChoice(options, form.type, selection.newType, { onChoose(options.withType(form, it)) }) { text -> onChange { it.copy(newType = text) } }
-    OtherChoices(R.string.equipment_title, options.equipments(form.type), Equipment.entries, form.equipment, "variation-equipment", { it?.key ?: "none" },
-        { stringResource(it?.labelRes() ?: R.string.picker_no_equipment) }, R.string.picker_other_equipment) { equipment ->
+    EquipmentChoice(form.equipment, options.equipments(form.type), "variation-equipment", loaded = trackingType == TrackingType.WEIGHT_REPS,
+        bilateral = form.execution == Execution.BILATERAL, optional = false) { equipment ->
         onChange { it.with(options.withEquipment(it.form(options), equipment)).copy(newType = it.newType) }
     }
-    OtherChoices(R.string.exercise_execution, options.executions(form.type, form.equipment), Execution.entries, form.execution, "variation-execution", { it.name.lowercase() },
-        { stringResource(it.labelRes()) }, R.string.picker_other_execution) { execution -> onChange { it.copy(execution = execution) } }
+    Choice(R.string.exercise_execution) {
+        Execution.entries.forEach { execution ->
+            ChoiceChip(execution == form.execution, { onChange { it.copy(execution = execution) } }, label = { Text(stringResource(execution.labelRes())) },
+                modifier = Modifier.testTag("variation-execution-${execution.name.lowercase()}"))
+        }
+    }
 }
 
+/** Observação da variação: a gravada só é lida aqui; a de uma nova é opcional e começa recolhida. */
 @Composable
-private fun <T> OtherChoices(title: Int, common: List<T>, all: List<T>, selected: T, tag: String, key: (T) -> String, label: @Composable (T) -> String,
-    other: Int, onSelect: (T) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val shown = (common + if (expanded) all else listOf(selected)).distinct()
-    Choice(title) {
-        shown.forEach { option ->
-            FilterChip(option == selected, { onSelect(option) }, label = { Text(label(option)) }, modifier = Modifier.testTag("$tag-${key(option)}"))
-        }
-        if (!expanded && all.any { it !in shown }) FilterChip(false, { expanded = true }, label = { Text(stringResource(other)) }, modifier = Modifier.testTag("$tag-other"))
+private fun VariationNote(selection: VariationSelection, existing: Exercise?, onChange: (String) -> Unit) {
+    var writing by rememberSaveable { mutableStateOf(false) }
+    when {
+        existing != null -> ExerciseNoteText(existing.userNote, Modifier.testTag("variation-note-saved"))
+        writing || selection.note.isNotEmpty() -> UserNoteField(selection.note, onChange, Modifier.testTag("variation-note"))
+        else -> TextButton({ writing = true }, Modifier.testTag("variation-note-add"), contentPadding = PaddingValues(vertical = 8.dp)) { Text(stringResource(R.string.user_note_add)) }
     }
 }
 
@@ -290,6 +293,3 @@ private fun Choice(title: Int, options: @Composable FlowRowScope.() -> Unit) = C
     Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), content = options)
 }
-
-@Composable
-private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

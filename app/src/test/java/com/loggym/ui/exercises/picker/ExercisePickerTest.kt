@@ -155,4 +155,51 @@ class ExercisePickerTest {
         assertTrue("prancha" in keys(null, TrackingType.TIME)); assertFalse(curl.key in keys(null, TrackingType.TIME))
         assertEquals(48, keys(null).size)
     }
+
+    /** UX-FB-42: a lista completa reúne tudo uma vez, e os detalhes levam de uma máquina a outra e de volta. */
+    @Test fun `lista completa tem todos os equipamentos e as maquinas sao uma opcao so`() {
+        assertEquals(Equipment.families.toSet(), equipmentGroups.flatMap { it.second }.toSet())
+        assertEquals(Equipment.families.size, equipmentGroups.sumOf { it.second.size })
+        val machines = Equipment.entries.filter { it.isMachine }
+        assertEquals(6, machines.size); assertTrue(machines.all { it.family == Equipment.MACHINE })
+        machines.forEach { assertEquals(it, Equipment.machine(it.machineLoad, it.hasIndependentSides)) }
+    }
+
+    @Test fun `detalhes da maquina criam outra variacao e seguem a troca de tipo`() {
+        val legPress = NativeExercises.basesByKey.getValue("leg_press")
+        val type = legPress.common.first { it.equipment == Equipment.MACHINE }.type
+        fun own(id: Long, equipment: Equipment) = Exercise(id, "Leg $id", MuscleParticipations.of(MuscleGroup.QUADS), null, null, true, equipment = equipment,
+            baseKey = legPress.key, type = type)
+        val options = VariationOptions(legPress, listOf(own(1, Equipment.MACHINE), own(2, Equipment.MACHINE_PLATES)))
+        assertEquals(1, options.equipments(type).count { it?.isMachine == true })
+        val plain = com.loggym.domain.logic.VariationForm(type, Equipment.MACHINE, Execution.BILATERAL)
+        assertEquals(1L, options.resolve(plain).existing!!.id)
+        assertEquals(2L, options.resolve(plain.copy(equipment = Equipment.MACHINE_PLATES)).existing!!.id)
+        // Uma máquina ainda sem histórico herda a participação da máquina, e não de outro equipamento.
+        val stack = options.resolve(plain.copy(equipment = Equipment.MACHINE_STACK_INDEPENDENT))
+        assertNull(stack.existing); assertNull(stack.catalog); assertEquals(legPress.common.first { it.type == type && it.equipment == Equipment.MACHINE }.muscles, stack.muscles)
+        // Com outro tipo que também usa máquina, os detalhes ficam; sem máquina nele, vale o equipamento comum.
+        legPress.types.forEach { other ->
+            val next = options.withType(plain.copy(equipment = Equipment.MACHINE_PLATES), other)
+            assertEquals(if (Equipment.MACHINE in options.equipments(other)) Equipment.MACHINE_PLATES else options.equipments(other).first(), next.equipment)
+        }
+    }
+
+    @Test fun `observacao vai so com a variacao nova e sobrevive ao processo`() {
+        val mine = own(9, "martelo", Equipment.KETTLEBELL)
+        val library = library(mine)
+        picker.open(); picker.pick(library.found("rosca martelo"), library); fill()
+        picker.change { it.copy(equipment = Equipment.BAND.key, note = "pés afastados") }
+        assertEquals("pés afastados", ExercisePicker(handle).state.value!!.selection!!.note)
+        assertEquals("pés afastados", (picker.confirm(library, PickerRules())!!.choice as ExerciseChoice.New).draft.note)
+        picker.change { it.copy(equipment = Equipment.KETTLEBELL.key, execution = Execution.BILATERAL) }
+        assertEquals(ExerciseChoice.Existing(9), picker.confirm(library, PickerRules())!!.choice)
+    }
+
+    @Test fun `observacoes do pai e da variacao aparecem juntas no treino`() {
+        val mine = own(9, "martelo", Equipment.KETTLEBELL)
+        fun note(base: String?, variation: String?) = ExerciseLibrary(listOf(curl.copy(note = base)), listOf(mine.copy(userNote = variation))).standingNote(9)
+        assertEquals("A · B", note("A", "B")); assertEquals("B", note(null, "B")); assertEquals("A", note("A", null)); assertNull(note(null, null))
+        assertNull(library(mine).standingNote(null))
+    }
 }

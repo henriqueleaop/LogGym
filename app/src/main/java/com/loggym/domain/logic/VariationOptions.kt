@@ -34,11 +34,11 @@ data class ResolvedVariation(
     val muscles: MuscleParticipations,
     val description: String?,
 ) {
-    /** Existente: vale o cadastro dela. Nova: [edited] substitui a participação sugerida. */
-    fun choice(baseKey: String, edited: MuscleParticipations?, saveToLibrary: Boolean): ExerciseChoice =
+    /** Existente: vale o cadastro dela. Nova: [edited] substitui a participação sugerida e [note] é a observação dela. */
+    fun choice(baseKey: String, edited: MuscleParticipations?, saveToLibrary: Boolean, note: String? = null): ExerciseChoice =
         if (existing != null) ExerciseChoice.Existing(existing.id, saveToLibrary)
         else ExerciseChoice.New(VariationDraft(baseKey, form.type, form.equipment, form.execution.isUnilateral, form.execution.isAlternating,
-            trackingType, edited ?: muscles, description), saveToLibrary)
+            trackingType, edited ?: muscles, description, note), saveToLibrary)
 }
 
 /**
@@ -61,11 +61,11 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
 
     val saved: List<Exercise> = own.filter { it.inLibrary }
 
-    /** Comuns para o tipo; num tipo novo, as do pai inteiro. */
-    fun equipments(type: VariationType): List<Equipment?> = ofType(type).map { it.form.equipment }.distinct()
+    /** Comuns para o tipo; num tipo novo, as do pai inteiro. As máquinas são uma opção só: os detalhes vêm depois. */
+    fun equipments(type: VariationType): List<Equipment?> = ofType(type).map { it.form.equipment?.family }.distinct()
 
     fun executions(type: VariationType, equipment: Equipment?): List<Execution> =
-        ofType(type).let { all -> all.filter { it.form.equipment == equipment }.ifEmpty { all } }.map { it.form.execution }.distinct()
+        ofType(type).let { all -> all.filter { it.form.equipment?.family == equipment?.family }.ifEmpty { all } }.map { it.form.execution }.distinct()
 
     /** O tipo que já tem este nome, para não criar outro igual. */
     fun typeNamed(name: String): VariationType = ExerciseNames.clean(name).let { clean ->
@@ -89,21 +89,23 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
 
     fun withEquipment(form: VariationForm, equipment: Equipment?): VariationForm = form.copy(equipment = equipment).let { next ->
         val common = executions(next.type, equipment)
-        if (next.execution in common || equipment !in equipments(next.type)) next else next.copy(execution = common.first())
+        if (next.execution in common || equipment?.family !in equipments(next.type)) next else next.copy(execution = common.first())
     }
 
     private fun nearest(form: VariationForm): VariationForm {
         val options = ofType(form.type)
-        val best = options.firstOrNull { it.form.equipment == form.equipment && it.form.execution == form.execution }
-            ?: options.firstOrNull { it.form.equipment == form.equipment } ?: options.firstOrNull() ?: return form
-        return form.copy(equipment = best.form.equipment, execution = best.form.execution)
+        val sameFamily = options.filter { it.form.equipment?.family == form.equipment?.family }
+        val best = sameFamily.firstOrNull { it.form.execution == form.execution } ?: sameFamily.firstOrNull() ?: options.firstOrNull() ?: return form
+        // Os detalhes informados da máquina continuam enquanto for uma máquina.
+        return form.copy(equipment = if (sameFamily.isEmpty()) best.form.equipment else form.equipment, execution = best.form.execution)
     }
 
     fun resolve(form: VariationForm): ResolvedVariation {
         val key = form.key(base.key)
         val existing = own.firstOrNull { it.combination == key }
         val catalog = base.common.firstOrNull { VariationForm(it.type, it.equipment, Execution.of(it.isUnilateral, it.isAlternating)).key(base.key) == key }
-        val like = ofType(form.type).let { all -> all.firstOrNull { it.form.equipment == form.equipment } ?: all.firstOrNull() }
+        val like = ofType(form.type).let { all -> all.firstOrNull { it.form.equipment == form.equipment }
+            ?: all.firstOrNull { it.form.equipment?.family == form.equipment?.family } ?: all.firstOrNull() }
         return ResolvedVariation(form, existing, catalog,
             trackingType = existing?.trackingType ?: catalog?.trackingType ?: like?.trackingType ?: TrackingType.WEIGHT_REPS,
             muscles = existing?.muscles ?: catalog?.muscles ?: like?.muscles ?: MuscleParticipations.NONE,

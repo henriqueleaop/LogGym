@@ -215,6 +215,25 @@
     <string name="muscle_group_calves">Panturrilhas</string>
     <string name="muscle_group_adductors">Adutores</string>
     <string name="muscle_group_abductors">Abdutores</string>
+    <string name="muscle_group_traps_upper">Trapézio superior</string>
+    <string name="muscle_group_traps_mid_lower">Trapézio médio e inferior</string>
+    <string name="muscle_group_biceps_long">Bíceps, cabeça longa</string>
+    <string name="muscle_group_biceps_short">Bíceps, cabeça curta</string>
+    <string name="muscle_group_brachialis">Braquial</string>
+    <string name="muscle_group_triceps_long">Tríceps, cabeça longa</string>
+    <string name="muscle_group_triceps_lateral_medial">Tríceps, lateral e medial</string>
+    <string name="muscle_group_forearm_flexors">Flexores do antebraço</string>
+    <string name="muscle_group_forearm_extensors">Extensores do antebraço</string>
+    <string name="muscle_group_rectus_abdominis">Reto abdominal</string>
+    <string name="muscle_group_obliques">Oblíquos</string>
+    <string name="muscle_group_deep_core">Core profundo</string>
+    <string name="muscle_group_rectus_femoris">Reto femoral</string>
+    <string name="muscle_group_vasti">Vastos</string>
+    <string name="muscle_group_glute_max">Glúteo máximo</string>
+    <string name="muscle_group_glute_med_min">Glúteo médio e mínimo</string>
+    <string name="muscle_group_gastrocnemius">Gastrocnêmio</string>
+    <string name="muscle_group_soleus">Sóleo</string>
+    <string name="muscle_group_tibialis">Tibial anterior</string>
 
     <!-- Textos compartilhados pelas telas -->
     <string name="ui_exercicios">Exercícios</string>
@@ -227,6 +246,11 @@
     <string name="ui_tempo_segundos">Tempo (seg.)</string>
     <string name="ui_carga_e_repeticoes">Carga e repetições</string>
     <string name="ui_minha_observacao">Minha observação</string>
+    <string name="user_note_example">Exemplo: banco no furo 4</string>
+    <string name="user_note_add">Adicionar observação</string>
+    <string name="base_note_title">Observação de %1$s</string>
+    <string name="base_note_hint">Vale para todas as variações e aparece durante o treino.</string>
+    <string name="base_note_edit">Editar observação</string>
     <string name="ui_salvar_observacao">Salvar observação</string>
     <string name="ui_fechar">Fechar</string>
     <string name="ui_excluir">Excluir</string>
@@ -272,7 +296,6 @@
     <string name="ui_mover_1_s_para_baixo">Mover %1$s para baixo</string>
     <string name="ui_excluir_1_s_2">Excluir %1$s</string>
     <string name="ui_adicionar_exercicio">Adicionar exercício</string>
-    <string name="ui_remover_1_s">Remover %1$s</string>
     <string name="ui_series">Séries</string>
     <string name="ui_duracao_por_serie_s">Duração por série (s)</string>
     <string name="ui_rep_min">Rep. mín.</string>
@@ -655,6 +678,11 @@
     <string name="equipment_dumbbells">Dois halteres</string>
     <string name="equipment_dumbbell">Um halter</string>
     <string name="equipment_machine">Máquina</string>
+    <string name="equipment_machine_stack">Máquina de placas</string>
+    <string name="equipment_machine_plates">Máquina de anilhas</string>
+    <string name="equipment_machine_independent">Máquina, lados independentes</string>
+    <string name="equipment_machine_stack_independent">Máquina de placas, lados independentes</string>
+    <string name="equipment_machine_plates_independent">Máquina de anilhas, lados independentes</string>
     <string name="equipment_cable">Polia</string>
     <string name="equipment_cables">Duas polias</string>
     <string name="equipment_smith">Smith</string>
@@ -666,6 +694,16 @@
     <string name="equipment_bodyweight">Peso corporal</string>
     <string name="equipment_dumbbells_hint">Anote a carga de um halter: o volume conta os dois.</string>
     <string name="equipment_cables_hint">Anote a carga de uma polia: o volume conta as duas.</string>
+    <string name="equipment_all">Ver todos</string>
+    <string name="equipment_group_free">Pesos livres</string>
+    <string name="equipment_group_machines">Máquinas e polias</string>
+    <string name="equipment_group_body">Corpo e acessórios</string>
+    <string name="machine_details">Detalhes da máquina (opcional)</string>
+    <string name="machine_stack">Placas</string>
+    <string name="machine_plates">Anilhas</string>
+    <string name="machine_independent">Lados independentes</string>
+    <string name="machine_independent_hint">Cada lado se move separado do outro.</string>
+    <string name="machine_independent_on_hint">Anote a carga de um lado: o volume conta os dois.</string>
     <string name="exercise_prefill_title">Preencher com o último treino</string>
     <string name="exercise_prefill_default">Conforme ajustes</string>
     <string name="exercise_prefill_always">Sempre</string>
@@ -1006,11 +1044,9 @@
     <string name="picker_your_variations">Suas variações</string>
     <string name="picker_type">Variação</string>
     <string name="picker_standard_type">Padrão</string>
-    <string name="picker_new_type">Criar outra</string>
+    <string name="picker_new_type">Nova</string>
     <string name="picker_new_type_name">Nome da variação</string>
     <string name="picker_new_type_hint">Exemplo: Com pausa. O nome do exercício já vem antes.</string>
-    <string name="picker_other_equipment">Outro</string>
-    <string name="picker_other_execution">Outra</string>
     <string name="picker_no_equipment">Não informado</string>
     <string name="picker_other_variation">Criar outra variação</string>
     <string name="picker_trained">Já treinada · último treino em %1$s</string>

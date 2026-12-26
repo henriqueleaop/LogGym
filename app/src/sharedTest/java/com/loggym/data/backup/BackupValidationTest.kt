@@ -43,6 +43,21 @@ class BackupValidationTest {
             assertRejects<IllegalArgumentException>("Catálogo nativo incompatível") { BackupData.validate(db, header(), "test", names) }
         }
     }
+    /** UX-FB-42: parte de uma observação válida e muda um campo por vez. */
+    @Test fun rejectsInvalidBaseNotes(): Unit = runBlocking {
+        database.withTransaction {
+            fun note(base: String, text: String) = row("exercise_base_notes", "id" to 1, "base_key" to base, "note" to text).copy(version = BackupFormat.VERSION)
+            isolated { BackupData.insert(db, note("supino", "x".repeat(80))); BackupData.validate(db, header(), "test", names) }
+            isolated {
+                BackupData.insert(db, note("base:00000000-0000-4000-8000-000000000009", "n"))
+                assertRejects<IllegalArgumentException>("Observação de exercício pai desconhecido") { BackupData.validate(db, header(), "test", names) }
+            }
+            for (text in listOf("", " n", "x".repeat(81))) isolated {
+                assertRejects<IllegalArgumentException>("Observação de exercício pai inválida") { BackupData.insert(db, note("supino", text)) }
+            }
+        }
+    }
+
     /** UX-FB-30: parte de um pai e uma variação válidos e muda um campo por vez. */
     @Test fun rejectsUnknownBaseTypeAndRepeatedVariation(): Unit = runBlocking {
         database.withTransaction {

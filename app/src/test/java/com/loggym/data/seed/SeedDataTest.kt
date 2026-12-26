@@ -1,6 +1,7 @@
 package com.loggym.data.seed
 
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
 import org.junit.Assert.assertEquals
@@ -73,12 +74,30 @@ class SeedDataTest {
         }
     }
 
-    /** O volume dos treinos já feitos depende do equipamento e da execução: a v6 não muda o que cada um conta. */
+    /** UX-FB-42: dividir um grupo não muda quanto cada série conta para ele, nem o principal do exercício. */
+    @Test
+    fun `subgrupos mantem a conta de cada grupo principal`() {
+        val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
+        fun roots(native: NativeExercise) = native.muscles.groups.map(hierarchy::rootOf).toSet().associateWith { hierarchy.contribution(native.muscles, it) }
+        NativeExercises.all.forEach { native ->
+            assertEquals(native.key, roots(native.asOf(6)), roots(native))
+            assertEquals(native.key, hierarchy.rootOf(native.asOf(6).primaryGroup), hierarchy.rootOf(native.primaryGroup))
+            // Marca-se o grupo ou os subgrupos dele, nunca os dois.
+            assertTrue(native.key, native.muscles.groups.none { group -> group in native.muscles.groups.mapNotNull { (it as MuscleGroup).parent } })
+        }
+        // Nenhum subgrupo fica sem exercício que o trabalhe.
+        assertEquals(emptySet<MuscleGroup>(), MuscleGroup.entries.filter { it.parent != null }.toSet() - NativeExercises.available.flatMap { it.muscles.groups }.toSet())
+    }
+
+    /** O volume dos treinos já feitos depende do equipamento e da execução: nem a v6 nem a v7 mudam o que cada um conta. */
     @Test
     fun `equipamentos novos nao mudam o volume publicado`() {
         fun doubles(native: NativeExercise) = com.loggym.domain.logic.SetVolume.doubles(native.isUnilateral, native.isAlternating, native.equipment)
         NativeExercises.all.filter { it.catalogVersion <= 5 }.forEach { assertEquals(it.key, doubles(it.asOf(5)), doubles(it)) }
-        assertEquals(listOf(Equipment.DUMBBELLS, Equipment.CABLES), Equipment.entries.filter { it.isPaired })
+        assertEquals(setOf(Equipment.DUMBBELLS, Equipment.CABLES, Equipment.MACHINE_INDEPENDENT, Equipment.MACHINE_STACK_INDEPENDENT, Equipment.MACHINE_PLATES_INDEPENDENT),
+            Equipment.entries.filter { it.isPaired }.toSet())
+        // Lados independentes dobram: nenhum nativo pode ganhar esse detalhe sem a pessoa escolher.
+        assertTrue(NativeExercises.all.none { it.equipment?.isMachine == true && it.equipment != Equipment.MACHINE })
     }
 
     /** Exercícios com uso real nos dois backups analisados na revisão do catálogo. */

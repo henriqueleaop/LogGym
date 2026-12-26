@@ -29,6 +29,11 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
         lines.removeAll { it.contains("\"recordType\":\"custom_exercise_bases\"") }
         for (i in 1 until lines.size - 1) lines[i] = withoutBases(lines[i])
     }
+    val withoutBaseNotes = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.BASE_NOTES_SINCE } == true
+    if (withoutBaseNotes) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "exercise_base_notes"))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        lines.removeAll { it.contains("\"recordType\":\"exercise_base_notes\"") }
+    }
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -43,7 +48,7 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
     val data = end.getValue("data").jsonObject.let { data ->
         val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned },
-            "custom_exercise_bases".takeIf { withoutBases }) +
+            "custom_exercise_bases".takeIf { withoutBases }, "exercise_base_notes".takeIf { withoutBaseNotes }) +
             (if (withoutVersions) PLAN_VERSION_TABLES else emptySet())
         if (missing.isEmpty()) data else JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - missing)))
     }

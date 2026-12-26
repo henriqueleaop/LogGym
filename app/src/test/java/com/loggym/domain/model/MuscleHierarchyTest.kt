@@ -68,7 +68,11 @@ class MuscleHierarchyTest {
         assertEquals(listOf("chest", "back", "traps", "shoulders", "biceps", "triceps", "forearms", "abs", "quads", "hamstrings", "glutes",
             "calves", "adductors", "abductors"), MuscleGroup.roots.map { it.key })
         assertEquals(mapOf("chest" to listOf("chest_upper", "chest_mid_lower"), "back" to listOf("lats", "upper_back", "lower_back"),
-            "shoulders" to listOf("front_delts", "side_delts", "rear_delts")),
+            "shoulders" to listOf("front_delts", "side_delts", "rear_delts"), "traps" to listOf("traps_upper", "traps_mid_lower"),
+            "biceps" to listOf("biceps_long", "biceps_short", "brachialis"), "triceps" to listOf("triceps_long", "triceps_lateral_medial"),
+            "forearms" to listOf("forearm_flexors", "forearm_extensors"), "abs" to listOf("rectus_abdominis", "obliques", "deep_core"),
+            "quads" to listOf("rectus_femoris", "vasti"), "glutes" to listOf("glute_max", "glute_med_min"),
+            "calves" to listOf("gastrocnemius", "soleus", "tibialis")),
             MuscleGroup.entries.filter { it.parent != null }.groupBy({ it.parent!!.key }, { it.key }))
     }
 }

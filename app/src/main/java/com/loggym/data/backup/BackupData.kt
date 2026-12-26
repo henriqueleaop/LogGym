@@ -106,6 +106,9 @@ internal object BackupData {
             require(CustomExerciseBaseKey.isValid(row.values.getValue("key").jsonPrimitive.content)) { "Identidade de exercício pai inválida" }
             require(row.values.getValue("name").jsonPrimitive.content.let { it == ExerciseNames.clean(it) }) { "Nome de exercício pai inválido" }
         }
+        if (row.table == "exercise_base_notes") row.values.getValue("note").jsonPrimitive.content.let {
+            require(it.isNotEmpty() && it == it.trim() && it.length <= InputRules.USER_NOTE_MAX_LENGTH) { "Observação de exercício pai inválida" }
+        }
         row.values["variation_name"]?.takeIf { it != JsonNull }?.jsonPrimitive?.content?.let {
             require(it.isNotEmpty() && it == ExerciseNames.clean(it)) { "Nome de variação inválido" }
         }
@@ -188,6 +191,9 @@ internal object BackupData {
             require(Converters.decodeFactors(c.getString(0)).keys.all { it is MuscleGroup || it.key in groupKeys }) { "Grupo muscular desconhecido" }
         }
         val customBases = db.query("SELECT `key` FROM custom_exercise_bases").use { c -> buildSet { while(c.moveToNext()) add(c.getString(0)) } }
+        db.query("SELECT base_key FROM exercise_base_notes").use { c -> while(c.moveToNext())
+            require(c.getString(0) in NativeExercises.basesByKey || c.getString(0) in customBases) { "Observação de exercício pai desconhecido" }
+        }
         val combinations = HashSet<VariationKey>()
         val exerciseNames = db.query("SELECT name FROM exercises").use { c -> buildSet { while(c.moveToNext()) add(ExerciseNames.comparisonKey(c.getString(0))) } }
         db.query("SELECT * FROM exercises").use { c -> while(c.moveToNext()) {

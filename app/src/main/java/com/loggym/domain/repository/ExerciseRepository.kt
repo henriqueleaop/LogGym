@@ -22,6 +22,8 @@ data class ExerciseDraft(
     val type: VariationType? = null,
     /** Nome do pai novo, quando [baseKey] é nulo. */
     val newBaseName: String? = null,
+    /** RF-133: nulo mantém a observação atual; em branco apaga. */
+    val note: String? = null,
 ) {
     init { require(!(isUnilateral && isAlternating)) { "Unilateral e alternada são exclusivas." } }
 }
@@ -60,6 +62,9 @@ interface ExerciseRepository {
 
     /** Falso se o nome estiver vazio ou em uso por outro pai. */
     suspend fun renameBase(baseKey: String, name: String): Boolean = false
+
+    /** UX-FB-42: observação do exercício pai, com o mesmo limite da observação da variação; em branco apaga. */
+    suspend fun updateBaseNote(baseKey: String, note: String?) = Unit
 
     /** Tirar da biblioteca não apaga histórico nem tira do plano. */
     suspend fun setInLibrary(exerciseId: Long, inLibrary: Boolean) = Unit

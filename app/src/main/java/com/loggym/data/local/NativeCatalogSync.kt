@@ -35,6 +35,7 @@ object NativeCatalogSync {
         rows.forEach { row -> db.execSQL("DELETE FROM exercises WHERE id = ?1 AND in_library = 0 AND $UNUSED", arrayOf<Any?>(row.id)) }
         ExerciseBaseConversion.separateRepeated(db)
         db.execSQL("DELETE FROM custom_exercise_bases WHERE `key` NOT IN (SELECT base_key FROM exercises)")
+        db.execSQL("DELETE FROM exercise_base_notes WHERE base_key LIKE 'base:%' AND base_key NOT IN (SELECT `key` FROM custom_exercise_bases)")
         db.execSQL(
             """
             UPDATE session_exercises SET (is_unilateral, is_alternating, equipment) =

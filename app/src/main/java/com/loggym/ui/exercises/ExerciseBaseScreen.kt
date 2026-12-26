@@ -26,7 +26,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
 import com.loggym.domain.model.Exercise
-import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.*
 import com.loggym.ui.theme.LogGymSpacing
@@ -63,6 +62,17 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
             item(key = "group") { (base.mainGroup ?: (state.saved + state.others).firstOrNull()?.mainGroup)?.let {
                 Text(it.label(), Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.small), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
+            item(key = "note") {
+                val note = base.note
+                TextButton(onClick = viewModel::openBaseNote, enabled = !busy, contentPadding = PaddingValues(vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = LogGymSpacing.screen).testTag("base-note")) {
+                    if (note == null) Text(stringResource(R.string.user_note_add))
+                    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(note, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Filled.Edit, stringResource(R.string.base_note_edit), Modifier.size(18.dp))
+                    }
+                }
+            }
             item(key = "create") {
                 OutlinedButton(onClick = onCreateVariation, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).testTag("base-create-variation")) {
@@ -110,6 +120,12 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
             )
         }
         is ExerciseDialog.ConfirmDelete -> ConfirmDeleteDialog(current, viewModel::confirmDelete, viewModel::dismissDialog)
+        is ExerciseDialog.BaseNote -> LogGymDialog(onDismissRequest = viewModel::dismissDialog, title = stringResource(R.string.base_note_title, base?.name.orEmpty()),
+            confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::saveBaseNote, Modifier.testTag("base-note-save"), enabled = !busy) },
+            dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog) }, withKeyboard = true) {
+            UserNoteField(current.text, viewModel::onBaseNoteChange, Modifier.testTag("base-note-field"))
+            Text(stringResource(R.string.base_note_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         is ExerciseDialog.RenameBase -> LogGymDialog(onDismissRequest = viewModel::dismissDialog, title = stringResource(R.string.base_rename),
             confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::saveBaseName, enabled = !busy) },
             dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog) }, withKeyboard = true) {
@@ -131,6 +147,7 @@ private fun ExerciseRow(exercise: Exercise, lastTrained: Instant?, enabled: Bool
         supportingContent = {
             Column {
                 ExerciseSubtitle(exercise)
+                ExerciseNoteText(exercise.userNote)
                 lastTrained?.let { Text(stringResource(R.string.base_last_trained, it.formatDay()), style = MaterialTheme.typography.bodySmall) }
                 if (exercise.isEditedNative) Text(resources.getString(R.string.exercise_native_edited), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -196,13 +213,7 @@ internal fun ExerciseDetailsDialog(
             exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
         exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         // RF-133: observação do usuário, inclusive em nativos.
-        OutlinedTextField(
-            value = note,
-            onValueChange = { note = it.take(InputRules.USER_NOTE_MAX_LENGTH) },
-            label = { Text(resources.getString(R.string.ui_minha_observacao)) },
-            supportingText = { Text("${note.length}/${InputRules.USER_NOTE_MAX_LENGTH}") },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        UserNoteField(note, { note = it })
         if (noteChanged) {
             TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
         }

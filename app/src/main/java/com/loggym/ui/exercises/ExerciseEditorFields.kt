@@ -17,11 +17,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import com.loggym.domain.logic.ExerciseSearch
+import com.loggym.ui.components.ChoiceChip
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.ui.exercises.picker.BaseRow
 import com.loggym.ui.exercises.picker.ExerciseLibrary
+import com.loggym.ui.exercises.picker.EquipmentChoice
 import com.loggym.ui.exercises.picker.TypeChoice
+import com.loggym.ui.components.UserNoteField
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Alignment
@@ -41,7 +44,9 @@ import com.loggym.ui.components.label
 import com.loggym.ui.components.optionLabel
 import com.loggym.ui.components.LocalMuscleGroups
 import com.loggym.ui.components.rememberMuscleGroupOptions
-import com.loggym.ui.components.labelRes
+
+/** Sugestões de um exercício que ainda não tem pai. */
+private val usualEquipments = listOf(Equipment.BARBELL, Equipment.DUMBBELLS, Equipment.MACHINE, Equipment.CABLE, Equipment.BODYWEIGHT)
 
 internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
     is SaveExerciseResult.Saved -> null
@@ -86,7 +91,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
         Text(resources.getString(R.string.ui_tipo_de_registro_fixo_apos_criar), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TrackingType.entries.forEach { type ->
-                FilterChip(
+                ChoiceChip(
                     selected = editor.trackingType == type,
                     enabled = editor.editingId == null,
                     onClick = { onChange { it.copy(trackingType = type) } },
@@ -98,7 +103,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 @Composable
-                fun option(label: Int, tag: String, unilateral: Boolean, alternating: Boolean) = FilterChip(
+                fun option(label: Int, tag: String, unilateral: Boolean, alternating: Boolean) = ChoiceChip(
                     selected = editor.isUnilateral == unilateral && editor.isAlternating == alternating,
                     onClick = { onChange { it.copy(isUnilateral = unilateral, isAlternating = alternating) } },
                     label = { Text(resources.getString(label)) },
@@ -111,25 +116,10 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
             if (editor.isUnilateral) Hint(R.string.exercise_unilateral_hint)
             if (editor.isAlternating) Hint(R.string.exercise_alternating_hint)
         }
-        Text(resources.getString(R.string.equipment_title), style = MaterialTheme.typography.labelLarge)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Campo não obrigatório: tocar no escolhido desmarca.
-                Equipment.entries.forEach { equipment ->
-                    FilterChip(
-                        selected = editor.equipment == equipment,
-                        onClick = { onChange { it.copy(equipment = equipment.takeUnless { chosen -> chosen == it.equipment }) } },
-                        label = { Text(resources.getString(equipment.labelRes())) },
-                        modifier = Modifier.testTag("exercise-equipment-${equipment.key}"),
-                    )
-                }
-            }
-            if (editor.trackingType == TrackingType.WEIGHT_REPS) when (editor.equipment) {
-                Equipment.DUMBBELLS -> Hint(R.string.equipment_dumbbells_hint)
-                Equipment.CABLES -> Hint(R.string.equipment_cables_hint)
-                else -> Unit
-            }
-        }
+        // Campo não obrigatório: tocar no escolhido desmarca.
+        val common = remember(library, editor.baseKey, editor.type) { editor.baseKey?.let(library::options)?.equipments(editor.type)?.filterNotNull() }
+        EquipmentChoice(editor.equipment, common?.takeIf { it.isNotEmpty() } ?: usualEquipments, "exercise-equipment", loaded = editor.trackingType == TrackingType.WEIGHT_REPS,
+            bilateral = !editor.isUnilateral && !editor.isAlternating, optional = true) { equipment -> onChange { it.copy(equipment = equipment) } }
         MuscleFields(editor, onChange, onManageGroups)
         OutlinedTextField(
             value = editor.description,
@@ -138,6 +128,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
+        UserNoteField(editor.note, { note -> onChange { it.copy(note = note) } }, Modifier.testTag("exercise-user-note"))
         if (onRestoreOriginal != null) {
             OutlinedButton(onClick = onRestoreOriginal, modifier = Modifier.fillMaxWidth().testTag("exercise-restore")) {
                 Text(resources.getString(R.string.exercise_restore_original))
@@ -198,7 +189,7 @@ internal fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEdito
     Text(stringResource(R.string.ui_grupos_musculares), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { (group) ->
-            FilterChip(
+            ChoiceChip(
                 selected = group in marked,
                 onClick = { onChange { it.toggleGroup(group, hierarchy) } },
                 label = { Text(group.optionLabel()) },
@@ -211,7 +202,7 @@ internal fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEdito
         Text(stringResource(R.string.exercise_subgroups_of, group.label()), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             subgroups.forEach { subgroup ->
-                FilterChip(selected = subgroup in editor.factors, onClick = { onChange { it.toggleGroup(subgroup, hierarchy) } },
+                ChoiceChip(selected = subgroup in editor.factors, onClick = { onChange { it.toggleGroup(subgroup, hierarchy) } },
                     label = { Text(subgroup.optionLabel()) }, modifier = Modifier.testTag("exercise-group-${subgroup.key}"))
             }
         }

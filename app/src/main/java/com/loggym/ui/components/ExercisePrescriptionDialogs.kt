@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -63,7 +63,7 @@ internal fun ColumnScope.TargetFields(form: TargetForm, error: TargetFormError?,
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             RepetitionMode.entries.forEach { mode ->
-                FilterChip(
+                ChoiceChip(
                     selected = form.repetitionMode == mode,
                     onClick = { onChange { it.copy(repetitionMode = mode) } },
                     label = {

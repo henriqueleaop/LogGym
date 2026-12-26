@@ -166,3 +166,11 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         ExerciseBaseConversion.convert(db)
     }
 }
+
+/** UX-FB-42: observação do exercício pai. Nada muda nos dados que já existiam. */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `exercise_base_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `base_key` TEXT NOT NULL, `note` TEXT NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_exercise_base_notes_base_key` ON `exercise_base_notes` (`base_key`)")
+    }
+}

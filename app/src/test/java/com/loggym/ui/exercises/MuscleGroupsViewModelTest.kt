@@ -59,9 +59,9 @@ class MuscleGroupsViewModelTest {
         vm.uiState.awaitFirst { it.custom.size == 1 }
         vm.openCreate()
         assertEquals(MuscleGroup.roots + core, vm.form.awaitFirst { it != null }!!.parents)
-        vm.onNameChange("Oblíquos"); vm.onParentChange(core)
+        vm.onNameChange("Oblíquos da casa"); vm.onParentChange(core)
         val restored = model(state)
-        assertEquals(core, restored.form.awaitFirst { it?.name == "Oblíquos" && it.canSave }!!.parent)
+        assertEquals(core, restored.form.awaitFirst { it?.name == "Oblíquos da casa" && it.canSave }!!.parent)
         // O principal escolhido deixa de valer: não salva até a pessoa escolher outro.
         groups.setArchived(core, true)
         assertFalse(restored.form.awaitFirst { it?.hasInvalidParent == true }!!.canSave)
@@ -69,12 +69,12 @@ class MuscleGroupsViewModelTest {
         restored.form.awaitFirst { it?.canSave == true }
         restored.save(); restored.form.awaitFirst { it == null }; restored.busy.awaitFirst { !it }
         val listed = restored.uiState.awaitFirst { it.custom.size == 2 }
-        assertEquals(core, listed.custom.single { it.name == "Oblíquos" }.parent)
+        assertEquals(core, listed.custom.single { it.name == "Oblíquos da casa" }.parent)
         restored.openEdit(listed.custom.single { it.id == core })
         assertTrue(restored.form.awaitFirst { it?.id == core }!!.parents.isEmpty())
         restored.closeForm()
         restored.requestDelete(listed.custom.single { it.id == core })
-        assertEquals(MuscleGroupDialog.Delete(MuscleGroupDeletion(listed.custom.single { it.id == core }, listOf(listed.custom.single { it.name == "Oblíquos" }))),
+        assertEquals(MuscleGroupDialog.Delete(MuscleGroupDeletion(listed.custom.single { it.id == core }, listOf(listed.custom.single { it.name == "Oblíquos da casa" }))),
             restored.dialog.awaitFirst { it != null })
         assertEquals(listOf("Lombar", "Parte superior das costas"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
     }

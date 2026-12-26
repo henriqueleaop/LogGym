@@ -222,7 +222,10 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("exercise-picker-search").performTextReplacement("Rosca"); compose.hideKeyboard()
         compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type-martelo"); capture("19-folha-rosca")
         choose("variation-type-martelo"); compose.onNodeWithTag("variation-type-martelo").assertIsSelected()
-        choose("variation-equipment-other"); choose("variation-equipment-kettlebell")
+        // UX-FB-42: a lista completa abre à parte, e o que foi escolhido nela passa a aparecer entre as opções.
+        compose.onNodeWithTag("variation-equipment-kettlebell").assertDoesNotExist()
+        choose("variation-equipment-all"); waitTag("variation-equipment-option-kettlebell"); capture("19b-todos-os-equipamentos")
+        choose("variation-equipment-option-kettlebell")
         status("Rosca martelo com kettlebell", "Variação nova, com histórico próprio")
         compose.onNodeWithTag("variation-save").performScrollTo().assertIsOff()
         // Rotação: a escolha continua na folha.
@@ -254,6 +257,37 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(5, items().size)
     }
 
+
+    /** UX-FB-42: placas, anilhas e lados independentes fazem outra variação, com a observação dela e a do exercício no treino. */
+    @Test fun machineDetailsAndNotesFollowTheExerciseIntoTheWorkout() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        fun choose(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        library()
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("Leg press"); compose.hideKeyboard(); compose.openBase("Leg press")
+        waitTag("base-note"); compose.onNodeWithTag("base-note").performClick(); waitTag("base-note-field")
+        compose.onNodeWithTag("base-note-field").performTextReplacement("pés no alto"); compose.onNodeWithTag("base-note-save").performClick()
+        compose.waitForNode("pés no alto"); compose.hideKeyboard(); capture("22-observacao-do-pai")
+        compose.pressBackWhenWindowFocused(); waitTag("exercise-library-list")
+
+        tab("plans"); compose.onNodeWithTag("plans-subtab-plans").performClick(); compose.clickNode("Plano S18")
+        compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("Leg press"); compose.hideKeyboard()
+        compose.openBase("Leg press", "exercise-picker-list"); waitTag("variation-equipment-machine")
+        choose("variation-equipment-machine"); choose("variation-equipment-load-plates")
+        compose.onNodeWithTag("variation-equipment-load-plates").assertIsSelected(); choose("variation-equipment-independent")
+        compose.onNodeWithTag("variation-equipment-independent").assertIsOn()
+        compose.onNode(hasText("Anote a carga de um lado: o volume conta os dois.", substring = true)).assertExists(); capture("23-detalhes-da-maquina")
+        choose("variation-note-add"); compose.onNodeWithTag("variation-note").performScrollTo().performTextReplacement("furo 3"); compose.hideKeyboard()
+        compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val added = items().last().exercise
+        assertEquals(listOf(Equipment.MACHINE_PLATES_INDEPENDENT, "furo 3"), listOf(added.equipment, added.userNote))
+
+        androidx.test.espresso.Espresso.pressBack(); startWorkout()
+        val row = draft().exercises.single { it.exerciseId == added.id }.id
+        compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-standing-note-$row")) }.isSuccess }
+        compose.onNodeWithTag("exercise-standing-note-$row").assert(hasContentDescription("pés no alto · furo 3", substring = true)); capture("24-observacao-no-treino")
+    }
 
     /** UX-FB-33: a mesma busca na biblioteca, no plano e no treino, sem tradução literal e com o exato primeiro. */
     @Test fun searchFindsRealNamesAndPutsTheExactOneFirst() {
@@ -299,7 +333,10 @@ class UnilateralAndCatalogFlowTest {
         waitTag("exercise-edit-$custom"); compose.onNodeWithTag("exercise-edit-$custom").performClick()
         waitName("Puxador S20")
         compose.onNodeWithTag("exercise-equipment-cable").performScrollTo().assertIsSelected()
-        compose.onNodeWithTag("exercise-equipment-cables").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("exercise-equipment-all").performScrollTo().performClick(); waitTag("exercise-equipment-option-cables")
+        compose.onNodeWithTag("exercise-equipment-option-cable").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("exercise-equipment-option-cables").performScrollTo().performClick()
+        waitTag("exercise-equipment-cables"); compose.onNodeWithTag("exercise-equipment-cables").performScrollTo().assertIsSelected()
         compose.onNodeWithTag("exercise-equipment-cable").assertIsNotSelected()
         // Equipamento não é obrigatório: tocar no escolhido desmarca.
         compose.onNodeWithTag("exercise-equipment-cables").performClick().assertIsNotSelected(); capture("13b-sem-equipamento")

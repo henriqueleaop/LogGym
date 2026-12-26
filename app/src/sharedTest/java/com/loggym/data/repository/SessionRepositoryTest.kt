@@ -150,7 +150,11 @@ class SessionRepositoryTest {
             ExerciseDraft("V unilateral", equipment = Equipment.DUMBBELLS, isUnilateral = true) to 400.0,
             ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0,
             ExerciseDraft("V duas polias", equipment = Equipment.CABLES) to 400.0,
-            ExerciseDraft("V duas polias unilateral", equipment = Equipment.CABLES, isUnilateral = true) to 400.0)
+            ExerciseDraft("V duas polias unilateral", equipment = Equipment.CABLES, isUnilateral = true) to 400.0) +
+            // UX-FB-42: placas ou anilhas não mudam a conta; lados independentes contam os dois, sem acumular com a execução.
+            Equipment.entries.filter { it.isMachine }.flatMap { machine ->
+                listOf(ExerciseDraft("V ${machine.key}", equipment = machine) to if (machine.hasIndependentSides) 400.0 else 200.0,
+                    ExerciseDraft("V ${machine.key} unilateral", equipment = machine, isUnilateral = true) to 400.0) }
         for ((draft, expected) in drafts) {
             val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
             val session = start()

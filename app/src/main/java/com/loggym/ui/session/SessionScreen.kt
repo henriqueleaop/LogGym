@@ -447,6 +447,7 @@ fun SessionScreen(
                                     onReplace = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceExercise(exercise.id) },
                                     onReplaceVariation = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceVariation(exercise.id) },
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
+                                    standingNote = library.standingNote(exercise.exerciseId),
                                 ) {
                                     SetTilesRow(exercise, state.entries, state.busy,
                                         onPrimary = { target ->
