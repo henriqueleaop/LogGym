@@ -42,6 +42,19 @@ class ExerciseLibraryViewModelTest {
         assertEquals(setOf("library-query", "library-group"), restoredHandle.keys())
     }
 
+    /** O filtro por subgrupo não depende de a pessoa já ter salvo alguma variação. */
+    @Test
+    fun `subgrupo acha os pais pelas variacoes comuns do catalogo`() = runTest {
+        database.close()
+        database = inMemoryDatabase(full = false)
+        repository = ExerciseRepositoryImpl(database, database.exerciseDao())
+        val viewModel = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups())
+        assertTrue(viewModel.uiState.awaitFirst { !it.isLoading }.usedGroups.containsAll(listOf(MuscleGroup.LATS, MuscleGroup.UPPER_BACK)))
+        viewModel.onGroupFilterChange(MuscleGroup.LATS)
+        val found = viewModel.uiState.awaitFirst { !it.isLoading && it.groupFilter == MuscleGroup.LATS }.matches.map { it.base.name }
+        assertTrue(found.toString(), "Puxada" in found && "Supino" !in found && "Encolhimento" !in found)
+    }
+
     /** UX-FB-30: a biblioteca só tem pais; um personalizado aparece pelo pai dele e um retirado, só para quem o usa. */
     @Test
     fun `biblioteca lista os 48 pais e os do usuario`() = runTest {

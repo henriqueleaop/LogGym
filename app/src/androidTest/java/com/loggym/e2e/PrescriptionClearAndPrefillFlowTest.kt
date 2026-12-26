@@ -29,7 +29,8 @@ class PrescriptionClearAndPrefillFlowTest {
         click("Novo plano"); type("Plano S4"); click("Criar")
         click("Ativar este plano")
         click("Adicionar divisão"); type("Misto S4"); click("Salvar")
-        click("Adicionar exercício"); type("agachamento livre"); click("Agachamento livre")
+        click("Adicionar exercício"); type("agachamento livre"); compose.hideKeyboard()
+        compose.openBase("Agachamento", "exercise-picker-list"); compose.awaitTag("variation-confirm")
         click("Usar padrão (3 × 8–12, 1:30)")
         click("Fixas")
         compose.onNodeWithText("Repetições").performTextReplacement("10")
@@ -37,7 +38,7 @@ class PrescriptionClearAndPrefillFlowTest {
         click("+15 s")
         compose.onNodeWithText("52").assertExists()
         click("−15 s")
-        click("Salvar")
+        compose.onNodeWithTag("variation-confirm").performClick()
         waitFor("3 × 10 · 0:37")
         click("Adicionar exercício"); type("busca cancelada")
         click("Cadastrar exercício"); click("Cancelar")
@@ -52,10 +53,12 @@ class PrescriptionClearAndPrefillFlowTest {
         click("Salvar")
         waitFor("Prancha S4")
         assertEquals(1, runBlocking { plans.observeActivePlan().first()!!.workouts.single().exercises.size })
-        click("Prancha S4")
+        // O exercício recém-cadastrado já abre escolhido.
         click("Usar padrão (3 × 30 s, 1:30)")
         compose.onNodeWithText("Segundos").performTextReplacement("37")
-        click("Salvar"); androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); click("Iniciar")
+        compose.hideKeyboard(); compose.onNodeWithTag("variation-confirm").performClick(); waitFor("3 × 0:30 · 0:37")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("variation-sheet").fetchSemanticsNodes().isEmpty() }
+        compose.pressBackWhenWindowFocused(); waitFor("Usar um plano pronto"); compose.pressBackWhenWindowFocused(); click("Iniciar")
         openSet(1, "Agachamento livre")
         typeIn("Carga da série 1, em kg", "0"); typeIn("Repetições da série 1", "0")
         runBlocking { preferences.setThemeMode(ThemeMode.DARK) }

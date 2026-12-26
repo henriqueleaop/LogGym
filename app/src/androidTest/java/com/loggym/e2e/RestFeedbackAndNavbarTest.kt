@@ -78,14 +78,13 @@ class RestFeedbackAndNavbarTest {
         val planId = plans.createPlan("Plano Feedback")
         plans.setActivePlan(planId)
         val workoutId = plans.addWorkout(planId, "Treino A")
-        val exercise = exercises.observeAll().first().first()
         plans.addExerciseToWorkout(
             workoutId = workoutId,
-            exerciseId = exercise.id,
+            choice = nativeChoice("Supino reto com barra"),
             // S16: concluir a última série não inicia descanso; a segunda série mantém o cenário.
             target = ExerciseTarget.Repetitions(2, 8, 12, Duration.ofSeconds(45)),
         )
-        exercise.name
+        "Supino reto com barra"
     }
 
     @Test

@@ -36,7 +36,7 @@ class WeekStartFlowTest {
             // Sem treinos o Histórico mostra só o estado vazio, sem calendário.
             val plan = plans.createPlan("Plano"); plans.setActivePlan(plan)
             val workout = plans.addWorkout(plan, "A")
-            plans.addExerciseToWorkout(workout, exercises.observeAll().first().first { it.trackingType == TrackingType.WEIGHT_REPS }.id, InputRules.DEFAULT_TARGET)
+            plans.addExerciseToWorkout(workout, nativeChoice("Supino reto com barra"), InputRules.DEFAULT_TARGET)
             sessions.startSession(workout)
             val draft = sessions.observeDraft().first()!!
             sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, SetValues(20.0, 10), true)

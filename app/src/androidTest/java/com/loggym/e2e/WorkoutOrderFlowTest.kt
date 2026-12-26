@@ -30,7 +30,7 @@ class WorkoutOrderFlowTest {
         hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
         runBlocking {
             val plan = plans.createPlan("Plano"); plans.setActivePlan(plan)
-            val exercise = exercises.observeAll().first().first { it.trackingType == TrackingType.WEIGHT_REPS }.id
+            val exercise = nativeChoice("Supino reto com barra")
             ids = listOf("Push", "Pull", "Braços").map { name -> plans.addWorkout(plan, name).also { plans.addExerciseToWorkout(it, exercise, InputRules.DEFAULT_TARGET) } }
             sessions.startSession(ids[0]); val draft = sessions.observeDraft().first()!!
             sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, SetValues(20.0, 10), true); sessions.finishSession(draft.id)

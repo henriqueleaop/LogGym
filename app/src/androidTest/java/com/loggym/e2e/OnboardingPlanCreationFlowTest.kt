@@ -69,13 +69,24 @@ class OnboardingPlanCreationFlowTest {
             composeRule.onAllNodes(hasTestTag("plans-subtab-exercises")).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("plans-subtab-exercises").performClick().assertIsSelected()
+        // O exercício pai da busca traz a variação encontrada; criada sem mudanças, ela é a do catálogo.
         typeInto("stiff")
+        composeRule.hideKeyboard()
+        composeRule.openBase("Levantamento terra")
+        waitFor("Variações salvas")
+        click("Criar variação")
+        composeRule.awaitTag("variation-type-stiff")
+        composeRule.onNodeWithTag("variation-type-stiff").performScrollTo().performClick()
+        composeRule.onNodeWithTag("exercise-equipment-barbell").performScrollTo().assertIsSelected()
+        click("Salvar")
         click("Stiff com barra")
         waitFor("Exercício nativo")
         waitFor("Minha observação")
         waitFor("Editar")
         assertAbsent("Excluir")
         click("Fechar")
+        composeRule.pressBackWhenWindowFocused()
+        composeRule.awaitTag("exercise-library-list")
         composeRule.pressBackWhenWindowFocused()
         // Primeiro Voltar pode apenas fechar o IME da busca; a aba é o retorno explícito à raiz.
         composeRule.waitUntil(15_000) {
@@ -97,10 +108,9 @@ class OnboardingPlanCreationFlowTest {
         click("Salvar")
         waitFor("Treino A")
         click("Adicionar exercício")
-        typeInto("agachamento livre")
-        click("Agachamento livre")
-        click("Usar padrão (3 × 8–12, 1:30)")
-        click("Salvar")
+        composeRule.addExercise("agachamento livre", "Agachamento", "Usar padrão (3 × 8–12, 1:30)") {
+            composeRule.onNode(hasText("Agachamento livre") and hasText("Variação nova, com histórico próprio")).performScrollTo().assertIsDisplayed()
+        }
         waitFor("3 × 8–12 · 1:30")
 
         // Home: inicia o treino da divisão criada (RF-58).

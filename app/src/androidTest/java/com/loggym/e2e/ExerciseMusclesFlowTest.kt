@@ -39,10 +39,10 @@ class ExerciseMusclesFlowTest {
         hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
-            pulldown = exercises.observeAll().first().single { it.name == PULLDOWN }.id
             val plan = plans.createPlan("Plano S21"); plans.setActivePlan(plan)
             val workout = plans.addWorkout(plan, "Costas S21")
-            plans.addExerciseToWorkout(workout, pulldown, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(60)))
+            plans.addExerciseToWorkout(workout, nativeChoice(PULLDOWN), ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(60)))
+            pulldown = exercises.observeAll().first().single { it.name == PULLDOWN }.id
             sessions.startSession(workout)
             val draft = sessions.observeDraft().first()!!
             draft.exercises.single().sets.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(50.0, 10), true) }
@@ -76,8 +76,7 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithTag("exercise-factor-biceps").performScrollTo().assertTextContains("0.25")
         compose.onNodeWithText("Salvar").performClick()
         compose.waitUntil(10_000) { exercise().muscles.contribution(MuscleGroup.BICEPS) == 25 }
-        compose.awaitTag("exercise-library-list")
-        find(PULLDOWN)
+        compose.awaitTag("exercise-row-$pulldown")
         compose.onNode(hasTestTag("exercise-row-$pulldown") and hasText("Nativo · editado", substring = true)).assertExists()
         capture("04-nativo-editado")
 
@@ -201,10 +200,10 @@ class ExerciseMusclesFlowTest {
         compose.awaitTag("muscle-subfilter-row"); capture("17-filtro-subgrupos")
         compose.onNodeWithTag("muscle-subfilter-row").performScrollToNode(hasTestTag("muscle-filter-lats"))
         compose.onNodeWithTag("muscle-filter-lats").performClick().assertIsSelected()
-        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("exercise-row-$pulldown"))
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag(PULLDOWN_BASE))
         compose.onNodeWithTag("muscle-subfilter-row").performScrollToNode(hasTestTag("muscle-filter-upper_back"))
         compose.onNodeWithTag("muscle-filter-upper_back").performClick().assertIsSelected()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-row-$pulldown").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(PULLDOWN_BASE).fetchSemanticsNodes().isEmpty() }
     }
 
     /** Excluir um subgrupo em uso, a partir do formulário do exercício: o aviso mostra o impacto e o total de Costas não muda. */
@@ -238,7 +237,7 @@ class ExerciseMusclesFlowTest {
         compose.onNodeWithTag("exercise-factor-back").performScrollTo().assertTextContains("1"); capture("19-editor-depois")
         compose.onNodeWithTag("exercise-factor-lats").performScrollTo().assertTextContains("0,4")
         compose.onNodeWithText("Cancelar").performClick()
-        compose.awaitTag("exercise-library-list")
+        compose.awaitTag("exercise-row-$pulldown")
         history("Costas", "3", "1500 kg", "1.500 kg")
         history("Dorsais", "1,2", "600 kg", parent = "back")
     }
@@ -298,13 +297,13 @@ class ExerciseMusclesFlowTest {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(name)
         compose.hideKeyboard()
         compose.waitUntil(15_000) {
-            runCatching { compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("exercise-row-$pulldown")) }.isSuccess
+            runCatching { compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag(PULLDOWN_BASE)) }.isSuccess
         }
+        compose.openBase("Puxada"); compose.awaitTag("exercise-row-$pulldown")
     }
 
     private fun openEditor() {
         if (compose.onAllNodesWithTag("exercise-edit-$pulldown").fetchSemanticsNodes().isEmpty()) find(PULLDOWN)
-        // O botão "Novo exercício" pode cobrir a linha em tela pequena: a ação semântica não depende da posição.
         compose.onNodeWithTag("exercise-edit-$pulldown").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.awaitTag("exercise-group-back")
     }
@@ -335,7 +334,13 @@ class ExerciseMusclesFlowTest {
         compose.onNode(summary and hasText("Séries equivalentes")).assertExists()
     }
 
-    private fun tab(name: String) {
+    /** O exercício pai cobre a navegação principal: volta à biblioteca antes de trocar de aba. */
+    private fun leaveBase() {
+        if (compose.onAllNodesWithTag("exercise-base-list").fetchSemanticsNodes().isEmpty()) return
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        compose.awaitTag("exercise-library-list")
+    }
+    private fun tab(name: String) { leaveBase(); 
         compose.awaitTag("tab-$name"); compose.onNodeWithTag("tab-$name").performClick(); compose.waitForIdle()
     }
 
@@ -351,5 +356,5 @@ class ExerciseMusclesFlowTest {
         }
     }
 
-    private companion object { const val PULLDOWN = "Puxada frontal" }
+    private companion object { const val PULLDOWN = "Puxada frontal"; const val PULLDOWN_BASE = "base-puxada_vertical" }
 }

@@ -100,8 +100,9 @@ class HistoryInsightsFlowTest {
         capture("04-edicao")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("history-add-exercise"))
         compose.onNodeWithTag("history-add-exercise").performClick()
-        compose.waitForNode("Panturrilha S17"); capture("05-seletor")
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("extra s17"); compose.clickNode("Extra S17")
+        waitTag("exercise-picker-list"); capture("05-seletor")
+        // No histórico não há meta: a folha só confirma a variação.
+        compose.addExercise("extra s17", "Extra S17", target = null)
         compose.waitForNode("Salvar"); capture("06-serie-vazia")
         compose.clickNode("Salvar")
         assertEquals(listOf("Passada S17", "Panturrilha S17", "Extra S17"), runBlocking { sessions.observeSession(latest).first()!!.exercises.map { it.name } })
@@ -116,7 +117,9 @@ class HistoryInsightsFlowTest {
 
         tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); compose.waitForNode("Novo exercício")
         capture("08-biblioteca")
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard(); compose.clickNode("Panturrilha S17")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard()
+        compose.openBase("Panturrilha S17"); compose.awaitTag("exercise-base-list")
+        compose.onNode(hasText("Panturrilha S17") and hasClickAction()).performClick()
         waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()
         waitTag("exercise-history-tab-PROGRESS"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected()

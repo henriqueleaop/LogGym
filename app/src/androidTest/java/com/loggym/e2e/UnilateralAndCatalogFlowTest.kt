@@ -43,17 +43,18 @@ class UnilateralAndCatalogFlowTest {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             planId = plans.createPlan("Plano S18"); plans.setActivePlan(planId)
             val workout = plans.addWorkout(planId, "Costas")
-            bench = exercises.observeAll().first().single { it.name == "Supino reto com barra" }.id
             row = create(ExerciseDraft("Serrote S18", MuscleParticipations.of(MuscleGroup.BACK), isUnilateral = true, equipment = Equipment.DUMBBELL))
             plank = create(ExerciseDraft("Lateral S18", MuscleParticipations.of(MuscleGroup.ABS), trackingType = TrackingType.TIME, isUnilateral = true))
             plans.addExerciseToWorkout(workout, row, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(90), sideRestSeconds = 60))
             plans.addExerciseToWorkout(workout, plank, ExerciseTarget.Timed(1, 30, Duration.ofSeconds(60), sideRestSeconds = 40))
-            plans.addExerciseToWorkout(workout, bench, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
+            plans.addExerciseToWorkout(workout, nativeChoice("Supino reto com barra"), ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
+            bench = exercises.observeAll().first().single { it.name == "Supino reto com barra" }.id
         }
         compose.clickNode("Pular por enquanto")
     }
 
     private suspend fun create(draft: ExerciseDraft) = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
+    private suspend fun baseOf(id: Long) = exercises.observeAll().first().single { it.id == id }.baseKey
     private fun draft() = runBlocking { sessions.observeDraft().first()!! }
 
     @Test fun eachSideIsConfirmedAloneAndRestsStartByThemselves() {
@@ -174,57 +175,91 @@ class UnilateralAndCatalogFlowTest {
         capture("06-finalizar-com-um-lado")
     }
 
-    @Test fun libraryGroupsByParentAndCustomExercisesHaveDirectActions() {
+    /** UX-FB-30: a biblioteca só tem exercícios pai; as variações e as ações delas ficam dentro de cada um. */
+    @Test fun libraryListsParentsAndEachOneHoldsItsVariations() {
         library()
-        waitTag("exercise-edit-$row"); capture("07-biblioteca")
-        compose.onNodeWithTag("exercise-edit-$row").assertContentDescriptionEquals("Editar Serrote S18").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
-        compose.onNodeWithTag("exercise-delete-$row").assertContentDescriptionEquals("Excluir Serrote S18").assertWidthIsAtLeast(androidx.compose.ui.unit.Dp(48f))
-        assertTrue(compose.onAllNodesWithText("Personalizado").fetchSemanticsNodes().isEmpty())
-
         val list = compose.onNodeWithTag("exercise-library-list")
-        list.performScrollToNode(hasTestTag("family-supino")); clearOfNewButton(list, "family-supino")
-        compose.onNodeWithTag("family-supino").performClick()
-        // Aberta, a família sobe e já mostra variações.
-        val firstVariant = runBlocking { exercises.observeAll().first().filter { it.catalog?.parentKey == "supino" }.minBy { it.name }.id }
-        waitTag("exercise-row-$firstVariant"); capture("08-familia-aberta")
-        compose.onNodeWithTag("family-supino").assertIsDisplayed()
-        list.performScrollToNode(hasTestTag("exercise-row-$bench"))
+        waitTag("base-abdominal"); capture("07-biblioteca")
+        assertTrue(compose.onAllNodesWithText("Supino reto com barra").fetchSemanticsNodes().isEmpty())
+        list.performScrollToNode(hasTestTag("base-supino"))
+        compose.onNode(hasTestTag("base-supino") and hasText("1 variação salva", substring = true)).assertExists()
+        // Só o que a pessoa usa ou salvou fica gravado.
+        assertEquals(setOf(bench, row, plank), runBlocking { exercises.observeAll().first() }.map { it.id }.toSet())
+
+        compose.openBase("Supino"); waitTag("exercise-row-$bench"); capture("08-pai-aberto")
         // UX-FB-21: o nativo também pode ser editado, mas nunca excluído.
         compose.onNodeWithTag("exercise-edit-$bench").assertExists()
         assertTrue(compose.onAllNodesWithTag("exercise-delete-$bench").fetchSemanticsNodes().isEmpty())
-        // Trocar de aba e recriar a tela preservam a família; Voltar recolhe antes de sair da biblioteca.
-        compose.activityRule.scenario.recreate()
-        waitTag("exercise-row-$bench")
-        androidx.test.espresso.Espresso.pressBack()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-row-$bench").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("exercise-library-list").assertExists()
+        compose.activityRule.scenario.recreate(); waitTag("exercise-row-$bench")
+        // Sair da biblioteca não tira do plano: a variação só muda de lugar na tela do pai.
+        compose.onNodeWithTag("exercise-row-$bench").performClick()
+        compose.waitForNode("Exercício nativo"); compose.clickNode("Remover da biblioteca"); compose.clickNode("Fechar")
+        waitTag("base-others"); assertTrue(compose.onAllNodesWithTag("exercise-row-$bench").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("base-others").performClick(); waitTag("exercise-row-$bench"); capture("08b-fora-da-biblioteca")
+        assertEquals(3, runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size })
+        compose.onNodeWithTag("exercise-row-$bench").performClick()
+        compose.clickNode("Salvar na biblioteca"); compose.clickNode("Fechar")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-others").fetchSemanticsNodes().isEmpty() }
+        androidx.test.espresso.Espresso.pressBack(); waitTag("exercise-library-list")
 
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("barra supino")
-        compose.hideKeyboard()
-        // Em tela pequena o resultado pode ficar abaixo do visível.
-        compose.waitUntil(15_000) { runCatching { list.performScrollToNode(hasTestTag("exercise-row-$bench")) }.isSuccess }
-        capture("09-busca"); clearOfNewButton(list, "exercise-row-$bench")
-        compose.onNodeWithTag("exercise-row-$bench").performClick()
-        compose.waitForNode("Variação de Supino")
-        compose.clickNode("Fechar")
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("")
-        compose.hideKeyboard()
-        waitTag("exercise-delete-$row")
-        compose.onNodeWithTag("exercise-delete-$row").performClick()
+        compose.hideKeyboard(); waitTag("base-supino"); capture("09-busca")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("serrote")
+        compose.hideKeyboard(); compose.openBase("Serrote S18"); waitTag("exercise-edit-$row")
+        compose.onNodeWithTag("exercise-edit-$row").assertContentDescriptionEquals("Editar Serrote S18").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+        compose.onNodeWithTag("exercise-delete-$row").assertContentDescriptionEquals("Excluir Serrote S18").assertWidthIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
         compose.clickNode("Cancelar")
         compose.onNodeWithTag("exercise-edit-$row").performClick()
         waitName("Serrote S18")
     }
 
+    /** UX-FB-30: "Rosca" → Martelo → equipamento e execução, tudo na mesma folha, com a chave da biblioteca desligada. */
+    @Test fun guidedChoiceBuildsVariationsWithTheirOwnHistory() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        fun picker() { compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list") }
+        fun choose(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+        tab("plans"); compose.clickNode("Plano S18"); picker()
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("Rosca"); compose.hideKeyboard()
+        compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type-martelo"); capture("19-folha-rosca")
+        choose("variation-type-martelo"); compose.onNodeWithTag("variation-type-martelo").assertIsSelected()
+        choose("variation-equipment-other"); choose("variation-equipment-kettlebell")
+        status("Rosca martelo com kettlebell", "Variação nova, com histórico próprio")
+        compose.onNodeWithTag("variation-save").performScrollTo().assertIsOff()
+        // Rotação: a escolha continua na folha.
+        compose.activityRule.scenario.recreate(); waitTag("variation-equipment-kettlebell")
+        compose.onNodeWithTag("variation-equipment-kettlebell").assertIsSelected(); capture("20-variacao-nova")
+        compose.clickNode("Usar padrão (3 × 8–12, 1:30)")
+        compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val created = items().last().exercise
+        assertEquals(listOf("Rosca martelo com kettlebell", "rosca_de_biceps", Equipment.KETTLEBELL, false), listOf(created.name, created.baseKey, created.equipment, created.inLibrary))
+
+        // A mesma combinação é o mesmo exercício; outro equipamento é outro.
+        picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type-martelo")
+        choose("variation-type-martelo"); compose.onNodeWithTag("variation-equipment-dumbbells").performScrollTo().assertIsSelected()
+        choose("variation-save"); compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 5 }
+        val saved = items().last().exercise
+        assertTrue(saved.inLibrary); assertNotEquals(created.id, saved.id); assertEquals(created.baseKey, saved.baseKey)
+
+        // Na próxima vez, a salva é um atalho e a folha avisa que ela já existe.
+        picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("saved-variation-${saved.id}"); capture("21-suas-variacoes")
+        assertTrue(compose.onAllNodesWithTag("saved-variation-${created.id}").fetchSemanticsNodes().isEmpty())
+        choose("saved-variation-${saved.id}")
+        status("Rosca martelo com halteres", "Já cadastrada, ainda sem treinos")
+        assertEquals(5, items().size)
+    }
+
+
     /** UX-FB-33: a mesma busca na biblioteca, no plano e no treino, sem tradução literal e com o exato primeiro. */
     @Test fun searchFindsRealNamesAndPutsTheExactOneFirst() {
         fun top(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
         fun type(text: String) { compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(text); compose.hideKeyboard() }
-        val (bug, weighted) = runBlocking { exercises.observeAll().first().let { all -> listOf("Dead bug", "Dead bug com halter").map { name -> all.single { it.name == name }.id } } }
+        val other = runBlocking { baseOf(create(ExerciseDraft("Dead bug da casa", MuscleParticipations.of(MuscleGroup.ABS)))) }
         library()
         for (text in listOf("Dead Bug", "deadbug")) {
-            type(text); waitTag("exercise-row-$bug"); waitTag("exercise-row-$weighted")
-            assertTrue(text, top("exercise-row-$bug") < top("exercise-row-$weighted"))
+            type(text); waitTag("base-dead_bug"); waitTag("base-$other")
+            assertTrue(text, top("base-dead_bug") < top("base-$other"))
         }
         capture("15-busca-dead-bug")
         type("inseto"); compose.waitForNode("Nenhum exercício encontrado."); capture("16-busca-sem-traducao")
@@ -233,30 +268,30 @@ class UnilateralAndCatalogFlowTest {
         tab("plans"); compose.onNodeWithTag("plans-subtab-plans").performClick()
         compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
         type("inseto"); compose.waitForNode("Nenhum exercício encontrado.")
-        type("puxada alta neutra"); compose.waitForNode("Puxada frontal com pegada neutra média"); capture("17-busca-no-plano")
+        type("puxada alta neutra"); compose.waitForNode("Puxada"); compose.onNode(hasTestTag("base-puxada_vertical") and hasText("Pegada neutra", substring = true)).assertExists(); capture("17-busca-no-plano")
         compose.clickNode("Cancelar"); androidx.test.espresso.Espresso.pressBack()
 
         startWorkout()
         compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
-        type("deadbug"); compose.waitForNode("Dead bug")
+        type("deadbug"); waitTag("base-dead_bug")
         type("inseto"); compose.waitForNode("Nenhum exercício encontrado.")
     }
 
     /** RF-220: o crossover aparece como "Duas polias", e um personalizado pode ser marcado assim, com a dica da carga. */
     @Test fun pairedCablesAreShownAndCanBeChosenForCustomExercises() {
         val custom = runBlocking { create(ExerciseDraft("Puxador S20", MuscleParticipations.of(MuscleGroup.CHEST), equipment = Equipment.CABLE)) }
-        val native = runBlocking { exercises.observeAll().first().single { it.name == "Crossover na polia" }.id }
         library()
         val list = compose.onNodeWithTag("exercise-library-list")
-        fun search(text: String, id: Long) {
+        fun search(text: String, base: String) {
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(text)
             compose.hideKeyboard()
-            compose.waitUntil(15_000) { runCatching { list.performScrollToNode(hasTestTag("exercise-row-$id")) }.isSuccess }
+            compose.waitUntil(15_000) { runCatching { list.performScrollToNode(hasTestTag("base-$base")) }.isSuccess }
         }
-        search("crossover", native); capture("12-crossover")
-        compose.onNode(hasTestTag("exercise-row-$native") and hasText("Duas polias", substring = true)).assertExists()
+        search("crossover", "crucifixo"); capture("12-crossover")
+        compose.onNode(hasTestTag("base-crucifixo") and hasText("Duas polias", substring = true)).assertExists()
 
-        search("Puxador S20", custom)
+        search("Puxador S20", runBlocking { baseOf(custom) })
+        compose.openBase("Puxador S20")
         waitTag("exercise-edit-$custom"); compose.onNodeWithTag("exercise-edit-$custom").performClick()
         waitName("Puxador S20")
         compose.onNodeWithTag("exercise-equipment-cable").performScrollTo().assertIsSelected()
@@ -269,7 +304,7 @@ class UnilateralAndCatalogFlowTest {
         capture("13-duas-polias")
         compose.onNodeWithText("Salvar").performClick()
         compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first().single { it.id == custom }.equipment } == Equipment.CABLES }
-        waitTag("exercise-library-list")
+        waitTag("exercise-row-$custom")
     }
 
     /** O tempo mostrado ao concluir a última série fica parado e é o que vai para o histórico. */
@@ -404,19 +439,20 @@ class UnilateralAndCatalogFlowTest {
         assertTrue(compose.onAllNodesWithTag("target-side-rest").fetchSemanticsNodes().isEmpty())
     }
 
-    @Test fun pickerUsesTheSameTreeAndSelectsTheExerciseJustCreated() {
+    @Test fun pickerOpensTheVariationAndSelectsTheExerciseJustCreated() {
         tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício")
         waitTag("exercise-picker-list")
-        compose.onNodeWithTag("exercise-picker-list").performScrollToNode(hasTestTag("family-agachamento"))
-        compose.onNodeWithTag("family-agachamento").performClick()
-        // Tocar no pai só abre as variações: nada é escolhido.
-        compose.waitForNode("Agachamento livre"); capture("14-seletor")
+        compose.openBase("Agachamento", "exercise-picker-list")
+        // Tocar no pai só abre a folha da variação: nada é escolhido até confirmar.
+        waitTag("variation-sheet"); capture("14-seletor")
         assertEquals(3, runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size })
+        compose.clickNode("Voltar à lista")
         compose.clickNode("Cadastrar exercício")
         compose.onNodeWithText("Nome").performTextInput("Criado pelo seletor S18")
         compose.clickNode("Salvar")
-        compose.clickNode("Criado pelo seletor S18")
-        compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.clickNode("Salvar")
+        waitTag("variation-confirm")
+        status("Criado pelo seletor S18", "Já cadastrada, ainda sem treinos")
+        compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.last().exercise.name } == "Criado pelo seletor S18"
         }
@@ -440,6 +476,8 @@ class UnilateralAndCatalogFlowTest {
         compose.waitUntil(6_000) { compose.onAllNodesWithTag("exercise-focus-$id").fetchSemanticsNodes().isEmpty() }
     }
 
+    /** Nome e situação são lidos juntos, como um só anúncio. */
+    private fun status(name: String, situation: String) { compose.onNode(hasText(name) and hasText(situation)).performScrollTo().assertIsDisplayed() }
     private fun startWorkout() {
         tab("home"); compose.clickNode("Iniciar")
         compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first() } != null }
@@ -447,14 +485,6 @@ class UnilateralAndCatalogFlowTest {
     }
     private fun library() {
         tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); waitTag("exercise-library-list")
-    }
-    /** Rolar até um item o deixa na borda de baixo, sob o botão "Novo exercício". */
-    private fun clearOfNewButton(list: SemanticsNodeInteraction, tag: String) {
-        val button = compose.onNode(hasClickAction() and hasAnyDescendant(hasText("Novo exercício")), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val hidden = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom - button.top
-        // Só o necessário: em tela pequena, rolar demais tira o item da lista.
-        if (hidden > 0) list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, hidden) }
-        compose.waitForIdle()
     }
     /** O cadastro é lido do banco depois de a tela abrir. */
     private fun waitName(name: String) = compose.waitUntil(10_000) {

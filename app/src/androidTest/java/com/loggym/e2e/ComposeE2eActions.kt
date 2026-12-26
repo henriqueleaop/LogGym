@@ -17,6 +17,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.loggym.data.seed.NativeExercises
+import com.loggym.domain.model.ExerciseChoice
+import com.loggym.domain.model.VariationDraft
+import androidx.compose.ui.semantics.getOrNull
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -73,6 +77,33 @@ internal fun ComposeTestRule.clickNode(text: String, timeoutMillis: Long = 15_00
     runCatching { node.performScrollTo() }
     node.assertIsDisplayed().performClick()
     waitForIdle()
+}
+
+/** Na escolha de exercício: busca, abre o pai e adiciona com a meta padrão. [setUp] ajusta a folha da variação antes de confirmar. */
+internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.addExercise(query: String, base: String, target: String?, setUp: () -> Unit = {}) {
+    awaitTag("exercise-picker-search")
+    onNodeWithTag("exercise-picker-search").performTextReplacement(query)
+    hideKeyboard()
+    openBase(base, "exercise-picker-list")
+    awaitTag("variation-confirm")
+    target?.let(::clickNode)
+    setUp()
+    onNodeWithTag("variation-confirm").assertIsEnabled().performClick()
+    waitForIdle()
+}
+
+/** Abre um exercício pai na lista [list]; a ação semântica não depende de o botão flutuante cobrir a linha. */
+internal fun ComposeTestRule.openBase(name: String, list: String = "exercise-library-list", timeoutMillis: Long = 15_000) {
+    val row = SemanticsMatcher("linha de um exercício pai") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("base-") == true } and hasText(name)
+    awaitTag(list)
+    waitUntil(timeoutMillis) { runCatching { onNodeWithTag(list).performScrollToNode(row) }.isSuccess }
+    onAllNodes(row).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+    waitForIdle()
+}
+
+/** Uma variação do catálogo, como a escolha guiada a entrega; o app só a grava quando ela é usada ou salva. */
+internal fun nativeChoice(name: String): ExerciseChoice = NativeExercises.available.single { it.name == name }.let {
+    ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, it.isUnilateral, it.isAlternating, it.trackingType, it.muscles), saveToLibrary = true)
 }
 
 /** Na lista do Histórico, rola até o treino e o abre: em tela pequena ele fica abaixo do calendário e da legenda. */

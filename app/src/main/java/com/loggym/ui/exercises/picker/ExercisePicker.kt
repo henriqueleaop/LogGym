@@ -31,9 +31,9 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
     fun base(key: String): ExerciseBase? = bases.firstOrNull { it.key == key }
     fun options(baseKey: String): VariationOptions? = base(baseKey)?.let { VariationOptions(it, variationsOf(baseKey)) }
 
-    /** Grupos usados para filtrar um pai: o dele e os das variações gravadas. */
+    /** Grupos usados para filtrar um pai: o dele, os das variações gravadas e o principal de cada variação comum do catálogo. */
     fun groupsOf(base: ExerciseBase): Set<MuscleGroupId> =
-        variationsOf(base.key).flatMapTo(LinkedHashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } + listOfNotNull(base.mainGroup)
+        variationsOf(base.key).flatMapTo(LinkedHashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } + listOfNotNull(base.mainGroup) + base.common.mapNotNull { it.muscles.primary }
 
     /** Os do usuário no meio dos nativos: sem busca, a ordem é só a alfabética. */
     private val alphabetical by lazy { Collator.getInstance(Locale.forLanguageTag("pt-BR")).let { c -> bases.sortedWith { a, b -> c.compare(a.name, b.name) } } }
@@ -42,7 +42,9 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
     fun search(query: String, group: MuscleGroupId?, hierarchy: MuscleHierarchy, type: TrackingType? = null): List<ExerciseSearch.BaseMatch> =
         ExerciseSearch.bases(if (query.isBlank()) alphabetical else bases, exercises, query).filter { (base) ->
             (group == null || base.mainGroup == group || (hierarchy.parentOf(group) == null && base.mainGroup?.let(hierarchy::rootOf) == group) ||
-                variationsOf(base.key).any { hierarchy.matches(it, group) }) &&
+                variationsOf(base.key).any { hierarchy.matches(it, group) } ||
+                // Um subgrupo também acha o pai pelas variações que a pessoa ainda não salvou.
+                (hierarchy.parentOf(group) != null && base.common.any { it.muscles.primary == group })) &&
                 (type == null || base.common.any { it.trackingType == type } || variationsOf(base.key).any { it.trackingType == type })
         }
 }
