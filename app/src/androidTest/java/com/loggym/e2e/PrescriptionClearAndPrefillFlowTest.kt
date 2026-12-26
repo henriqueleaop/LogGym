@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.MainActivity
 import com.loggym.domain.model.ThemeMode
+import com.loggym.domain.model.TrackingType
 import com.loggym.domain.repository.*
 import dagger.hilt.android.testing.*
 import kotlinx.coroutines.flow.first
@@ -45,11 +46,11 @@ class PrescriptionClearAndPrefillFlowTest {
         compose.onNodeWithText("busca cancelada").assertExists()
         click("Cadastrar exercício")
         compose.onNodeWithText("Nome").performTextInput("Prancha S4")
-        click("Tempo (seg.)")
-        compose.onNodeWithText("Tempo (seg.)").assertIsSelected()
+        compose.chooseOption("exercise-tracking", "exercise-tracking-${TrackingType.TIME.key}")
+        compose.onNodeWithTag("exercise-tracking").assertTextContains("Tempo (seg.)")
         compose.activityRule.scenario.recreate()
         waitFor("Prancha S4")
-        compose.onNodeWithText("Tempo (seg.)").assertIsSelected()
+        compose.onNodeWithTag("exercise-tracking").assertTextContains("Tempo (seg.)")
         click("Salvar")
         waitFor("Prancha S4")
         assertEquals(1, runBlocking { plans.observeActivePlan().first()!!.workouts.single().exercises.size })

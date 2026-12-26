@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.FormGroup
+import com.loggym.ui.components.FormSwitchRow
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.backup.BackupFileFormat
@@ -81,8 +83,8 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
     }
     val choose = { enable: Boolean -> enableAfterChoice = enable; pickerMissing = false; dialog = OpenDialog.DESTINATION }
 
-    SettingsGroup(stringResource(R.string.auto_backup_status)) {
-        SettingsSwitchRow(stringResource(R.string.auto_backup_switch), stringResource(R.string.auto_backup_help), config.enabled, enabled, "auto-backup-enabled") { on ->
+    FormGroup(stringResource(R.string.auto_backup_status)) {
+        FormSwitchRow(stringResource(R.string.auto_backup_switch), stringResource(R.string.auto_backup_help), config.enabled, enabled, "auto-backup-enabled") { on ->
             if (on && destination == null) choose(true) else viewModel.configure { it.copy(enabled = on) }
         }
         Column(Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
@@ -172,11 +174,11 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
             onSelect = { copies -> viewModel.configure { it.copy(previousCopies = copies) } })
     }
 
-    SettingsGroup(stringResource(R.string.auto_backup_conditions)) {
+    FormGroup(stringResource(R.string.auto_backup_conditions)) {
         // Gravar no próprio aparelho não usa a rede.
-        if (destination?.remote != false) SettingsSwitchRow(stringResource(R.string.auto_backup_unmetered), stringResource(R.string.auto_backup_unmetered_help),
+        if (destination?.remote != false) FormSwitchRow(stringResource(R.string.auto_backup_unmetered), stringResource(R.string.auto_backup_unmetered_help),
             config.unmeteredOnly, enabled, "auto-backup-unmetered") { on -> viewModel.configure { it.copy(unmeteredOnly = on) } }
-        SettingsSwitchRow(stringResource(R.string.auto_backup_charging), stringResource(R.string.auto_backup_charging_help),
+        FormSwitchRow(stringResource(R.string.auto_backup_charging), stringResource(R.string.auto_backup_charging_help),
             config.chargingOnly, enabled, "auto-backup-charging") { on -> viewModel.configure { it.copy(chargingOnly = on) } }
     }
 
@@ -202,7 +204,7 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
 }
 
 @Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) = SettingsGroup(stringResource(title)) {
+private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) = FormGroup(stringResource(title)) {
     Column(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small), content = content)
 }

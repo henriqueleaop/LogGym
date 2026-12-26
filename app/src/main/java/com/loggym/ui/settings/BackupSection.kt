@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.FormActionRow
+import com.loggym.ui.components.FormGroup
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.backup.*
@@ -51,13 +53,13 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
     val locked = state.busy || state.step in setOf(BackupStep.DESTINATION, BackupStep.PREVIEW) || importPicker
     SideEffect { onNavigationLock(locked || chooseMode || showInfo) }
     BackHandler(locked) { if (!state.busy && !importPicker && state.step != BackupStep.DESTINATION) cancel() }
-    SettingsGroup(stringResource(R.string.settings_data), action = {
+    FormGroup(stringResource(R.string.settings_data), action = {
         IconButton(onClick = { showInfo = true }) { Icon(Icons.Outlined.Info, stringResource(R.string.backup_info), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }) {
         automatic()
-        SettingsActionRow(stringResource(R.string.backup_export), enabled && !locked,
+        FormActionRow(stringResource(R.string.backup_export), enabled && !locked,
             { mode = BackupMode.FULL; format = BackupFileFormat.LOGGYM; chooseMode = true })
-        SettingsActionRow(stringResource(R.string.backup_import), enabled && !locked, { importPicker = true; input.launch(arrayOf("*/*")) })
+        FormActionRow(stringResource(R.string.backup_import), enabled && !locked, { importPicker = true; input.launch(arrayOf("*/*")) })
         BackupFeedback(state)
     }
     if (showInfo) LogGymDialog(

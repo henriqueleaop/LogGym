@@ -146,7 +146,7 @@ class RootNavigationTest {
         assertTrue(runBlocking { exercises.observeAll().first().none { it.name == "Cancelado S7" } })
         click("Novo exercício")
         compose.onNodeWithText("Nome").performTextInput("Prancha compartilhada S7")
-        click("Tempo (seg.)")
+        compose.chooseOption("exercise-tracking", "exercise-tracking-${TrackingType.TIME.key}")
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText("Nome").assertTextContains("Prancha compartilhada S7")
         click("Salvar")

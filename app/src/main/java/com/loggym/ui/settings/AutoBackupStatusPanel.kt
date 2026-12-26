@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.ui.components.FormActionRow
+import com.loggym.ui.components.FormHelp
 import com.loggym.domain.backup.auto.*
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.theme.LogGymSpacing
@@ -31,8 +33,8 @@ internal fun AutoBackupRow(viewModel: AutoBackupViewModel, enabled: Boolean, onC
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val overview = ui.overview
     if (ui.failed) { LoadError(viewModel::retry); return }
-    SettingsActionRow(stringResource(R.string.auto_backup_title), enabled && overview != null, onConfigure, Modifier.testTag("auto-backup-configure")) {
-        if (overview == null) return@SettingsActionRow
+    FormActionRow(stringResource(R.string.auto_backup_title), enabled && overview != null, onConfigure, Modifier.testTag("auto-backup-configure")) {
+        if (overview == null) return@FormActionRow
         val attention = overview.status in ATTENTION
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
             if (attention) Icon(Icons.Filled.Warning, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
@@ -40,7 +42,7 @@ internal fun AutoBackupRow(viewModel: AutoBackupViewModel, enabled: Boolean, onC
                 color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         overview.state.lastSuccessAt?.let {
-            SettingsHelp(stringResource(R.string.auto_backup_last_success, Instant.ofEpochMilli(it).formatSessionDate()))
+            FormHelp(stringResource(R.string.auto_backup_last_success, Instant.ofEpochMilli(it).formatSessionDate()))
         }
     }
 }

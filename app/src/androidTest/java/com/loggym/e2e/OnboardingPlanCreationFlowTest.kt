@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -75,9 +76,9 @@ class OnboardingPlanCreationFlowTest {
         composeRule.openBase("Levantamento terra")
         waitFor("Variações salvas")
         click("Criar variação")
-        composeRule.awaitTag("variation-type-stiff")
-        composeRule.onNodeWithTag("variation-type-stiff").performScrollTo().performClick()
-        composeRule.onNodeWithTag("exercise-equipment-barbell").performScrollTo().assertIsSelected()
+        composeRule.awaitTag("exercise-variation")
+        composeRule.chooseOption("exercise-variation", "variation-type-stiff")
+        composeRule.onNodeWithTag("exercise-equipment").performScrollTo().assertTextContains("Barra")
         click("Salvar")
         click("Stiff com barra")
         waitFor("Exercício nativo")

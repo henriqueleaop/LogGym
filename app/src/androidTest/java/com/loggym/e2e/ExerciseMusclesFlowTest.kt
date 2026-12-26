@@ -122,9 +122,11 @@ class ExerciseMusclesFlowTest {
 
         // Associa ao nativo pelo editor; o formulário não se perde ao visitar a tela de grupos.
         compose.awaitTag("exercise-library-list"); find(PULLDOWN); openEditor()
-        compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().performClick().assertIsSelected()
+        openMuscles()
+        compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().performClick().assertIsOn()
+        closeMuscles()
         compose.onNodeWithTag("exercise-factor-${id.key}").performScrollTo().assertTextContains("0,5")
-        compose.onNodeWithTag("exercise-manage-groups").performScrollTo(); capture("09b-gerenciar-grupos")
+        openMuscles(); capture("09b-gerenciar-grupos")
         compose.onNodeWithTag("exercise-manage-groups").performClick()
         compose.awaitTag("group-menu-Core")
         menu("Core", "Editar")
@@ -132,8 +134,8 @@ class ExerciseMusclesFlowTest {
         compose.awaitTag("group-menu-Core baixa")
         leaveGroups()
         compose.awaitTag("exercise-group-${id.key}")
-        compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().assertIsSelected().assertTextContains("Core baixa")
-        capture("10-editor-com-grupo")
+        compose.onNodeWithTag("exercise-group-${id.key}").performScrollTo().assertIsOn().assertTextContains("Core baixa")
+        capture("10-editor-com-grupo"); closeMuscles()
         compose.onNodeWithText("Salvar").performClick()
         compose.waitUntil(10_000) { exercise().muscles.contribution(id) == 50 }
         history("Core baixa", "1,5", "750 kg")
@@ -181,9 +183,11 @@ class ExerciseMusclesFlowTest {
 
         // No cadastro, o subgrupo fica com os outros de Costas e entra ao lado deles.
         compose.awaitTag("exercise-library-list"); find(PULLDOWN); openEditor()
-        compose.onNodeWithTag("exercise-group-lats").performScrollTo().assertIsSelected()
-        compose.onNodeWithTag("exercise-group-upper_back").performScrollTo().assertIsSelected().performClick().assertIsNotSelected()
-        compose.onNodeWithTag("exercise-group-${created.id.key}").performScrollTo().performClick().assertIsSelected()
+        openMuscles()
+        compose.onNodeWithTag("exercise-group-lats").performScrollTo().assertIsOn()
+        compose.onNodeWithTag("exercise-group-upper_back").performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithTag("exercise-group-${created.id.key}").performScrollTo().performClick().assertIsOn().assertHeightIsAtLeast(48.dp)
+        capture("14b-escolher-musculos"); closeMuscles()
         compose.onNodeWithTag("exercise-factor-${created.id.key}").performScrollTo().performTextReplacement("0,8")
         compose.hideKeyboard(); capture("15-editor-subgrupos")
         compose.onNodeWithText("Salvar").performClick()
@@ -218,7 +222,7 @@ class ExerciseMusclesFlowTest {
         history("Costas", "3", "1500 kg", "1.500 kg")
         library(); find(PULLDOWN); openEditor()
         compose.onNodeWithTag("exercise-factor-${teres.key}").performScrollTo().assertTextContains("1")
-        compose.onNodeWithTag("exercise-manage-groups").performScrollTo().performClick()
+        openMuscles(); compose.onNodeWithTag("exercise-manage-groups").performClick()
         compose.awaitTag("group-menu-Redondo maior")
         menu("Redondo maior", "Excluir")
         compose.waitForNode("Excluir \"Redondo maior\"?"); capture("18-excluir-subgrupo-em-uso")
@@ -233,6 +237,7 @@ class ExerciseMusclesFlowTest {
         leaveGroups()
 
         // O formulário que ficou aberto acompanha, e não acusa alteração não salva.
+        compose.awaitTag("exercise-muscles-done"); closeMuscles()
         compose.awaitTag("exercise-factor-back")
         compose.onNodeWithTag("exercise-factor-back").performScrollTo().assertTextContains("1"); capture("19-editor-depois")
         compose.onNodeWithTag("exercise-factor-lats").performScrollTo().assertTextContains("0,4")
@@ -305,7 +310,16 @@ class ExerciseMusclesFlowTest {
     private fun openEditor() {
         if (compose.onAllNodesWithTag("exercise-edit-$pulldown").fetchSemanticsNodes().isEmpty()) find(PULLDOWN)
         compose.onNodeWithTag("exercise-edit-$pulldown").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.awaitTag("exercise-group-back")
+        compose.awaitTag("exercise-muscles-choose")
+    }
+
+    private fun openMuscles() {
+        compose.onNodeWithTag("exercise-muscles-choose").performScrollTo().performClick(); compose.awaitTag("exercise-muscles-done")
+    }
+
+    private fun closeMuscles() {
+        compose.onNodeWithTag("exercise-muscles-done").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-muscles-done").fetchSemanticsNodes().isEmpty() }
     }
 
     /** Filtra o histórico por [group] e confere séries equivalentes e volume atribuído. */

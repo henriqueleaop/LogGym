@@ -1,6 +1,9 @@
 package com.loggym.ui.settings
 
 import com.loggym.ui.navigation.RootNavigationLock
+import com.loggym.ui.components.FormDropdownRow
+import com.loggym.ui.components.FormGroup
+import com.loggym.ui.components.FormSwitchRow
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
@@ -41,20 +44,20 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
             if (state.failed) LoadError(viewModel::retry)
             else if (state.settings == null) LoadingState()
             state.settings?.let { settings ->
-                SettingsGroup(stringResource(R.string.settings_general)) {
-                    SettingsDropdownRow(stringResource(R.string.settings_theme), ThemeMode.entries.map { it to stringResource(it.label()) },
+                FormGroup(stringResource(R.string.settings_general)) {
+                    FormDropdownRow(stringResource(R.string.settings_theme), ThemeMode.entries.map { it to stringResource(it.label()) },
                         settings.themeMode, !blocked, "settings-theme", { "settings-theme-${it.name}" }, onSelect = viewModel::setTheme)
-                    SettingsDropdownRow(stringResource(R.string.settings_week_start), WeekStart.entries.map { it to stringResource(it.label()) },
+                    FormDropdownRow(stringResource(R.string.settings_week_start), WeekStart.entries.map { it to stringResource(it.label()) },
                         settings.weekStart, !blocked, "settings-week", { "settings-week-${it.key}" }, stringResource(R.string.settings_week_start_help),
                         viewModel::setWeekStart)
                 }
-                SettingsGroup(stringResource(R.string.settings_training)) {
-                    SettingsDropdownRow(stringResource(R.string.settings_workout_order), WorkoutOrder.entries.map { it to stringResource(it.label()) },
+                FormGroup(stringResource(R.string.settings_training)) {
+                    FormDropdownRow(stringResource(R.string.settings_workout_order), WorkoutOrder.entries.map { it to stringResource(it.label()) },
                         settings.workoutOrder, !blocked, "settings-order", { "settings-order-${it.name}" }, stringResource(R.string.settings_workout_order_help),
                         viewModel::setWorkoutOrder)
-                    SettingsSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
+                    FormSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
                         !blocked, "settings-prefill", viewModel::setPrefill)
-                    SettingsSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,
+                    FormSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,
                         !blocked, "settings-rest-sound", viewModel::setRestSound)
                 }
                 BackupSection(backup, !busy, viewModel::export, viewModel::writeExport, viewModel::importBackup,

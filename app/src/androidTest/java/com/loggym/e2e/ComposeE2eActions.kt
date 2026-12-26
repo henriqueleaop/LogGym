@@ -322,3 +322,11 @@ internal fun ComposeTestRule.pickDates(vararg dates: java.time.LocalDate) {
     }
     onNodeWithTag("date-apply").assertIsEnabled().performClick(); waitForIdle()
 }
+
+/** Abre a linha [row] e toca em [option], no menu ou na janela que ela abre. */
+internal fun ComposeTestRule.chooseOption(row: String, option: String) {
+    onNodeWithTag(row).performScrollTo().performClick()
+    awaitTag(option)
+    onNodeWithTag(option).performScrollTo().performClick()
+    waitUntil(10_000) { onAllNodesWithTag(option).fetchSemanticsNodes().isEmpty() }
+}

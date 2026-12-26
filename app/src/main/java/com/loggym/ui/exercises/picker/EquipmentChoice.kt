@@ -41,10 +41,9 @@ internal fun ChoiceHeader(title: Int, action: Int? = null, actionTag: String = "
 
 /**
  * Equipamentos sugeridos em [common], mais o escolhido, e a lista completa em "Ver todos". Uma máquina abre os detalhes dela.
- * Com [optional], tocar no escolhido desmarca.
  */
 @Composable
-internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag: String, loaded: Boolean, bilateral: Boolean, optional: Boolean,
+internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag: String, loaded: Boolean, bilateral: Boolean,
     onSelect: (Equipment?) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val family = selected?.family
@@ -54,7 +53,7 @@ internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag
         ChoiceHeader(R.string.equipment_title, R.string.equipment_all, "$tag-all") { choosing = true }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { option ->
-                ChoiceChip(option == family, { if (option != family) onSelect(option) else if (optional) onSelect(null) },
+                ChoiceChip(option == family, { if (option != family) onSelect(option) },
                     label = { Text(stringResource(option?.labelRes() ?: R.string.picker_no_equipment)) }, modifier = Modifier.testTag("$tag-${option?.key ?: "none"}"))
             }
         }
@@ -66,14 +65,14 @@ internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag
         // Num exercício de tempo não há carga a detalhar; o que já foi informado continua visível.
         if (selected != null && selected.isMachine && (loaded || selected != Equipment.MACHINE)) MachineDetails(selected, tag, bilateral, onSelect)
     }
-    if (choosing) EquipmentDialog(family, tag, allowsNone = optional || null in common, onDismiss = { choosing = false }) { option ->
+    if (choosing) EquipmentDialog(family, tag, allowsNone = null in common, onDismiss = { choosing = false }) { option ->
         choosing = false
         if (option != family) onSelect(option)
     }
 }
 
 @Composable
-private fun MachineDetails(machine: Equipment, tag: String, bilateral: Boolean, onSelect: (Equipment) -> Unit) =
+internal fun MachineDetails(machine: Equipment, tag: String, bilateral: Boolean, onSelect: (Equipment) -> Unit) =
     Surface(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("$tag-machine-details"), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.machine_details), Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
@@ -97,8 +96,9 @@ private fun MachineDetails(machine: Equipment, tag: String, bilateral: Boolean, 
         }
     }
 
+/** A lista completa. As [suggested] vêm antes e não se repetem adiante. */
 @Composable
-private fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Boolean, onDismiss: () -> Unit, onSelect: (Equipment?) -> Unit) =
+internal fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Boolean, suggested: List<Equipment> = emptyList(), onDismiss: () -> Unit, onSelect: (Equipment?) -> Unit) =
     LogGymDialog(onDismiss, stringResource(R.string.equipment_title), confirmButton = {}, spacing = 0.dp,
         dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) }) {
         @Composable
@@ -110,7 +110,8 @@ private fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Boole
         }
         Column(Modifier.selectableGroup()) {
             if (allowsNone) option(null)
-            equipmentGroups.forEach { (title, equipments) ->
+            val groups = listOf(R.string.equipment_group_suggested to suggested) + equipmentGroups.map { (title, equipments) -> title to equipments - suggested.toSet() }
+            groups.filter { it.second.isNotEmpty() }.forEach { (title, equipments) ->
                 Text(stringResource(title), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary)
                 equipments.forEach { option(it) }

@@ -260,8 +260,16 @@
     <string name="ui_informe_um_nome">Informe um nome.</string>
     <string name="ui_ja_existe_um_exercicio_com_esse_nome">Já existe um exercício com esse nome.</string>
     <string name="ui_este_exercicio_nao_pode_ser_editado">Este exercício não pode ser editado.</string>
-    <string name="ui_ex_movimento_variacao_equipamento">Ex.: Movimento + variação + equipamento</string>
-    <string name="ui_tipo_de_registro_fixo_apos_criar">Tipo de registro (fixo após criar)</string>
+    <string name="exercise_name_example">Exemplo: rosca martelo com halteres</string>
+    <string name="exercise_tracking">Tipo de registro</string>
+    <string name="exercise_tracking_help">Não muda depois de criar</string>
+    <string name="exercise_section_setup">Como é feito</string>
+    <string name="exercise_section_notes">Anotações</string>
+    <string name="exercise_description_add">Adicionar descrição</string>
+    <string name="exercise_muscles_choose">Escolher músculos</string>
+    <string name="exercise_muscles_empty">Definem em quais grupos o exercício conta</string>
+    <string name="exercise_muscles_dialog_hint">Marque um subgrupo para detalhar. Sem nenhum, conta o grupo inteiro.</string>
+    <string name="exercise_muscles_done">Pronto</string>
     <string name="ui_grupos_musculares">Grupos musculares</string>
     <string name="ui_descricao_ou_instrucao">Descrição ou instrução</string>
     <string name="ui_salvar">Salvar</string>
@@ -694,6 +702,7 @@
     <string name="equipment_bodyweight">Peso corporal</string>
     <string name="equipment_dumbbells_hint">Anote a carga de um halter: o volume conta os dois.</string>
     <string name="equipment_cables_hint">Anote a carga de uma polia: o volume conta as duas.</string>
+    <string name="equipment_group_suggested">Sugeridos</string>
     <string name="equipment_all">Ver todos</string>
     <string name="equipment_group_free">Pesos livres</string>
     <string name="equipment_group_machines">Máquinas e polias</string>
@@ -809,8 +818,7 @@
     <string name="exercise_restore_confirm">Restaurar</string>
     <string name="exercise_restore_name_taken">O nome original já é usado por outro exercício. Renomeie aquele exercício e tente de novo.</string>
     <string name="exercise_group_invalid">Um dos grupos foi excluído ou arquivado. Desmarque-o para salvar.</string>
-    <string name="exercise_factors_title">Principal e participação</string>
-    <string name="exercise_factors_hint">Quanto de cada série conta para o grupo, de 0 a 1. Exemplo: na puxada alta, costas 1 e bíceps 0,5. Vale também para os treinos já feitos.</string>
+    <string name="exercise_factors_hint">O grupo marcado é o principal. O número é quanto de cada série conta para o grupo, de 0 a 1. Na puxada alta, por exemplo, costas 1 e bíceps 0,5. Vale também para os treinos já feitos.</string>
     <string name="exercise_factor_of">Participação de %1$s</string>
     <string name="exercise_factor_invalid">Use de 0 a 1, com até duas casas.</string>
     <string name="exercise_factor_blocks_save">Corrija a participação dos grupos para salvar.</string>
@@ -858,7 +866,6 @@
     <string name="muscle_groups_delete_archive_hint">Para manter a classificação, cancele e use Arquivar.</string>
     <string name="muscle_groups_expand">Mostrar subgrupos de %1$s</string>
     <string name="muscle_groups_collapse">Ocultar subgrupos de %1$s</string>
-    <string name="exercise_subgroups_of">Subgrupos de %1$s</string>
     <string name="muscle_groups_archive">Arquivar</string>
     <string name="muscle_groups_reactivate">Reativar</string>
     <string name="muscle_groups_archive_title">Arquivar %1$s?</string>
@@ -1081,10 +1088,8 @@
     <string name="base_remove_from_library">Remover da biblioteca</string>
     <string name="editor_base_title">Exercício pai</string>
     <string name="editor_base_new">Novo exercício</string>
-    <string name="editor_base_new_hint">Aparece na biblioteca com o nome informado abaixo.</string>
-    <string name="editor_base_change">Mudar</string>
-    <string name="editor_native_type">Variação: %1$s</string>
-    <string name="editor_base_taken">Este exercício já existe. Em “Mudar”, escolha-o para criar uma variação, ou use outro nome.</string>
+    <string name="editor_base_new_hint">Aparece na biblioteca com o nome informado</string>
+    <string name="editor_base_taken">Este exercício já existe. Em “Exercício pai”, escolha-o para criar uma variação, ou use outro nome.</string>
     <string name="editor_variation_exists">Esta combinação já existe: %1$s. Mude a variação, o equipamento ou a execução.</string>
     <string name="editor_variation_duplicate">Este exercício já tem uma variação com a mesma combinação.</string>
 </resources>

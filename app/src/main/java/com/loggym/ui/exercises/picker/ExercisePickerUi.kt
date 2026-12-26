@@ -211,7 +211,7 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
     onChange: ((VariationSelection) -> VariationSelection) -> Unit, onChoose: (VariationForm) -> Unit) {
     TypeChoice(options, form.type, selection.newType, { onChoose(options.withType(form, it)) }) { text -> onChange { it.copy(newType = text) } }
     EquipmentChoice(form.equipment, options.equipments(form.type), "variation-equipment", loaded = trackingType == TrackingType.WEIGHT_REPS,
-        bilateral = form.execution == Execution.BILATERAL, optional = false) { equipment ->
+        bilateral = form.execution == Execution.BILATERAL) { equipment ->
         onChange { it.with(options.withEquipment(it.form(options), equipment)).copy(newType = it.newType) }
     }
     Choice(R.string.exercise_execution) {
