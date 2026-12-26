@@ -6,7 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,7 +52,7 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
     SideEffect { onNavigationLock(locked || chooseMode || showInfo) }
     BackHandler(locked) { if (!state.busy && !importPicker && state.step != BackupStep.DESTINATION) cancel() }
     SettingsGroup(stringResource(R.string.settings_data), action = {
-        IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.backup_info)) }
+        IconButton(onClick = { showInfo = true }) { Icon(Icons.Outlined.Info, stringResource(R.string.backup_info), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }) {
         automatic()
         SettingsActionRow(stringResource(R.string.backup_export), enabled && !locked,

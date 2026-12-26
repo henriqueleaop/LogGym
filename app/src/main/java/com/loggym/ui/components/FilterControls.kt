@@ -102,7 +102,7 @@ internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sel
 
 @Composable
 internal fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = LogGymSpacing.small),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         RadioButton(selected, onClick = null)
         Text(label, style = MaterialTheme.typography.bodyLarge)

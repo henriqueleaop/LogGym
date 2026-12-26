@@ -29,7 +29,6 @@ import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.logic.SessionMetrics
-import com.loggym.domain.logic.WeightFormat
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.SessionSet

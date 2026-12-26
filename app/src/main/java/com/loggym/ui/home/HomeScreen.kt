@@ -203,7 +203,7 @@ fun HomeScreen(
                         if (plan.workouts.size > 1) SortMenu(WorkoutOrder.entries.map { it to stringResource(it.label()) }, state.order, "home-order", modifier, viewModel::selectOrder)
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp)) {
-                        if (maxWidth / LocalDensity.current.fontScale < 340.dp) Column { title(Modifier); order(Modifier.align(Alignment.End)) }
+                        if (maxWidth / LocalDensity.current.fontScale < 340.dp) Column(Modifier.fillMaxWidth()) { title(Modifier); order(Modifier.align(Alignment.End)) }
                         else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) { title(Modifier.weight(1f)); order(Modifier) }
                     }
                 }

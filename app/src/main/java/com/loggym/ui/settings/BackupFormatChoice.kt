@@ -61,7 +61,7 @@ internal fun BackupFormatChoice(selected: BackupFileFormat, enabled: Boolean, on
 
 @Composable
 internal fun RadioRow(title: String, help: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(8.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(vertical = LogGymSpacing.small),
         verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = null, enabled = enabled)
         Column(Modifier.padding(start = LogGymSpacing.medium)) {
