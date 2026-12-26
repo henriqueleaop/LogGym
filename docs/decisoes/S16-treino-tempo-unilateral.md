@@ -55,7 +55,7 @@ A seção do [patch 0.6.1](#ajustes-da-061-feedback-do-henrique-19122026) atuali
 ### D — Fim do treino
 - Ao concluir a última série: sem descanso, som de conclusão, confete e a pergunta "Deseja finalizar o treino agora?".
 - **Continuar treinando** deixa um botão compacto "Finalizar treino" no rodapé. Desmarcar uma série ou adicionar outra faz o estado voltar.
-- Ao finalizar, a Home mostra um resumo com a duração, as séries, o volume e a variação percentual contra o último treino não parcial da mesma divisão, além de um link para o histórico.
+- Ao finalizar, a Home mostra um resumo com a duração, as séries, o volume e a variação percentual contra o último treino não parcial da mesma divisão, além de um link para o histórico. Substituído em 26/12/2026 pela [tela de resumo](detalhes-do-exercicio-e-resumo.md#resumo-do-treino).
 
 ### E — Cor por divisão
 - **Dados:** `workouts.color`, um índice de uma paleta fixa de 8 cores, com nulo = automática (estável pelo nome). O snapshot fica em `sessions.workout_color`, então o histórico mantém a cor.

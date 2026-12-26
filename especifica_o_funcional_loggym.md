@@ -680,5 +680,10 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-295 | A pessoa pode cadastrar um exercício pai, criar variações em qualquer pai e mover uma variação personalizada para outro, com o histórico. |
 | RF-296 | Atualizar o app ou importar um arquivo anterior mantém planos, treinos, séries e evolução. Exercícios retirados do catálogo continuam para quem os usa. |
 | RF-297 | O backup leva os exercícios pai criados pela pessoa e as variações gravadas. |
+| RF-298 | Bíceps, Tríceps, Antebraços, Trapézio, Abdômen, Quadríceps, Glúteos e Panturrilhas têm subgrupos nativos. Os totais de cada grupo não mudam. |
+| RF-299 | Uma máquina pode ser de placas ou de anilhas e ter lados independentes. Cada combinação é outra variação; com lados independentes, a carga anotada é a de um lado e o volume conta os dois. |
+| RF-300 | O exercício pai e a variação aceitam uma observação opcional, mostrada durante o treino. |
+| RF-301 | A escolha mostra os equipamentos comuns para o tipo e dá acesso à lista completa, organizada por categoria. |
+| RF-302 | Ao concluir um treino, um resumo mostra duração, séries, volume dos últimos treinos da divisão, recordes e a evolução de cada exercício. |
 
-Decisão: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md).
+Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md) e [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md).

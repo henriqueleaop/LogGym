@@ -315,3 +315,7 @@ UX-FB-37 a 41, implementados na branch `feature/UX-FB-37-40-ajustes-e-versoes-do
 ## Exercícios pai e variações
 
 UX-FB-30, implementado na branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, com plano e lista aprovados pelo Henrique em 25/12/2026. [Decisão](decisoes/exercicios-pai-e-variacoes.md), [implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md). Depende da branch das versões do plano, que precisa ser integrada antes. Push, PR, merge e versão ainda não foram autorizados.
+
+## Subgrupos, máquinas, observações e resumo do treino
+
+UX-FB-42, pedido pelo Henrique em 26/12/2026 e implementado na branch `feature/UX-FB-30-exercicios-pai-e-variacoes`. [Decisão](decisoes/detalhes-do-exercicio-e-resumo.md), [implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md). Push, PR, merge e versão ainda não foram autorizados.

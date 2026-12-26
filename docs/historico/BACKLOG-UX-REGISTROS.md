@@ -603,3 +603,11 @@ A "tela de Treino" foi entendida como a tela inicial (aba Início), que lista as
 - A ordem alfabética segue o português: acentos e maiúsculas não deslocam o nome, e nomes iguais mantêm a ordem do plano.
 - Concluir um treino atualiza a lista em "Concluídos por último".
 - Funciona em 320 dp, com fonte grande, TalkBack e nos temas claro e escuro.
+
+## Subgrupos, máquinas, observações e resumo do treino (Henrique, 26/12/2026)
+
+Registrado como UX-FB-42, depois do uso dos exercícios pai. Texto do pedido:
+
+> eu acho que pode dar uma incrementada e uma especificada melhor nos subgrupos. também colocar observação opcional pra exercícío ou variação. talvez também especificar se a máquina tem lados independentes, se é anilha ou placa, etc. coisas do tipo. além disso, não gostei da solução do "Outro" nas opções. tipo, gostei da solução de não mostrar tudo e já ter configurações sugeridas, mas ficou muito feio do jeito que foi implementado. melhore. além disso, ao concluir o treino, aparece uns textos soltos informando da progressão. deveria ser algo mais visual, não desse jeito.
+
+As escolhas feitas a partir dele estão na [decisão](../decisoes/detalhes-do-exercicio-e-resumo.md#escolhas-do-henrique).

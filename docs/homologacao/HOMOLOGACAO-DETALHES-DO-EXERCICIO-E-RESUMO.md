@@ -1,0 +1,24 @@
+# Homologação: subgrupos, máquinas, observações e resumo
+
+Situação: **pendente**. Regras em [subgrupos, máquinas, observações e resumo](../decisoes/detalhes-do-exercicio-e-resumo.md). Inclui também o [roteiro dos exercícios pai](HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md), da mesma branch.
+
+Faça um backup manual antes. Um backup feito nesta versão não abre nas anteriores.
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| D01 | Depois de atualizar, abra Estatísticas, Músculos | Os totais de cada grupo são os de antes; ao abrir um grupo, aparecem os subgrupos novos |
+| D02 | Adicione Leg press a uma divisão | Equipamento sem "Outro", com "Ver todos" ao lado |
+| D03 | Marque Anilhas e Lados independentes | O nome acompanha, e a folha avisa que é uma variação nova e que a carga é a de um lado |
+| D04 | Desmarque os dois | Volta à "Máquina" de antes, com o último treino |
+| D05 | Toque em "Ver todos" e escolha Kettlebell | A lista fecha, e Kettlebell aparece marcado entre as opções |
+| D06 | Toque em "Nova", ao lado de Variação | Campo de nome no lugar das opções; "Cancelar" volta a elas |
+| D07 | Use "Adicionar observação" em uma variação nova | A observação aparece no treino, sob a prescrição |
+| D08 | Na biblioteca, abra Supino e adicione uma observação | Aparece no treino em qualquer variação de Supino |
+| D09 | Treine a máquina com lados independentes, 20 kg × 10 | O volume da série é 400 kg |
+| D10 | Conclua um treino com um recorde | O resumo mostra os números, as colunas, o recorde com o valor superado e a evolução por exercício |
+| D11 | Toque em uma coluna e depois em "Ver no histórico" | Data e volume; depois, o treino. Voltar leva ao Início |
+| D12 | Conclua um treino com registro parcial | O resumo não traz colunas, recordes nem comparações |
+| D13 | Abra o app e conclua uma série logo em seguida, com descanso | O descanso começa, e o app não fecha |
+| D14 | Com TalkBack, faça o D03, o D05 e o D10 | Cada opção diz se está marcada; as colunas e a evolução são lidas com data, valor e sentido |
+| D15 | Use em um aparelho físico, com fonte grande e tema escuro | Nada cortado ou sobreposto |
+| D16 | Peça a revisão da classificação a um profissional de educação física | Partes e participações corretas |

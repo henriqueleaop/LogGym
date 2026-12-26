@@ -426,3 +426,14 @@ UX-FB-30, do Rhuan e do Henrique, com plano e lista de exercícios aprovados pel
 - **Dados:** Room **v14**, backup público **v14** e catálogo **v6**. Arquivos v2–v13 continuam importáveis; versões anteriores do app não abrem o v14.
 - **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
 - **Verificação:** [registro de implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
+
+## Subgrupos, máquinas, observações e resumo do treino
+
+UX-FB-42, pedido pelo Henrique em 26/12/2026, na mesma branch dos exercícios pai.
+
+- **Músculos:** [19 subgrupos novos](decisoes/detalhes-do-exercicio-e-resumo.md), sem mudar os totais dos grupos.
+- **Exercícios:** placas, anilhas e lados independentes como variações, observação por exercício e por variação, e lista completa de equipamentos no lugar de "Outro".
+- **Treino:** tela de resumo ao concluir, com volume, recordes e evolução. Corrige o fechamento do app ao iniciar o descanso logo depois de abrir o treino.
+- **Dados:** Room **v15**, backup público **v15** e catálogo **v7**. Arquivos v2–v14 continuam importáveis; versões anteriores do app não abrem o v15.
+- **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
+- **Verificação:** [registro de implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).

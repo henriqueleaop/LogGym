@@ -1,0 +1,55 @@
+# Implementação: subgrupos, máquinas, observações e resumo do treino
+
+Registro de 26/12/2026. UX-FB-42, na branch `feature/UX-FB-30-exercicios-pai-e-variacoes`. [Decisão](../decisoes/detalhes-do-exercicio-e-resumo.md).
+
+## Alterações
+
+- **Dados:** Room v15 com `exercise_base_notes`, backup v15 e catálogo v7. Os detalhes da máquina são valores novos de `equipment`.
+- **Regras:** `Equipment.family` reúne as máquinas em uma opção. `VariationOptions` mantém os detalhes ao trocar o tipo. `SetVolume` e o SQL de `SessionDao` contam os dois lados das máquinas independentes.
+- **Telas:** `EquipmentChoice`, comum à folha e ao cadastro; `ChoiceChip`, com a opção marcada em destaque; observação na tela do pai, na folha, no cadastro e no treino; `SessionSummaryScreen` no lugar do cartão do Início.
+
+## Correção: o app fechava ao iniciar o descanso
+
+Concluir uma série logo depois de abrir o treino podia fechar o app (`ForegroundServiceDidNotStartInTimeException`). O defeito é anterior a esta entrega.
+
+- **Causa:** a tela confere o descanso a cada segundo. Se conferia com o estado anterior à gravação, encerrava o descanso recém-iniciado e parava o serviço antes de ele se apresentar ao Android.
+- **Correção:** a tela só encerra o descanso que já viu, e o serviço para a si mesmo com o número do último início. O Android ignora a parada se houver outro início na fila.
+- **Primeira tentativa:** um sinal de "iniciando" ainda falhou uma vez no teste de estresse e foi trocado pela solução acima.
+
+## Verificação automática
+
+Windows 11, em 26/12/2026.
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 27 avisos |
+| `testDebugUnitTest` | 767 testes, 0 falhas, 2 ignorados (geradores de demonstração e de carga) |
+| Suíte instrumentada | 357 de 357 em cada tamanho |
+| Início e parada do descanso em sequência | 6 repetições seguidas em 320 dp, sem fechar o app |
+
+Emuladores com API 37, sem janela, um em 411 dp e outro em 320×640 dp. A CI usa API 35 e não rodou nesta branch.
+
+**Falhas nas rodadas anteriores**
+
+- Três testes de grupos supunham Bíceps sem subgrupos ou criavam um grupo "Oblíquos", agora nativo. As expectativas foram atualizadas.
+- Um teste novo tocava em um item fora da área visível em 320 dp; passou a usar a busca.
+- No emulador de 411 dp, com janela, `explanationsAndColumnsOpenAndCloseWithTheSameTap` falhou e o Android do emulador reiniciou pelo próprio vigia (watchdog). Sem janela, a suíte passou inteira.
+- `HomeViewModelTest`, da ordem dos treinos, falhou uma vez: o teste lia o valor durante um recarregamento. Passou a conferir o estado que esperou.
+
+**Mutações:** cinco regras quebradas de propósito, todas detectadas: volume com lados independentes, detalhes da máquina ao trocar o tipo, observação de pai excluído, treino parcial sem comparação e descanso ainda não visto pela tela.
+
+## Uso com a massa de testes
+
+| Verificação | Resultado |
+| --- | --- |
+| Atualizar por cima da versão v14, com 202 treinos | As 13 tabelas de dados com o mesmo conteúdo, exceto a classificação por subgrupo de 16 dos 25 exercícios |
+| Exportar na v14 e importar na v15 | 202 treinos e 2.949 séries, iguais ao banco atualizado nas 11 tabelas comparadas |
+| Importar arquivos v12 e v13 | 84 treinos e 1.288 séries; 201 treinos e 2.945 séries |
+| Encerrar o app no meio de uma importação | Dados anteriores mantidos |
+
+Telas revistas: folha, lista de equipamentos, cadastro e resumo em 411 dp claro; folha e resumo em 411 dp escuro com fonte 1,3× e em 320 dp escuro com fonte 2×; resumo com recorde em 320 dp claro.
+
+## Limites
+
+- TalkBack, aparelho físico e revisão da classificação por profissional de educação física estão no [roteiro](../homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).
+- Quem já treina em uma máquina e passa a informar o detalhe começa um histórico novo. O anterior continua em "Máquina".

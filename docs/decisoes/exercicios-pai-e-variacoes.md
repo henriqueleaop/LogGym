@@ -1,6 +1,6 @@
 # Exercícios pai e variações
 
-UX-FB-30, registrado pelo Rhuan em 21/12/2026 e pedido de novo pelo Henrique em 25/12/2026, com plano e [lista de exercícios](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) aprovados pelo Henrique na mesma data. Muda o Room (v14), o backup (v14) e o catálogo (v6).
+UX-FB-30, registrado pelo Rhuan em 21/12/2026 e pedido de novo pelo Henrique em 25/12/2026, com plano e [lista de exercícios](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) aprovados pelo Henrique na mesma data. As opções "Outro" e "Criar outra" foram trocadas em 26/12/2026 pela [lista completa e por "Nova"](detalhes-do-exercicio-e-resumo.md#escolha-das-opções). Muda o Room (v14), o backup (v14) e o catálogo (v6).
 
 ## Problema
 
