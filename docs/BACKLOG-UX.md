@@ -6,12 +6,9 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 
 | ID / origem | Proposta | Refinamento necessário |
 | --- | --- | --- |
-| UX-FB-30 (Rhuan) | **Reorganização do catálogo e seleção de variações na prescrição.** Biblioteca por exercícios-base (Supino reto, inclinado, declinado); variação, equipamento, execução e meta escolhidos na mesma configuração, no plano e no exercício livre, só com combinações válidas | Critérios de agrupamento, combinações com mais de uma variação, compatibilidade de históricos, planos e backups, e migração. Revê a árvore por família da S18 |
 | UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real e comparação entre lados | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
-
-O UX-FB-30, de 21/12/2026, está só registrado ([reorganização do catálogo](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026)).
 
 Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
 
@@ -34,6 +31,12 @@ Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, não integrada. [Homolo
 | UX-FB-39 (Rhuan) | Configurações em grupos | [Configurações e janelas](decisoes/configuracoes-e-janelas.md#configurações) |
 | UX-FB-40 (Henrique) | Versões do plano e comparação com a meta de cada época | [Versões do plano](decisoes/versoes-do-plano.md) |
 | UX-FB-41 (Henrique) | Ordem dos treinos na tela inicial. [Pedido](historico/BACKLOG-UX-REGISTROS.md#ordenação-personalizada-dos-treinos-henrique-25122026) | [Ordem dos treinos](decisoes/ordem-dos-treinos.md) |
+
+Branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, sobre a anterior e também não integrada. [Homologação](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) pendente.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-30 (Rhuan e Henrique) | Biblioteca de exercícios pai, com variação, equipamento, execução e meta na mesma escolha. [Registro original](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026) | [Exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md) |
 
 ## Implementados na 0.10.0
 

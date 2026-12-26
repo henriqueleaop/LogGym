@@ -1,6 +1,6 @@
 # Limpeza do catálogo e nova busca
 
-UX-FB-33, com plano e lista de retirada aprovados pelo Rhuan em 24/12/2026. Catálogo nativo v5. Estrutura dos arquivos em [catálogo de exercícios](catalogo-exercicios.md).
+UX-FB-33, com plano e lista de retirada aprovados pelo Rhuan em 24/12/2026. Catálogo nativo v5, substituído pela v6 dos [exercícios pai](exercicios-pai-e-variacoes.md): a lista e o agrupamento abaixo mudaram; a regra de relevância continua. Estrutura dos arquivos em [catálogo de exercícios](catalogo-exercicios.md).
 
 ## Biblioteca
 
@@ -47,7 +47,7 @@ Os resultados seguem agrupados por família, com a mais compatível primeiro. Se
 ## O que substitui
 
 - [S18](S18-refinamentos-treino-catalogo.md): a busca por etiqueta e a biblioteca com 652 variações.
-- O [UX-FB-30](../BACKLOG-UX.md) continua em aberto; esta entrega não muda a tela de prescrição.
+- O [UX-FB-30](../BACKLOG-UX.md) continuava em aberto; esta entrega não muda a tela de prescrição.
 
 ## Variações retiradas
 

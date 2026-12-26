@@ -1,0 +1,79 @@
+# Exercícios pai e variações
+
+UX-FB-30, registrado pelo Rhuan em 21/12/2026 e pedido de novo pelo Henrique em 25/12/2026, com plano e [lista de exercícios](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) aprovados pelo Henrique na mesma data. Muda o Room (v14), o backup (v14) e o catálogo (v6).
+
+## Problema
+
+A biblioteca listava 421 variações. "Rosca de bíceps" sozinha tinha 27 linhas, e escolher um exercício exigia procurar entre nomes longos e parecidos.
+
+## Escolhas do Henrique
+
+| Tema | Decisão |
+| --- | --- |
+| Variação criada ao montar o treino | Chave "Salvar na biblioteca" desligada por padrão |
+| Limpeza | Foco em musculação. O que já tem uso nunca é apagado |
+| Combinações | As comuns primeiro; "Outro" libera o resto |
+
+O registro do Rhuan previa pais mais estreitos (Supino reto, Supino inclinado) e só combinações válidas. Aqui o pai é mais amplo, e nenhuma combinação é bloqueada.
+
+## Conceitos
+
+| Conceito | Regra |
+| --- | --- |
+| Exercício pai | O que a lista mostra: Rosca, Supino, Remada. Nunca é executado sozinho |
+| Variação | Pai, tipo (Martelo), equipamento e execução. Tem participação muscular, observação, histórico, recordes e evolução próprios |
+| Mesma combinação | É a variação que já existe, com o histórico dela |
+| Outro equipamento ou execução | É outra variação. As cargas não se misturam |
+| Variação fora da biblioteca | Funciona igual no plano, no treino e nas estatísticas. Só não aparece entre as salvas |
+| Pai criado pela pessoa | Some quando a última variação dele é excluída |
+
+## Escolha no plano, no treino e no histórico
+
+1. A lista mostra só pais. A busca usa também o nome e os apelidos das variações: "rosca martelo" traz Rosca com Martelo já escolhido.
+2. Uma folha única reúne variações salvas, tipo, equipamento, execução, participação, situação e meta. Nada é gravado até confirmar.
+3. "Criar outra" aceita um tipo com nome livre.
+4. A participação só é editável na folha quando a variação é nova. Mudar uma existente alteraria as estatísticas dela e fica na biblioteca.
+5. **Trocar variação** abre a folha no pai atual. Valem as regras da troca de exercício: mesma meta no mesmo tipo de registro, e séries concluídas ficam na variação original.
+6. No histórico, a escolha é a mesma, sem a meta.
+
+A variação e o lugar dela no plano ou no treino são gravados na mesma transação. A escolha sobrevive à rotação e ao processo encerrado.
+
+## Biblioteca e cadastro
+
+- A aba Exercícios lista só pais, com busca e filtro por grupo. Um subgrupo também encontra o pai pelas variações comuns do catálogo.
+- O pai mostra **Variações salvas**, **Fora da biblioteca** (recolhida) e **Criar variação**. Cada variação abre histórico, observação, preenchimento, edição e a saída ou volta à biblioteca.
+- **Novo exercício** cria um pai e a primeira variação. Em **Mudar**, a pessoa escolhe um pai existente.
+- Numa variação nova, nome, participação e tipo de registro acompanham a combinação até serem editados.
+- Uma variação personalizada pode mudar de pai com o mesmo histórico. Um nativo não muda de pai nem de tipo.
+- Pais criados pela pessoa podem ser renomeados. Renomear o único exercício de um pai com o mesmo nome renomeia os dois. Dois pais não podem ter o mesmo nome.
+
+## Dados
+
+- `exercises` ganha `base_key`, `variation_key`, `variation_name` e `in_library`. Os IDs, `native_key` e as referências de planos e treinos não mudam.
+- `custom_exercise_bases` guarda os pais da pessoa, com chave estável. Os nativos ficam no catálogo do app.
+- Uma variação nativa só ocupa linha no banco quando é usada ou salva.
+- A combinação é única, conferida na transação que cria ou edita (`VariationStore`).
+- Equipamentos novos: Smith, barra W, kettlebell, elástico, anilha ou peso extra, caneleira e peso corporal. Nenhum dobra o volume, então os totais antigos não mudam.
+
+**Migração 13→14**, sem unir históricos nem deduzir nada pelo nome:
+
+| Antes | Depois |
+| --- | --- |
+| Nativo em plano, editado, com observação ou preenchimento próprio | Ligado ao pai e salvo |
+| Nativo só com histórico | Ligado ao pai, fora da biblioteca |
+| Nativo sem uso | Sai do banco e continua disponível na escolha |
+| Nativo retirado, com uso | Continua com o pai antigo, visível só para quem o usa |
+| Personalizado | Vira um pai próprio com uma variação salva; a pessoa pode movê-lo |
+
+**Backup v14:** leva os pais da pessoa e os campos novos, e deixa de exigir os nativos originais. Arquivos v2–v13 passam pela mesma conversão. O arquivo é recusado se citar um pai inexistente ou repetir uma combinação. Versões anteriores do app não abrem arquivos v14.
+
+## Fora desta entrega
+
+- Somar ou comparar cargas de variações diferentes no mesmo gráfico.
+- Unir automaticamente personalizados parecidos com nativos.
+
+## O que substitui
+
+- [S18](S18-refinamentos-treino-catalogo.md): a árvore por família na biblioteca e no seletor.
+- [Catálogo e busca](catalogo-e-busca.md): a lista de 421 variações e os resultados agrupados por família. A regra de relevância da busca continua.
+- [Catálogo de exercícios](catalogo-exercicios.md): `families.tsv`, trocado por `bases.tsv` e `variations.tsv`.

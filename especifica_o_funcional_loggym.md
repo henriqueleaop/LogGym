@@ -667,3 +667,18 @@ Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-i
 | RF-289 | A tela inicial mostra as divisões na ordem do plano, com as concluídas na semana por último ou em ordem alfabética, sem alterar o plano. A escolha também aparece em Configurações e vai no backup. |
 
 Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos treinos](docs/decisoes/ordem-dos-treinos.md), [Configurações e janelas](docs/decisoes/configuracoes-e-janelas.md).
+
+## Exercícios pai e variações
+
+| RF | Requisito |
+| --- | --- |
+| RF-290 | A biblioteca e a escolha de exercício mostram só exercícios pai. Cada um reúne as suas variações. |
+| RF-291 | Ao adicionar um exercício ao plano, ao treino ou ao histórico, a pessoa escolhe tipo, equipamento e execução na mesma folha da meta. As combinações comuns vêm primeiro, e nenhuma é bloqueada. |
+| RF-292 | Cada variação tem participação muscular, histórico e evolução próprios. A mesma combinação é sempre a mesma variação. |
+| RF-293 | Uma variação criada na escolha só entra na biblioteca se a pessoa pedir. Fora dela, continua valendo no plano, no treino e nas estatísticas. |
+| RF-294 | Um exercício do plano ou do treino pode trocar de variação mantendo posição e meta. Séries concluídas ficam na variação original. |
+| RF-295 | A pessoa pode cadastrar um exercício pai, criar variações em qualquer pai e mover uma variação personalizada para outro, com o histórico. |
+| RF-296 | Atualizar o app ou importar um arquivo anterior mantém planos, treinos, séries e evolução. Exercícios retirados do catálogo continuam para quem os usa. |
+| RF-297 | O backup leva os exercícios pai criados pela pessoa e as variações gravadas. |
+
+Decisão: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md).

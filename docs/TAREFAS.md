@@ -311,3 +311,7 @@ Plano das etapas 2 a 5 do UX-FB-35 e do UX-FB-36 aprovado pelo Rhuan em 25/12/20
 ## Versões do plano, ordem dos treinos, Configurações e janelas
 
 UX-FB-37 a 41, implementados na branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, com plano aprovado pelo Henrique em 25/12/2026 (o UX-FB-41 entrou depois, a pedido dele). Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md) e [Configurações e janelas](decisoes/configuracoes-e-janelas.md). [Implementação](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md). Push, PR, merge e versão ainda não foram autorizados.
+
+## Exercícios pai e variações
+
+UX-FB-30, implementado na branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, com plano e lista aprovados pelo Henrique em 25/12/2026. [Decisão](decisoes/exercicios-pai-e-variacoes.md), [implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md). Depende da branch das versões do plano, que precisa ser integrada antes. Push, PR, merge e versão ainda não foram autorizados.

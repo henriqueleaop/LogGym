@@ -417,3 +417,18 @@ Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca]
 | RF-289 | Ordem dos treinos | [WorkoutOrdering](../app/src/main/java/com/loggym/domain/logic/WorkoutOrdering.kt), [HomeViewModel](../app/src/main/java/com/loggym/ui/home/HomeViewModel.kt), [HomeViewModelTest](../app/src/test/java/com/loggym/ui/home/HomeViewModelTest.kt), [WorkoutOrderFlowTest](../app/src/androidTest/java/com/loggym/e2e/WorkoutOrderFlowTest.kt) |
 
 Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md) e [Configurações e janelas](decisoes/configuracoes-e-janelas.md); [homologação pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).
+
+## Exercícios pai e variações
+
+| RF | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-290 | Biblioteca de pais | [ExerciseLibraryScreen](../app/src/main/java/com/loggym/ui/exercises/ExerciseLibraryScreen.kt), [ExerciseBaseScreen](../app/src/main/java/com/loggym/ui/exercises/ExerciseBaseScreen.kt), [ExerciseLibraryViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseLibraryViewModelTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-291 | Escolha guiada | [ExercisePicker](../app/src/main/java/com/loggym/ui/exercises/picker/ExercisePicker.kt), [VariationOptions](../app/src/main/java/com/loggym/domain/logic/VariationOptions.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-292 | Combinação única | [VariationStore](../app/src/main/java/com/loggym/data/repository/VariationStore.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt) |
+| RF-293 | Salvar na biblioteca | [VariationStore](../app/src/main/java/com/loggym/data/repository/VariationStore.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [ExerciseLibraryViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseLibraryViewModelTest.kt) |
+| RF-294 | Trocar variação | [PlanEditorViewModel](../app/src/main/java/com/loggym/ui/plans/PlanEditorViewModel.kt), [SessionViewModel](../app/src/main/java/com/loggym/ui/session/SessionViewModel.kt), [PlanEditorViewModelTest](../app/src/test/java/com/loggym/ui/plans/PlanEditorViewModelTest.kt) |
+| RF-295 | Cadastro com pai e tipo | [ExerciseEditorViewModel](../app/src/main/java/com/loggym/ui/exercises/ExerciseEditorViewModel.kt), [ExerciseEditorViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseEditorViewModelTest.kt) |
+| RF-296 | Conversão dos dados | [ExerciseBaseConversion](../app/src/main/java/com/loggym/data/local/ExerciseBaseConversion.kt), [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt) |
+| RF-297 | Backup v14 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
+
+Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md); [homologação pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).

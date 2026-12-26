@@ -10,8 +10,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | --- | --- |
 | Aplicativo | 0.10.0 / versionCode 15 no código |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
-| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v13 no código atual, com migrações sequenciais de 1 a 13 |
-| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v13 e importação v2–v13 no código atual; catálogo nativo v5; backup automático (S19) |
+| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v14 no código atual, com migrações sequenciais de 1 a 14 |
+| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v14 e importação v2–v14 no código atual; catálogo nativo v5 na 0.10.0 e v6 no código atual; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
@@ -65,6 +65,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 0.9.2 | [Treino planejado](decisoes/treino-planejado.md), [catálogo e busca](decisoes/catalogo-e-busca.md), [subgrupos](decisoes/subgrupos-musculares.md) | [Planejado, catálogo e subgrupos](implementacao/PLANEJADO-CATALOGO-SUBGRUPOS-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-PLANEJADO-CATALOGO-SUBGRUPOS.md) |
 | 0.10.0 | [Telas de estatísticas](decisoes/estatisticas.md), [seletor de datas](decisoes/seletor-de-datas.md), [interação e janelas](decisoes/estatisticas-interacao-e-dialogos.md) | [Estatísticas](implementacao/ESTATISTICAS-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-ESTATISTICAS.md) |
 | Sem versão | [Versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md), [Configurações e janelas](decisoes/configuracoes-e-janelas.md) | [Versões do plano e ajustes](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) |
+| Sem versão | [Exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md) | [Implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md), [lista](implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) | [Pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) |
 
 ## Manutenção
 

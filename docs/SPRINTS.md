@@ -416,3 +416,13 @@ UX-FB-37 a 39, do Rhuan, e UX-FB-40 e 41, do Henrique. Plano dos quatro primeiro
 - **Dados:** Room **v13** e backup público **v13**. Arquivos v2–v12 continuam importáveis; o app 0.10.0 não abre o v13. Catálogo sem mudança.
 - **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
 - **Verificação:** [registro de implementação](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).
+
+## Exercícios pai e variações
+
+UX-FB-30, do Rhuan e do Henrique, com plano e lista de exercícios aprovados pelo Henrique em 25/12/2026. Branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, sobre a das versões do plano, ainda não integrada.
+
+- **Biblioteca:** [48 exercícios pai](decisoes/exercicios-pai-e-variacoes.md) no lugar de 421 linhas; as variações ficam dentro de cada um.
+- **Plano, treino e histórico:** variação, equipamento, execução e meta em uma só folha, com opção de salvar na biblioteca.
+- **Dados:** Room **v14**, backup público **v14** e catálogo **v6**. Arquivos v2–v13 continuam importáveis; versões anteriores do app não abrem o v14.
+- **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
+- **Verificação:** [registro de implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
