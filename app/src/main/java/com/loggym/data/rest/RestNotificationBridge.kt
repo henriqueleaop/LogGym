@@ -46,12 +46,8 @@ class AndroidRestNotificationBridge @Inject constructor(
 
     override fun stopOngoing() {
         cancelWakeupAlarm()
+        // Sem `stopService`: parar antes de o serviço se apresentar derruba o app. Um início ainda a caminho encerra a si mesmo.
         RestTimerService.stopForegroundImmediately()
-        runCatching {
-            context.stopService(RestTimerService.stopIntent(context))
-        }.onFailure { error ->
-            Log.w(TAG, "Falha ao encerrar serviço de descanso", error)
-        }
         runCatching {
             NotificationManagerCompat.from(context).cancel(RestTimerNotifications.NOTIFICATION_ONGOING_ID)
         }

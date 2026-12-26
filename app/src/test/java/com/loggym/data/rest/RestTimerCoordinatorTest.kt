@@ -277,6 +277,25 @@ class RestTimerCoordinatorTest {
         assertEquals("Remada curvada", bridge.completed.single().exerciseName)
     }
 
+    /** A tela confere a cada segundo e pode ainda não ter recebido o descanso que a gravação da série iniciou. */
+    @Test
+    fun screenWithOlderStateDoesNotEndARestItHasNotSeen() = runTest {
+        val clock = MutableClock()
+        val bridge = FakeBridge()
+        val coordinator = createHarness(this, clock = clock, bridge = bridge)
+        val first = RestTimer.start(clock.instant(), Duration.ofSeconds(60))!!
+        coordinator.onRestStarted(4L, "Treino A", "Supino", first)
+        coordinator.onRestObserved(4L, "Treino A", null)
+        assertEquals(first.endsAt.toEpochMilli(), coordinator.activeRest.value?.endsAtMillis)
+        assertEquals(0, bridge.stopCount)
+
+        // Depois de visto, deixar de existir encerra.
+        coordinator.onRestObserved(4L, "Treino A", first)
+        coordinator.onRestObserved(4L, "Treino A", null)
+        assertNull(coordinator.activeRest.value)
+        assertEquals(1, bridge.stopCount)
+    }
+
     @Test
     fun manualSkipStopsOngoingAndNeverPlaysSoundOrPostsCompletion() = runTest {
         val clock = MutableClock()

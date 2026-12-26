@@ -61,6 +61,8 @@ class RestTimerCoordinator(
     override val activeRest: StateFlow<ActiveRestTimer?> = _activeRest.asStateFlow()
 
     private val handledKeys = LinkedHashSet<RestTimerKey>()
+    /** Último descanso que a tela chegou a ver. */
+    private var observedKey: RestTimerKey? = null
     private val notificationPermissionPrompted = AtomicBoolean(false)
     @Volatile private var sessionScreenVisible: Boolean = false
     @Volatile private var cachedSoundEnabled: Boolean? = null
@@ -112,10 +114,9 @@ class RestTimerCoordinator(
         exerciseName: String?,
     ) {
         if (restTimer == null) {
-            val current = _activeRest.value
-            if (current != null && current.sessionId == sessionId) {
-                onRestCleared(sessionId)
-            }
+            // A tela pode conferir com o estado de antes da gravação que iniciou o descanso: só encerra o que ela já viu.
+            val ended = synchronized(lock) { _activeRest.value?.let { it.sessionId == sessionId && it.key == observedKey } == true }
+            if (ended) onRestCleared(sessionId)
             return
         }
 
@@ -124,6 +125,7 @@ class RestTimerCoordinator(
         val nowMillis = clock.millis()
 
         val tracked = synchronized(lock) {
+            observedKey = key
             val current = _activeRest.value
             when {
                 current != null && current.key == key -> current
