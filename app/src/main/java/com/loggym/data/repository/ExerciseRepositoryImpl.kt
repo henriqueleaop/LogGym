@@ -93,6 +93,7 @@ class ExerciseRepositoryImpl @Inject constructor(
         val edited = checkNotNull(existing).withDraft(draft, name).let { if (existing.isCustom) it.placed(placed) else it }
         if (edited.combination != existing.combination) duplicateOf(edited)?.let { return@writing it }
         if (newBase != null) exerciseDao.insertBase(CustomExerciseBaseEntity(key = edited.baseKey, name = newBase))
+        else if (edited.name != existing.name && edited.baseKey == existing.baseKey) renameOwnBase(existing, edited.name)
         save(existing, edited.copy(overrides = if (existing.isCustom) emptySet() else existing.overrides + changes(existing, edited)), cleared)
     }
 
@@ -127,6 +128,13 @@ class ExerciseRepositoryImpl @Inject constructor(
     }
 
     /** Grava o cadastro e leva a variação aos treinos (0.6.1 e UX-FB-14); cargas, lados e confirmações ficam. */
+    /** Um pai com uma só variação e o mesmo nome dela é o próprio exercício para a pessoa: os dois mudam juntos. */
+    private suspend fun renameOwnBase(existing: ExerciseEntity, name: String) {
+        val base = exerciseDao.getCustomBase(existing.baseKey) ?: return
+        if (ExerciseNames.searchKey(base.name) == ExerciseNames.searchKey(existing.name) && exerciseDao.getByBase(base.key).size == 1 &&
+            !isBaseNameTaken(name, exceptKey = base.key)) exerciseDao.renameBase(base.key, name)
+    }
+
     private suspend fun save(before: ExerciseEntity, after: ExerciseEntity, cleared: (Long) -> Unit): SaveExerciseResult {
         if (after != before) check(exerciseDao.update(after) > 0)
         if (after.baseKey != before.baseKey) exerciseDao.deleteEmptyBases()

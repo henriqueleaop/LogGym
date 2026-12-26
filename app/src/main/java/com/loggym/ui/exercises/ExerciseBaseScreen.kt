@@ -61,7 +61,7 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
             if (state.failed) item(key = "failed") { Box(Modifier.padding(horizontal = LogGymSpacing.screen)) { LoadError(viewModel::retry) } }
             if (base == null) return@LazyColumn
             item(key = "group") { (base.mainGroup ?: (state.saved + state.others).firstOrNull()?.mainGroup)?.let {
-                Text(it.label(), Modifier.padding(horizontal = LogGymSpacing.screen), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it.label(), Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.small), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
             item(key = "create") {
                 OutlinedButton(onClick = onCreateVariation, enabled = !busy,

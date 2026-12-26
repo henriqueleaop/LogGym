@@ -228,6 +228,10 @@ class UnilateralAndCatalogFlowTest {
         // Rotação: a escolha continua na folha.
         compose.activityRule.scenario.recreate(); waitTag("variation-equipment-kettlebell")
         compose.onNodeWithTag("variation-equipment-kettlebell").assertIsSelected(); capture("20-variacao-nova")
+        // Sem meta, nada é gravado e a folha rola até o motivo.
+        compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitForNode("Informe a quantidade de séries."); compose.onNodeWithText("Informe a quantidade de séries.").assertIsDisplayed()
+        assertEquals(3, items().size)
         compose.clickNode("Usar padrão (3 × 8–12, 1:30)")
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 4 }

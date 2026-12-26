@@ -144,10 +144,14 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
     val problem = selection.problem(resolved, rules)
     val asksTarget = rules.asksTarget(resolved.trackingType)
     fun choose(next: VariationForm) = picker.change { it.with(next).aligned(options) }
+    val scroll = rememberScrollState()
+    var attempts by remember { mutableIntStateOf(0) }
+    // A meta fica no fim da folha: o erro dela precisa entrar na área visível.
+    LaunchedEffect(selection.targetError, attempts) { if (selection.targetError != null && attempts > 0) scroll.animateScrollTo(scroll.maxValue) }
     LogGymSheet({ if (!busy) picker.back() }, Modifier.testTag("variation-sheet")) {
         LogGymSheetHeader(options.base.name, stringResource(if (rules.replacedName == null) R.string.picker_back else R.string.ui_fechar), picker::back, enabled = !busy,
             subtitle = rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(LogGymSpacing.screen),
+        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
             var showForm by rememberSaveable(options.base.key) { mutableStateOf(!options.isSingle) }
             if (showForm) {
@@ -166,7 +170,7 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
                 }
             } else if (rules.withTarget) Hint(stringResource(R.string.picker_target_kept))
         }
-        Button(onClick = onConfirm, enabled = !busy && problem == null && (!asksTarget || !selection.target.unilateral || selection.target.sideRestValue != null),
+        Button(onClick = { attempts++; onConfirm() }, enabled = !busy && problem == null && (!asksTarget || !selection.target.unilateral || selection.target.sideRestValue != null),
             modifier = Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).heightIn(min = 48.dp).testTag("variation-confirm")) {
             Text(stringResource(if (rules.replacedName == null) R.string.picker_add else R.string.picker_replace))
         }

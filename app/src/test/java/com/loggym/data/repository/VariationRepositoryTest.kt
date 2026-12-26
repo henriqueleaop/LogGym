@@ -135,6 +135,18 @@ class VariationRepositoryTest {
         assertEquals("Remada nova", exercises.observeBases().first().single { it.isCustom }.name)
     }
 
+    @Test fun `renomear o unico exercicio de um pai proprio renomeia o pai e nao mexe em pai com nome ou variacoes proprias`() = runTest {
+        suspend fun baseNames() = dao.getCustomBases().map { it.name }
+        val id = (exercises.createCustom(ExerciseDraft("Rosca da academia", custom)) as SaveExerciseResult.Saved).exerciseId
+        val key = dao.getById(id)!!.baseKey
+        exercises.update(id, ExerciseDraft("Rosca nova", custom, baseKey = key)); assertEquals(listOf("Rosca nova"), baseNames())
+        // O nome de outro pai não é tomado: só o exercício muda.
+        exercises.update(id, ExerciseDraft("Rosca", custom, baseKey = key)); assertEquals(listOf("Rosca nova"), baseNames())
+        exercises.update(id, ExerciseDraft("Rosca nova", custom, baseKey = key))
+        exercises.createCustom(ExerciseDraft("Segunda", custom, baseKey = key, type = VariationType(null, "Pausa")))
+        exercises.update(id, ExerciseDraft("Primeira", custom, baseKey = key)); assertEquals(listOf("Rosca nova"), baseNames())
+    }
+
     @Test fun `mover personalizado leva o historico e apaga o pai vazio`() = runTest {
         val id = (exercises.createCustom(ExerciseDraft("Rosca da academia", custom)) as SaveExerciseResult.Saved).exerciseId
         val session = startSession()
