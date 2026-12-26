@@ -20,6 +20,7 @@ import com.loggym.data.local.entity.WorkoutExerciseEntity
         com.loggym.data.local.entity.BackupRevisionEntity::class,
         ExerciseEntity::class,
         com.loggym.data.local.entity.CustomMuscleGroupEntity::class,
+        com.loggym.data.local.entity.CustomExerciseBaseEntity::class,
         PlanEntity::class,
         WorkoutEntity::class,
         WorkoutExerciseEntity::class,
@@ -30,7 +31,7 @@ import com.loggym.data.local.entity.WorkoutExerciseEntity
         SessionExerciseEntity::class,
         SessionSetEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

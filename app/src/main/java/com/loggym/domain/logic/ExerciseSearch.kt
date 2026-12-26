@@ -1,7 +1,13 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.ExerciseCatalogInfo
+import com.loggym.domain.model.MuscleGroup
+import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.VariationKey
 import java.text.Collator
 import java.util.Locale
 
@@ -55,16 +61,16 @@ object ExerciseSearch {
 
     private val traits = listOf(
         Trait("halter dumbbell", "halter", equipment = setOf(Equipment.DUMBBELL, Equipment.DUMBBELLS)),
-        Trait("barra barbell", "barra", "barra_w", "barra_reta", equipment = setOf(Equipment.BARBELL)),
+        Trait("barra barbell", "barra", "barra_w", "barra_reta", equipment = setOf(Equipment.BARBELL, Equipment.EZ_BAR)),
         Trait("polia cabo cable pulley", "polia", equipment = setOf(Equipment.CABLE, Equipment.CABLES)),
         Trait("maquina machine aparelho", "maquina", equipment = setOf(Equipment.MACHINE)),
-        Trait("smith", "smith"),
-        Trait("kettlebell", "kettlebell"),
-        Trait("elastico band banded borracha", "elastico", "miniband"),
-        Trait("anilha plate", "anilha"),
+        Trait("smith", "smith", equipment = setOf(Equipment.SMITH)),
+        Trait("kettlebell", "kettlebell", equipment = setOf(Equipment.KETTLEBELL)),
+        Trait("elastico band banded borracha", "elastico", "miniband", equipment = setOf(Equipment.BAND)),
+        Trait("anilha plate", "anilha", equipment = setOf(Equipment.PLATE)),
         Trait("corda rope", "corda"),
-        Trait("caneleira tornozeleira ankle", "caneleira", "tornozeleira"),
-        Trait("pesocorporal bodyweight", "peso_corporal"),
+        Trait("caneleira tornozeleira ankle", "caneleira", "tornozeleira", equipment = setOf(Equipment.ANKLE_WEIGHT)),
+        Trait("pesocorporal bodyweight", "peso_corporal", equipment = setOf(Equipment.BODYWEIGHT)),
         Trait("landmine", "landmine"),
         Trait("banco bench", "banco", "banco_scott", "banco_romano"),
         Trait("scott preacher", "banco_scott"),
@@ -106,6 +112,31 @@ object ExerciseSearch {
         val exact = ranked(exercises, terms, typos = false)
         return exact.ifEmpty { if (terms.any { it.text.length >= MIN_TYPO }) ranked(exercises, terms, typos = true) else exact }
     }
+
+    /** Exercício pai encontrado; [variation] é a combinação que o texto descreve, quando ele diz mais que o nome do pai. */
+    data class BaseMatch(val base: ExerciseBase, val variation: VariationKey? = null)
+
+    /**
+     * UX-FB-30: a mesma busca, com os resultados reunidos por exercício pai. "Rosca" traz o pai; "rosca martelo" ou "mesa
+     * flexora" trazem o pai com a variação já apontada. [exercises] são as variações gravadas, inclusive as do usuário.
+     */
+    fun bases(bases: List<ExerciseBase>, exercises: List<Exercise>, query: String): List<BaseMatch> {
+        val own = exercises.groupBy { it.baseKey }
+        val offered = bases.filter { !it.isRetired || it.key in own }
+        if (wordsOf(query).isEmpty()) return offered.map { BaseMatch(it) }
+        val matches = ArrayList<BaseMatch>()
+        val candidates = offered.flatMap { base ->
+            val itself = Exercise(0, base.name, MuscleParticipations.NONE, null, null, isCustom = base.isCustom,
+                catalog = ExerciseCatalogInfo(base.key, base.name, MuscleGroup.CHEST, emptySet(), base.aliases))
+            listOf(itself to BaseMatch(base)) + own[base.key].orEmpty().map { it to BaseMatch(base, it.combination) } +
+                base.common.map { it.toExercise(base.key) to BaseMatch(base, VariationKey(base.key, it.type.id, it.equipment, it.isUnilateral, it.isAlternating)) }
+        }.mapIndexed { i, (exercise, match) -> matches += match; exercise.copy(id = i.toLong()) }
+        return search(candidates, query).map { matches[it.id.toInt()] }.groupBy { it.base.key }.values
+            .map { found -> found.firstOrNull { it.variation == null } ?: found.first() }
+    }
+
+    private fun CatalogVariation.toExercise(baseKey: String) = Exercise(0, name, muscles, null, null, isCustom = false, trackingType = trackingType,
+        isUnilateral = isUnilateral, equipment = equipment, isAlternating = isAlternating, catalog = info, baseKey = baseKey, type = type)
 
     /** "em pé" é uma palavra só: sem isso, o "em" se perderia entre as de ligação. */
     private val standing = Regex("\\bem pe\\b")

@@ -153,3 +153,16 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
         PlanVersionBaseline.create(db, System.currentTimeMillis())
     }
 }
+
+/** UX-FB-30: exercícios pai. Cada exercício ganha pai e tipo; ids, nomes, históricos e planos não mudam. */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `custom_exercise_bases` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `key` TEXT NOT NULL, `name` TEXT NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_custom_exercise_bases_key` ON `custom_exercise_bases` (`key`)")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `base_key` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `variation_key` TEXT")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `variation_name` TEXT")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `in_library` INTEGER NOT NULL DEFAULT 0")
+        ExerciseBaseConversion.convert(db)
+    }
+}

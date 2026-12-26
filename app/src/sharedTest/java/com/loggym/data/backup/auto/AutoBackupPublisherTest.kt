@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.FakeUserPreferences
 import com.loggym.data.backup.BackupEngine
 import com.loggym.data.backup.BackupFormat
+import com.loggym.data.local.FullLibrary
 import com.loggym.data.local.BackupRevisionCallback
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.NativeExerciseSeedCallback
@@ -48,7 +49,7 @@ class AutoBackupPublisherTest {
     @Before fun setup() {
         context.deleteDatabase(name); local.deleteRecursively()
         db = Room.databaseBuilder(context, LogGymDatabase::class.java, name)
-            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         exercises = ExerciseRepositoryImpl(db, db.exerciseDao(), coordinator)
         process()
     }

@@ -2,6 +2,7 @@ package com.loggym.domain.repository
 
 import com.loggym.domain.logic.SetValues
 import com.loggym.domain.logic.SideValues
+import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
@@ -81,6 +82,19 @@ interface SessionRepository {
 
     /** UX-FB-04: adiciona um exercício livre apenas ao rascunho em andamento, sem alterar o plano. */
     suspend fun addExerciseToSession(sessionId: Long, exerciseId: Long, target: ExerciseTarget): Long?
+
+    /** UX-FB-30: a variação nova é criada na mesma transação do exercício no treino; vale para as três operações abaixo. */
+    suspend fun addExerciseToSession(sessionId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long? =
+        addExerciseToSession(sessionId, (choice as ExerciseChoice.Existing).exerciseId, target)
+
+    suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long? =
+        replaceSessionExercise(sessionId, sessionExerciseId, (choice as ExerciseChoice.Existing).exerciseId, target)
+
+    suspend fun addCompletedExercise(sessionId: Long, choice: ExerciseChoice): Long? =
+        addCompletedExercise(sessionId, (choice as ExerciseChoice.Existing).exerciseId)
+
+    suspend fun replaceCompletedExercise(sessionExerciseId: Long, choice: ExerciseChoice): Boolean =
+        replaceCompletedExercise(sessionExerciseId, (choice as ExerciseChoice.Existing).exerciseId)
 
     /** UX-FB-05: atualiza a prescrição do exercício no rascunho preservando séries já concluídas. */
     suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget): Boolean

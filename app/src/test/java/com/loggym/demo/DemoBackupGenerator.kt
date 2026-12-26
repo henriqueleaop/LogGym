@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.data.backup.BackupEngine
+import com.loggym.data.local.FullLibrary
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.NativeExerciseSeedCallback
 import com.loggym.data.preferences.DataStoreUserPreferencesRepository
@@ -77,7 +78,7 @@ class DemoBackupGenerator {
         private val name = "demo-${UUID.randomUUID()}.db"
         val clock = MutableClock(start)
         private val coordinator = PersistenceCoordinator()
-        private val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(NativeExerciseSeedCallback()).build()
+        private val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val store = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
             File(context.filesDir, "$name.preferences_pb")

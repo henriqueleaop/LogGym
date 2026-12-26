@@ -30,7 +30,7 @@ class MuscleGroupRepositoryTest {
 
     @Before fun setup() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), LogGymDatabase::class.java)
-            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         val coordinator = PersistenceCoordinator()
         groups = MuscleGroupRepositoryImpl(db, nativeGroupNames, coordinator)
         exercises = ExerciseRepositoryImpl(db, db.exerciseDao(), coordinator)

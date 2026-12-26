@@ -640,6 +640,13 @@
     <string name="equipment_machine">Máquina</string>
     <string name="equipment_cable">Polia</string>
     <string name="equipment_cables">Duas polias</string>
+    <string name="equipment_smith">Smith</string>
+    <string name="equipment_ez_bar">Barra W</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+    <string name="equipment_band">Elástico</string>
+    <string name="equipment_plate">Anilha ou peso extra</string>
+    <string name="equipment_ankle_weight">Caneleira</string>
+    <string name="equipment_bodyweight">Peso corporal</string>
     <string name="equipment_dumbbells_hint">Anote a carga de um halter: o volume conta os dois.</string>
     <string name="equipment_cables_hint">Anote a carga de uma polia: o volume conta as duas.</string>
     <string name="exercise_prefill_title">Preencher com o último treino</string>

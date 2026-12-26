@@ -24,7 +24,7 @@ class BackupValidationTest {
     private val db get() = database.openHelper.writableDatabase
     @Before fun setup() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), LogGymDatabase::class.java)
-            .addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
     }
     @After fun close() { database.close() }
     /** Os rótulos reais, para a colisão de nomes com os nativos. */
@@ -41,6 +41,42 @@ class BackupValidationTest {
             db.execSQL("DROP TABLE validation_names")
             db.execSQL("UPDATE exercises SET native_key='desconhecido' WHERE id=1")
             assertRejects<IllegalArgumentException>("Catálogo nativo incompatível") { BackupData.validate(db, header(), "test", names) }
+        }
+    }
+    /** UX-FB-30: parte de um pai e uma variação válidos e muda um campo por vez. */
+    @Test fun rejectsUnknownBaseTypeAndRepeatedVariation(): Unit = runBlocking {
+        database.withTransaction {
+            val key = "base:00000000-0000-4000-8000-000000000001"
+            val base = row("custom_exercise_bases", "id" to 1, "key" to key, "name" to "Meu pai").copy(version = BackupFormat.VERSION)
+            fun variation(id: Int, vararg changes: Pair<String, Any?>) = changes.fold(row("exercises", "id" to id, "name" to "Variação $id", "muscle_groups" to "",
+                "description" to null, "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0,
+                "equipment" to "barbell", "is_alternating" to 0, "primary_group" to null, "prefill_override" to null, "overrides" to "", "base_key" to key,
+                "variation_key" to null, "variation_name" to "Pegada larga", "in_library" to 1).copy(version = BackupFormat.VERSION)) { row, change -> row.with(change) }
+            fun validate() = BackupData.validate(db, header(), "test", names)
+            isolated {
+                BackupData.insert(db, base); BackupData.insert(db, variation(5000))
+                BackupData.insert(db, variation(5001, "equipment" to "smith")); BackupData.insert(db, variation(5002, "is_unilateral" to 1))
+                BackupData.insert(db, variation(5003, "variation_name" to "Outra")); BackupData.insert(db, variation(5004, "variation_name" to null))
+                BackupData.insert(db, variation(5005, "base_key" to "supino", "variation_name" to null, "variation_key" to "reto", "equipment" to "kettlebell"))
+                validate()
+            }
+            listOf(variation(5001) to "Variação repetida", variation(5001, "variation_name" to "PEGADA LARGA") to "Variação repetida",
+                variation(5001, "base_key" to "base:00000000-0000-4000-8000-000000000002") to "Exercício pai desconhecido",
+                variation(5001, "base_key" to "") to "Exercício pai desconhecido",
+                variation(5001, "base_key" to "supino", "variation_name" to null, "variation_key" to "martelo") to "Tipo de variação desconhecido",
+                variation(5001, "base_key" to "supino", "variation_key" to "reto") to "Tipo de variação desconhecido",
+                variation(5001, "base_key" to "supino", "variation_name" to null, "variation_key" to "reto") to "Variação repetida").forEach { (row, reason) -> isolated {
+                BackupData.insert(db, base); BackupData.insert(db, variation(5000)); BackupData.insert(db, row)
+                assertRejects<IllegalArgumentException>(reason) { validate() }
+            } }
+            isolated {
+                db.execSQL("UPDATE exercises SET base_key='remada', variation_key=NULL WHERE id=1")
+                assertRejects<IllegalArgumentException>("Exercício nativo em outro pai") { validate() }
+            }
+            for (change in listOf("key" to "supino", "key" to "base:1")) assertRejects<IllegalArgumentException>("Identidade de exercício pai inválida") { BackupData.insert(db, base.with(change)) }
+            assertRejects<IllegalArgumentException>("Nome de exercício pai inválido") { BackupData.insert(db, base.with("name" to " Meu pai")) }
+            assertRejects<IllegalArgumentException>("Nome de variação inválido") { BackupData.insert(db, variation(5001, "variation_name" to "")) }
+            assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { BackupData.insert(db, variation(5001, "in_library" to 2)) }
         }
     }
     @Test fun rejectsMultipleActivePlansAndInsufficientAllocator(): Unit = runBlocking {
@@ -205,7 +241,7 @@ class BackupValidationTest {
             val group = BackupRow("custom_muscle_groups", JsonObject(mapOf("id" to json(1), "key" to json(key), "name" to json("Lombar"), "is_archived" to json(0), "parent_key" to json(null))))
             val exercise = row("exercises", "id" to 5000, "name" to "Personalizado", "muscle_groups" to "back=100,$key=50", "description" to null,
                 "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0, "equipment" to null,
-                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "").copy(version = BackupFormat.VERSION)
+                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "", "base_key" to "supino", "variation_key" to null, "variation_name" to "Meu tipo", "in_library" to 1).copy(version = BackupFormat.VERSION)
             isolated { BackupData.insert(db, group); BackupData.insert(db, exercise); BackupData.validate(db, header(), "test", names) }
             val factors = "Participação muscular inválida"; val primary = "Grupo principal fora dos grupos do exercício"
             listOf("muscle_groups" to "back,biceps" to factors, "muscle_groups" to "back=101" to factors, "muscle_groups" to "back=-1" to factors,

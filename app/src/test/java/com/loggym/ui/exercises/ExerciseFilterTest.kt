@@ -60,7 +60,7 @@ class ExerciseFilterTest {
         val mine = exercise(5_000, "Meu supino", MuscleGroup.CHEST).copy(isCustom = true)
         val tree = com.loggym.ui.components.exerciseTree(catalog.shuffled(java.util.Random(7)) + mine)
         assertEquals(listOf(mine), tree.custom)
-        assertEquals(65, tree.families.size)
+        assertEquals(48, tree.families.size)
         assertEquals(421, tree.families.sumOf { it.variants.size })
         val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
         assertEquals(tree.families.map { it.name }.sortedWith(collator), tree.families.map { it.name })

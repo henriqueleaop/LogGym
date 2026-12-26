@@ -11,7 +11,16 @@ enum class Equipment(val key: String) {
     /** Uma polia (barra, corda, triângulo ou uma alça): a carga anotada é a total. */
     CABLE("cable"),
     /** Duas polias independentes, um cabo em cada mão (crossover): a carga anotada é a de uma delas. */
-    CABLES("cables");
+    CABLES("cables"),
+    /** UX-FB-30: distinguem variações que tinham o mesmo equipamento ou nenhum; a carga anotada é sempre a total. */
+    SMITH("smith"),
+    EZ_BAR("ez_bar"),
+    KETTLEBELL("kettlebell"),
+    BAND("band"),
+    /** Anilha, colete ou cinto. */
+    PLATE("plate"),
+    ANKLE_WEIGHT("ankle_weight"),
+    BODYWEIGHT("bodyweight");
 
     /** A carga anotada é a de um dos dois lados, trabalhados ao mesmo tempo. */
     val isPaired: Boolean get() = this == DUMBBELLS || this == CABLES

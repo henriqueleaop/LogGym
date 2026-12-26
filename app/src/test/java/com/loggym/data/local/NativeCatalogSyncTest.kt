@@ -113,7 +113,7 @@ class NativeCatalogSyncTest {
         assertEquals(listOf(known.key, "nota"), first.single { it.id == adopted }.let { listOf(it.nativeKey, it.userNote) })
         assertEquals(listOf(true, null), first.single { it.id == 6000L }.let { listOf(it.isCustom, it.nativeKey) })
         assertEquals(0, first.count { it.id == 6001L })
-        assertEquals(com.loggym.data.seed.NativeExercises.available.size + 1, first.size)
+        assertEquals(FullLibrary.natives.size + 1, first.size)
         assertEquals(listOf(6000L, adopted), listOf(1L, 2L).map { sessions.observeSession(it).first()!!.exercises.single().exerciseId })
         NativeCatalogSync.sync(db)
         assertEquals(first, database.exerciseDao().observeAll().first())
@@ -122,8 +122,7 @@ class NativeCatalogSyncTest {
     /** UX-FB-33: o que saiu da biblioteca fica onde houver qualquer uso e some de vez quando deixa de ser usado. */
     @Test fun `variacao retirada so sai do banco sem nenhum uso`() = runTest {
         val dao = database.exerciseDao()
-        val retired = com.loggym.data.seed.NativeExercises.all.filter { it.isRetired }.take(8)
-        assertEquals(0, dao.observeAll().first().count { row -> com.loggym.data.seed.NativeExercises.byKey[row.nativeKey]!!.isRetired })
+        val retired = com.loggym.data.seed.NativeExercises.all.filter { it.retiredSince == 5 }.take(8)
         // Banco de antes da v5: todas presentes.
         retired.forEachIndexed { i, native ->
             db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, native_key, tracking_type, is_unilateral) VALUES (?, ?, '', 0, ?, ?, 0)",
@@ -146,6 +145,10 @@ class NativeCatalogSyncTest {
 
         db.execSQL("DELETE FROM sessions")
         db.execSQL("DELETE FROM workout_exercises")
+        NativeCatalogSync.sync(db)
+        // O que estava em um plano foi salvo na conversão e só sai se a pessoa tirar da biblioteca.
+        assertEquals(listOf(8002L, 8003L, 8004L, 8005L), left())
+        dao.setInLibrary(8002, false)
         NativeCatalogSync.sync(db)
         assertEquals(listOf(8003L, 8004L, 8005L), left())
     }
@@ -180,6 +183,8 @@ class NativeCatalogSyncTest {
             NativeField.NAME to { it.copy(name = "Nome antigo") }, NativeField.DESCRIPTION to { it.copy(description = null) },
             NativeField.EQUIPMENT to { it.copy(equipment = null) }, NativeField.EXECUTION to { it.copy(isUnilateral = true) },
             NativeField.MUSCLES to { it.copy(muscleGroups = old.muscleGroups, primaryGroup = old.primaryGroup) })
+        // Sozinho no pai: com outra variação igual, a execução escolhida levaria o tipo próprio (teste abaixo).
+        db.execSQL("DELETE FROM exercises WHERE id <> $id")
         fields.forEach { (field, edit) ->
             dao.update(old.copy(description = null, overrides = setOf(field)))
             NativeCatalogSync.sync(db)
@@ -204,12 +209,41 @@ class NativeCatalogSyncTest {
         val native = com.loggym.data.seed.NativeExercises.all.first { it.isUnilateral }
         db.execSQL("UPDATE exercises SET user_note = 'banco no 3', is_unilateral = 0 WHERE native_key = ?", arrayOf<Any?>(native.key))
         db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, tracking_type, is_unilateral) VALUES (5000, 'Meu exercício', '', 1, 'WEIGHT_REPS', 1)")
-        val before = database.exerciseDao().observeAll().first()
+        val key = com.loggym.domain.model.CustomExerciseBaseKey.ofExercise(5000)
+        val before = database.exerciseDao().observeAll().first().map { if (it.id == 5000L) it.copy(baseKey = key, inLibrary = true) else it }
 
         NativeCatalogSync.sync(db)
 
         val after = database.exerciseDao().observeAll().first()
         assertFalse(before.first { it.nativeKey == native.key }.isUnilateral)
         assertEquals(before.map { if (it.nativeKey == native.key) it.copy(isUnilateral = true) else it }, after)
+    }
+
+    /** UX-FB-30: uma variação que ninguém salvou nem usa sai; salva ou usada, fica. */
+    @Test fun `sem salvar nem usar a variacao sai e o pai vazio sai junto`() = runTest {
+        val dao = database.exerciseDao(); val saved = idOf("supino_reto"); val used = idOf("supino_reto_halteres"); val unused = idOf("puxada_frontal")
+        db.execSQL("UPDATE exercises SET in_library = 0 WHERE id IN ($used, $unused)")
+        db.execSQL("INSERT INTO custom_exercise_bases (id, `key`, name) VALUES (1, 'base:a', 'Vazio'), (2, 'base:b', 'Com variação')")
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, base_key, in_library) VALUES (9000, 'Solta', '', 1, 'base:a', 0), (9001, 'Salva', '', 1, 'base:b', 1)")
+        completedSession(1, used, unilateral = false)
+        NativeCatalogSync.sync(db)
+        assertEquals(listOf(true, true, false, false, true), listOf(saved, used, unused, 9000L, 9001L).map { dao.getById(it) != null })
+        assertEquals(false, dao.getById(used)!!.inLibrary)
+        assertEquals(listOf("base:b"), dao.getCustomBases().map { it.key })
+    }
+
+    /** Um nativo editado que ficou igual a outro continua separado, com o próprio histórico. */
+    @Test fun `combinacao repetida muda so o tipo de quem foi editado`() = runTest {
+        val dao = database.exerciseDao(); val barbell = idOf("supino_reto"); val dumbbells = idOf("supino_reto_halteres")
+        completedSession(1, barbell, unilateral = false); completedSession(2, dumbbells, unilateral = false)
+        db.execSQL("UPDATE exercises SET equipment = 'dumbbells', overrides = 'equipment', user_note = 'n' WHERE id = $barbell")
+        val before = dao.getById(barbell)!!; val untouched = dao.getById(dumbbells)!!
+        repeat(2) {
+            NativeCatalogSync.sync(db)
+            assertEquals(untouched, dao.getById(dumbbells))
+            assertEquals(before.copy(variationKey = null, variationName = "Supino reto com barra"), dao.getById(barbell))
+            assertEquals(listOf(barbell, dumbbells), listOf(1L, 2L).map { sessions.observeSession(it).first()!!.exercises.single().exerciseId })
+        }
+        val all = dao.getAll(); assertEquals(all.size, all.map { it.combination }.toSet().size)
     }
 }

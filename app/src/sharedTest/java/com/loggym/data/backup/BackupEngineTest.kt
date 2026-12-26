@@ -47,7 +47,7 @@ class BackupEngineTest {
     private fun token() = UUID.randomUUID().toString().also { tokens.add(it) }
     @Before fun setup() = runBlocking {
         coordinator = PersistenceCoordinator()
-        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+        db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         store = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = preferenceScope) {
             java.io.File(context.filesDir, "$name.preferences_pb")
         }
@@ -158,10 +158,12 @@ class BackupEngineTest {
     }
     /**
      * S16: backup v3 de catálogo v1 (sem colunas novas e sem os nativos de tempo) restaura; a sincronização
-     * insere Prancha/Prancha lateral e marca os nativos unilaterais.
+     * marca os nativos unilaterais. UX-FB-30: os nativos posteriores não são gravados, só oferecidos na escolha.
      */
-    @Test fun v3BackupWithLegacyCatalogRestoresAndReceivesNewNatives() = runBlocking {
+    @Test fun v3BackupWithLegacyCatalogRestoresAndAlignsItsNatives() = runBlocking {
         fixture()
+        // Com observação, todos os nativos do arquivo continuam gravados depois da conversão.
+        db.openHelper.writableDatabase.execSQL("UPDATE exercises SET user_note = 'n' WHERE is_custom = 0")
         val t = exported(BackupMode.FULL)
         val file = engine.file(t, "import")
         val v4Columns = BackupColumns.all.values.flatten().filter { it.since == 4 }.map { it.name }.toSet()
@@ -187,7 +189,9 @@ class BackupEngineTest {
         val natives = db.openHelper.readableDatabase.query("SELECT native_key, is_unilateral, tracking_type FROM exercises WHERE is_custom = 0").use { c ->
             buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1) to c.getString(2)) }
         }
-        com.loggym.data.seed.NativeExercises.available.forEach { native ->
+        val published = com.loggym.data.seed.NativeExercises.all.filter { it.catalogVersion == 1 }
+        assertEquals(published.map { it.key }.toSet(), natives.keys)
+        published.forEach { native ->
             assertEquals(native.key, (if (native.isUnilateral) 1 else 0) to native.trackingType.key, natives[native.key])
         }
         assertNotNull(sessions.observeDraft().first())
@@ -198,6 +202,7 @@ class BackupEngineTest {
     /** Backup v5 (sem as variações) restaura; o equipamento dos nativos volta pelo catálogo e o v6 preserva tudo. */
     @Test fun v5BackupRestoresWithDefaultsAndV6KeepsVariations() = runBlocking {
         fixture()
+        db.openHelper.writableDatabase.execSQL("UPDATE exercises SET user_note = 'n' WHERE is_custom = 0")
         val id = (exercises.createCustom(ExerciseDraft("Rosca variada", MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS, primary = MuscleGroup.FOREARMS),
             equipment = Equipment.DUMBBELLS, isAlternating = true)) as SaveExerciseResult.Saved).exerciseId
         exercises.updatePrefillOverride(id, false)
@@ -226,7 +231,7 @@ class BackupEngineTest {
         // Sem principal no arquivo, vale o que o app antigo exibia: o primeiro grupo na ordem fixa.
         val muscles = MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS)
         assertEquals(before.copy(equipment = null, isAlternating = false, muscleGroups = muscles.factors, primaryGroup = MuscleGroup.BICEPS,
-            prefillOverride = null), stored())
+            prefillOverride = null, baseKey = com.loggym.domain.model.CustomExerciseBaseKey.ofExercise(id)), stored())
         assertEquals(Equipment.DUMBBELLS, db.exerciseDao().getAll().single { it.nativeKey == "supino_reto_halteres" }.equipment)
     }
 
@@ -384,9 +389,38 @@ class BackupEngineTest {
         assertEquals(WorkoutOrder.NAME, preferences.snapshot().settings.workoutOrder)
     }
 
+    /** UX-FB-30: v14 leva pais, tipos e o que está salvo; um v13 dá o mesmo cadastro, com pais próprios para os personalizados. */
+    @Test fun v14KeepsBasesAndVariationsAndV13IsConverted() = runBlocking {
+        fixture()
+        val muscles = MuscleParticipations.of(MuscleGroup.BICEPS)
+        val own = (exercises.createCustom(ExerciseDraft("Rosca da casa", muscles, newBaseName = "Meu pai", type = VariationType(null, "Em pé"))) as SaveExerciseResult.Saved).exerciseId
+        val variation = (exercises.createCustom(ExerciseDraft("Rosca com toalha", muscles, baseKey = "rosca_de_biceps", type = VariationType(null, "Toalha"))) as SaveExerciseResult.Saved).exerciseId
+        val draft = sessions.observeDraft().first()!!
+        sessions.addExerciseToSession(draft.id, ExerciseChoice.New(VariationDraft("rosca_de_biceps", VariationType("martelo", "Martelo"), Equipment.KETTLEBELL, muscles = muscles)), InputRules.DEFAULT_TARGET)
+        suspend fun state() = listOf(db.exerciseDao().getAll(), db.exerciseDao().getCustomBases(), sessions.observeDraft().first())
+        val before = state()
+        val full = exported(BackupMode.FULL); val interrupted = exported(BackupMode.FULL); val v13 = exported(BackupMode.FULL)
+        engine.file(v13, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(13)) + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(5)))) }) }
+        exercises.deleteCustom(own); exercises.setInLibrary(variation, false)
+        val changed = state(); assertNotEquals(before, changed)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(interrupted)); assertEquals(changed, state())
+        engine.checkpoint = {}
+        assertTrue(engine.restore(full)); assertEquals(before, state())
+
+        assertTrue(engine.restore(v13))
+        val rows = db.exerciseDao().getAll()
+        assertEquals(before[2], sessions.observeDraft().first())
+        val customs = rows.filter { it.isCustom }
+        assertTrue(customs.size >= 3 && customs.all { it.inLibrary && it.baseKey == com.loggym.domain.model.CustomExerciseBaseKey.ofExercise(it.id) })
+        assertEquals(customs.map { it.baseKey }.toSet(), db.exerciseDao().getCustomBases().map { it.key }.toSet())
+        summary(exported(BackupMode.FULL)); Unit
+    }
+
     /** S21: arquivo v9 recebe fatores padrão pelo principal gravado, no cadastro e nos treinos. */
     @Test fun v9BackupReceivesDefaultFactors() = runBlocking {
         fixture()
+        db.openHelper.writableDatabase.execSQL("UPDATE exercises SET user_note = 'n' WHERE is_custom = 0")
         val muscles = MuscleParticipations(mapOf(MuscleGroup.BICEPS to 20, MuscleGroup.FOREARMS to 90), MuscleGroup.FOREARMS)
         val id = (exercises.createCustom(ExerciseDraft("Rosca", muscles)) as SaveExerciseResult.Saved).exerciseId
         val draft = sessions.observeDraft().first()!!

@@ -3,6 +3,7 @@ package com.loggym.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import com.loggym.data.local.entity.CustomExerciseBaseEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.domain.model.Equipment
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,32 @@ interface ExerciseDao {
 
     @Query("SELECT * FROM exercises WHERE native_key IN (:keys)")
     suspend fun getByNativeKeys(keys: List<String>): List<ExerciseEntity>
+
+    @Query("SELECT * FROM exercises WHERE base_key = :baseKey ORDER BY id")
+    suspend fun getByBase(baseKey: String): List<ExerciseEntity>
+
+    @Query("SELECT * FROM custom_exercise_bases ORDER BY name COLLATE NOCASE")
+    fun observeCustomBases(): Flow<List<CustomExerciseBaseEntity>>
+
+    @Query("SELECT * FROM custom_exercise_bases")
+    suspend fun getCustomBases(): List<CustomExerciseBaseEntity>
+
+    @Query("SELECT * FROM custom_exercise_bases WHERE `key` = :key")
+    suspend fun getCustomBase(key: String): CustomExerciseBaseEntity?
+
+    @Insert
+    suspend fun insertBase(base: CustomExerciseBaseEntity): Long
+
+    @Query("UPDATE custom_exercise_bases SET name = :name WHERE `key` = :key")
+    suspend fun renameBase(key: String, name: String): Int
+
+    /** Um pai criado pelo usuário existe enquanto tiver alguma variação. */
+    @Query("DELETE FROM custom_exercise_bases WHERE `key` NOT IN (SELECT base_key FROM exercises)")
+    suspend fun deleteEmptyBases()
+
+    /** Sem alterar quando já está assim. */
+    @Query("UPDATE exercises SET in_library = :inLibrary WHERE id = :exerciseId AND in_library <> :inLibrary")
+    suspend fun setInLibrary(exerciseId: Long, inLibrary: Boolean)
 
     @Insert
     suspend fun insert(exercise: ExerciseEntity): Long

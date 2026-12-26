@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class EditorError { BLANK_NAME, DUPLICATE_NAME, INVALID_GROUP, NOT_EDITABLE, ORIGINAL_NAME_TAKEN }
+enum class EditorError { BLANK_NAME, DUPLICATE_NAME, INVALID_GROUP, NOT_EDITABLE, ORIGINAL_NAME_TAKEN, DUPLICATE_BASE, DUPLICATE_VARIATION }
 
 /**
  * Campos do formulário de exercício; [editingId] nulo cadastra um novo. [factors] guarda, por grupo, o texto digitado

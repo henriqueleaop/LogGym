@@ -34,21 +34,51 @@ class SeedDataTest {
     }
 
     @Test
-    fun `biblioteca oferece 421 variacoes de 65 exercicios pai, e nenhuma chave publicada se perde - UX-FB-33`() {
+    fun `catalogo oferece 48 exercicios pai e nenhuma chave publicada se perde - UX-FB-30`() {
         val all = NativeExercises.available
-        assertEquals(421, all.size)
-        assertEquals(655, NativeExercises.all.size)
+        assertEquals(357, all.size)
+        assertEquals(658, NativeExercises.all.size)
+        assertEquals(655, NativeExercises.all.count { it.catalogVersion <= 5 })
+        assertEquals(421, NativeExercises.all.filter { it.catalogVersion <= 5 }.count { !it.asOf(5).isRetired })
         assertEquals(652, NativeExercises.all.count { it.catalogVersion <= 4 })
         val families = all.groupBy { it.catalog.parentKey }
-        assertEquals(65, families.size)
+        assertEquals(48, families.size)
+        assertEquals(families.keys, NativeExercises.bases.filterNot { it.isRetired }.map { it.key }.toSet())
         families.forEach { (key, variations) ->
             assertEquals("Nome do pai $key", 1, variations.map { it.catalog.parentName }.toSet().size)
             assertEquals("Grupo do pai $key", 1, variations.map { it.catalog.mainGroup }.toSet().size)
         }
-        assertEquals("Dois pais com o mesmo nome", 65, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
-        assertTrue(NativeExercises.all.filter { it.catalogVersion == 1 }.none { it.isRetired })
-        assertEquals(emptyList<String>(), usedByPeople.filterNot { key -> all.any { it.key == key } })
+        assertEquals("Dois pais com o mesmo nome", 48, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
+        // Sem equipamento informado, continuam só para quem já usa; o mesmo movimento é oferecido com o equipamento.
+        assertEquals(setOf("agachamento_bulgaro", "crucifixo_inverso"), usedByPeople.filterNot { key -> all.any { it.key == key } }.toSet())
         assertTrue(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.none { NativeExercises.byKey.getValue(it.nativeKey).isRetired })
+    }
+
+    /** UX-FB-30: a combinação identifica a variação; tudo o que é oferecido precisa ser alcançável pelos seletores. */
+    @Test
+    fun `cada combinacao e unica e todo tipo oferecido tem combinacoes do mesmo registro`() {
+        assertEquals(NativeExercises.all.size, NativeExercises.all.map { it.combination }.toSet().size)
+        NativeExercises.all.forEach { native ->
+            val base = NativeExercises.basesByKey.getValue(native.catalog.parentKey)
+            assertEquals(native.key, native.catalog.type.name, NativeExercises.typeName(base.key, native.catalog.type.key!!))
+            if (!native.isRetired) assertTrue(native.key, native.equipment != null && !base.isRetired && native.catalog.type in base.types)
+        }
+        NativeExercises.bases.filterNot { it.isRetired }.forEach { base ->
+            assertTrue(base.name, base.types.isNotEmpty() && base.types.map { it.name }.toSet().size == base.types.size)
+            base.types.forEach { type ->
+                val common = base.commonOf(type)
+                assertEquals("${base.name} ${type.name}", 1, common.map { it.trackingType }.toSet().size)
+            }
+            assertEquals(base.name, base.common.size, base.types.sumOf { base.commonOf(it).size })
+        }
+    }
+
+    /** O volume dos treinos já feitos depende do equipamento e da execução: a v6 não muda o que cada um conta. */
+    @Test
+    fun `equipamentos novos nao mudam o volume publicado`() {
+        fun doubles(native: NativeExercise) = com.loggym.domain.logic.SetVolume.doubles(native.isUnilateral, native.isAlternating, native.equipment)
+        NativeExercises.all.filter { it.catalogVersion <= 5 }.forEach { assertEquals(it.key, doubles(it.asOf(5)), doubles(it)) }
+        assertEquals(listOf(Equipment.DUMBBELLS, Equipment.CABLES), Equipment.entries.filter { it.isPaired })
     }
 
     /** Exercícios com uso real nos dois backups analisados na revisão do catálogo. */
@@ -113,7 +143,11 @@ class SeedDataTest {
         check(named("com halteres")) { it.equipment == Equipment.DUMBBELLS }
         check(all.filter { it.name.endsWith("com halter") }) { it.equipment == Equipment.DUMBBELL }
         check(named("na polia", "para a polia")) { it.equipment == Equipment.CABLE || it.key in pairedCables }
-        check(named("na máquina", "no Smith", "leg press")) { it.equipment == Equipment.MACHINE }
+        check(named("na máquina", "leg press")) { it.equipment == Equipment.MACHINE }
+        check(named("no Smith")) { it.equipment == Equipment.SMITH }
+        check(named("com barra W")) { it.equipment == Equipment.EZ_BAR || it.name.contains("na polia") }
+        check(named("com kettlebell")) { it.equipment == Equipment.KETTLEBELL }
+        check(named("com elástico", "miniband")) { it.equipment == Equipment.BAND }
         check(named("unilateral")) { it.isUnilateral }
         // Em prancha e corda naval "alternado" é o movimento, não uma carga em cada mão.
         check(named("alternad").filter { it.equipment != null }) { it.isAlternating || it.isUnilateral }

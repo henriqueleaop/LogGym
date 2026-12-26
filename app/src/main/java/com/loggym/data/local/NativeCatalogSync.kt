@@ -9,13 +9,13 @@ import com.loggym.domain.model.NativeField
 /**
  * S16: mantém os exercícios nativos alinhados ao catálogo vigente em bancos que já existiam (o seed antigo só rodava
  * no `onCreate`). Idempotente; não toca em personalizados nem em observações do usuário:
- * - insere nativos que faltam (inclusive após restaurar backup de catálogo anterior), exceto quando o nome já é usado
- *   por um exercício personalizado — o nome do usuário prevalece e o nativo novo fica de fora;
+ * - UX-FB-30: só grava os nativos em uso ou salvos. O resto do catálogo é oferecido na escolha guiada e vira linha quando usado;
+ *   variações que ninguém salvou nem usou saem;
  * - alinha os nativos ao catálogo (nome, descrição, variação, grupos, principal e fatores), menos os campos que o usuário
  *   alterou (UX-FB-21) e um nome já usado por outro exercício. O tipo de registro de um nativo existente nunca muda;
  * - nativos de catálogo não publicado (versões de teste) passam para a variação de mesmo nome; sem correspondente, viram
  *   personalizados se estiverem em uso ou saem;
- * - UX-FB-33: variações retiradas da biblioteca não são inseridas e saem de quem não as usa;
+ * - dá pai e tipo a quem ainda não tem e desfaz combinações repetidas trocando só o tipo, nunca juntando históricos;
  * - 0.6.1: treinos já feitos acompanham a variação do exercício de origem (volume e histórico).
  */
 object NativeCatalogSync {
@@ -30,13 +30,11 @@ object NativeCatalogSync {
                 c.getInt(7) != 0, c.getInt(8) != 0, Converters.decodeOverrides(c.getString(9)))) }
         }
         val owners = rows.associateTo(HashMap()) { ExerciseNames.comparisonKey(it.name) to it.id }
-        val natives = rows.filter { it.key != null }.associateBy { it.key }
-        NativeExercises.all.forEach { native ->
-            val row = natives[native.key]
-            if (row != null) align(db, native, row, owners)
-            else if (!native.isRetired && ExerciseNames.comparisonKey(native.name) !in owners) insert(db, native)
-        }
-        removeUnusedRetired(db, rows)
+        ExerciseBaseConversion.convert(db)
+        rows.forEach { row -> NativeExercises.byKey[row.key]?.let { align(db, it, row, owners) } }
+        rows.forEach { row -> db.execSQL("DELETE FROM exercises WHERE id = ?1 AND in_library = 0 AND $UNUSED", arrayOf<Any?>(row.id)) }
+        ExerciseBaseConversion.separateRepeated(db)
+        db.execSQL("DELETE FROM custom_exercise_bases WHERE `key` NOT IN (SELECT base_key FROM exercises)")
         db.execSQL(
             """
             UPDATE session_exercises SET (is_unilateral, is_alternating, equipment) =
@@ -48,28 +46,11 @@ object NativeCatalogSync {
         )
     }
 
-    /** O que o usuário nunca usou nem personalizou sai; o resto continua até deixar de ser usado. */
-    private fun removeUnusedRetired(db: SupportSQLiteDatabase, rows: List<Row>) =
-        rows.filter { NativeExercises.byKey[it.key]?.isRetired == true }.forEach { row ->
-            db.execSQL("DELETE FROM exercises WHERE id = ?1 AND $UNUSED", arrayOf<Any?>(row.id))
-        }
-
     private const val UNUSED = """user_note IS NULL AND overrides = '' AND prefill_override IS NULL
         AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM session_exercises WHERE exercise_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM session_planned_exercises WHERE exercise_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM plan_version_exercises WHERE exercise_id = ?1)"""
-
-    private fun insert(db: SupportSQLiteDatabase, native: NativeExercise) = db.execSQL(
-        """
-        INSERT OR IGNORE INTO exercises (name, muscle_groups, description, is_custom, native_key, tracking_type, is_unilateral,
-            is_alternating, equipment, primary_group)
-        VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
-        """.trimIndent(),
-        arrayOf<Any?>(native.name, Converters.encodeFactors(native.muscles.factors), native.description, native.key,
-            native.trackingType.key, if (native.isUnilateral) 1 else 0, if (native.isAlternating) 1 else 0,
-            native.equipment?.key, native.primaryGroup.key),
-    )
 
     /** Só escreve o que difere: abrir o app sem novidade no catálogo não conta como alteração para o backup. */
     private fun align(db: SupportSQLiteDatabase, native: NativeExercise, row: Row, owners: MutableMap<String, Long>) {

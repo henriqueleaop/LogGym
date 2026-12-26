@@ -36,6 +36,8 @@ internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
     SaveExerciseResult.DuplicateName -> EditorError.DUPLICATE_NAME
     SaveExerciseResult.InvalidGroup -> EditorError.INVALID_GROUP
     SaveExerciseResult.NotEditable -> EditorError.NOT_EDITABLE
+    SaveExerciseResult.DuplicateBase -> EditorError.DUPLICATE_BASE
+    is SaveExerciseResult.DuplicateVariation -> EditorError.DUPLICATE_VARIATION
 }
 
 @Composable

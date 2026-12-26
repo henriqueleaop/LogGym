@@ -24,6 +24,7 @@ import com.loggym.domain.logic.SideValues
 import com.loggym.domain.model.SetSide
 import com.loggym.domain.rest.TimerKind
 import com.loggym.domain.model.CustomMuscleGroupId
+import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
@@ -55,6 +56,7 @@ class SessionRepositoryImpl @Inject constructor(
     private val draftTimerStore: DraftTimerStore = NoOpDraftTimerStore,
     private val restTimerController: RestTimerController = NoOpRestTimerController,
 ) : SessionRepository {
+    private val variations = VariationStore(database)
 
     override fun observeDraft(): Flow<Session?> = sessionDao.observeDraft().map { it?.toDomain() }
 
@@ -385,11 +387,13 @@ class SessionRepositoryImpl @Inject constructor(
         sessionId: Long,
         exerciseId: Long,
         target: ExerciseTarget,
-    ): Long? = coordinator.write {
+    ): Long? = addExerciseToSession(sessionId, ExerciseChoice.Existing(exerciseId), target)
+
+    override suspend fun addExerciseToSession(sessionId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long? = coordinator.write {
         val prefillEnabled = preferences.settings.first().prefillEnabled
         database.withTransaction {
             if (sessionDao.countDraft(sessionId) == 0) return@withTransaction null
-            val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
+            val exercise = variations.resolve(choice) ?: return@withTransaction null
             require(exercise.trackingType == target.trackingType)
             insertDraftExercise(sessionId, exercise, target, sessionDao.nextSessionExercisePosition(sessionId), prefillEnabled,
                 sessionDao.getMissingPlannedId(sessionId, exercise.id, exercise.trackingType))
@@ -446,7 +450,9 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, exerciseId: Long,
-        target: ExerciseTarget): Long? {
+        target: ExerciseTarget): Long? = replaceSessionExercise(sessionId, sessionExerciseId, ExerciseChoice.Existing(exerciseId), target)
+
+    override suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long? {
         var stoppedTimer = false
         val newId = coordinator.write {
             val prefillEnabled = preferences.settings.first().prefillEnabled
@@ -454,7 +460,7 @@ class SessionRepositoryImpl @Inject constructor(
                 if (sessionDao.countDraft(sessionId) == 0) return@withTransaction null
                 val current = sessionDao.getSessionExercisesWithSets(sessionId)
                 val item = current.firstOrNull { it.exercise.id == sessionExerciseId } ?: return@withTransaction null
-                val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
+                val exercise = variations.resolve(choice) ?: return@withTransaction null
                 require(exercise.trackingType == target.trackingType)
                 // Série com um lado confirmado fica no original: nada executado se perde.
                 val (completed, pending) = item.sets.partition { it.isCompleted || it.confirmedSide != null }
@@ -759,10 +765,12 @@ class SessionRepositoryImpl @Inject constructor(
 
     override fun forgetDeletedSession() { lastDeleted = null }
 
-    override suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = coordinator.write {
+    override suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = addCompletedExercise(sessionId, ExerciseChoice.Existing(exerciseId))
+
+    override suspend fun addCompletedExercise(sessionId: Long, choice: ExerciseChoice): Long? = coordinator.write {
         database.withTransaction {
             if (sessionDao.getSessionEntity(sessionId)?.status != SessionStatus.COMPLETED) return@withTransaction null
-            val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction null
+            val exercise = variations.resolve(choice) ?: return@withTransaction null
             val target = if (exercise.trackingType == TrackingType.TIME) ExerciseTarget.Timed(1, 30, Duration.ofSeconds(90))
                 else InputRules.DEFAULT_TARGET.copy(targetSets = 1)
             val id = sessionDao.insertSessionExercise(SessionExerciseEntity(sessionId = sessionId, exerciseId = exercise.id,
@@ -776,10 +784,15 @@ class SessionRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun replaceCompletedExercise(sessionExerciseId: Long, exerciseId: Long): Boolean = coordinator.write {
+    override suspend fun replaceCompletedExercise(sessionExerciseId: Long, exerciseId: Long): Boolean =
+        replaceCompletedExercise(sessionExerciseId, ExerciseChoice.Existing(exerciseId))
+
+    override suspend fun replaceCompletedExercise(sessionExerciseId: Long, choice: ExerciseChoice): Boolean = coordinator.write {
         database.withTransaction {
             val current = sessionDao.getSessionExercise(sessionExerciseId) ?: return@withTransaction false
-            val exercise = database.exerciseDao().getById(exerciseId) ?: return@withTransaction false
+            if (choice is ExerciseChoice.New && choice.draft.trackingType != current.trackingType) return@withTransaction false
+            val exercise = variations.resolve(choice) ?: return@withTransaction false
+            // Só uma variação que já existia pode ter outro tipo aqui; nesse caso nada foi criado.
             if (exercise.trackingType != current.trackingType) return@withTransaction false
             sessionDao.updateCompletedExerciseIdentity(sessionExerciseId, exercise.id, exercise.name, exercise.muscleGroups,
                 exercise.primaryGroup, exercise.isUnilateral, exercise.isAlternating, exercise.equipment) > 0

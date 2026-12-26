@@ -1,5 +1,6 @@
 package com.loggym.domain.repository
 
+import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
@@ -46,10 +47,17 @@ interface PlanRepository {
 
     suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: Long, target: ExerciseTarget): Long
 
+    /** UX-FB-30: a variação nova é criada na mesma transação; se falhar, nenhuma das duas fica gravada. */
+    suspend fun addExerciseToWorkout(workoutId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long =
+        addExerciseToWorkout(workoutId, (choice as ExerciseChoice.Existing).exerciseId, target)
+
     suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget)
 
     /** UX-FB-17: troca o exercício mantendo a posição na divisão; [target] precisa ser do tipo do novo exercício. */
     suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget)
+
+    suspend fun replaceExercise(workoutExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget) =
+        replaceExercise(workoutExerciseId, (choice as ExerciseChoice.Existing).exerciseId, target)
 
     suspend fun removeExerciseFromWorkout(workoutExerciseId: Long)
 

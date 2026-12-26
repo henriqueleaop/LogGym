@@ -34,7 +34,7 @@ class BackupRevisionTest {
 
     private fun open() {
         db = Room.databaseBuilder(context, LogGymDatabase::class.java, name)
-            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         plans = PlanRepositoryImpl(db, db.planDao(), db.exerciseDao(), clock)
         sessions = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, FakeUserPreferences())
         exercises = ExerciseRepositoryImpl(db, db.exerciseDao())

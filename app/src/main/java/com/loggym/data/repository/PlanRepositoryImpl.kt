@@ -12,6 +12,7 @@ import com.loggym.data.mapper.toDomain
 import com.loggym.data.mapper.toPlanVersions
 import com.loggym.data.mapper.toSummary
 import com.loggym.data.seed.PlanTemplates
+import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
@@ -31,6 +32,7 @@ class PlanRepositoryImpl @Inject constructor(
     private val coordinator: PersistenceCoordinator = PersistenceCoordinator(),
 ) : PlanRepository {
     private val versions = PlanVersionRecorder(database, clock)
+    private val variations = VariationStore(database)
 
     /** Edição que pode mudar as séries do plano ativo: a versão é atualizada na mesma transação. */
     private suspend fun <T> edit(block: suspend () -> T): T = coordinator.write { database.withTransaction { block().also { versions.record() } } }
@@ -53,8 +55,8 @@ class PlanRepositoryImpl @Inject constructor(
     override suspend fun createFromTemplate(templateKey: String, activate: Boolean): Long = edit {
         val template = requireNotNull(PlanTemplates.byKey(templateKey)) { "Template desconhecido: $templateKey" }
         val nativeKeys = template.workouts.flatMap { workout -> workout.exercises.map { it.nativeKey } }.distinct()
-        val exerciseIdsByKey = exerciseDao.getByNativeKeys(nativeKeys)
-            .associate { exercise -> exercise.nativeKey to exercise.id }
+        // UX-FB-30: o catálogo não fica gravado inteiro; o plano pronto grava as variações que usa.
+        val exerciseIdsByKey = nativeKeys.associateWith { variations.native(it, inLibrary = true).id }
 
         val planId = planDao.insertPlan(
             PlanEntity(name = uniquePlanName(template.name), templateKey = template.key, createdAt = clock.instant()),
@@ -66,7 +68,7 @@ class PlanRepositoryImpl @Inject constructor(
                 WorkoutEntity(planId = planId, name = workout.name, position = workoutPosition, color = color),
             )
             for ((exercisePosition, exercise) in workout.exercises.withIndex()) {
-                val exerciseId = exerciseIdsByKey[exercise.nativeKey] ?: continue
+                val exerciseId = exerciseIdsByKey.getValue(exercise.nativeKey)
                 planDao.insertWorkoutExercise(exercise.target.toEntity(workoutId, exerciseId, exercisePosition))
             }
         }
@@ -112,10 +114,14 @@ class PlanRepositoryImpl @Inject constructor(
     }
     }
 
-    override suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: Long, target: ExerciseTarget): Long = edit {
-        require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
+    override suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: Long, target: ExerciseTarget): Long =
+        addExerciseToWorkout(workoutId, ExerciseChoice.Existing(exerciseId), target)
+
+    override suspend fun addExerciseToWorkout(workoutId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long = edit {
+        val exercise = requireNotNull(variations.resolve(choice)) { "Exercício inexistente" }
+        require(exercise.trackingType == target.trackingType)
         val position = planDao.nextWorkoutExercisePosition(workoutId)
-        planDao.insertWorkoutExercise(target.toEntity(workoutId, exerciseId, position))
+        planDao.insertWorkoutExercise(target.toEntity(workoutId, exercise.id, position))
     }
 
     override suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget) = edit {
@@ -124,9 +130,13 @@ class PlanRepositoryImpl @Inject constructor(
         updateTarget(workoutExerciseId, target)
     }
 
-    override suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget) = edit {
-        require(exerciseDao.getById(exerciseId)?.trackingType == target.trackingType)
-        check(planDao.updateWorkoutExerciseIdentity(workoutExerciseId, exerciseId) == 1)
+    override suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget) =
+        replaceExercise(workoutExerciseId, ExerciseChoice.Existing(exerciseId), target)
+
+    override suspend fun replaceExercise(workoutExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget) = edit {
+        val exercise = requireNotNull(variations.resolve(choice)) { "Exercício inexistente" }
+        require(exercise.trackingType == target.trackingType)
+        check(planDao.updateWorkoutExerciseIdentity(workoutExerciseId, exercise.id) == 1)
         updateTarget(workoutExerciseId, target)
     }
 

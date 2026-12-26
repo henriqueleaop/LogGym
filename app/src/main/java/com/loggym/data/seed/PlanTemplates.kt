@@ -37,7 +37,7 @@ object PlanTemplates {
                     ex("puxada_frontal", 3, 8, 12, 120),
                     ex("remada_curvada", 3, 6, 10, 150),
                     ex("remada_baixa", 3, 10, 12, 90),
-                    ex("crucifixo_inverso", 3, 12, 15, 60),
+                    ex("crucifixo_inverso_curvado_com_halteres", 3, 12, 15, 60),
                     ex("rosca_direta", 3, 8, 12, 60),
                 ),
             ),
@@ -128,7 +128,7 @@ object PlanTemplates {
                 listOf(
                     ex("desenvolvimento_halteres", 4, 8, 12, 120),
                     ex("elevacao_lateral", 4, 12, 15, 60),
-                    ex("crucifixo_inverso", 3, 12, 15, 60),
+                    ex("crucifixo_inverso_curvado_com_halteres", 3, 12, 15, 60),
                     ex("encolhimento_halteres", 3, 10, 12, 90),
                 ),
             ),

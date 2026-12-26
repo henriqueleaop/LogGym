@@ -1,6 +1,8 @@
 package com.loggym.domain.repository
 
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.VariationType
 import com.loggym.domain.model.MuscleParticipations
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +16,12 @@ data class ExerciseDraft(
     val isUnilateral: Boolean = false,
     val equipment: com.loggym.domain.model.Equipment? = null,
     val isAlternating: Boolean = false,
+    /** UX-FB-30: pai da variação. Nulo ao criar abre um pai novo com o nome do exercício; ao editar, mantém o atual. */
+    val baseKey: String? = null,
+    /** Nulo mantém o tipo atual. Num nativo, pai e tipo são sempre os do catálogo. */
+    val type: VariationType? = null,
+    /** Nome do pai novo, quando [baseKey] é nulo. */
+    val newBaseName: String? = null,
 ) {
     init { require(!(isUnilateral && isAlternating)) { "Unilateral e alternada são exclusivas." } }
 }
@@ -27,6 +35,12 @@ sealed interface SaveExerciseResult {
     /** RF-132: já existe exercício com o mesmo nome, ignorando maiúsculas e espaços. */
     data object DuplicateName : SaveExerciseResult
 
+    /** UX-FB-30: o pai já tem uma variação com o mesmo tipo, equipamento e execução. */
+    data class DuplicateVariation(val exerciseId: Long, val name: String) : SaveExerciseResult
+
+    /** Já existe um exercício pai com este nome. */
+    data object DuplicateBase : SaveExerciseResult
+
     /** Grupo muscular que não existe mais, ou arquivado que este exercício ainda não usava. */
     data object InvalidGroup : SaveExerciseResult
 
@@ -35,8 +49,19 @@ sealed interface SaveExerciseResult {
 }
 
 interface ExerciseRepository {
+    /** Variações gravadas: salvas, em planos ou já treinadas. */
     fun observeAll(): Flow<List<Exercise>>
 
+    /** UX-FB-30: todos os exercícios pai, nativos e criados pelo usuário, com as combinações comuns do catálogo. */
+    fun observeBases(): Flow<List<ExerciseBase>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /** Falso se o nome estiver vazio ou em uso por outro pai. */
+    suspend fun renameBase(baseKey: String, name: String): Boolean = false
+
+    /** Tirar da biblioteca não apaga histórico nem tira do plano. */
+    suspend fun setInLibrary(exerciseId: Long, inLibrary: Boolean) = Unit
+
+    /** A variação criada já fica salva na biblioteca. */
     suspend fun createCustom(draft: ExerciseDraft): SaveExerciseResult
 
     /** UX-FB-21: vale para nativos e personalizados. Num nativo, só o que mudou deixa de acompanhar o catálogo. */

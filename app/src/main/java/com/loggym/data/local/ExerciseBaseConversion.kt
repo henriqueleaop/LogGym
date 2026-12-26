@@ -1,0 +1,63 @@
+package com.loggym.data.local
+
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.loggym.data.seed.NativeExercises
+import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.CustomExerciseBaseKey
+import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.VariationType
+
+/**
+ * UX-FB-30: dá exercício pai e tipo a quem ainda não tem. Usada pela migração 13→14, pela importação de backups até a v13
+ * e pela sincronização do catálogo. Nada é unido nem deduzido pelo nome:
+ * - um nativo vai para o pai do catálogo e fica salvo se estiver em um plano, editado, com observação ou com
+ *   preenchimento próprio; só com histórico, continua disponível sem ocupar a biblioteca;
+ * - um personalizado vira um pai próprio, com uma variação salva.
+ */
+object ExerciseBaseConversion {
+    private class Row(val id: Long, val name: String, val nativeKey: String?, val isCustom: Boolean)
+
+    fun convert(db: SupportSQLiteDatabase) {
+        val rows = db.query("SELECT id, name, native_key, is_custom FROM exercises WHERE base_key = ''").use { c ->
+            buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getString(1), if (c.isNull(2)) null else c.getString(2), c.getInt(3) != 0)) }
+        }
+        rows.forEach { row ->
+            val native = row.nativeKey?.takeUnless { row.isCustom }?.let { NativeExercises.byKey[it] }
+            if (native != null) db.execSQL("""
+                UPDATE exercises SET base_key = ?2, variation_key = ?3, in_library = (user_note IS NOT NULL OR overrides <> ''
+                    OR prefill_override IS NOT NULL OR EXISTS (SELECT 1 FROM workout_exercises w WHERE w.exercise_id = ?1)) WHERE id = ?1
+                """.trimIndent(), arrayOf<Any?>(row.id, native.catalog.parentKey, native.catalog.type.key))
+            // Um nativo desconhecido (versão de teste) vira personalizado na sincronização e passa por aqui de novo.
+            else if (row.isCustom) {
+                val key = CustomExerciseBaseKey.ofExercise(row.id)
+                db.execSQL("INSERT OR IGNORE INTO custom_exercise_bases (`key`, name) VALUES (?, ?)", arrayOf<Any?>(key, ExerciseNames.clean(row.name)))
+                db.execSQL("UPDATE exercises SET base_key = ?, in_library = 1 WHERE id = ?", arrayOf<Any?>(key, row.id))
+            }
+        }
+    }
+
+    private class Combined(val id: Long, val name: String, val key: VariationKey, val isOriginal: Boolean)
+
+    /**
+     * Um nativo editado pode ter ficado igual a outro (mesmo equipamento e execução). Quem segue o catálogo mantém o tipo e o
+     * outro passa a ter o próprio nome como tipo: os dois históricos continuam separados e a combinação deixa de repetir.
+     */
+    fun separateRepeated(db: SupportSQLiteDatabase) {
+        val rows = db.query("SELECT id, name, base_key, variation_key, variation_name, equipment, is_unilateral, is_alternating, is_custom, overrides FROM exercises ORDER BY id").use { c ->
+            fun text(i: Int) = if (c.isNull(i)) null else c.getString(i)
+            buildList { while (c.moveToNext()) add(Combined(c.getLong(0), c.getString(1), VariationKey(c.getString(2),
+                VariationType(text(3), text(4)).id, Equipment.fromKey(text(5)), c.getInt(6) != 0, c.getInt(7) != 0),
+                isOriginal = c.getInt(8) == 0 && c.getString(9).isEmpty())) }
+        }
+        val taken = rows.mapTo(HashSet()) { it.key }
+        rows.groupBy { it.key }.values.filter { it.size > 1 }.forEach { repeated ->
+            repeated.sortedByDescending { it.isOriginal }.drop(1).forEach { row ->
+                val base = ExerciseNames.clean(row.name)
+                val type = generateSequence(1) { it + 1 }.map { VariationType(null, if (it == 1) base else "$base ($it)") }
+                    .first { taken.add(row.key.copy(typeId = it.id)) }
+                db.execSQL("UPDATE exercises SET variation_key = NULL, variation_name = ? WHERE id = ?", arrayOf<Any?>(type.name, row.id))
+            }
+        }
+    }
+}

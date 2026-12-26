@@ -36,6 +36,10 @@ fun ExerciseEntity.toDomain() = Exercise(
     prefillOverride = prefillOverride,
     catalog = nativeKey?.let { com.loggym.data.seed.NativeExercises.byKey[it]?.catalog },
     overrides = overrides,
+    baseKey = baseKey,
+    type = com.loggym.domain.model.VariationType(variationKey, variationName
+        ?: variationKey?.let { com.loggym.data.seed.NativeExercises.typeName(baseKey, it) }),
+    inLibrary = inLibrary,
 )
 
 fun PlanEntity.toSummary() = PlanSummary(id = id, name = name, isActive = isActive)
