@@ -12,7 +12,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
 | Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0, com migrações sequenciais de 1 a 15 |
 | Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; catálogo nativo v5 na 0.10.0 e v8 na 1.0.0; backup automático (S19) |
-| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório |
+| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório e a mais recente é a [1.0.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.0.0), de 27/12/2026 |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
 ### Verificações e pendências registradas
@@ -20,7 +20,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 - S2 a S7 possuem registros de homologação individual nos respectivos documentos. O aceite coletivo e a avaliação abrangente com TalkBack ainda carecem de registro conclusivo.
 - Os roteiros manuais da [S8](homologacao/HOMOLOGACAO-S8.md) e da [S10](homologacao/HOMOLOGACAO-S10.md) permanecem sem fechamento registrado.
 - A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. As falhas no Windows foram corrigidas depois ([Pipeline e testes](PIPELINE-TESTES.md)). A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
-- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 0.6.1. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
+- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 1.0.0. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
 
 ## Onde encontrar cada assunto
 
