@@ -7,6 +7,7 @@ import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.VariationDetail
 import com.loggym.domain.model.VariationDraft
 import com.loggym.domain.model.VariationKey
 import com.loggym.domain.model.VariationType
@@ -23,6 +24,12 @@ enum class Execution(val isUnilateral: Boolean, val isAlternating: Boolean) {
 /** UX-FB-30: tipo, equipamento e execução de uma variação dentro do pai. */
 data class VariationForm(val type: VariationType, val equipment: Equipment?, val execution: Execution) {
     fun key(baseKey: String) = VariationKey(baseKey, type.id, equipment, execution.isUnilateral, execution.isAlternating)
+}
+
+/** Um movimento e as opções dele ("Baixa": triângulo, aberta, supinada). Sem opções, é um tipo só. */
+data class Movement(val name: String?, val types: List<VariationType>) {
+    val id: String get() = types.first().id
+    operator fun contains(type: VariationType) = types.any { it.id == type.id }
 }
 
 /** O que a combinação escolhida significa: a variação que já existe, uma do catálogo ou uma nova, com valores sugeridos. */
@@ -56,16 +63,32 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
     val types: List<VariationType> = known.mapTo(HashSet()) { it.form.type.id }.let { used -> base.types.filter { it.id in used } }
         .plus(known.map { it.form.type }).distinctBy { it.id }
 
+    fun detailOf(type: VariationType): VariationDetail? = base.details[type.id]
+
+    /** Os tipos por movimento, na ordem deles; [selected] entra mesmo quando já saiu das opções. */
+    fun movements(selected: VariationType? = null): List<Movement> = (types + listOfNotNull(selected)).distinctBy { it.id }
+        .groupBy { detailOf(it)?.movement ?: it.name }.map { (name, types) -> Movement(name, types) }
+
+    fun movementOf(type: VariationType): Movement = movements(type).first { type in it }
+
+    /** Trocar de movimento mantém a mesma pegada quando ela existe nele. */
+    fun withMovement(form: VariationForm, movement: Movement): VariationForm = detailOf(form.type)?.name.let { current ->
+        withType(form, movement.types.firstOrNull { current != null && detailOf(it)?.name == current } ?: movement.types.first())
+    }
+
+    /** Trocar só a pegada não mexe no equipamento nem na execução. */
+    fun withDetail(form: VariationForm, type: VariationType): VariationForm = form.copy(type = type)
+
     /** Uma forma só: não há o que escolher. */
     val isSingle: Boolean = known.distinctBy { it.form.key(base.key) }.size == 1
 
     val saved: List<Exercise> = own.filter { it.inLibrary }
 
-    /** Comuns para o tipo; num tipo novo, as do pai inteiro. As máquinas são uma opção só: os detalhes vêm depois. */
-    fun equipments(type: VariationType): List<Equipment?> = ofType(type).map { it.form.equipment?.family }.distinct()
+    /** Comuns para o movimento, seja qual for a pegada; num tipo novo, as do pai inteiro. As máquinas são uma opção só: os detalhes vêm depois. */
+    fun equipments(type: VariationType): List<Equipment?> = ofMovement(type).map { it.form.equipment?.family }.distinct()
 
     fun executions(type: VariationType, equipment: Equipment?): List<Execution> =
-        ofType(type).let { all -> all.filter { it.form.equipment?.family == equipment?.family }.ifEmpty { all } }.map { it.form.execution }.distinct()
+        ofMovement(type).let { all -> all.filter { it.form.equipment?.family == equipment?.family }.ifEmpty { all } }.map { it.form.execution }.distinct()
 
     /** O tipo que já tem este nome, para não criar outro igual. */
     fun typeNamed(name: String): VariationType = ExerciseNames.clean(name).let { clean ->
@@ -104,13 +127,16 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
         val key = form.key(base.key)
         val existing = own.firstOrNull { it.combination == key }
         val catalog = base.common.firstOrNull { VariationForm(it.type, it.equipment, Execution.of(it.isUnilateral, it.isAlternating)).key(base.key) == key }
-        val like = ofType(form.type).let { all -> all.firstOrNull { it.form.equipment == form.equipment }
+        val like = known.filter { it.form.type.id == form.type.id }.ifEmpty { ofMovement(form.type) }.let { all -> all.firstOrNull { it.form.equipment == form.equipment }
             ?: all.firstOrNull { it.form.equipment?.family == form.equipment?.family } ?: all.firstOrNull() }
         return ResolvedVariation(form, existing, catalog,
             trackingType = existing?.trackingType ?: catalog?.trackingType ?: like?.trackingType ?: TrackingType.WEIGHT_REPS,
             muscles = existing?.muscles ?: catalog?.muscles ?: like?.muscles ?: MuscleParticipations.NONE,
             description = existing?.description ?: catalog?.description)
     }
+
+    private fun ofMovement(type: VariationType): List<Known> = movementOf(type).let { movement -> known.filter { it.form.type in movement } }
+        .ifEmpty { known }
 
     private fun ofType(type: VariationType): List<Known> = known.filter { it.form.type.id == type.id }.ifEmpty { known }
 

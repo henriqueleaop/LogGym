@@ -6,6 +6,8 @@ import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.VariationDetail
+import com.loggym.domain.model.VariationDetailKind
 import com.loggym.domain.model.VariationKey
 import com.loggym.domain.model.VariationType
 
@@ -107,7 +109,11 @@ object NativeExercises {
 
     private val baseRows: Map<String, Base> = rows("bases.tsv", 5)
         .associate { it[0] to Base(it[1], MuscleGroup.valueOf(it[2]), list(it[3]), it[4].toBooleanStrict()) }
-    private val typeRows: List<Pair<String, VariationType>> = rows("variations.tsv", 3).map { it[0] to VariationType(it[1], it[2]) }
+    private val variationRows = rows("variations.tsv", 6)
+    private val typeRows: List<Pair<String, VariationType>> = variationRows.map { it[0] to VariationType(it[1], it[2]) }
+    /** Pegada, posição dos pés e afins, por pai e tipo. */
+    private val details: Map<String, Map<String, VariationDetail>> = variationRows.filter { it[3].isNotEmpty() }.groupBy { it[0] }
+        .mapValues { (_, types) -> types.associate { it[1] to VariationDetail(it[3], VariationDetailKind.valueOf(it[4]), it[5]) } }
     private val typeNames = typeRows.associate { (base, type) -> (base to type.key!!) to type.name!! }
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
@@ -154,7 +160,8 @@ object NativeExercises {
         val variations = available.groupBy { it.catalog.parentKey }
         baseRows.map { (key, base) ->
             ExerciseBase(key, base.name, base.mainGroup, base.aliases, isCustom = false, isRetired = base.isRetired,
-                types = offeredTypes(key, variations[key].orEmpty()), common = variations[key].orEmpty().map { it.toCatalogVariation() })
+                types = offeredTypes(key, variations[key].orEmpty()), common = variations[key].orEmpty().map { it.toCatalogVariation() },
+                details = details[key].orEmpty())
         }
     }
 

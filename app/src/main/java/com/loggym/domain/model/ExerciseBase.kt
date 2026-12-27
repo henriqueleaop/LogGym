@@ -15,6 +15,15 @@ data class VariationType(val key: String?, val name: String?) {
     }
 }
 
+/** O que muda dentro de um movimento sem mudar o exercício; dá o título da escolha. */
+enum class VariationDetailKind { GRIP, FEET, PULLEY, SUPPORT }
+
+/**
+ * UX-FB-43: como a escolha mostra um tipo em duas partes: o [movement] ("Baixa") e a opção dentro dele ("Supinada"). É só
+ * apresentação: a identidade continua sendo o tipo inteiro, com a chave e o histórico dele.
+ */
+data class VariationDetail(val movement: String, val kind: VariationDetailKind, val name: String)
+
 /** UX-FB-30: o que torna uma variação única. A mesma combinação é sempre a mesma variação, com o mesmo histórico. */
 data class VariationKey(val baseKey: String, val typeId: String, val equipment: Equipment?, val isUnilateral: Boolean, val isAlternating: Boolean)
 
@@ -45,6 +54,8 @@ data class ExerciseBase(
     val common: List<CatalogVariation> = emptyList(),
     /** Observação do usuário, válida para todas as variações. */
     val note: String? = null,
+    /** Pelo id do tipo; quem não está aqui é um movimento sem opções. */
+    val details: Map<String, VariationDetail> = emptyMap(),
 ) {
     fun commonOf(type: VariationType): List<CatalogVariation> = common.filter { it.type.id == type.id }
 }

@@ -37,8 +37,8 @@ class SeedDataTest {
     @Test
     fun `catalogo oferece 35 exercicios pai de forca e nenhuma chave publicada se perde - UX-FB-30 e UX-FB-42`() {
         val all = NativeExercises.available
-        assertEquals(283, all.size)
-        assertEquals(662, NativeExercises.all.size)
+        assertEquals(288, all.size)
+        assertEquals(666, NativeExercises.all.size)
         assertEquals(658 to 357, NativeExercises.all.filter { it.catalogVersion <= 7 }.let { old -> old.size to old.count { !it.asOf(7).isRetired } })
         assertEquals(655, NativeExercises.all.count { it.catalogVersion <= 5 })
         assertEquals(421, NativeExercises.all.filter { it.catalogVersion <= 5 }.count { !it.asOf(5).isRetired })
@@ -54,6 +54,23 @@ class SeedDataTest {
         // Sem equipamento informado, continuam só para quem já usa; o mesmo movimento é oferecido com o equipamento.
         assertEquals(setOf("agachamento_bulgaro", "crucifixo_inverso"), usedByPeople.filterNot { key -> all.any { it.key == key } }.toSet())
         assertTrue(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.none { NativeExercises.byKey.getValue(it.nativeKey).isRetired })
+    }
+
+    /** UX-FB-43: a pegada só faz sentido como escolha entre duas ou mais, sem nomes repetidos. */
+    @Test
+    fun `cada movimento com pegada tem opcoes distintas e um so assunto`() {
+        NativeExercises.bases.forEach { base ->
+            assertTrue(base.key, base.details.keys.all { NativeExercises.typeName(base.key, it) != null })
+            base.details.entries.groupBy { it.value.movement }.forEach { (movement, options) ->
+                assertTrue("${base.name} $movement", options.size > 1)
+                assertEquals("${base.name} $movement", options.size, options.map { it.value.name }.toSet().size)
+                assertEquals("${base.name} $movement", 1, options.map { it.value.kind }.toSet().size)
+                assertEquals("${base.name} $movement", 1, options.flatMap { (type) -> base.common.filter { it.type.id == type }.map { it.trackingType } }.toSet().size.coerceAtLeast(1))
+            }
+            assertTrue(base.key, base.types.none { it.id !in base.details && base.details.values.any { d -> d.movement == it.name } })
+        }
+        assertEquals(setOf("Tradicional", "Aberta", "Triângulo", "Supinada", "Neutra"),
+            NativeExercises.basesByKey.getValue("puxada_vertical").details.values.map { it.name }.toSet())
     }
 
     /** UX-FB-30: a combinação identifica a variação; tudo o que é oferecido precisa ser alcançável pelos seletores. */
