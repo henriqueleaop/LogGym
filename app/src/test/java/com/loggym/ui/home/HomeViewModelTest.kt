@@ -275,6 +275,29 @@ class HomeViewModelTest {
         assertTrue(names("Push", "Ômega", "Abdômen").doneThisWeek.isEmpty())
     }
 
+    /** UX-FB-41: fila contínua. Só um treino completo leva a divisão para o fim, e virar a semana não muda nada. */
+    @Test
+    fun `fila mostra primeiro o treino ha mais tempo sem concluir`() = runTest {
+        val planId = plans.createPlan("P"); plans.setActivePlan(planId)
+        val exerciseId = (exercises.createCustom(ExerciseDraft("Supino B5")) as SaveExerciseResult.Saved).exerciseId
+        val (push, pull, legs) = listOf("Push", "Pull", "Legs").map { name -> plans.addWorkout(planId, name).also {
+            plans.addExerciseToWorkout(it, exerciseId, ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90))) } }
+        suspend fun train(id: Long, partial: Boolean = false) {
+            sessions.startSession(id); val draft = sessions.observeDraft().first()!!
+            sessions.saveSetAndSetCompleted(draft.exercises.single().sets.single().id, SetValues(60.0, 10), true); sessions.finishSession(draft.id, partial)
+        }
+        suspend fun queue(vararg expected: String) = viewModel.uiState.awaitFirst { state -> state.workouts.map { it.name } == expected.toList() }
+        viewModel.selectOrder(com.loggym.domain.model.WorkoutOrder.QUEUE); queue("Push", "Pull", "Legs")
+        now = java.time.Instant.parse("2026-12-25T12:00:00Z"); train(push); queue("Pull", "Legs", "Push")
+        now = now.plus(Duration.ofDays(1)); train(legs); queue("Pull", "Push", "Legs")
+        now = now.plus(Duration.ofDays(1)); train(pull, partial = true); queue("Pull", "Push", "Legs")
+        // Segunda-feira: a semana virou e a fila continua de onde parou.
+        now = now.plus(Duration.ofDays(1)); train(pull); queue("Push", "Legs", "Pull")
+        now = now.plus(Duration.ofDays(1)); train(push)
+        assertEquals(setOf(push, pull, legs), queue("Legs", "Pull", "Push").lastCompleted.keys)
+        assertEquals(listOf(push, pull, legs), plans.observeActivePlan().first()!!.workouts.map { it.id })
+    }
+
     @Test
     fun `resumo do treino concluido traz series volume e fecha se ele nao existe`() = runTest {
         val planId = plans.createPlan("P"); plans.setActivePlan(planId)

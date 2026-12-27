@@ -32,6 +32,8 @@ data class HomeUiState(
     val workouts: List<Workout> = emptyList(),
     val order: WorkoutOrder = WorkoutOrder.DEFAULT,
     val doneThisWeek: Set<Long> = emptySet(),
+    /** Último treino completo de cada divisão. */
+    val lastCompleted: Map<Long, Instant> = emptyMap(),
     val draft: Session? = null,
     val message: Int? = null,
     val isBusy: Boolean = false,
@@ -61,8 +63,8 @@ class HomeViewModel @Inject constructor(
 
     private val planned = combine(planRepository.observeActivePlan(), sessionRepository.observeLastCompletedWorkouts(), preferences.settings) { plan, last, settings ->
         val done = WorkoutOrdering.doneThisWeek(last, TrainingDays.dayOf(clock.instant(), zone), zone, settings.weekStart)
-        HomeUiState(isLoading = false, activePlan = plan, order = settings.workoutOrder, doneThisWeek = done,
-            workouts = WorkoutOrdering.sort(plan?.workouts.orEmpty(), settings.workoutOrder, done))
+        HomeUiState(isLoading = false, activePlan = plan, order = settings.workoutOrder, doneThisWeek = done, lastCompleted = last,
+            workouts = WorkoutOrdering.sort(plan?.workouts.orEmpty(), settings.workoutOrder, done, last))
     }
 
     val uiState: StateFlow<HomeUiState> = refresh.flatMapLatest { combine(

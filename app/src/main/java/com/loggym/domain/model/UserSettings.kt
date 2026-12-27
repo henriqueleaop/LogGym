@@ -36,7 +36,10 @@ enum class WeekStart(val key: String, val day: DayOfWeek) {
 
 /** UX-FB-41: como a tela inicial mostra as divisões do plano ativo. Vale só para a exibição. */
 enum class WorkoutOrder(val key: String) {
-    PLAN("plan"), DONE_LAST("done_last"), NAME("name");
+    PLAN("plan"), DONE_LAST("done_last"),
+    /** Fila contínua, sem olhar a semana: quem foi concluído há mais tempo vem primeiro. */
+    QUEUE("queue"),
+    NAME("name");
     companion object {
         val DEFAULT = PLAN
         fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: DEFAULT

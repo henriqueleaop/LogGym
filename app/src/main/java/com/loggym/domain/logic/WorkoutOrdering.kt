@@ -17,10 +17,11 @@ object WorkoutOrdering {
         return lastCompleted.filterValues { !TrainingDays.dayOf(it, zone).isBefore(start) }.keys
     }
 
-    /** Os empates mantêm a ordem do plano. */
-    fun sort(workouts: List<Workout>, order: WorkoutOrder, done: Set<Long>): List<Workout> = when (order) {
+    /** Os empates mantêm a ordem do plano. Na fila, quem nunca foi concluído vem antes de todos. */
+    fun sort(workouts: List<Workout>, order: WorkoutOrder, done: Set<Long>, lastCompleted: Map<Long, Instant>): List<Workout> = when (order) {
         WorkoutOrder.PLAN -> workouts
         WorkoutOrder.DONE_LAST -> workouts.sortedBy { it.id in done }
+        WorkoutOrder.QUEUE -> workouts.sortedBy { lastCompleted[it.id] ?: Instant.MIN }
         WorkoutOrder.NAME -> Collator.getInstance(Locale.forLanguageTag("pt-BR")).let { collator -> workouts.sortedWith(compareBy(collator) { it.name.trim() }) }
     }
 }

@@ -82,6 +82,7 @@ import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.Workout
 import com.loggym.domain.model.WorkoutExercise
 import com.loggym.domain.model.WorkoutOrder
+import com.loggym.ui.util.formatDay
 import com.loggym.domain.model.summary
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
@@ -206,6 +207,8 @@ fun HomeScreen(
                             isCurrentDraft = isCurrentDraft,
                             // Explica por que a divisão foi para o fim; nas outras ordens não muda nada.
                             isDone = state.order == WorkoutOrder.DONE_LAST && workout.id in state.doneThisWeek,
+                            queueNote = if (state.order != WorkoutOrder.QUEUE) null else state.lastCompleted[workout.id]
+                                ?.let { stringResource(R.string.picker_trained, it.formatDay()) } ?: stringResource(R.string.workout_never_done),
                             canStart = state.draft == null && !state.isBusy,
                             canResume = isCurrentDraft && !state.isBusy,
                             canEdit = !state.isBusy,
@@ -533,6 +536,8 @@ private fun WorkoutCard(
     workout: Workout,
     isCurrentDraft: Boolean,
     isDone: Boolean,
+    /** Na ordem em fila, o que define a posição da divisão. */
+    queueNote: String?,
     canStart: Boolean,
     canResume: Boolean,
     canEdit: Boolean,
@@ -599,6 +604,8 @@ private fun WorkoutCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    if (queueNote != null) Text(queueNote, Modifier.testTag("home-workout-last-${workout.id}"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (isDone) Row(Modifier.testTag("home-workout-done-${workout.id}"), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
                         Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(16.dp), tint = logGymSuccessColor())

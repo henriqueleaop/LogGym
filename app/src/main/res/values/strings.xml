@@ -401,7 +401,9 @@
     <string name="settings_workout_order_help">Vale para a tela inicial e não altera o plano.</string>
     <string name="workout_order_plan">Ordem do plano</string>
     <string name="workout_order_done_last">Concluídos por último</string>
+    <string name="workout_order_queue">Há mais tempo sem treinar</string>
     <string name="workout_order_name">Alfabética</string>
+    <string name="workout_never_done">Ainda não treinado</string>
     <string name="workout_done_this_week">Feito nesta semana</string>
     <string name="theme_system">Automático (sistema)</string>
     <string name="theme_light">Claro</string>

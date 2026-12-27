@@ -28,7 +28,7 @@ class WorkoutOrderFlowTest {
     private var ids = emptyList<Long>()
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             val plan = plans.createPlan("Plano"); plans.setActivePlan(plan)
             val exercise = nativeChoice("Supino reto com barra")
@@ -36,7 +36,7 @@ class WorkoutOrderFlowTest {
             sessions.startSession(ids[0]); val draft = sessions.observeDraft().first()!!
             sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, SetValues(20.0, 10), true); sessions.finishSession(draft.id)
         }
-        compose.clickNode("Pular por enquanto"); compose.awaitTag("home-order")
+        compose.clickNode("Pular"); compose.awaitTag("home-order")
     }
 
     @Test fun orderChangesOnlyTheHomeAndIsSharedWithSettings() {
@@ -53,6 +53,11 @@ class WorkoutOrderFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("settings-order") and hasText("Alfabética")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-home").performClick(); compose.awaitTag("home-list"); awaitOrder(arms, pull, push)
         assertEquals("o plano não muda", ids, runBlocking { plans.observeActivePlan().first()!!.workouts.map { it.id } })
+        choose("QUEUE"); awaitOrder(pull, arms, push)
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("home-workout-$push"))
+        compose.onNodeWithTag("home-workout-last-$push", useUnmergedTree = true).assertTextContains("Último treino em", substring = true)
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("home-workout-$pull"))
+        compose.onNodeWithTag("home-workout-last-$pull", useUnmergedTree = true).assertTextEquals("Ainda não treinado")
         choose("PLAN"); awaitOrder(push, pull, arms)
     }
 
