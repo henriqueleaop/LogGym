@@ -37,7 +37,7 @@ class HistoryInsightsFlowTest {
     private val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             val plan = plans.createPlan("Plano S17"); plans.setActivePlan(plan)
@@ -62,7 +62,7 @@ class HistoryInsightsFlowTest {
             val touched = sessions.observeHistory().first().first()
             sessions.setSessionPartial(touched.id, true); sessions.setSessionPartial(touched.id, false)
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
     }
 
     private suspend fun create(draft: ExerciseDraft) = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId

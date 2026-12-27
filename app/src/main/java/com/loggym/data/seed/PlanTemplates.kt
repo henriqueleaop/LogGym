@@ -19,7 +19,7 @@ object PlanTemplates {
     private val pushPullLegs = PlanTemplate(
         key = "ppl",
         name = "Push / Pull / Legs",
-        description = "Empurrar, puxar e pernas em três divisões.",
+        description = "3 treinos: empurrar, puxar e pernas.",
         workouts = listOf(
             WorkoutTemplate(
                 "Push",
@@ -57,7 +57,7 @@ object PlanTemplates {
     private val upperLower = PlanTemplate(
         key = "upper_lower",
         name = "Upper / Lower",
-        description = "Superiores e inferiores alternados em quatro divisões.",
+        description = "4 treinos: superiores e inferiores alternados.",
         workouts = listOf(
             WorkoutTemplate(
                 "Upper A",
@@ -103,7 +103,7 @@ object PlanTemplates {
     private val broSplit = PlanTemplate(
         key = "bro_split",
         name = "Bro Split",
-        description = "Um grupo muscular por dia em cinco divisões.",
+        description = "5 treinos: um grupo muscular em cada.",
         workouts = listOf(
             WorkoutTemplate(
                 "Peito",
@@ -158,7 +158,7 @@ object PlanTemplates {
     private val fullBody = PlanTemplate(
         key = "full_body",
         name = "Full Body 3x",
-        description = "Corpo inteiro em três treinos alternados, ideal para iniciantes.",
+        description = "3 treinos de corpo inteiro. Bom para começar.",
         workouts = listOf(
             WorkoutTemplate(
                 "Full Body A",

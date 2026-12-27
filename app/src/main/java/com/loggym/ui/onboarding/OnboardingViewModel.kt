@@ -26,6 +26,7 @@ class OnboardingViewModel @Inject constructor(
 
     private val failure = MutableStateFlow(false)
     val failed = failure.asStateFlow()
+    fun dismissError() { failure.value = false }
     private var createdTemplateKey: String? = null
 
     /** RF-04/RF-37: cria a cópia local do template e já a ativa. */

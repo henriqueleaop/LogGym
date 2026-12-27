@@ -53,7 +53,7 @@ class HomeScreenTest {
     @Before
     fun setup() {
         hilt.inject()
-        waitFor("Bem-vindo ao LogGym")
+        waitFor("Escolha seu plano")
     }
 
     @Test
@@ -87,7 +87,7 @@ class HomeScreenTest {
             wId
         }
 
-        click("Pular por enquanto")
+        click("Pular")
         waitFor("Hipertrofia B")
         waitFor("Upper Completo")
 
@@ -152,7 +152,7 @@ class HomeScreenTest {
         val draftBefore = runBlocking { sessions.observeDraft().first()!! }
         val historyBefore = runBlocking { sessions.observeSession(completedSessionId).first()!! }
 
-        click("Pular por enquanto")
+        click("Pular")
         waitFor("PPL 4 Dias")
 
         // Rola até a 4ª divisão na Home e toca no lápis de edição.
@@ -200,7 +200,7 @@ class HomeScreenTest {
             push to pull
         }
 
-        click("Pular por enquanto")
+        click("Pular")
         waitFor("Push B")
 
         // Inicia Push B pela Home.
@@ -272,7 +272,7 @@ class HomeScreenTest {
         val notStartedEx = draft.exercises[2]
         val timedEx = draft.exercises[3]
 
-        click("Pular por enquanto")
+        click("Pular")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("home-draft-card").fetchSemanticsNodes().isNotEmpty() }
 
         // Apenas Supino (2/2) recebe check e descrição acessível de concluído.
@@ -372,7 +372,7 @@ class HomeScreenTest {
             upper to lower
         }
 
-        click("Pular por enquanto")
+        click("Pular")
         waitFor("Upper / Lower A5")
 
         for ((themeName, mode) in listOf("light" to ThemeMode.LIGHT, "dark" to ThemeMode.DARK)) {

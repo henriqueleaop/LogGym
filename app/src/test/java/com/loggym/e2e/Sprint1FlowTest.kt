@@ -64,9 +64,9 @@ class Sprint1FlowTest {
     @Test
     fun `plano pronto ativado pela area de planos e iniciado pela home`() {
         // Onboarding com aviso de saúde, pulando a escolha de plano (RF-03, RF-06, RF-147).
-        waitForText("Bem-vindo ao LogGym")
+        waitForText("Escolha seu plano")
         waitForText("O LogGym não substitui a orientação de um profissional de educação física ou de saúde.")
-        click("Pular por enquanto")
+        click("Pular")
 
         // Sem plano ativo, a home direciona para planos (RF-07).
         waitForText("Nenhum plano ativo")
@@ -75,6 +75,7 @@ class Sprint1FlowTest {
         // Plano pronto vira cópia local e o app pergunta se deve ativar (RF-37, RF-146).
         click("Usar um plano pronto")
         click("Full Body 3x")
+        click("Usar este plano")
         click("Ativar")
         waitForText("Plano ativo")
 

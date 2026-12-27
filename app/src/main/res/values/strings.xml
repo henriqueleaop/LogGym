@@ -286,11 +286,12 @@
     <string name="ui_selecione_ou_crie_um_plano_para_comecar_a_treinar">Escolha ou crie um plano para treinar.</string>
     <string name="ui_ir_para_planos">Ir para planos</string>
     <string name="ui_iniciar">Iniciar</string>
-    <string name="ui_bem_vindo_ao_loggym">Bem-vindo ao LogGym</string>
-    <string name="ui_escolha_um_plano_pronto_para_comecar_voce_podera_personaliza_lo_depois">Escolha um plano pronto. Dá para personalizar depois.</string>
+    <string name="ui_bem_vindo_ao_loggym">Escolha seu plano</string>
+    <string name="ui_escolha_um_plano_pronto_para_comecar_voce_podera_personaliza_lo_depois">Dá para mudar tudo depois.</string>
     <string name="ui_o_loggym_nao_substitui_a_orientacao_de_um_profissional_de_educacao_fisica_o">O LogGym não substitui a orientação de um profissional de educação física ou de saúde.</string>
     <string name="ui_criar_plano_personalizado">Criar plano personalizado</string>
-    <string name="ui_pular_por_enquanto">Pular por enquanto</string>
+    <string name="ui_pular_por_enquanto">Pular</string>
+    <string name="onboarding_use_plan">Usar este plano</string>
     <string name="ui_renomear_plano">Renomear plano</string>
     <string name="ui_nome_do_plano">Nome do plano</string>
     <string name="ui_nova_divisao">Nova divisão</string>

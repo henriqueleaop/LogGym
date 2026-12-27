@@ -36,7 +36,7 @@ class ExerciseMusclesFlowTest {
 
     /** Um treino concluído de puxada frontal: 3 × 50 kg × 10. */
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             val plan = plans.createPlan("Plano S21"); plans.setActivePlan(plan)
@@ -48,7 +48,7 @@ class ExerciseMusclesFlowTest {
             draft.exercises.single().sets.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(50.0, 10), true) }
             sessions.finishSession(draft.id)
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
     }
 
     @Test fun nativeIsEditedCountsByFactorAndReturnsToTheOriginal() {

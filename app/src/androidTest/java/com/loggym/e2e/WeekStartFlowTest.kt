@@ -31,7 +31,7 @@ class WeekStartFlowTest {
     @Inject lateinit var sessions: SessionRepository
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             // Sem treinos o Histórico mostra só o estado vazio, sem calendário.
             val plan = plans.createPlan("Plano"); plans.setActivePlan(plan)
@@ -43,7 +43,7 @@ class WeekStartFlowTest {
             sessions.finishSession(draft.id)
             if (InstrumentationRegistry.getArguments().getString("evidenceTheme") == "dark") preferences.setThemeMode(ThemeMode.DARK)
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
         waitTag("tab-settings")
     }
 

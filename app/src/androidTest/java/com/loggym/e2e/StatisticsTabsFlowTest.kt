@@ -36,7 +36,7 @@ class StatisticsTabsFlowTest {
     private var lastPush = 0L
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             val plan = plans.createPlan("Plano S22"); plans.setActivePlan(plan)
@@ -55,7 +55,7 @@ class StatisticsTabsFlowTest {
             lastPush = train(push, null, skipFly = true) { press to List(3) { 50.0 to 10 } }
             train(pull, null, partial = true, swap = true) { pulldown to List(3) { 45.0 to 8 } }
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
     }
 
     private fun target(sets: Int) = ExerciseTarget.Repetitions(sets, 8, 10, Duration.ofSeconds(60))

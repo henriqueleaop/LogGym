@@ -59,9 +59,9 @@ class OnboardingPlanCreationFlowTest {
     @Test
     fun planoPersonalizadoCriadoDoZeroEIniciadoPelaHome() {
         // Onboarding com aviso de saúde (RF-03, RF-06, RF-147).
-        waitFor("Bem-vindo ao LogGym")
+        waitFor("Escolha seu plano")
         waitFor("O LogGym não substitui a orientação de um profissional de educação física ou de saúde.")
-        click("Pular por enquanto")
+        click("Pular")
 
         // Nativos: com edição e sem exclusão (RF-223, RF-19), com observação do usuário (RF-133).
         waitFor("Nenhum plano ativo")

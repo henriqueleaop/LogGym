@@ -1,29 +1,31 @@
 package com.loggym.ui.onboarding
 
-import androidx.compose.ui.res.stringResource
-import com.loggym.R
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loggym.R
+import com.loggym.ui.components.LogGymLogo
+import com.loggym.ui.components.OperationError
+import com.loggym.ui.components.PlanTemplateChoice
+import com.loggym.ui.theme.LogGymSpacing
 
+/** Escolher um plano só o marca e mostra o que ele traz; nada é criado antes do botão, que fica sempre à vista. */
 @Composable
 fun OnboardingScreen(
     onPlanSelected: () -> Unit,
@@ -31,68 +33,41 @@ fun OnboardingScreen(
     onSkip: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
-    val resources = LocalResources.current
     val failed by viewModel.failed.collectAsStateWithLifecycle()
     val isWorking by viewModel.isWorking.collectAsStateWithLifecycle()
+    // O primeiro é o indicado para quem começa.
+    var selected by rememberSaveable { mutableStateOf(viewModel.templates.first().key) }
 
-    Scaffold { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (failed) item { Text(stringResource(R.string.operation_failed), color = MaterialTheme.colorScheme.error) }
-            item {
-                com.loggym.ui.components.LogGymLogo(Modifier.padding(bottom = 12.dp))
-                Text(resources.getString(R.string.ui_bem_vindo_ao_loggym), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    resources.getString(R.string.ui_escolha_um_plano_pronto_para_comecar_voce_podera_personaliza_lo_depois),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                // RF-147: aviso de saúde.
-                Text(
-                    resources.getString(R.string.ui_o_loggym_nao_substitui_a_orientacao_de_um_profissional_de_educacao_fisica_o),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+    Scaffold(
+        topBar = {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = LogGymSpacing.section, end = LogGymSpacing.small, top = LogGymSpacing.small),
+                verticalAlignment = Alignment.CenterVertically) {
+                LogGymLogo(Modifier.width(144.dp))
+                Spacer(Modifier.weight(1f))
+                TextButton({ viewModel.complete(onSkip) }, enabled = !isWorking) { Text(stringResource(R.string.ui_pular_por_enquanto)) }
             }
-            items(viewModel.templates, key = { it.key }) { template ->
-                ElevatedCard(
-                    onClick = { viewModel.selectTemplate(template.key, onPlanSelected) },
-                    enabled = !isWorking,
-                    colors = com.loggym.ui.components.LogGymCardDefaults.colors(),
-                    elevation = com.loggym.ui.components.LogGymCardDefaults.elevation(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(template.name, style = MaterialTheme.typography.titleMedium)
-                        Text(template.description, style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            template.workouts.joinToString(" · ") { it.name },
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
+        },
+        bottomBar = {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LogGymSpacing.section, vertical = LogGymSpacing.small),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Button({ viewModel.selectTemplate(selected, onPlanSelected) }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("onboarding-use-plan"),
+                    enabled = !isWorking) { Text(stringResource(R.string.onboarding_use_plan)) }
+                TextButton({ viewModel.complete(onCreateCustomPlan) }, enabled = !isWorking) { Text(stringResource(R.string.ui_criar_plano_personalizado), textAlign = TextAlign.Center) }
             }
-            item {
-                OutlinedButton(
-                    onClick = { viewModel.complete(onCreateCustomPlan) },
-                    enabled = !isWorking,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(resources.getString(R.string.ui_criar_plano_personalizado))
-                }
-                TextButton(
-                    onClick = { viewModel.complete(onSkip) },
-                    enabled = !isWorking,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(resources.getString(R.string.ui_pular_por_enquanto))
-                }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+            .padding(horizontal = LogGymSpacing.section, vertical = LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
+            if (failed) OperationError(viewModel::dismissError)
+            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+                Text(stringResource(R.string.ui_bem_vindo_ao_loggym), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.ui_escolha_um_plano_pronto_para_comecar_voce_podera_personaliza_lo_depois),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            PlanTemplateChoice(viewModel.templates, selected, !isWorking) { selected = it }
+            // RF-147: aviso de saúde.
+            Text(stringResource(R.string.ui_o_loggym_nao_substitui_a_orientacao_de_um_profissional_de_educacao_fisica_o),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

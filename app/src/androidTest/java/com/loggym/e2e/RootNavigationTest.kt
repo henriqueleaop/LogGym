@@ -30,15 +30,15 @@ class RootNavigationTest {
     @Before fun setup() {
         hilt.inject()
         compose.waitUntil(15000) {
-            if (compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isEmpty()) {
                 val lists = compose.onAllNodes(hasScrollAction())
                 repeat(lists.fetchSemanticsNodes().size) { index ->
-                    runCatching { lists[index].performScrollToNode(hasText("Pular por enquanto")) }
+                    runCatching { lists[index].performScrollToNode(hasText("Pular")) }
                 }
             }
-            compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Pular por enquanto").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Pular").assertIsDisplayed().performClick()
         awaitTab("home")
     }
     private fun awaitTab(tab: String) {

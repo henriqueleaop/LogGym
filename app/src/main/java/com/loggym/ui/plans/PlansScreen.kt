@@ -5,6 +5,14 @@ import androidx.compose.runtime.setValue
 
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.components.LogGymSheet
+import com.loggym.ui.components.LogGymSheetHeader
+import com.loggym.ui.components.PlanTemplateChoice
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.ui.res.stringResource
 import com.loggym.ui.components.NameDialog
 import com.loggym.ui.navigation.RootNavigationLock
 
@@ -206,11 +214,7 @@ fun PlansScreen(
             onDismiss = viewModel::dismissDialog,
             confirmLabel = resources.getString(R.string.ui_criar),
         )
-        PlansDialog.ChooseTemplate -> ChooseTemplateDialog(
-            templates = viewModel.templates,
-            onSelect = viewModel::createFromTemplate,
-            onDismiss = viewModel::dismissDialog,
-        )
+        PlansDialog.ChooseTemplate -> ChooseTemplateSheet(viewModel.templates, enabled = !busy, onUse = viewModel::createFromTemplate, onDismiss = viewModel::dismissDialog)
         is PlansDialog.AskActivate -> LogGymDialog(
             onDismissRequest = viewModel::dismissDialog,
             title = resources.getString(R.string.ui_plano_criado),
@@ -275,35 +279,16 @@ private fun PlanCard(plan: PlanSummary, onOpen: () -> Unit, onActivate: () -> Un
     }
 }
 
+/** RF-146: a mesma escolha das boas-vindas; o plano só é criado pelo botão. */
 @Composable
-private fun ChooseTemplateDialog(
-    templates: List<PlanTemplate>,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val resources = LocalResources.current
-    LogGymDialog(
-        onDismissRequest = onDismiss,
-        title = resources.getString(R.string.ui_planos_prontos),
-        confirmButton = {},
-        dismissButton = { DialogAction(resources.getString(R.string.ui_cancelar), onDismiss) },
-        spacing = LogGymSpacing.extraSmall,
-    ) {
-        templates.forEach { template ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelect(template.key) }
-                    .padding(vertical = 8.dp),
-            ) {
-                Text(template.name, style = MaterialTheme.typography.titleMedium)
-                Text(template.description, style = MaterialTheme.typography.bodySmall)
-                Text(
-                    template.workouts.joinToString(" · ") { it.name },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+private fun ChooseTemplateSheet(templates: List<PlanTemplate>, enabled: Boolean, onUse: (String) -> Unit, onDismiss: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf(templates.first().key) }
+    LogGymSheet(onDismiss) {
+        LogGymSheetHeader(stringResource(R.string.ui_planos_prontos), stringResource(R.string.sheet_close), onDismiss)
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(LogGymSpacing.screen)) {
+            PlanTemplateChoice(templates, selected, enabled) { selected = it }
         }
+        Button({ onUse(selected) }, Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).heightIn(min = 48.dp)
+            .testTag("plan-template-use"), enabled = enabled) { Text(stringResource(R.string.onboarding_use_plan)) }
     }
 }
