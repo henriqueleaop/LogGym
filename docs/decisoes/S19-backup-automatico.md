@@ -60,6 +60,7 @@ O backup automático grava uma cópia `.loggym` em um destino escolhido pela pes
 - **Reconciliação** a cada 6 h enquanto ligado, também com o app fechado, e ao abrir o app: compara o publicado com o atual e repõe o agendamento que faltar, sem gravar quando não há mudança. Após reiniciar o aparelho, o WorkManager retoma os trabalhos. Depois de "Forçar parada", o Android só permite retomar quando o app for aberto.
 - **Trabalhos antigos:** cada trabalho leva uma época. Trocar destino, ligar, desligar ou restaurar aumenta a época na mesma gravação da configuração. A época é conferida antes de capturar, abrir o destino, promover o arquivo e registrar sucesso; um trabalho antigo para sem gravar nem alterar o estado. Uma regravação já iniciada é terminada, porque pará-la no meio deixaria o arquivo inutilizável, mas não é registrada como sucesso.
 - Restrição de rede só vale para destino remoto. Falha temporária usa a espera crescente do WorkManager. Acesso revogado e nome ocupado param e esperam a pessoa.
+- **Acesso revogado** (correção de 27/12/2026, aprovada pelo Henrique): só quando o Android não guarda mais a permissão do destino. Uma recusa do serviço com a permissão guardada, como a do Drive sem a conta disponível, é falha temporária. Quem já estava parado por essa recusa volta a gravar ao abrir o app.
 
 ### Gravação segura
 

@@ -33,6 +33,13 @@ Marque cada item com OK, Falhou ou Não testado, e anote o que viu.
 | H14 | Durante um treino com "A cada alteração" ligado, registre séries normalmente | O registro não fica lento nem perde valores |
 | H15 | Ajustes, e depois uma série no treino: altere a carga e toque em Salvar; em seguida, em Concluir série | Ajustes não mostra "Concluir séries automaticamente". Salvar guarda a carga e deixa a série pendente; só Concluir série a conclui |
 
+Novos em 27/12/2026, pendentes. Em H10, desde então, "perdeu o acesso" só aparece se o Android não guardar mais a permissão.
+
+| Passo | Como fazer | Esperado |
+| --- | --- | --- |
+| H16 | Com destino no Drive, desative a conta Google no aparelho, altere um dado e espere. Ative a conta de novo | Enquanto a permissão existir, a situação é "Não foi possível gravar. Uma nova tentativa será feita automaticamente.", e o backup volta sem escolher o destino |
+| H17 | Com destino escolhido, atualize o app por cima da versão instalada | O destino e "Gravar automaticamente" continuam iguais |
+
 Se o Drive falhar em H02, H05, H07 ou H08, pare e registre o que ocorreu: pelo plano, o suporte ao Drive só é documentado após este teste, e o uso da API do Google depende de nova decisão.
 
 ## Consulta pelo GPT (conector do Google Drive)

@@ -109,6 +109,15 @@ Feita depois da entrega do backup, a pedido do Rhuan ([análise e contrato](../d
 - **Mutação:** "Salvar" voltando a concluir a série foi detectado por `SaveHistoryAndClearFlowTest` (`expected:<0> but was:<1>`).
 - **Tela real:** Ajustes mostra só "Usar valores do último treino" e "Som ao concluir descanso" em Preferências de treino.
 
+## Acesso perdido por engano (27/12/2026)
+
+Qualquer `SecurityException` do destino virava acesso perdido, que para o automático até a pessoa escolher o destino de novo. Agora `SafDocumentStore` confere antes se o Android ainda guarda a permissão: se guarda, é falha comum, com nova tentativa. `AutoBackupManager` também destrava, ao abrir o app, quem já tinha parado assim.
+
+- **Testes:** JVM com 789 testes, 0 falhas e 3 ignorados (geradores); lint com 0 erros e 27 avisos. Em cada emulador (320×640 e 411 dp), 91 testes do pacote de backup e 16 das telas `AutoBackupScreenTest` e `BackupRestoreNavigationTest`, sem falhas. A suíte instrumentada completa não foi repetida.
+- **Mutações:** voltar a tratar toda recusa como acesso perdido e retirar o destravamento foram detectados por `SafDestinationTest` e `AutoBackupManagerTest`.
+- **Atualização do app no emulador, antes da correção:** pasta configurada na versão 15, APK com `versionCode` 16 instalado por cima e aparelho reiniciado. Destino, permissão e "Gravar automaticamente" continuaram. Desinstalar apaga os três.
+- **Não reproduzido:** a recusa com o Google Drive real. Fica para H16 do [roteiro](../homologacao/HOMOLOGACAO-S19.md).
+
 ## Pendências
 
 - Homologação humana: concluída pelo Rhuan em 21/12/2026, sem evidência própria de TalkBack e da consulta pelo GPT ([registro](../homologacao/HOMOLOGACAO-S19.md)).
