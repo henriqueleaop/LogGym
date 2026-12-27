@@ -207,7 +207,8 @@ internal object BackupData {
             if(c.number("is_custom") == 0L) {
                 val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }?.asOf(catalogVersion)
                 require(native != null && found.add(native.key)) { "Catálogo nativo incompatível" }
-                require(base==native.catalog.parentKey) { "Exercício nativo em outro pai" }
+                // Sem pai no arquivo, a conversão já usou o do catálogo vigente.
+                require(base==(if (header.version < BackupFormat.BASES_SINCE) NativeExercises.byKey.getValue(native.key) else native).catalog.parentKey) { "Exercício nativo em outro pai" }
                 // UX-FB-21: só os campos alterados pelo usuário podem diferir do catálogo. Um nome original ocupado por
                 // outro exercício também pode: a sincronização espera ele ficar livre.
                 val edited=Converters.decodeOverrides(c.text("overrides"))

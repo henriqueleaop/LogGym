@@ -29,6 +29,7 @@ puxada_vertical	pegada_aberta	Pegada aberta
 puxada_vertical	triangulo	Triângulo
 puxada_vertical	supinada	Supinada
 puxada_vertical	pegada_neutra	Pegada neutra
+puxada_vertical	atras	Por trás da cabeça
 barra_fixa	pronada	Pronada
 barra_fixa	supinada	Supinada
 barra_fixa	pegada_neutra	Pegada neutra
@@ -148,10 +149,38 @@ panturrilha	hack	Hack
 panturrilha	no_degrau	No degrau
 dorsiflexao_de_tornozelo	na_parede	Na parede
 dorsiflexao_de_tornozelo	maquina	Máquina
-abdominal	crunch	Crunch
-abdominal	na_polia	Na polia
+abdominal	crunch	Supra (crunch)
 abdominal	completo	Completo
+abdominal	remador	Remador
 abdominal	banco_declinado	Banco declinado
+abdominal	reverso	Infra (reverso)
+abdominal	pernas_no_solo	Elevação de pernas, solo
+abdominal	pernas_na_barra_fixa	Elevação de pernas, barra fixa
+abdominal	joelhos_na_barra_fixa	Elevação de joelhos, barra fixa
+abdominal	pernas_na_cadeira_romana	Elevação de pernas, cadeira romana
+abdominal	joelhos_na_cadeira_romana	Elevação de joelhos, cadeira romana
+abdominal	obliquo	Oblíquo
+abdominal	bicicleta	Bicicleta
+abdominal	russian_twist	Russian twist
+abdominal	rotacao_de_tronco	Rotação de tronco
+abdominal	rotacao_diagonal	Rotação diagonal
+abdominal	flexao_lateral	Flexão lateral
+abdominal	prancha	Prancha
+abdominal	prancha_lateral	Prancha lateral
+abdominal	com_roda	Com roda
+abdominal	pallof_press	Pallof press
+abdominal	toque_nos_calcanhares	Toque nos calcanhares
+abdominal	flexao_lateral_no_banco_romano	Flexão lateral no banco romano
+abdominal	pernas_estendidas_no_solo	Elevação de pernas estendidas, solo
+abdominal	pernas_no_banco	Elevação de pernas, banco
+abdominal	pernas_no_banco_declinado	Elevação de pernas, banco declinado
+abdominal	rotacao_diagonal_polia_baixa	Rotação diagonal, polia baixa
+abdominal	prancha_alta	Prancha alta
+abdominal	prancha_joelhos_apoiados	Prancha com joelhos apoiados
+abdominal	prancha_lateral_joelho_apoiado	Prancha lateral, joelho apoiado
+abdominal	prancha_lateral_com_elevacao	Prancha lateral com elevação
+abdominal	dead_bug	Dead bug
+abdominal	na_polia	Na polia
 abdominal_lateral	no_solo	No solo
 abdominal_lateral	bicicleta	Bicicleta
 abdominal_lateral	toque_nos_calcanhares	Toque nos calcanhares

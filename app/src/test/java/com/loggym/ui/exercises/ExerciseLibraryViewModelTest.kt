@@ -57,19 +57,19 @@ class ExerciseLibraryViewModelTest {
 
     /** UX-FB-30: a biblioteca só tem pais; um personalizado aparece pelo pai dele e um retirado, só para quem o usa. */
     @Test
-    fun `biblioteca lista os 48 pais e os do usuario`() = runTest {
-        // A biblioteca de teste guarda exercícios de 17 pais retirados: continuam visíveis para quem os tem.
+    fun `biblioteca lista os 35 pais e os do usuario`() = runTest {
+        // A biblioteca de teste guarda exercícios de 23 pais retirados: continuam visíveis para quem os tem.
         val withRetired = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups()).uiState.awaitFirst { !it.isLoading }.matches
-        assertEquals(17, withRetired.count { it.base.isRetired })
+        assertEquals(23, withRetired.count { it.base.isRetired })
         database.close()
         database = inMemoryDatabase(full = false)
         repository = ExerciseRepositoryImpl(database, database.exerciseDao())
         val viewModel = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups())
         val before = viewModel.uiState.awaitFirst { !it.isLoading }.matches
-        assertEquals(48, before.size)
+        assertEquals(35, before.size)
         assertTrue(before.none { it.base.isRetired })
         repository.createCustom(ExerciseDraft("Remada da casa", com.loggym.domain.model.MuscleParticipations.of(MuscleGroup.BACK)))
-        val after = viewModel.uiState.awaitFirst { it.matches.size == 49 }
+        val after = viewModel.uiState.awaitFirst { it.matches.size == 36 }
         assertEquals("Remada da casa", after.matches.single { it.base.isCustom }.base.name)
         val names = after.matches.map { it.base.name }
         assertEquals(names.sortedWith(java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))), names)

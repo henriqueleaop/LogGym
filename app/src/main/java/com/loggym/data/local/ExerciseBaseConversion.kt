@@ -5,6 +5,7 @@ import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.CustomExerciseBaseKey
 import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.VariationKey
 import com.loggym.domain.model.VariationType
 
@@ -35,6 +36,35 @@ object ExerciseBaseConversion {
                 db.execSQL("UPDATE exercises SET base_key = ?, in_library = 1 WHERE id = ?", arrayOf<Any?>(key, row.id))
             }
         }
+    }
+
+    /**
+     * UX-FB-42: os abdominais, antes em oito pais, ficam em um só, e o pai antigo vira o tipo. Vale para as variações nativas e
+     * para as criadas pela pessoa; um tipo de nome livre continua com o nome. Nenhuma linha é unida, então cada histórico segue separado.
+     * A observação do pai antigo passa para cada variação dele, para não valer para os outros abdominais.
+     */
+    fun regroup(db: SupportSQLiteDatabase) {
+        val merged = NativeExercises.regrouped.entries.groupBy({ it.key.baseKey }, { it.key.typeKey to it.value })
+        val present = db.query("SELECT DISTINCT base_key FROM exercises").use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+        merged.filterKeys { it in present }.forEach { (old, types) ->
+            val base = types.first().second.baseKey
+            if (base != old) moveNote(db, old)
+            types.forEach { (type, now) ->
+                db.execSQL("UPDATE exercises SET base_key = ?, variation_key = ? WHERE base_key = ? AND variation_key = ?", arrayOf<Any?>(now.baseKey, now.typeKey, old, type))
+            }
+            if (base != old) db.execSQL("UPDATE exercises SET base_key = ? WHERE base_key = ?", arrayOf<Any?>(base, old))
+        }
+    }
+
+    /** Sai do pai antigo só quando coube em todas as variações dele: nada do que a pessoa escreveu é cortado. */
+    private fun moveNote(db: SupportSQLiteDatabase, base: String) {
+        val note = db.query("SELECT note FROM exercise_base_notes WHERE base_key = ?", arrayOf(base)).use { if (it.moveToFirst()) it.getString(0) else null } ?: return
+        val rows = db.query("SELECT id, user_note FROM exercises WHERE base_key = ?", arrayOf(base)).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0) to if (c.isNull(1)) null else c.getString(1)) } }
+        val joined = rows.map { (id, own) -> id to if (own == null || own == note) note else "$own · $note" }
+        val (fits, left) = joined.partition { it.second.length <= InputRules.USER_NOTE_MAX_LENGTH }
+        fits.forEach { (id, text) -> db.execSQL("UPDATE exercises SET user_note = ? WHERE id = ?", arrayOf<Any?>(text, id)) }
+        if (left.isEmpty()) db.execSQL("DELETE FROM exercise_base_notes WHERE base_key = ?", arrayOf<Any?>(base))
     }
 
     private class Combined(val id: Long, val name: String, val key: VariationKey, val isOriginal: Boolean)

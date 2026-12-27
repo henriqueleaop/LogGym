@@ -10,7 +10,7 @@ import com.loggym.data.seed.NativeExercises
  * salvas todas as que a biblioteca tinha antes da v6, o que também permite gerar arquivos de versões antigas.
  */
 object FullLibrary {
-    val natives: List<NativeExercise> = NativeExercises.all.filter { it.retiredSince == null || it.retiredSince!! > 5 }
+    val natives: List<NativeExercise> = NativeExercises.all.filter { it.catalogVersion <= 7 && (it.retiredSince == null || it.retiredSince!! > 5) }
 
     fun insert(db: SupportSQLiteDatabase, native: NativeExercise, inLibrary: Boolean = true) = db.execSQL(
         """

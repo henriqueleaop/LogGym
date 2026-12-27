@@ -27,11 +27,11 @@ class ExerciseSearchTest {
     }
 
     @Test fun `grafias do mesmo nome trazem primeiro o exato e depois as variacoes`() {
-        listOf("dead bug", "Dead Bug", "deadbug", "Dead-Bug", "DEADBUG").forEach {
-            assertEquals(it, listOf("Dead bug", "Dead bug com halter"), find(it))
+        listOf("mesa flexora", "Mesa Flexora", "mesaflexora", "Mesa-Flexora", "MESAFLEXORA").forEach {
+            assertEquals(it, listOf("Mesa flexora", "Mesa flexora unilateral"), find(it))
         }
         listOf("crossover", "cross over", "Cross-over").forEach { assertEquals(it, "Crossover na polia", find(it).first()) }
-        listOf("face pull", "facepull").forEach { assertEquals(it, setOf("Face pull na polia", "Face pull com elástico"), find(it).toSet()) }
+        listOf("face pull", "facepull").forEach { assertEquals(it, setOf("Face pull na polia"), find(it).toSet()) }
     }
 
     @Test fun `nomes usados na academia em portugues e ingles encontram o exercicio certo primeiro`() {
@@ -123,7 +123,7 @@ class ExerciseSearchTest {
         }
         assertEquals(Equipment.CABLE, bases("rosca direta polia").first().variation?.equipment)
         for (query in listOf("rosca", "remada", "halter", "")) bases(query).map { it.base.key }.let { assertEquals(query, it.distinct(), it) }
-        assertEquals(48, bases("").size)
+        assertEquals(35, bases("").size)
     }
 
     @Test fun `pais do usuario entram na busca e os retirados so para quem tem variacao deles`() {

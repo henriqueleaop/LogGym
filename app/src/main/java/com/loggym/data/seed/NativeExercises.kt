@@ -33,8 +33,11 @@ data class NativeExercise(
     val beforeParts: Set<MuscleGroup>? = null,
     /** Além do principal, os que também valem 1; os demais valem 0,5. */
     val fullGroups: Set<MuscleGroup> = emptySet(),
+    /** Pai e tipo publicados até a v7, quando o exercício mudou de pai ou de tipo na v8. */
+    val beforeRegroup: Placement? = null,
 ) {
     data class Published(val name: String, val muscleGroups: Set<MuscleGroup>)
+    data class Placement(val baseKey: String, val typeKey: String)
     data class Variation(val equipment: Equipment?, val isUnilateral: Boolean, val isAlternating: Boolean)
 
     val isRetired: Boolean get() = retiredSince != null
@@ -47,7 +50,9 @@ data class NativeExercise(
             else grouped.copy(name = published.name, muscleGroups = published.muscleGroups, fullGroups = emptySet())
         val varied = if (version >= BASES_SINCE || beforeBases == null) named else named.copy(equipment = beforeBases.equipment,
             isUnilateral = beforeBases.isUnilateral, isAlternating = beforeBases.isAlternating)
-        return if (retiredSince != null && retiredSince > version) varied.copy(retiredSince = null) else varied
+        val placed = if (version >= REGROUPED_SINCE || beforeRegroup == null) varied else varied.copy(
+            catalog = varied.catalog.copy(parentKey = beforeRegroup.baseKey, type = VariationType(beforeRegroup.typeKey, varied.catalog.type.name)))
+        return if (retiredSince != null && retiredSince > version) placed.copy(retiredSince = null) else placed
     }
 
     val primaryGroup: MuscleGroup get() = muscleGroups.first()
@@ -63,6 +68,7 @@ data class NativeExercise(
         const val RENAMED_SINCE = 5
         const val BASES_SINCE = 6
         const val PARTS_SINCE = 7
+        const val REGROUPED_SINCE = 8
     }
 }
 
@@ -80,8 +86,9 @@ object NativeExercises {
      * UX-FB-33: a v5 retira variações da biblioteca, completa nomes e classifica por subgrupos.
      * UX-FB-30: a v6 organiza as variações por exercício pai, tipo, equipamento e execução, e fica só com musculação e cardio.
      * UX-FB-42: a v7 classifica por subgrupos também braços, pernas, trapézio e abdômen.
+     * UX-FB-42: a v8 fica só com exercícios de força, reúne os abdominais em um pai e completa os principais que faltavam.
      */
-    const val CATALOG_VERSION = 7
+    const val CATALOG_VERSION = 8
 
     private data class Base(val name: String, val mainGroup: MuscleGroup, val aliases: List<String>, val isRetired: Boolean)
 
@@ -105,7 +112,7 @@ object NativeExercises {
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
     val all: List<NativeExercise> = run {
-        rows("exercises.tsv", 20).sortedBy { it[13].toInt() }.map { row ->
+        rows("exercises.tsv", 22).sortedBy { it[13].toInt() }.map { row ->
             val base = baseRows.getValue(row[1])
             val type = if (row[2].isEmpty()) VariationType(row[0], row[3]) else VariationType(row[2], typeNames.getValue(row[1] to row[2]))
             val equipment = row[8].takeIf { it.isNotEmpty() }?.let(Equipment::valueOf)
@@ -129,6 +136,7 @@ object NativeExercises {
                     if (row[18].isEmpty()) unilateral else row[18] == "UNILATERAL", if (row[18].isEmpty()) alternating else row[18] == "ALTERNATING"),
                 beforeParts = row[19].takeIf { it.isNotEmpty() }?.let(::groups),
                 fullGroups = fullGroups(row[4]),
+                beforeRegroup = row[20].takeIf { it.isNotEmpty() }?.let { NativeExercise.Placement(it, row[21]) },
             )
         }
     }
@@ -144,18 +152,25 @@ object NativeExercises {
     /** Exercícios pai na ordem da biblioteca; os retirados só aparecem para quem ainda tem variações deles. */
     val bases: List<ExerciseBase> = run {
         val variations = available.groupBy { it.catalog.parentKey }
-        val types = typeRows.groupBy({ it.first }, { it.second })
         baseRows.map { (key, base) ->
             ExerciseBase(key, base.name, base.mainGroup, base.aliases, isCustom = false, isRetired = base.isRetired,
-                types = types[key].orEmpty(), common = variations[key].orEmpty().map { it.toCatalogVariation() })
+                types = offeredTypes(key, variations[key].orEmpty()), common = variations[key].orEmpty().map { it.toCatalogVariation() })
         }
     }
 
     val basesByKey: Map<String, ExerciseBase> = bases.associateBy { it.key }
 
-    /** Nome do tipo gravado pela chave; nulo quando não existe neste pai. */
+    /** Na ordem de `variations.tsv`; um tipo só com variações retiradas continua válido, mas não é oferecido. */
+    private fun offeredTypes(baseKey: String, variations: List<NativeExercise>): List<VariationType> =
+        variations.mapTo(HashSet()) { it.catalog.type.key }.let { used -> typeRows.filter { it.first == baseKey && it.second.key in used }.map { it.second } }
+
+    /** Para onde foi cada tipo que mudou de pai ou de chave na v8 (Prancha › Lateral virou Abdominal › Prancha lateral). */
+    val regrouped: Map<NativeExercise.Placement, NativeExercise.Placement> = all.filter { it.beforeRegroup != null }
+        .associate { it.beforeRegroup!! to NativeExercise.Placement(it.catalog.parentKey, it.catalog.type.key!!) }
+
+    /** Nome do tipo gravado pela chave, inclusive no pai em que ele estava até a v7; nulo quando não existe neste pai. */
     fun typeName(baseKey: String, typeKey: String): String? = typeNames[baseKey to typeKey]
-        ?: byKey[typeKey]?.takeIf { it.catalog.parentKey == baseKey && it.catalog.type.key == typeKey }?.name
+        ?: byKey[typeKey]?.takeIf { (it.beforeRegroup?.baseKey == baseKey || it.catalog.parentKey == baseKey) && (it.catalog.type.key == typeKey || it.beforeRegroup?.typeKey == typeKey) }?.name
 
     private fun NativeExercise.toCatalogVariation() = CatalogVariation(key, name, catalog.type, equipment, isUnilateral, isAlternating,
         muscles, trackingType, description, catalog)

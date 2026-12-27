@@ -7,7 +7,7 @@ pullover	Pullover	CHEST		false
 puxada_vertical	Puxada	BACK	Puxada alta;Pulldown	false
 barra_fixa	Barra fixa	BACK	Pull-up	false
 remada	Remada	BACK	Row	false
-encolhimento	Encolhimento	TRAPS		false
+encolhimento	Encolhimento	TRAPS	Shrug;Trapézio	false
 extensao_lombar	Extensão lombar	BACK		false
 desenvolvimento	Desenvolvimento	SHOULDERS	Shoulder press	false
 elevacao_lateral	Elevação lateral	SHOULDERS		false
@@ -33,20 +33,20 @@ abducao_de_quadril	Abdução de quadril	ABDUCTORS		false
 aducao_de_quadril	Adução de quadril	ADDUCTORS		false
 panturrilha	Panturrilha	CALVES	Calf raise	false
 dorsiflexao_de_tornozelo	Tibial	CALVES	Dorsiflexão;Tibial anterior	false
-abdominal	Abdominal	ABS		false
-abdominal_lateral	Abdominal oblíquo	ABS	Abdominal lateral;Oblíquos	false
-elevacao_de_pernas	Elevação de pernas	ABS		false
-rotacao_de_tronco	Rotação de tronco	ABS		false
-prancha	Prancha	ABS		false
-dead_bug	Dead bug	ABS		false
-pallof_press	Pallof press	ABS		false
-antiextensao_de_tronco	Abdominal com roda	ABS	Roda abdominal;Ab wheel	false
-esteira	Esteira	QUADS		false
-bicicleta	Bicicleta	QUADS		false
-eliptico	Elíptico	QUADS		false
-escada_ergometrica	Escada	QUADS	Escada ergométrica;Stairmaster	false
-remo_ergometrico	Remo ergométrico	BACK		false
-pular_corda	Pular corda	QUADS		false
+abdominal	Abdominal	ABS	Abdômen;Core;Abs	false
+abdominal_lateral	Abdominal oblíquo	ABS	Abdominal lateral;Oblíquos	true
+elevacao_de_pernas	Elevação de pernas	ABS		true
+rotacao_de_tronco	Rotação de tronco	ABS		true
+prancha	Prancha	ABS		true
+dead_bug	Dead bug	ABS		true
+pallof_press	Pallof press	ABS		true
+antiextensao_de_tronco	Abdominal com roda	ABS	Roda abdominal;Ab wheel	true
+esteira	Esteira	QUADS		true
+bicicleta	Bicicleta	QUADS		true
+eliptico	Elíptico	QUADS		true
+escada_ergometrica	Escada	QUADS	Escada ergométrica;Stairmaster	true
+remo_ergometrico	Remo ergométrico	BACK		true
+pular_corda	Pular corda	QUADS		true
 pegada	Pegada	FOREARMS		true
 flexao_de_quadril	Flexão de quadril	QUADS		true
 bird_dog	Bird dog	ABS		true

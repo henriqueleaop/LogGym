@@ -167,7 +167,7 @@ class BackupEngineTest {
         val t = exported(BackupMode.FULL)
         val file = engine.file(t, "import")
         val v4Columns = BackupColumns.all.values.flatten().filter { it.since == 4 }.map { it.name }.toSet()
-        val newNatives = com.loggym.data.seed.NativeExercises.available.filter { it.catalogVersion > 1 }.map { it.key }.toSet()
+        val newNatives = com.loggym.data.seed.NativeExercises.available.filter { it.catalogVersion in 2..7 }.map { it.key }.toSet()
         val lines = file.readText().trimEnd('\n').split('\n').mapNotNull { line ->
             val obj = BackupFormat.json.parseToJsonElement(line).jsonObject
             val type = obj.getValue("recordType").jsonPrimitive.content
@@ -387,6 +387,23 @@ class BackupEngineTest {
         assertTrue(engine.restore(again)); engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
         assertFalse(engine.restore(undone)); assertEquals(before, versions())
         assertEquals(WorkoutOrder.NAME, preferences.snapshot().settings.workoutOrder)
+    }
+
+    /** UX-FB-42: um arquivo do catálogo v7 ainda traz Prancha e Rotação de tronco como pais e dá o mesmo cadastro de hoje. */
+    @Test fun olderCatalogWithSeparateAbsBasesOpensInTheSingleOne() = runBlocking {
+        fixture()
+        listOf("prancha_lateral", "rotacao_de_tronco_na_maquina", "abdominal_polia", "corrida_na_esteira").forEach { key ->
+            db.withTransaction { com.loggym.data.repository.VariationStore(db).native(key, inLibrary = true) }
+        }
+        exercises.createCustom(ExerciseDraft("Abdominal com toalha", MuscleParticipations.of(MuscleGroup.ABS), baseKey = "abdominal", type = VariationType(null, "Toalha")))
+        val before = db.exerciseDao().getAll()
+        val old = exported(BackupMode.FULL)
+        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(7)))) }) }
+        val text = engine.file(old, "import").readText()
+        listOf("base_key" to "prancha", "base_key" to "rotacao_de_tronco", "variation_key" to "na_polia", "base_key" to "esteira").forEach { (column, value) ->
+            assertTrue(value, "\"$column\":\"$value\"" in text) }
+        assertTrue(engine.restore(old)); assertEquals(before, db.exerciseDao().getAll())
+        summary(exported(BackupMode.FULL)); Unit
     }
 
     /** UX-FB-30: v14 leva pais, tipos e o que está salvo; um v13 dá o mesmo cadastro, com pais próprios para os personalizados. */

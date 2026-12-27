@@ -35,21 +35,22 @@ class SeedDataTest {
     }
 
     @Test
-    fun `catalogo oferece 48 exercicios pai e nenhuma chave publicada se perde - UX-FB-30`() {
+    fun `catalogo oferece 35 exercicios pai de forca e nenhuma chave publicada se perde - UX-FB-30 e UX-FB-42`() {
         val all = NativeExercises.available
-        assertEquals(357, all.size)
-        assertEquals(658, NativeExercises.all.size)
+        assertEquals(283, all.size)
+        assertEquals(662, NativeExercises.all.size)
+        assertEquals(658 to 357, NativeExercises.all.filter { it.catalogVersion <= 7 }.let { old -> old.size to old.count { !it.asOf(7).isRetired } })
         assertEquals(655, NativeExercises.all.count { it.catalogVersion <= 5 })
         assertEquals(421, NativeExercises.all.filter { it.catalogVersion <= 5 }.count { !it.asOf(5).isRetired })
         assertEquals(652, NativeExercises.all.count { it.catalogVersion <= 4 })
         val families = all.groupBy { it.catalog.parentKey }
-        assertEquals(48, families.size)
+        assertEquals(35, families.size)
         assertEquals(families.keys, NativeExercises.bases.filterNot { it.isRetired }.map { it.key }.toSet())
         families.forEach { (key, variations) ->
             assertEquals("Nome do pai $key", 1, variations.map { it.catalog.parentName }.toSet().size)
             assertEquals("Grupo do pai $key", 1, variations.map { it.catalog.mainGroup }.toSet().size)
         }
-        assertEquals("Dois pais com o mesmo nome", 48, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
+        assertEquals("Dois pais com o mesmo nome", 35, all.map { ExerciseNames.comparisonKey(it.catalog.parentName) }.toSet().size)
         // Sem equipamento informado, continuam só para quem já usa; o mesmo movimento é oferecido com o equipamento.
         assertEquals(setOf("agachamento_bulgaro", "crucifixo_inverso"), usedByPeople.filterNot { key -> all.any { it.key == key } }.toSet())
         assertTrue(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.none { NativeExercises.byKey.getValue(it.nativeKey).isRetired })
@@ -100,6 +101,124 @@ class SeedDataTest {
         assertTrue(NativeExercises.all.none { it.equipment?.isMachine == true && it.equipment != Equipment.MACHINE })
     }
 
+    /** UX-FB-42: os abdominais são tipos de um pai só, e cardio não é oferecido, mas continua válido para quem já usa. */
+    @Test
+    fun `abdominais ficam em um pai e cardio sai da escolha`() {
+        val abs = MuscleGroup.ABS
+        assertEquals(setOf("abdominal"), NativeExercises.available.filter { (it.primaryGroup.parent ?: it.primaryGroup) == abs }.map { it.catalog.parentKey }.toSet())
+        val offered = NativeExercises.basesByKey.getValue("abdominal")
+        assertEquals(20, offered.types.size)
+        listOf("esteira", "bicicleta", "eliptico", "escada_ergometrica", "remo_ergometrico", "pular_corda", "prancha", "dead_bug").forEach { key ->
+            val base = NativeExercises.basesByKey.getValue(key)
+            assertTrue(key, base.isRetired && base.common.isEmpty() && base.types.isEmpty())
+        }
+        assertEquals("Lateral", NativeExercises.typeName("prancha", "lateral")); assertEquals("Prancha lateral", NativeExercises.typeName("abdominal", "prancha_lateral"))
+        // Cada tipo antigo tem um só destino, válido no pai novo.
+        NativeExercises.all.filter { it.beforeRegroup != null }.groupBy { it.beforeRegroup }.values.forEach { moved ->
+            assertEquals(moved.first().key, 1, moved.map { it.catalog.type.key }.toSet().size)
+        }
+    }
+
+    /** UX-FB-42: os principais exercícios de musculação, pelo nome que se usa na academia, levam à variação certa. */
+    @Test
+    fun `principais exercicios de musculacao sao encontrados pela busca`() {
+        val missing = mainExercises.lines().filter { it.isNotBlank() }.map { it.trim().split(" = ") }.filter { (query, key) ->
+            val expected = NativeExercises.byKey.getValue(key)
+            val found = com.loggym.domain.logic.ExerciseSearch.bases(NativeExercises.bases, emptyList(), query).firstOrNull()
+            expected.isRetired || found?.base?.key != expected.catalog.parentKey || (found.variation != null && found.variation != expected.combination)
+        }
+        assertEquals(emptyList<List<String>>(), missing)
+    }
+
+    private val mainExercises = """
+        supino reto = supino_reto
+        supino inclinado com halteres = supino_inclinado_halteres
+        supino declinado = supino_declinado
+        supino na máquina = supino_vertical_na_maquina
+        supino articulado = supino_convergente_na_maquina
+        supino fechado = supino_reto_com_barra_e_pegada_fechada
+        voador = crucifixo_maquina
+        peck deck = crucifixo_maquina
+        crossover = crossover
+        crucifixo inclinado na polia = crucifixo_inclinado_na_polia
+        flexão de braços = flexao_bracos
+        paralelas = paralelas
+        tríceps banco = mergulho_banco
+        pullover na polia = pulldown_bracos_estendidos
+        puxada frontal = puxada_frontal
+        puxada atrás = puxada_atras
+        puxada supinada = puxada_frontal_supinada
+        puxada triângulo = puxada_frontal_com_triangulo
+        barra fixa = barra_fixa
+        remada curvada = remada_curvada
+        remada baixa = remada_baixa
+        remada serrote = remada_unilateral
+        remada cavalinho = remada_cavalinho
+        remada articulada = remada_sentada_na_maquina
+        encolhimento = encolhimento_halteres
+        hiperextensão lombar = hiperextensao_lombar
+        desenvolvimento militar = desenvolvimento_militar
+        desenvolvimento arnold = desenvolvimento_arnold
+        desenvolvimento na máquina = desenvolvimento_na_maquina
+        elevação lateral = elevacao_lateral
+        elevação frontal = elevacao_frontal
+        voador inverso = crucifixo_inverso_na_maquina
+        face pull = face_pull
+        remada alta = remada_alta
+        manguito = rotacao_externa_de_ombro_na_polia
+        rosca direta = rosca_direta
+        rosca alternada = rosca_alternada
+        rosca martelo = rosca_martelo
+        rosca scott = rosca_scott_com_barra_w
+        rosca concentrada = rosca_concentrada
+        rosca inversa = rosca_inversa_com_barra
+        rosca 45 = rosca_inclinada_com_halteres
+        tríceps corda = triceps_corda
+        tríceps testa = triceps_testa
+        tríceps francês = triceps_frances
+        tríceps coice = triceps_coice_unilateral_com_halter
+        rosca de punho = rosca_de_punho_unilateral_com_halter
+        agachamento livre = agachamento_livre
+        agachamento smith = agachamento_no_smith
+        hack = hack
+        agachamento sumô = agachamento_sumo_com_barra
+        agachamento goblet = agachamento_goblet_com_halter
+        búlgaro = agachamento_bulgaro_com_halteres
+        avanço = afundo_halteres
+        passada = passada_caminhando
+        leg press 45 = leg_press
+        leg press horizontal = leg_press_horizontal
+        cadeira extensora = cadeira_extensora
+        mesa flexora = mesa_flexora
+        cadeira flexora = cadeira_flexora
+        flexora em pé = flexora_em_pe_unilateral
+        levantamento terra = levantamento_terra
+        stiff = stiff
+        terra romeno = terra_romeno
+        terra sumô = levantamento_terra_sumo
+        good morning = good_morning_com_barra
+        hip thrust = elevacao_pelvica
+        glúteo na polia = gluteo_coice_unilateral_na_polia
+        cadeira abdutora = cadeira_abdutora
+        cadeira adutora = cadeira_adutora
+        step up = subida_no_banco_com_peso_corporal
+        panturrilha em pé = panturrilha_em_pe
+        panturrilha sentado = panturrilha_sentado
+        panturrilha no leg press = panturrilha_leg_press
+        abdominal supra = abdominal_crunch
+        abdominal infra = abdominal_reverso
+        abdominal oblíquo = abdominal_obliquo_no_solo
+        abdominal na polia = abdominal_polia
+        abdominal na máquina = abdominal_na_maquina
+        abdominal remador = abdominal_remador
+        elevação de pernas = elevacao_pernas
+        prancha = prancha
+        prancha lateral = prancha_lateral
+        abdominal com roda = abdominal_com_roda
+        pallof = pallof_press_na_polia
+        rotação de tronco = rotacao_de_tronco_na_maquina
+    """
+
     /** Exercícios com uso real nos dois backups analisados na revisão do catálogo. */
     private val usedByPeople = listOf(
         "abdominal_na_maquina", "agachamento_bulgaro", "cadeira_abdutora", "cadeira_adutora",
@@ -141,14 +260,14 @@ class SeedDataTest {
     /** Um cabo independente em cada mão; os demais usam uma polia só, com barra, corda, triângulo ou uma alça. */
     private val pairedCables = setOf("crossover", "crossover_na_polia_media", "crossover_na_polia_baixa", "crucifixo_reto_na_polia",
         "crucifixo_inverso_na_polia", "elevacao_lateral_na_polia_dupla", "supino_em_pe_na_polia", "supino_reto_na_polia",
-        "desenvolvimento_na_polia", "rosca_biceps_na_polia_alta")
+        "desenvolvimento_na_polia", "rosca_biceps_na_polia_alta", "crucifixo_inclinado_na_polia")
 
     @Test
     fun `duas polias so nos exercicios com um cabo em cada mao, que continuam bilaterais - RF-220`() {
         val paired = NativeExercises.all.filter { it.equipment == Equipment.CABLES }
         assertEquals(pairedCables, paired.map { it.key }.toSet())
         assertTrue(paired.none { it.isUnilateral || it.isAlternating })
-        assertEquals(75, NativeExercises.all.count { it.equipment == Equipment.CABLE })
+        assertEquals(76, NativeExercises.all.count { it.equipment == Equipment.CABLE })
     }
 
     @Test

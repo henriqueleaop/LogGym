@@ -15,6 +15,7 @@ import com.loggym.domain.model.NativeField
  *   alterou (UX-FB-21) e um nome já usado por outro exercício. O tipo de registro de um nativo existente nunca muda;
  * - nativos de catálogo não publicado (versões de teste) passam para a variação de mesmo nome; sem correspondente, viram
  *   personalizados se estiverem em uso ou saem;
+ * - leva ao pai atual as variações de pais que foram reunidos (UX-FB-42), nativas ou criadas pela pessoa;
  * - dá pai e tipo a quem ainda não tem e desfaz combinações repetidas trocando só o tipo, nunca juntando históricos;
  * - 0.6.1: treinos já feitos acompanham a variação do exercício de origem (volume e histórico).
  */
@@ -31,6 +32,7 @@ object NativeCatalogSync {
         }
         val owners = rows.associateTo(HashMap()) { ExerciseNames.comparisonKey(it.name) to it.id }
         ExerciseBaseConversion.convert(db)
+        ExerciseBaseConversion.regroup(db)
         rows.forEach { row -> NativeExercises.byKey[row.key]?.let { align(db, it, row, owners) } }
         rows.forEach { row -> db.execSQL("DELETE FROM exercises WHERE id = ?1 AND in_library = 0 AND $UNUSED", arrayOf<Any?>(row.id)) }
         ExerciseBaseConversion.separateRepeated(db)

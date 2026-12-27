@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
@@ -23,8 +24,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -237,8 +241,11 @@ private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariati
 internal fun TypeChoice(options: VariationOptions, selected: VariationType, newType: String?, onSelect: (VariationType) -> Unit, onNewType: (String?) -> Unit) = Column {
     ChoiceHeader(R.string.picker_type, if (newType == null) R.string.picker_new_type else R.string.ui_cancelar, "variation-type-new",
         info = stringResource(R.string.picker_type_info)) { onNewType(if (newType == null) "" else null) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (if (newType == null) options.types + selected else options.types).distinctBy { it.id }.forEach { type ->
+    val types = (if (newType == null) options.types + selected else options.types).distinctBy { it.id }
+    // Uma parede de opções esconderia o equipamento e a execução: com muitos tipos, um menu com o atual à vista.
+    if (types.size > MAX_TYPE_CHIPS) { if (newType == null) TypeMenu(types, selected, onSelect) }
+    else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        types.forEach { type ->
             ChoiceChip(newType == null && selected.id == type.id, { onSelect(type) },
                 label = { Text(type.name ?: stringResource(R.string.picker_standard_type)) }, modifier = Modifier.testTag("variation-type-${type.id}"))
         }
@@ -246,6 +253,31 @@ internal fun TypeChoice(options: VariationOptions, selected: VariationType, newT
     if (newType != null) OutlinedTextField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) },
         Modifier.fillMaxWidth().testTag("variation-type-name"), label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true,
         supportingText = { Text(stringResource(R.string.picker_new_type_hint)) })
+}
+
+private const val MAX_TYPE_CHIPS = 12
+
+@Composable
+private fun TypeMenu(types: List<VariationType>, selected: VariationType, onSelect: (VariationType) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val standard = stringResource(R.string.picker_standard_type)
+    val title = stringResource(R.string.picker_type)
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("variation-type-menu")
+            .semantics { role = Role.DropdownList; contentDescription = title }, shape = MaterialTheme.shapes.small,
+            contentPadding = PaddingValues(horizontal = LogGymSpacing.medium, vertical = LogGymSpacing.small)) {
+            Text(selected.name ?: standard, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
+        }
+        DropdownMenu(open, { open = false }) {
+            types.forEach { type ->
+                val current = type.id == selected.id
+                DropdownMenuItem({ Text(type.name ?: standard) }, { open = false; if (!current) onSelect(type) },
+                    Modifier.testTag("variation-type-${type.id}").semantics { this.selected = current },
+                    trailingIcon = if (current) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null)
+            }
+        }
+    }
 }
 
 /** Tipo, equipamento e execução; do equipamento aparecem os comuns, com o resto em "Ver todos". */

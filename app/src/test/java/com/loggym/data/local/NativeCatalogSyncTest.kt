@@ -232,6 +232,36 @@ class NativeCatalogSyncTest {
         assertEquals(listOf("base:b"), dao.getCustomBases().map { it.key })
     }
 
+    /** UX-FB-42: quem usava Prancha ou Dead bug encontra tudo em Abdominal, com os mesmos ids, treinos e observações. */
+    @Test fun `abdominais de pais antigos passam para o pai unico sem unir historicos`() = runTest {
+        val dao = database.exerciseDao(); val plank = idOf("prancha"); val side = idOf("prancha_lateral"); val cable = idOf("abdominal_polia"); val bug = idOf("dead_bug")
+        val regrouped = com.loggym.data.seed.NativeExercises.all.filter { it.beforeRegroup != null && it in FullLibrary.natives }
+        regrouped.forEach { db.execSQL("UPDATE exercises SET base_key = ?, variation_key = ? WHERE native_key = ?", arrayOf<Any?>(it.beforeRegroup!!.baseKey, it.beforeRegroup.typeKey, it.key)) }
+        db.execSQL("UPDATE exercises SET user_note = 'cotovelo no colchonete' WHERE id = $side")
+        db.execSQL("""INSERT INTO exercises (id, name, muscle_groups, is_custom, base_key, variation_key, variation_name, equipment, tracking_type, in_library) VALUES
+            (9000, 'Prancha na bola', '', 1, 'prancha', NULL, 'Na bola', NULL, 'TIME', 1), (9001, 'Prancha com colete', '', 1, 'prancha', 'tradicional', NULL, 'ankle_weight', 'TIME', 1),
+            (9002, 'Crunch no cabo', '', 1, 'abdominal', 'crunch', NULL, 'cable', 'WEIGHT_REPS', 1)""")
+        db.execSQL("INSERT INTO exercise_base_notes (base_key, note) VALUES ('prancha', 'respirar'), ('dead_bug', '${"x".repeat(80)}'), ('abdominal', 'geral')")
+        db.execSQL("UPDATE exercises SET user_note = 'própria' WHERE id = $bug")
+        listOf(plank, side, cable, bug, 9000L, 9001L, 9002L).forEachIndexed { i, id -> completedSession(i + 1L, id, unilateral = false) }
+
+        NativeCatalogSync.sync(db)
+
+        val rows = dao.getAll().associateBy { it.id }
+        fun place(id: Long) = rows.getValue(id).let { listOf(it.baseKey, it.variationKey, it.variationName) }
+        assertEquals(listOf(listOf("abdominal", "prancha", null), listOf("abdominal", "prancha_lateral", null), listOf("abdominal", "crunch", null), listOf("abdominal", "dead_bug", null),
+            listOf("abdominal", null, "Na bola"), listOf("abdominal", "prancha", null), listOf("abdominal", null, "Crunch no cabo")),
+            listOf(plank, side, cable, bug, 9000L, 9001L, 9002L).map(::place))
+        assertEquals((1L..7L).toList(), (1L..7L).filter { sessions.observeSession(it).first()!!.exercises.single().exerciseId == listOf(plank, side, cable, bug, 9000L, 9001L, 9002L)[it.toInt() - 1] })
+        regrouped.forEach { assertEquals(it.key, it.combination, dao.getById(idOf(it.key))!!.combination) }
+        // A observação do pai vai só para as variações dele; a que não cabe continua guardada.
+        assertEquals(listOf("respirar", "cotovelo no colchonete · respirar", null, "própria", "respirar"), listOf(plank, side, cable, bug, 9000L).map { rows.getValue(it).userNote })
+        assertEquals(setOf("dead_bug", "abdominal"), dao.observeBaseNotes().first().map { it.baseKey }.toSet())
+        assertEquals(rows.size, rows.values.map { it.combination }.toSet().size)
+        NativeCatalogSync.sync(db)
+        assertEquals(rows, dao.getAll().associateBy { it.id })
+    }
+
     /** Um nativo editado que ficou igual a outro continua separado, com o próprio histórico. */
     @Test fun `combinacao repetida muda so o tipo de quem foi editado`() = runTest {
         val dao = database.exerciseDao(); val barbell = idOf("supino_reto"); val dumbbells = idOf("supino_reto_halteres")

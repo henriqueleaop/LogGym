@@ -38,7 +38,7 @@ class UnilateralAndCatalogFlowTest {
     private var plank = 0L
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             planId = plans.createPlan("Plano S18"); plans.setActivePlan(planId)
@@ -50,7 +50,7 @@ class UnilateralAndCatalogFlowTest {
             plans.addExerciseToWorkout(workout, nativeChoice("Supino reto com barra"), ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
             bench = exercises.observeAll().first().single { it.name == "Supino reto com barra" }.id
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
     }
 
     private suspend fun create(draft: ExerciseDraft) = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
@@ -213,6 +213,25 @@ class UnilateralAndCatalogFlowTest {
         waitName("Serrote S18")
     }
 
+    /** UX-FB-42: os abdominais ficam em um pai só, com os tipos em um menu; o registro segue o tipo, e cardio não aparece. */
+    @Test fun absAreOneBaseWithTheirTypesInAMenu() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("esteira"); compose.hideKeyboard()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-esteira").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithTag("base-supino").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("prancha lateral"); compose.hideKeyboard()
+        compose.openBase("Abdominal", "exercise-picker-list"); waitTag("variation-type-menu")
+        compose.onNodeWithTag("variation-type-menu").assert(hasText("Prancha lateral")).assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
+        waitTag("variation-type-prancha_lateral"); compose.onNodeWithTag("variation-type-prancha_lateral").assertIsSelected()
+        compose.onNodeWithTag("variation-type-crunch").performScrollTo().performClick(); waitTag("variation-equipment-cable")
+        compose.onNodeWithTag("variation-equipment-cable").performScrollTo().performClick(); status("Abdominal na polia", "Variação nova")
+        compose.onNodeWithTag("variation-type-menu").performScrollTo().performClick(); waitTag("variation-type-prancha")
+        compose.onNodeWithTag("variation-type-prancha").performScrollTo().performClick(); status("Prancha", "Variação nova")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        assertEquals(listOf("Prancha", "abdominal", TrackingType.TIME), items().last().exercise.let { listOf(it.name, it.baseKey, it.trackingType) })
+    }
+
     /** UX-FB-30: "Rosca" → Martelo → equipamento e execução, tudo na mesma folha, com a chave da biblioteca desligada. */
     @Test fun guidedChoiceBuildsVariationsWithTheirOwnHistory() {
         fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
@@ -303,13 +322,13 @@ class UnilateralAndCatalogFlowTest {
     @Test fun searchFindsRealNamesAndPutsTheExactOneFirst() {
         fun top(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
         fun type(text: String) { compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(text); compose.hideKeyboard() }
-        val other = runBlocking { baseOf(create(ExerciseDraft("Dead bug da casa", MuscleParticipations.of(MuscleGroup.ABS)))) }
+        val other = runBlocking { baseOf(create(ExerciseDraft("Leg press da casa", MuscleParticipations.of(MuscleGroup.ABS)))) }
         library()
-        for (text in listOf("Dead Bug", "deadbug")) {
-            type(text); waitTag("base-dead_bug"); waitTag("base-$other")
-            assertTrue(text, top("base-dead_bug") < top("base-$other"))
+        for (text in listOf("Leg Press", "legpress")) {
+            type(text); waitTag("base-leg_press"); waitTag("base-$other")
+            assertTrue(text, top("base-leg_press") < top("base-$other"))
         }
-        capture("15-busca-dead-bug")
+        capture("15-busca-leg-press")
         type("inseto"); compose.waitForNode("Nenhum exercício encontrado."); capture("16-busca-sem-traducao")
         type(""); compose.waitForNode("Serrote S18")
 
@@ -321,7 +340,7 @@ class UnilateralAndCatalogFlowTest {
 
         startWorkout()
         compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
-        type("deadbug"); waitTag("base-dead_bug")
+        type("legpress"); waitTag("base-leg_press")
         type("inseto"); compose.waitForNode("Nenhum exercício encontrado.")
     }
 

@@ -18,7 +18,7 @@ class NativeExerciseSeedCallbackTest {
     fun `banco novo comeca sem variacoes gravadas e com todos os pais - RF-01`() = runTest {
         val database = inMemoryDatabase(full = false)
         assertEquals(0, database.exerciseDao().getAll().size)
-        assertEquals(48, NativeExercises.bases.count { !it.isRetired })
+        assertEquals(35, NativeExercises.bases.count { !it.isRetired })
         database.close()
     }
 

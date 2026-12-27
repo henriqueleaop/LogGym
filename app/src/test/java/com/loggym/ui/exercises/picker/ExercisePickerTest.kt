@@ -134,14 +134,13 @@ class ExercisePickerTest {
     }
 
     @Test fun `meta acompanha registro e execucao sem perder o digitado`() {
-        val plank = NativeExercises.basesByKey.getValue("prancha")
         val library = library()
         picker.open(); picker.pick(library.found("rosca"), library)
         val options = library.options(curl.key)!!
         picker.target { it.copy(sets = "4", restSeconds = "75") }
         picker.change { it.copy(execution = Execution.UNILATERAL).aligned(options) }
         assertEquals(listOf("4", "75", true), selection.target.let { listOf(it.sets, it.restSeconds, it.unilateral) })
-        picker.pick(ExerciseSearch.BaseMatch(plank), library)
+        picker.pick(library.found("prancha"), library)
         assertEquals(TrackingType.TIME, selection.target.trackingType)
         picker.target { it.copy(sets = "2", durationSeconds = "40", restSeconds = "30") }
         assertEquals(ExerciseTarget.Timed(2, 40, Duration.ofSeconds(30), selection.target.let { if (it.unilateral) it.sideRestValue else null }),
@@ -166,8 +165,8 @@ class ExercisePickerTest {
         fun keys(group: MuscleGroupId?, type: TrackingType? = null) = library.search("", group, MuscleHierarchy.NATIVE, type).map { it.base.key }
         assertTrue(curl.key in keys(MuscleGroup.CHEST) && curl.key in keys(MuscleGroup.BICEPS))
         assertFalse(curl.key in keys(MuscleGroup.CALVES))
-        assertTrue("prancha" in keys(null, TrackingType.TIME)); assertFalse(curl.key in keys(null, TrackingType.TIME))
-        assertEquals(48, keys(null).size)
+        assertTrue("abdominal" in keys(null, TrackingType.TIME)); assertFalse(curl.key in keys(null, TrackingType.TIME))
+        assertEquals(35, keys(null).size)
     }
 
     /** UX-FB-42: a lista completa reúne tudo uma vez, e os detalhes levam de uma máquina a outra e de volta. */
