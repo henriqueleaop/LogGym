@@ -129,6 +129,23 @@ Complemento de 27/12/2026, na mesma branch. Não muda o Room, o backup nem as ch
 - Depois da suíte completa entraram um ajuste no fechamento da observação e testes. Por isso as classes afetadas foram repetidas.
 - **Mutações:** três regras quebradas de propósito, todas detectadas: volta da observação aos detalhes, ordem alfabética com acentos e texto de apoio com recuo.
 
+## Ajustes das metas, dos ícones e das listas
+
+Complemento de 27/12/2026, na mesma branch, sem impacto em dados.
+
+- **Meta:** a largura mínima passou da caixinha para o texto, que fica no meio.
+- **Criar dentro de uma lista:** "+" e linha divisória no menu de variações da escolha e em Exercício pai, onde a opção fica fora da rolagem.
+- **Equipamento:** `sortedByEquipment` mantém juntos os pares de halteres e de polias.
+
+| Verificação, em 27/12/2026 | Resultado |
+| --- | --- |
+| `lintDebug` | 0 erros e 27 avisos |
+| `testDebugUnitTest` | 786 testes, 0 falhas, 3 ignorados (geradores) |
+| Suíte instrumentada, 320×640 dp e 411 dp | 364 de 365 em cada tamanho; a falha era do próprio teste, em `OnboardingPlanCreationFlowTest` |
+| A classe corrigida, repetida | Aprovada nos dois tamanhos |
+
+O teste procurava "Dois halteres" entre os pesos livres, mas nessa tela ele já está nos sugeridos. A ordem do par é conferida em `AlphabeticalTest`.
+
 ## Limites
 
 - TalkBack, aparelho físico e revisão da classificação por profissional de educação física estão no [roteiro](../homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).

@@ -51,5 +51,7 @@ Faça um backup manual antes. Um backup feito nesta versão não abre nas anteri
 | D43 | Na biblioteca, abra Supino, toque em uma variação já treinada e em "Histórico e evolução" | A evolução aparece, com "Ver estatísticas completas" sempre à vista |
 | D44 | Toque em "Ver estatísticas completas" e depois na seta de voltar | Tela com Evolução, Recordes e Treinos; a volta é para a visão rápida |
 | D45 | Adicione uma observação, abra de novo, edite e depois apague | Contador alinhado à caixa, cursor no fim do texto, e a folha do exercício continua aberta |
-| D46 | Em um exercício do plano, abra o menu | Trocar variação e Trocar exercício têm ícones diferentes |
-| D47 | Em "Criar variação" de Puxada, abra Variação, Pegada e Equipamento | "Nova" com "+" no fim; pegadas e equipamentos em ordem alfabética |
+| D46 | Em um exercício do plano, abra o menu | Trocar variação com setas opostas e Trocar exercício com seta circular |
+| D47 | Em "Criar variação" de Puxada, abra Variação, Pegada e Equipamento | "Nova" com "+" no fim; pegadas e equipamentos em ordem alfabética, com Um halter e Dois halteres juntos |
+| D48 | Em "Novo exercício", abra Exercício pai e role a lista | "Novo exercício" com "+" continua à vista, abaixo da linha |
+| D49 | Abra a meta de um exercício | Os números estão no meio das caixinhas, com um ou dois algarismos |

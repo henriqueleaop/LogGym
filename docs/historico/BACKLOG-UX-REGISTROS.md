@@ -667,4 +667,11 @@ Resultado em [meta em toques](../decisoes/detalhes-do-exercicio-e-resumo.md#meta
 
 > também melhore o modal de editar observação do exercício
 
+> 1. alinhe o texto das caixinhas. numeros que nao sao dezenas nao estao centralizados
+> 2. dá um destaque diferente ao "Editar exercício" pois olhando rápido ele parece ser só mais uma descrição
+> 3. quero que os ícones fiquem assim
+> 4. implemente esse visual do "+ Nova" em dropdowns que tenha a opção de adicionar um Novo. Nao precisa ser identico, onde tiver descrição pode manter ela, mas gostei da linha dividindo e do icone do +
+
+> Pedi para ordenar ASC, mas quero que Um halter e Dois halteres fiquem juntos, nessa ordem
+
 Resultado na [folha do exercício](../decisoes/detalhes-do-exercicio-e-resumo.md#folha-do-exercício-e-estatísticas-completas) e no [texto abaixo de um campo](../decisoes/configuracoes-e-janelas.md#texto-abaixo-de-um-campo).

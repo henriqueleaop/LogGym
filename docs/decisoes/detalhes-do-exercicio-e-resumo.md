@@ -103,12 +103,12 @@ São opcionais e têm até 80 caracteres. Não substituem a anotação do dia, q
 
 Pedidos do Henrique em 27/12/2026, sobre a tela de um exercício pai.
 
-- **Folha do exercício:** tocar em uma variação abre uma folha, no lugar da janela. No alto, o que ela é; abaixo, uma linha por ação: histórico, observação, preenchimento, biblioteca, editar e, nos personalizados, excluir.
+- **Folha do exercício:** tocar em uma variação abre uma folha, no lugar da janela. No alto, o que ela é; abaixo, uma linha por ação: histórico, observação, preenchimento, biblioteca e, nos personalizados, excluir. **Editar exercício** é um botão, para não parecer mais uma informação.
 - **Observação:** a mesma janela para o exercício pai e para a variação. Abre com o teclado e o cursor no fim do texto. Salvar só funciona com mudança, e **Apagar** aparece quando já há uma gravada.
 - **Histórico na biblioteca:** visão rápida, só com a evolução. **Ver estatísticas completas** abre a tela com Evolução, Recordes e Treinos, a mesma das Estatísticas, e Voltar retorna à visão rápida. No treino, a folha continua com as três abas.
-- **Trocar variação e Trocar exercício:** ícones diferentes no menu do plano e do treino.
-- **"Nova" variação:** tem "+" e fica no fim, separada por uma linha. As existentes vêm antes, para a pessoa vê-las antes de criar uma repetida.
-- **Equipamento:** ordem alfabética dentro de cada grupo, também nos sugeridos. "Não informado" não entra na ordem.
+- **Trocar variação e Trocar exercício:** setas opostas para a variação e seta circular para o exercício, no plano, no treino e na correção do histórico.
+- **Criar dentro de uma lista:** a opção tem "+" e fica no fim, separada por uma linha. As existentes vêm antes, para a pessoa vê-las antes de criar uma repetida. Vale para "Nova" variação, no cadastro e na escolha, e para "Novo exercício" em Exercício pai, onde fica sempre à vista.
+- **Equipamento:** ordem alfabética dentro de cada grupo, também nos sugeridos. "Não informado" não entra na ordem. Os pares ficam juntos, um antes de dois: Um halter e Dois halteres; Polia e Duas polias.
 
 ## Resumo do treino
 
