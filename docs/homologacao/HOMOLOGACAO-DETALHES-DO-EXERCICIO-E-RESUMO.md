@@ -1,6 +1,6 @@
 # Homologação: subgrupos, máquinas, observações e resumo
 
-Situação: **pendente**. Regras em [subgrupos, máquinas, observações e resumo](../decisoes/detalhes-do-exercicio-e-resumo.md). Inclui também o [roteiro dos exercícios pai](HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md), da mesma branch.
+Situação: **aprovada pelo responsável (Henrique) em 27/12/2026**, em aprovação geral, sem marcação item a item. Sai na 1.0.0. Regras em [subgrupos, máquinas, observações e resumo](../decisoes/detalhes-do-exercicio-e-resumo.md). Inclui também o [roteiro dos exercícios pai](HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md), da mesma branch.
 
 Faça um backup manual antes. Um backup feito nesta versão não abre nas anteriores.
 

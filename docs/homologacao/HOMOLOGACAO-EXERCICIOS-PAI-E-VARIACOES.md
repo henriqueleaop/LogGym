@@ -1,6 +1,6 @@
 # Homologação: exercícios pai e variações
 
-Situação: **pendente**. Regras em [exercícios pai e variações](../decisoes/exercicios-pai-e-variacoes.md).
+Situação: **aprovada pelo responsável (Henrique) em 27/12/2026**, em aprovação geral, sem marcação item a item. Sai na 1.0.0. Regras em [exercícios pai e variações](../decisoes/exercicios-pai-e-variacoes.md).
 
 Faça um backup manual antes. O APK de debug só instala por cima de outro APK de debug feito no mesmo computador. Se o Android recusar, **não desinstale: isso apaga os dados**. Use um emulador e importe nele o backup. Um backup feito nesta versão não abre nas anteriores. Marque cada item com OK, Falhou ou Não testado.
 

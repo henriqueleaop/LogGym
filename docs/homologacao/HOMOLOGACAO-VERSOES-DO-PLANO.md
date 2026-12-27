@@ -1,6 +1,6 @@
 # Homologação: versões do plano, ordem dos treinos, Configurações e janelas
 
-Situação: **pendente**. Regras em [versões do plano](../decisoes/versoes-do-plano.md), [ordem dos treinos](../decisoes/ordem-dos-treinos.md) e [Configurações e janelas](../decisoes/configuracoes-e-janelas.md).
+Situação: **aprovada pelo responsável (Henrique) em 27/12/2026**, em aprovação geral, sem marcação item a item. Sai na 1.0.0. Regras em [versões do plano](../decisoes/versoes-do-plano.md), [ordem dos treinos](../decisoes/ordem-dos-treinos.md) e [Configurações e janelas](../decisoes/configuracoes-e-janelas.md).
 
 O APK de debug só instala por cima de outro APK de debug feito no mesmo computador. Se o Android recusar, **não desinstale: isso apaga os dados**. Use um emulador e importe nele um backup manual. Um backup feito nesta versão não abre na 0.10.0. Marque cada item com OK, Falhou ou Não testado.
 

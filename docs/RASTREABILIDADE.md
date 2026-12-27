@@ -416,7 +416,7 @@ Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca]
 | RF-288 | Janelas e folhas | [Theme](../app/src/main/java/com/loggym/ui/theme/Theme.kt), [LogGymSheet](../app/src/main/java/com/loggym/ui/components/LogGymSheet.kt) |
 | RF-289 | Ordem dos treinos | [WorkoutOrdering](../app/src/main/java/com/loggym/domain/logic/WorkoutOrdering.kt), [HomeViewModel](../app/src/main/java/com/loggym/ui/home/HomeViewModel.kt), [HomeViewModelTest](../app/src/test/java/com/loggym/ui/home/HomeViewModelTest.kt), [WorkoutOrderFlowTest](../app/src/androidTest/java/com/loggym/e2e/WorkoutOrderFlowTest.kt) |
 
-Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md) e [Configurações e janelas](decisoes/configuracoes-e-janelas.md); [homologação pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).
+Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md) e [Configurações e janelas](decisoes/configuracoes-e-janelas.md); [homologação aprovada](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).
 
 ## Exercícios pai e variações
 
@@ -437,4 +437,4 @@ Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos
 | RF-302 | Resumo do treino | [SessionSummaryScreen](../app/src/main/java/com/loggym/ui/session/summary/SessionSummaryScreen.kt), [FinishedSummary](../app/src/main/java/com/loggym/domain/logic/FinishedSummary.kt), [FinishedSummariesTest](../app/src/test/java/com/loggym/domain/logic/FinishedSummariesTest.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
 | RF-303, RF-304 | Limpar histórico | [ClearHistory](../app/src/main/java/com/loggym/ui/settings/ClearHistory.kt), [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [AutoBackupPublisherTest](../app/src/sharedTest/java/com/loggym/data/backup/auto/AutoBackupPublisherTest.kt), [ClearHistoryFlowTest](../app/src/androidTest/java/com/loggym/e2e/ClearHistoryFlowTest.kt) |
 
-Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md); [homologação pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
+Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md); [homologação aprovada](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
