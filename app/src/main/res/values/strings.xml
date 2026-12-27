@@ -116,10 +116,10 @@
     <string name="progress_max_weight">Maior carga</string>
     <string name="progress_volume">Volume</string>
     <string name="progress_max_duration">Maior duração</string>
-    <string name="progress_period_3">3 meses</string>
-    <string name="progress_period_6">6 meses</string>
-    <string name="progress_period_12">1 ano</string>
-    <string name="progress_period_all">Tudo</string>
+    <string name="progress_period_3">Últimos 3 meses</string>
+    <string name="progress_period_6">Últimos 6 meses</string>
+    <string name="progress_period_12">Último ano</string>
+    <string name="progress_period_all">Todo o período</string>
     <string name="progress_empty">Nenhum treino completo com este dado no período.</string>
     <string name="progress_single">Com mais um treino completo no período, o gráfico aparece aqui.</string>
     <string name="progress_description">%1$s em %2$d treinos: de %3$s em %4$s a %5$s em %6$s. Maior valor: %7$s.</string>
@@ -181,7 +181,7 @@
     <string name="set_completed">Concluída</string>
     <string name="set_pending">Pendente</string>
     <string name="side_rest_field">Entre lados (s)</string>
-    <string name="side_rest_hint">0 = sem descanso entre lados</string>
+    <string name="side_rest_hint">Tempo entre um lado e o outro. Com 0, não há pausa.</string>
     <string name="invalid_side_rest">Use segundos inteiros, de 0 a 600.</string>
     <string name="side_rest_title">Descanso entre lados</string>
     <string name="side_rest_finished">Troque de lado</string>
@@ -306,8 +306,8 @@
     <string name="ui_adicionar_exercicio">Adicionar exercício</string>
     <string name="ui_series">Séries</string>
     <string name="ui_duracao_por_serie_s">Duração por série (s)</string>
-    <string name="ui_rep_min">Rep. mín.</string>
-    <string name="ui_rep_max">Rep. máx.</string>
+    <string name="ui_rep_min">Mínimo</string>
+    <string name="ui_rep_max">Máximo</string>
     <string name="ui_15_s">−15 s</string>
     <string name="ui_15_s_2">+15 s</string>
     <string name="ui_usar_padrao_3_30_s_1_30">Usar padrão (3 × 30 s, 1:30)</string>
@@ -377,10 +377,10 @@
         <item quantity="other">Ele está em %1$d divisões de planos e será removido delas.\u0020</item>
     </plurals>
     <string name="no_rest">sem descanso</string>
-    <string name="rest_seconds">Segundos</string>
     <string name="invalid_rest">Informe segundos inteiros entre 0 e 600.</string>
     <string name="reps_fixed">Fixas</string>
     <string name="reps_range">Faixa</string>
+    <string name="reps_per_set">Por série</string>
     <string name="invalid_reps_prescription">Informe repetições fixas positivas, ou mínimo ≥ 0 e máximo positivo.</string>
     <string name="settings_title">Configurações</string>
     <string name="settings_general">Geral</string>
@@ -712,7 +712,6 @@
     <string name="machine_plates">Anilhas</string>
     <string name="machine_independent">Lados independentes</string>
     <string name="machine_independent_hint">Cada lado se move separado do outro.</string>
-    <string name="machine_independent_on_hint">Anote a carga de um lado: o volume conta os dois.</string>
     <string name="exercise_prefill_title">Preencher com o último treino</string>
     <string name="exercise_prefill_default">Conforme ajustes</string>
     <string name="exercise_prefill_always">Sempre</string>
@@ -907,7 +906,7 @@
     <string name="statistics_tab_muscles">Músculos</string>
     <string name="statistics_tab_exercises">Exercícios</string>
     <string name="statistics_tab_plan">Plano</string>
-    <string name="statistics_window_days">%1$d dias</string>
+    <string name="statistics_window_days">Últimos %1$d dias</string>
     <string name="statistics_no_group">Sem grupo</string>
     <string name="statistics_clear_search">Limpar busca</string>
     <plurals name="week_sets">
@@ -930,7 +929,7 @@
     <string name="muscles_empty">Nenhuma série com grupo muscular no período.</string>
     <string name="muscles_split">%1$s diretas · %2$s indiretas</string>
     <string name="muscles_plan_value">plano %1$s</string>
-    <string name="muscles_last_direct">última direta %1$s</string>
+    <string name="muscles_last_direct">Última série direta %1$s</string>
     <string name="muscles_change">%1$s em relação ao período anterior (%2$s)</string>
     <string name="muscles_period_total">Total no período: %1$s séries equivalentes.</string>
     <string name="muscles_open_history">Ver treinos</string>
@@ -973,8 +972,8 @@
         <item quantity="one">Sem recorde em %d treino</item>
         <item quantity="other">Sem recorde em %d treinos</item>
     </plurals>
-    <string name="plan_period_4">4 semanas</string>
-    <string name="plan_period_12">12 semanas</string>
+    <string name="plan_period_4">Últimas 4 semanas</string>
+    <string name="plan_period_12">Últimas 12 semanas</string>
     <string name="plan_total_title">Séries previstas</string>
     <string name="plan_count">%1$d/%2$d</string>
     <string name="plan_session_sets">%1$d de %2$d séries previstas</string>
@@ -1002,16 +1001,19 @@
     <string name="info_close">Fechar explicação: %1$s</string>
     <string name="info_action">ver explicação</string>
     <string name="filter_clear">Remover filtro: %1$s</string>
-    <string name="muscles_info">Cada série vale o fator do músculo no exercício, que você pode ajustar. Com fator 0,5, 4 séries contam como 2. Se o exercício trabalha vários subgrupos do mesmo grupo, vale o maior fator.\n\nO número é a média por semana no período, contada a partir do seu primeiro treino, se ele for mais recente. Treinos parciais contam.</string>
+    <string name="muscles_info">Cada série vale o fator do músculo no exercício, que você pode ajustar. Com fator 0,5, 4 séries contam como 2. Se o exercício trabalha vários subgrupos do mesmo grupo, vale o maior fator.\n\nO número é a média por semana no período, contada a partir do seu primeiro treino, se ele for mais recente. Treinos parciais contam. Depois da barra vem a meta do plano.</string>
     <string name="muscles_direct_info">Séries dos exercícios em que este músculo é o principal.</string>
     <string name="muscles_indirect_info">Séries dos exercícios em que este músculo participa, mas não é o principal. Cada uma vale o fator do músculo: com 0,5, duas séries contam como 1.</string>
-    <string name="muscles_plan_info">Séries previstas em uma volta por todas as divisões do plano, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez.\n\nVale a meta de cada época: se o plano mudou no período, o número é a média das metas pelos dias de cada uma. Mudar o plano hoje não altera a comparação dos treinos antigos. Em \"Comparar com\", você pode escolher uma versão do plano.</string>
-    <string name="muscles_compare">Comparar com</string>
+    <string name="muscles_plan_info">Séries previstas em uma volta por todas as divisões do plano, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez.\n\nVale a meta de cada época: se o plano mudou no período, o número é a média das metas pelos dias de cada uma. Mudar o plano hoje não altera a comparação dos treinos antigos. Em \"Versão do plano\", você pode escolher uma versão do plano.</string>
+    <string name="muscles_compare">Versão do plano</string>
     <string name="muscles_compare_each">Meta de cada época</string>
     <string name="muscles_compare_clear">Voltar à meta de cada época</string>
     <string name="muscles_compare_version">%1$s · %2$s · %3$s</string>
     <string name="muscles_compare_since">desde %1$s</string>
-    <string name="muscles_targets_since">Metas registradas desde %1$s. O app não guardava as mudanças do plano antes disso.</string>
+    <string name="muscles_targets_since">Metas registradas desde %1$s</string>
+    <string name="muscles_targets_since_info">O app não guardava as mudanças do plano antes disso, então esses dias ficam sem comparação.</string>
+    <string name="muscles_row_target">" / %1$s"</string>
+    <string name="period_custom">Escolher datas…</string>
     <string name="muscles_weeks_info">Toque em uma coluna para ver os valores. São as 12 últimas semanas, seja qual for o período escolhido acima.\n\nO traço é a meta do plano naquela semana.</string>
     <string name="muscles_period_chart_info">Toque em uma coluna para ver os valores. A primeira e a última contam só os dias do período.</string>
     <string name="muscles_week_name">Semana de %1$s</string>
@@ -1056,11 +1058,11 @@
     <string name="picker_new_type_hint">Exemplo: Com pausa. O nome do exercício já vem antes.</string>
     <string name="picker_no_equipment">Não informado</string>
     <string name="picker_other_variation">Criar outra variação</string>
-    <string name="picker_trained">Já treinada · último treino em %1$s</string>
-    <string name="picker_never_trained">Já cadastrada, ainda sem treinos</string>
-    <string name="picker_new_variation">Variação nova, com histórico próprio</string>
+    <string name="picker_trained">Último treino em %1$s</string>
+    <string name="picker_never_trained">Ainda sem treinos</string>
+    <string name="picker_new_variation">Variação nova</string>
     <string name="picker_save">Salvar na biblioteca</string>
-    <string name="picker_save_hint">Aparece em “Suas variações” nas próximas vezes.</string>
+    <string name="picker_save_hint">Ela aparece em “Suas variações” nas próximas vezes. Sem salvar, funciona igual neste treino e guarda o histórico.</string>
     <string name="picker_participation">Participação muscular</string>
     <string name="picker_no_participation">Nenhum grupo informado</string>
     <string name="picker_participation_locked">Para mudar, edite esta variação na biblioteca.</string>
@@ -1069,6 +1071,12 @@
     <string name="picker_other_tracking">Só dá para trocar por uma variação com o mesmo tipo de registro.</string>
     <string name="picker_target">Meta</string>
     <string name="picker_target_kept">A meta atual continua valendo.</string>
+    <string name="picker_next">Definir meta</string>
+    <string name="picker_back_to_variation">Voltar à variação</string>
+    <string name="picker_details">Mais detalhes</string>
+    <string name="picker_type_info">Cada combinação de variação, equipamento e execução tem histórico, recordes e evolução próprios.</string>
+    <string name="rest_field">Descanso (s)</string>
+    <string name="machine_independent_info">Cada lado se move separado do outro. Com a chave ligada, anote a carga de um lado: o volume conta os dois.</string>
     <string name="picker_add">Adicionar</string>
     <string name="picker_replace">Trocar</string>
     <string name="replace_variation_menu">Trocar variação</string>

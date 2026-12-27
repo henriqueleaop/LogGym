@@ -26,8 +26,11 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loggym.R
+import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.theme.LogGymSpacing
+import java.time.LocalDate
 
 /** Filtro fechado em um botão: mostra o que está escolhido e abre as opções. */
 @Composable
@@ -132,3 +135,40 @@ internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: Stri
         }
     }
 }
+
+/**
+ * Período em um único botão, que sempre diz qual está valendo. O menu traz as janelas prontas e, no fim, a escolha de datas,
+ * que ocupa o mesmo botão depois de aplicada. Sem [custom], só há janelas prontas.
+ */
+@Composable
+internal fun <T : Any> PeriodMenu(options: List<Pair<T, String>>, selected: T, tag: String, onSelect: (T) -> Unit, custom: PeriodDates<T>? = null) {
+    var open by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val dates = selected as? CustomPeriod
+    val label = dates?.let { rangeLabel(it.from, it.to) } ?: options.first { it.first == selected }.second
+    val title = stringResource(R.string.history_filter_period)
+    Box {
+        FilterChip(selected = false, onClick = { open = true }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            modifier = Modifier.testTag(tag).semantics { contentDescription = "$title: $label"; role = Role.DropdownList })
+        DropdownMenu(open, { open = false }) {
+            @Composable fun option(text: String, key: String, isSelected: Boolean, onClick: () -> Unit) =
+                DropdownMenuItem({ Text(text) }, { open = false; onClick() }, Modifier.testTag("$tag-$key").semantics { this.selected = isSelected },
+                    trailingIcon = if (!isSelected) null else ({ Icon(Icons.Filled.Check, contentDescription = null) }))
+            options.forEach { (value, text) -> option(text, value.toString(), value == selected) { onSelect(value) } }
+            if (custom != null) {
+                HorizontalDivider()
+                option(stringResource(R.string.period_custom), "custom", dates != null) { choosing = true }
+            }
+        }
+    }
+    if (choosing && custom != null) DateRangeDialog(dates?.from, dates?.to, custom.today, custom.weekStart, latest = custom.today, onDismiss = { choosing = false },
+        onClear = { onSelect(custom.default) }) { from, to ->
+        choosing = false
+        onSelect(custom.of(CustomPeriod(from, to)))
+    }
+}
+
+/** O que o [PeriodMenu] precisa para oferecer datas; limpar volta a [default]. */
+internal class PeriodDates<T>(val today: LocalDate, val weekStart: WeekStart, val default: T, val of: (CustomPeriod) -> T)

@@ -216,7 +216,7 @@ class RootNavigationTest {
             compose.onAllNodes(hasTestTag("variation-name") and hasText("Carga compartilhada S7"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.isEmpty() })
-        click("Usar padrão (3 × 8–12, 1:30)")
+        compose.defineTarget()
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size == 1 }

@@ -52,16 +52,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.loggym.domain.model.WeekStart
-import com.loggym.ui.components.DateFilterChip
-import com.loggym.ui.components.DateRangeDialog
+import com.loggym.ui.components.PeriodDates
+import com.loggym.ui.components.PeriodMenu
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadingState
-import com.loggym.ui.components.rangeLabel
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import com.loggym.ui.util.formatSetDuration
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -121,7 +118,8 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
                 FilterChip(item == metric, { metricIndex = index }, label = { Text(stringResource(item.labelRes())) })
             }
         }
-        PeriodChips(period, state.today, state.weekStart) { period = it }
+        PeriodMenu(ProgressPeriod.entries.map { it to stringResource(it.labelRes()) }, period, "progress-period", { period = it },
+            PeriodDates<ProgressRange>(state.today, state.weekStart, ProgressRange.DEFAULT) { it })
         if (metric == ProgressMetric.REPS_AT_LOAD && loads.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("progress-loads"),
             horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             loads.sorted().forEach { item ->
@@ -144,25 +142,6 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
         ProgressChart(series, metric, origins, series.firstOrNull { it.sessionId == selectedId }) { selectedId = it?.sessionId }
         WorkoutLegend(series.mapNotNull { origins[it.sessionId] }.groupingBy { it.color to it.workoutName.trim() }.eachCount()
             .entries.sortedByDescending { it.value }.map { it.key }.filter { it.second.isNotEmpty() }, Modifier.testTag("progress-legend"))
-    }
-}
-
-/** As janelas prontas e o mesmo seletor de datas das outras abas; limpar volta aos 6 meses. */
-@Composable
-private fun PeriodChips(selected: ProgressRange, today: LocalDate, weekStart: WeekStart, onSelect: (ProgressRange) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val custom = selected as? CustomPeriod
-    val clear = { onSelect(ProgressRange.DEFAULT) }
-    FlowRow(Modifier.testTag("progress-period"), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        ProgressPeriod.entries.forEach { item ->
-            FilterChip(item == selected, { onSelect(item) }, label = { Text(stringResource(item.labelRes())) })
-        }
-        DateFilterChip("progress-custom-period", stringResource(R.string.history_filter_custom), custom?.let { rangeLabel(it.from, it.to) },
-            onClick = { choosing = true }, onClear = clear)
-    }
-    if (choosing) DateRangeDialog(custom?.from, custom?.to, today, weekStart, latest = today, onDismiss = { choosing = false }, onClear = clear) { from, to ->
-        choosing = false
-        onSelect(CustomPeriod(from, to))
     }
 }
 

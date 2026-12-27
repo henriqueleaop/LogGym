@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.loggym.R
 import com.loggym.domain.logic.MuscleOverview
@@ -48,10 +50,7 @@ internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOr
     onOpen: (MuscleGroupId) -> Unit) {
     val rows = state.muscles ?: return
     item(key = "window") {
-        Column {
-            PeriodChips(state.musclePeriod, state.today, state.weekStart, onPeriod)
-            PlanComparisonChip(state.comparison, state.today, onVersion)
-        }
+        PeriodAndPlan(state.musclePeriod, state.comparison, state.today, state.weekStart, onPeriod, onVersion)
     }
     if (rows.isEmpty()) { item(key = "muscles-empty") { EmptyState(stringResource(R.string.muscles_empty)) }; return }
     item(key = "muscles") {
@@ -76,21 +75,24 @@ internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOr
 /** A partir de quantos dias sem série direta a linha avisa. */
 private const val IDLE_DAYS = 7
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Total e, quando há plano, a meta, sobre a barra. As partes de cada número ficam no detalhe; o leitor de tela já as ouve aqui. */
 @Composable
 private fun MuscleRow(row: MuscleOverview, max: Float, today: LocalDate, onClick: () -> Unit) {
+    val total = average(row.perWeek.total)
+    val spoken = "$total, " + setsDescription(row.perWeek, row.planned)
     Column(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag("muscle-${row.group.key}")
         .clickable(role = Role.Button, onClick = onClick).padding(vertical = LogGymSpacing.extraSmall).semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
         Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-            Text(row.group.label(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text(average(row.perWeek.total), style = MaterialTheme.typography.titleMedium)
+            Text(row.group.label(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.alignByBaseline().clearAndSetSemantics { contentDescription = spoken }) {
+                Text(total, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium)
+                row.planned?.let { Text(stringResource(R.string.muscles_row_target, average(it)), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
         StatisticsBar(row.perWeek.direct.toFloat(), row.perWeek.indirect.toFloat(), row.planned?.toFloat(), max)
         val idle = row.lastDirect?.takeIf { ChronoUnit.DAYS.between(it, today) >= IDLE_DAYS }
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            SetsValues(row.perWeek, row.planned)
-            if (idle != null) Hint(stringResource(R.string.muscles_last_direct, daysAgo(idle, today)))
-        }
+        if (idle != null) Hint(stringResource(R.string.muscles_last_direct, daysAgo(idle, today)))
     }
 }

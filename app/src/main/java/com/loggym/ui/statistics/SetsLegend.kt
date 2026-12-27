@@ -58,12 +58,17 @@ internal fun SetsLegend(withPlan: Boolean, values: ((SetsSeries) -> BigDecimal)?
     }
 }
 
+/** "16,1 diretas · 1,8 indiretas · plano 14,4", para o leitor de tela. */
+@Composable
+internal fun setsDescription(sets: MuscleSets, planned: BigDecimal?): String =
+    listOfNotNull(stringResource(R.string.muscles_split, average(sets.direct), average(sets.indirect)),
+        planned?.let { stringResource(R.string.muscles_plan_value, average(it)) }).joinToString(" · ")
+
 /** Marca e número de cada série, para uma linha que já tem a legenda acima. O leitor de tela ouve os nomes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SetsValues(sets: MuscleSets, planned: BigDecimal?, modifier: Modifier = Modifier) {
-    val spoken = listOfNotNull(stringResource(R.string.muscles_split, average(sets.direct), average(sets.indirect)),
-        planned?.let { stringResource(R.string.muscles_plan_value, average(it)) }).joinToString(" · ")
+    val spoken = setsDescription(sets, planned)
     FlowRow(modifier.clearAndSetSemantics { contentDescription = spoken }, Arrangement.spacedBy(LogGymSpacing.medium)) {
         listOfNotNull(SetsSeries.DIRECT to sets.direct, SetsSeries.INDIRECT to sets.indirect, planned?.let { SetsSeries.PLAN to it }).forEach { (series, value) ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

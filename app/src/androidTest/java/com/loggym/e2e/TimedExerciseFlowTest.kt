@@ -89,7 +89,7 @@ class TimedExerciseFlowTest {
         compose.clickNode("Plano S2")
         compose.clickNode("Adicionar exercício")
         compose.openBase("Prancha S2", "exercise-picker-list")
-        compose.clickNode("Usar padrão (3 × 30 s, 1:30)")
+        compose.defineTarget()
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { runBlocking { plans.observePlan(plan).first()!!.workouts.single().exercises.isNotEmpty() } }
         compose.onNodeWithContentDescription("Voltar").performClick()

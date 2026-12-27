@@ -83,6 +83,8 @@ data class VariationSelection(
     val note: String = "",
     val target: TargetForm = TargetForm(),
     val targetError: TargetFormError? = null,
+    /** Segunda etapa, a da meta. */
+    val onTarget: Boolean = false,
 ) {
     fun form(options: VariationOptions) = VariationForm(newType?.let(options::typeNamed) ?: VariationType(typeKey, typeName),
         Equipment.fromKey(equipment), execution)
@@ -173,7 +175,14 @@ class ExercisePicker(private val saved: SavedStateHandle) {
         update { it.copy(selection = VariationSelection(match.base.key).with(form).aligned(options)) }
     }
 
-    fun back() { if (flow.value?.direct == true) close() else update { it.copy(selection = null) } }
+    /** Da variação para a meta. */
+    fun toTarget() = change { it.copy(onTarget = true) }
+
+    /** Da meta para a variação, sem perder o que foi digitado; dela, sai da folha. */
+    fun back() { if (flow.value?.selection?.onTarget == true) change { it.copy(onTarget = false) } else leave() }
+
+    /** Sai da folha em qualquer etapa: volta à lista ou, em "Trocar variação", fecha. */
+    fun leave() { if (flow.value?.direct == true) close() else update { it.copy(selection = null) } }
 
     fun change(transform: (VariationSelection) -> VariationSelection) = update { it.copy(selection = it.selection?.let(transform)) }
 

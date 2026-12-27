@@ -226,11 +226,18 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("variation-equipment-kettlebell").assertDoesNotExist()
         choose("variation-equipment-all"); waitTag("variation-equipment-option-kettlebell"); capture("19b-todos-os-equipamentos")
         choose("variation-equipment-option-kettlebell")
-        status("Rosca martelo com kettlebell", "Variação nova, com histórico próprio")
+        status("Rosca martelo com kettlebell", "Variação nova")
         compose.onNodeWithTag("variation-save").performScrollTo().assertIsOff()
         // Rotação: a escolha continua na folha.
         compose.activityRule.scenario.recreate(); waitTag("variation-equipment-kettlebell")
         compose.onNodeWithTag("variation-equipment-kettlebell").assertIsSelected(); capture("20-variacao-nova")
+        // A meta é outra etapa: o gesto de voltar retorna à variação, com a escolha e o que foi digitado.
+        choose("variation-details"); compose.defineTarget(useDefault = false); capture("20b-meta")
+        compose.onNodeWithTag("target-rest").performTextReplacement("75"); compose.hideKeyboard()
+        compose.activityRule.scenario.recreate(); waitTag("variation-confirm")
+        androidx.test.espresso.Espresso.pressBack(); waitTag("variation-next"); compose.onNodeWithTag("variation-muscles").assertExists()
+        compose.onNodeWithTag("variation-equipment-kettlebell").assertIsSelected()
+        compose.defineTarget(useDefault = false); compose.onNodeWithTag("target-rest").assert(hasText("75"))
         // Sem meta, nada é gravado e a folha rola até o motivo.
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitForNode("Informe a quantidade de séries."); compose.onNodeWithText("Informe a quantidade de séries.").assertIsDisplayed()
@@ -244,7 +251,8 @@ class UnilateralAndCatalogFlowTest {
         // A mesma combinação é o mesmo exercício; outro equipamento é outro.
         picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type-martelo")
         choose("variation-type-martelo"); compose.onNodeWithTag("variation-equipment-dumbbells").performScrollTo().assertIsSelected()
-        choose("variation-save"); compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.onNodeWithTag("variation-confirm").performClick()
+        toggle("variation-save")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 5 }
         val saved = items().last().exercise
         assertTrue(saved.inLibrary); assertNotEquals(created.id, saved.id); assertEquals(created.baseKey, saved.baseKey)
@@ -253,7 +261,7 @@ class UnilateralAndCatalogFlowTest {
         picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("saved-variation-${saved.id}"); capture("21-suas-variacoes")
         assertTrue(compose.onAllNodesWithTag("saved-variation-${created.id}").fetchSemanticsNodes().isEmpty())
         choose("saved-variation-${saved.id}")
-        status("Rosca martelo com halteres", "Já cadastrada, ainda sem treinos")
+        status("Rosca martelo com halteres", "Ainda sem treinos")
         assertEquals(5, items().size)
     }
 
@@ -274,11 +282,13 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("exercise-picker-search").performTextReplacement("Leg press"); compose.hideKeyboard()
         compose.openBase("Leg press", "exercise-picker-list"); waitTag("variation-equipment-machine")
         choose("variation-equipment-machine"); choose("variation-equipment-load-plates")
-        compose.onNodeWithTag("variation-equipment-load-plates").assertIsSelected(); choose("variation-equipment-independent")
-        compose.onNodeWithTag("variation-equipment-independent").assertIsOn()
-        compose.onNode(hasText("Anote a carga de um lado: o volume conta os dois.", substring = true)).assertExists(); capture("23-detalhes-da-maquina")
-        choose("variation-note-add"); compose.onNodeWithTag("variation-note").performScrollTo().performTextReplacement("furo 3"); compose.hideKeyboard()
-        compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.onNodeWithTag("variation-equipment-load-plates").assertIsSelected(); toggle("variation-equipment-independent")
+        compose.onNodeWithTag("info-Lados independentes", useUnmergedTree = true).performClick(); waitTag("tooltip")
+        compose.onNode(hasText("anote a carga de um lado: o volume conta os dois.", substring = true)).assertExists(); capture("23-detalhes-da-maquina")
+        compose.onNodeWithTag("info-Lados independentes", useUnmergedTree = true).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
+        choose("variation-details"); compose.onNodeWithTag("variation-note").performScrollTo().performTextReplacement("furo 3"); compose.hideKeyboard()
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 4 }
         val added = items().last().exercise
         assertEquals(listOf(Equipment.MACHINE_PLATES_INDEPENDENT, "furo 3"), listOf(added.equipment, added.userNote))
@@ -470,14 +480,14 @@ class UnilateralAndCatalogFlowTest {
         }
         capture("13-meta-invalida")
         field.performTextReplacement("")
-        compose.onNodeWithText("0 = sem descanso entre lados").assertExists()
+        compose.onNodeWithTag("info-Descanso entre lados", useUnmergedTree = true).assertExists()
         compose.clickNode("Salvar")
         compose.waitUntil(10_000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises[0].target.sideRestSeconds } == 0
         }
         // Bilateral não mostra o campo.
         compose.clickNode("Supino reto com barra")
-        compose.waitForNode("Descanso")
+        compose.waitForNode("Descanso (s)")
         assertTrue(compose.onAllNodesWithTag("target-side-rest").fetchSemanticsNodes().isEmpty())
     }
 
@@ -492,9 +502,9 @@ class UnilateralAndCatalogFlowTest {
         compose.clickNode("Cadastrar exercício")
         compose.onNodeWithText("Nome").performTextInput("Criado pelo seletor S18")
         compose.clickNode("Salvar")
-        waitTag("variation-confirm")
-        status("Criado pelo seletor S18", "Já cadastrada, ainda sem treinos")
-        compose.clickNode("Usar padrão (3 × 8–12, 1:30)"); compose.onNodeWithTag("variation-confirm").performClick()
+        waitTag("variation-next")
+        status("Criado pelo seletor S18", "Ainda sem treinos")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.last().exercise.name } == "Criado pelo seletor S18"
         }
@@ -519,6 +529,10 @@ class UnilateralAndCatalogFlowTest {
     }
 
     /** Nome e situação são lidos juntos, como um só anúncio. */
+    /** Toca na chave, no fim da linha: no meio dela pode estar o "i". */
+    private fun toggle(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 40f, height / 2f)) }.assertIsOn()
+    }
     private fun status(name: String, situation: String) { compose.onNode(hasText(name) and hasText(situation)).performScrollTo().assertIsDisplayed() }
     private fun startWorkout() {
         tab("home"); compose.clickNode("Iniciar")

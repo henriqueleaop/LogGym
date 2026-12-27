@@ -1,20 +1,28 @@
 package com.loggym.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
-
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.loggym.R
@@ -51,6 +59,19 @@ internal fun ExerciseTargetDialog(
 @Composable
 internal fun ColumnScope.TargetFields(form: TargetForm, error: TargetFormError?, onChange: ((TargetForm) -> TargetForm) -> Unit) {
     val resources = LocalResources.current
+    // RF-143: o padrão só entra por escolha do usuário.
+    AssistChip(
+        onClick = { onChange { it.withDefault() } },
+        label = {
+            Text(
+                if (form.trackingType == TrackingType.TIME) {
+                    resources.getString(R.string.ui_usar_padrao_3_30_s_1_30)
+                } else {
+                    resources.getString(R.string.ui_usar_padrao_3_812_1_30)
+                },
+            )
+        },
+    )
     PrescriptionNumberField(resources.getString(R.string.ui_series), form.sets) { value ->
         onChange { it.copy(sets = value) }
     }
@@ -61,23 +82,17 @@ internal fun ColumnScope.TargetFields(form: TargetForm, error: TargetFormError?,
             maxDigits = 6,
         ) { value -> onChange { it.copy(durationSeconds = value) } }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            RepetitionMode.entries.forEach { mode ->
-                ChoiceChip(
-                    selected = form.repetitionMode == mode,
-                    onClick = { onChange { it.copy(repetitionMode = mode) } },
-                    label = {
-                        Text(
-                            resources.getString(
-                                if (mode == RepetitionMode.FIXED) R.string.reps_fixed else R.string.reps_range,
-                            ),
-                        )
-                    },
-                )
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.ui_repeticoes), Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                RepetitionMode.entries.forEach { mode ->
+                    ChoiceChip(form.repetitionMode == mode, { onChange { it.copy(repetitionMode = mode) } },
+                        label = { Text(stringResource(if (mode == RepetitionMode.FIXED) R.string.reps_fixed else R.string.reps_range)) })
+                }
             }
         }
         if (form.repetitionMode == RepetitionMode.FIXED) {
-            PrescriptionNumberField(resources.getString(R.string.ui_repeticoes), form.fixedReps) { value ->
+            PrescriptionNumberField(resources.getString(R.string.reps_per_set), form.fixedReps) { value ->
                 onChange { it.copy(fixedReps = value) }
             }
         } else {
@@ -95,34 +110,14 @@ internal fun ColumnScope.TargetFields(form: TargetForm, error: TargetFormError?,
             }
         }
     }
-    Text(resources.getString(R.string.rest_title), style = MaterialTheme.typography.labelLarge)
-    OutlinedTextField(
-        value = form.restSeconds,
-        onValueChange = { value -> onChange { it.copy(restSeconds = value) } },
-        label = { Text(resources.getString(R.string.rest_seconds)) },
-        singleLine = true,
-        isError = form.restValue == null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        OutlinedButton(
-            onClick = { onChange { it.adjustRest(-1) } },
-            enabled = form.restValue != null,
-        ) { Text(resources.getString(R.string.ui_15_s)) }
-        OutlinedButton(
-            onClick = { onChange { it.adjustRest(+1) } },
-            enabled = form.restValue != null,
-        ) { Text(resources.getString(R.string.ui_15_s_2)) }
-    }
+    RestField(form, onChange)
     if (form.unilateral) OutlinedTextField(
         value = form.sideRestSeconds,
         onValueChange = { value -> onChange { it.copy(sideRestSeconds = value) } },
         label = { Text(resources.getString(R.string.side_rest_field), maxLines = 1) },
         placeholder = { Text("0") },
-        supportingText = {
-            Text(resources.getString(if (form.sideRestValue == null) R.string.invalid_side_rest else R.string.side_rest_hint))
-        },
+        supportingText = if (form.sideRestValue != null) null else ({ Text(resources.getString(R.string.invalid_side_rest)) }),
+        trailingIcon = { InfoTip(resources.getString(R.string.side_rest_title), resources.getString(R.string.side_rest_hint)) },
         singleLine = true,
         isError = form.sideRestValue == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -132,19 +127,26 @@ internal fun ColumnScope.TargetFields(form: TargetForm, error: TargetFormError?,
     error?.takeIf { it != TargetFormError.INVALID_SIDE_REST }?.let {
         Text(it.message(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
-    // RF-143: o padrão só entra por escolha do usuário.
-    AssistChip(
-        onClick = { onChange { it.withDefault() } },
-        label = {
-            Text(
-                if (form.trackingType == TrackingType.TIME) {
-                    resources.getString(R.string.ui_usar_padrao_3_30_s_1_30)
-                } else {
-                    resources.getString(R.string.ui_usar_padrao_3_812_1_30)
-                },
-            )
-        },
-    )
+}
+
+/** Descanso em segundos, com os ajustes de 15 s ao lado. Com fonte grande, eles descem para o nome do campo caber. */
+@Composable
+private fun RestField(form: TargetForm, onChange: ((TargetForm) -> TargetForm) -> Unit) {
+    @Composable
+    fun field(modifier: Modifier) = OutlinedTextField(form.restSeconds, { value -> onChange { it.copy(restSeconds = value) } }, modifier.testTag("target-rest"),
+        label = { Text(stringResource(R.string.rest_field), maxLines = 1) }, singleLine = true, isError = form.restValue == null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+
+    @Composable
+    fun steps() = Row(Modifier.padding(top = LogGymSpacing.small), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        listOf(-1 to R.string.ui_15_s, +1 to R.string.ui_15_s_2).forEach { (step, label) ->
+            OutlinedButton({ onChange { it.adjustRest(step) } }, enabled = form.restValue != null, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                Text(stringResource(label), maxLines = 1)
+            }
+        }
+    }
+    if (LocalDensity.current.fontScale > 1.5f) Column { field(Modifier.fillMaxWidth()); steps() }
+    else Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = Alignment.CenterVertically) { field(Modifier.weight(1f)); steps() }
 }
 
 @Composable
@@ -158,7 +160,7 @@ private fun PrescriptionNumberField(
     OutlinedTextField(
         value = value,
         onValueChange = { if (it.length <= maxDigits) onChange(it) },
-        label = { Text(label) },
+        label = { Text(label, maxLines = 1) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier.fillMaxWidth(),

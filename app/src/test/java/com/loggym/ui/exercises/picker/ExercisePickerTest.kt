@@ -101,6 +101,20 @@ class ExercisePickerTest {
         picker.back(); assertNull(picker.state.value)
     }
 
+    @Test fun `a meta e uma segunda etapa que volta para a variacao sem perder nada`() {
+        val library = library(own(3, "direta", Equipment.BARBELL))
+        picker.open(); picker.pick(library.found("rosca martelo"), library)
+        assertFalse(selection.onTarget)
+        picker.toTarget(); picker.target { it.copy(sets = "5") }
+        assertTrue(ExercisePicker(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).state.value!!.selection!!.onTarget)
+        picker.back()
+        assertFalse(selection.onTarget); assertEquals("5", selection.target.sets); assertEquals("martelo", selection.typeKey)
+        // Sair vale em qualquer etapa: volta à lista ou, em "Trocar variação", fecha.
+        picker.toTarget(); picker.leave(); assertNull(picker.state.value!!.selection)
+        picker.openVariation(library.exercises.single(), library); picker.toTarget(); picker.back(); assertFalse(selection.onTarget)
+        picker.toTarget(); picker.leave(); assertNull(picker.state.value)
+    }
+
     @Test fun `estado inteiro volta depois do processo encerrado e o cadastrado ja abre escolhido`() {
         val library = library(own(9, "martelo", Equipment.KETTLEBELL))
         picker.open(7, 8); picker.onQuery("rosca"); picker.onGroup(MuscleGroup.BICEPS); picker.rememberPosition(3, 12)

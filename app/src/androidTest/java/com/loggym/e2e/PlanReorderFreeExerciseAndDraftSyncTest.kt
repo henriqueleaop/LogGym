@@ -308,7 +308,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // A mesma escolha do plano: exercício pai e, na folha, a variação com a meta.
         compose.onNodeWithTag("exercise-picker-search").performTextInput("Rosca")
         compose.openBase("Rosca direta", "exercise-picker-list")
-        compose.onNodeWithText("Usar padrão", substring = true).performScrollTo().performClick()
+        compose.defineTarget()
         compose.onNodeWithTag("variation-confirm").performClick()
 
         compose.waitUntil(5_000) {
@@ -490,7 +490,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("session-add-exercise"))
         compose.onNodeWithTag("session-add-exercise").performClick()
         compose.openBase("Tríceps corda", "exercise-picker-list")
-        compose.onNodeWithText("Usar padrão", substring = true).performScrollTo().performClick()
+        compose.defineTarget()
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(5_000) {
             runBlocking { sessions.observeDraft().first()?.exercises?.size == 2 }
@@ -525,7 +525,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // Adicionar um exercício a partir da sessão vazia restaura a lista ativa.
         compose.onNodeWithTag("session-empty-add-exercise").performClick()
         compose.openBase("Tríceps corda", "exercise-picker-list")
-        compose.onNodeWithText("Usar padrão", substring = true).performScrollTo().performClick()
+        compose.defineTarget()
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(5_000) {
             runBlocking { sessions.observeDraft().first()?.exercises?.map { it.name } == listOf("Tríceps corda") }

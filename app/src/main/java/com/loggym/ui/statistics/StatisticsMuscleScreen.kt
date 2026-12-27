@@ -60,10 +60,7 @@ fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<Local
                 state.failed || detail == null -> item(key = "error") { LoadError(viewModel::retry, stringResource(R.string.statistics_load_error)) }
                 else -> {
                     item(key = "window") {
-                        Column {
-                            PeriodChips(state.period, state.today, state.weekStart, viewModel::selectPeriod)
-                            PlanComparisonChip(state.comparison, state.today, viewModel::selectVersion)
-                        }
+                        PeriodAndPlan(state.period, state.comparison, state.today, state.weekStart, viewModel::selectPeriod, viewModel::selectVersion)
                     }
                     item(key = "volume") { VolumeCard(detail, state.comparison, onHistory = { onOpenHistory(viewModel.historyRange()) }) }
                     item(key = "weeks") { WeeksCard(detail.chart, detail.weeks, column) { column = it } }

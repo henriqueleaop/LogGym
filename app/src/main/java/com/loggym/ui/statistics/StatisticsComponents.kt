@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -15,22 +14,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.loggym.R
-import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.logic.StatisticsWindow
 import com.loggym.domain.model.WeekStart
 import com.loggym.ui.components.InfoTip
 import com.loggym.ui.components.LogGymCardDefaults
-import com.loggym.ui.components.DateFilterChip
-import com.loggym.ui.components.DateRangeDialog
-import com.loggym.ui.components.rangeLabel
+import com.loggym.ui.components.PeriodDates
+import com.loggym.ui.components.PeriodMenu
 import com.loggym.ui.theme.LogGymSpacing
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -61,33 +57,11 @@ internal fun TitleWithAction(title: String, info: String? = null, action: (@Comp
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Período das abas Músculos e do detalhe de um músculo. */
 @Composable
-internal fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T, tag: String, onSelect: (T) -> Unit) {
-    FlowRow(Modifier.testTag(tag), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        options.forEach { (value, label) -> FilterChip(value == selected, { onSelect(value) }, label = { Text(label) }) }
-    }
-}
-
-/** Janelas prontas e datas escolhidas, em uma única seleção. Com datas, o próprio botão mostra quais, e limpar volta à janela padrão. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun PeriodChips(selected: StatisticsPeriod, today: LocalDate, weekStart: WeekStart, onSelect: (StatisticsPeriod) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val custom = selected as? CustomPeriod
-    val clear = { onSelect(StatisticsPeriod.DEFAULT) }
-    FlowRow(Modifier.testTag("statistics-window"), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        StatisticsWindow.entries.forEach { window ->
-            FilterChip(window == selected, { onSelect(window) }, label = { Text(stringResource(R.string.statistics_window_days, window.days)) })
-        }
-        DateFilterChip("statistics-custom-period", stringResource(R.string.history_filter_custom), custom?.let { rangeLabel(it.from, it.to) },
-            onClick = { choosing = true }, onClear = clear)
-    }
-    if (choosing) DateRangeDialog(custom?.from, custom?.to, today, weekStart, latest = today, onDismiss = { choosing = false }, onClear = clear) { from, to ->
-        choosing = false
-        onSelect(CustomPeriod(from, to))
-    }
-}
+internal fun StatisticsPeriodMenu(selected: StatisticsPeriod, today: LocalDate, weekStart: WeekStart, onSelect: (StatisticsPeriod) -> Unit) =
+    PeriodMenu(StatisticsWindow.entries.map { it to stringResource(R.string.statistics_window_days, it.days) }, selected, "statistics-window", onSelect,
+        PeriodDates(today, weekStart, StatisticsPeriod.DEFAULT) { it })
 
 @Composable
 internal fun Hint(text: String, modifier: Modifier = Modifier) =

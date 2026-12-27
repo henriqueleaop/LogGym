@@ -79,15 +79,36 @@ internal fun ComposeTestRule.clickNode(text: String, timeoutMillis: Long = 15_00
     waitForIdle()
 }
 
-/** Na escolha de exercício: busca, abre o pai e adiciona com a meta padrão. [setUp] ajusta a folha da variação antes de confirmar. */
+/** Na folha da variação: segue para a etapa da meta e, com [useDefault], aceita o padrão. */
+internal fun ComposeTestRule.defineTarget(useDefault: Boolean = true) {
+    awaitTag("variation-next")
+    onNodeWithTag("variation-next").assertIsEnabled().performClick()
+    awaitTag("variation-confirm")
+    if (useDefault) onNodeWithText("Usar padrão", substring = true).performScrollTo().performClick()
+    waitForIdle()
+}
+
+/** Abre um menu de período ou de ordem em [tag] e escolhe [option]; [label] confere o que passou a valer. */
+internal fun ComposeTestRule.choosePeriod(tag: String, option: String, label: String? = null) {
+    onNodeWithTag(tag).performClick()
+    awaitTag("$tag-$option")
+    onNodeWithTag("$tag-$option").performClick()
+    if (label != null) awaitPeriod(tag, label)
+}
+
+/** O botão do período mostra [label]. */
+internal fun ComposeTestRule.awaitPeriod(tag: String, label: String) =
+    waitUntil(10_000) { onAllNodes(hasTestTag(tag) and hasContentDescription("Período: $label")).fetchSemanticsNodes().isNotEmpty() }
+
+/** Na escolha de exercício: busca, abre o pai e adiciona com a meta padrão. [setUp] ajusta a folha da variação antes da meta. */
 internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.addExercise(query: String, base: String, target: String?, setUp: () -> Unit = {}) {
     awaitTag("exercise-picker-search")
     onNodeWithTag("exercise-picker-search").performTextReplacement(query)
     hideKeyboard()
     openBase(base, "exercise-picker-list")
-    awaitTag("variation-confirm")
-    target?.let(::clickNode)
+    awaitTag("variation-sheet")
     setUp()
+    if (target != null) { defineTarget(useDefault = false); clickNode(target) }
     onNodeWithTag("variation-confirm").assertIsEnabled().performClick()
     waitForIdle()
 }

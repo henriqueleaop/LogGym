@@ -110,7 +110,7 @@ class OnboardingPlanCreationFlowTest {
         waitFor("Treino A")
         click("Adicionar exercício")
         composeRule.addExercise("agachamento livre", "Agachamento", "Usar padrão (3 × 8–12, 1:30)") {
-            composeRule.onNode(hasText("Agachamento livre") and hasText("Variação nova, com histórico próprio")).performScrollTo().assertIsDisplayed()
+            composeRule.onNode(hasText("Agachamento livre") and hasText("Variação nova")).performScrollTo().assertIsDisplayed()
         }
         waitFor("3 × 8–12 · 1:30")
 
