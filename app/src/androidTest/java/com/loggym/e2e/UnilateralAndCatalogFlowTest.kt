@@ -296,10 +296,11 @@ class UnilateralAndCatalogFlowTest {
         // A busca abre o movimento com a pegada já marcada.
         compose.onNodeWithTag("variation-type-baixa").assertIsSelected(); compose.onNodeWithTag("variation-detail-baixa_supinada").assertIsSelected()
         capture("23-pegada")
-        tap("variation-equipment-machine"); tap("variation-detail-baixa_pegada_aberta")
-        compose.onNodeWithTag("variation-equipment-machine").performScrollTo().assertIsSelected()
         tap("variation-type-serrote"); compose.onNodeWithTag("variation-detail-baixa").assertDoesNotExist()
-        tap("variation-type-curvada"); tap("variation-detail-curvada_supinada"); tap("variation-equipment-barbell")
+        // Trocar a pegada não mexe no equipamento, mesmo que o catálogo só a traga com outro.
+        tap("variation-type-curvada"); tap("variation-equipment-smith"); tap("variation-detail-curvada_supinada")
+        compose.onNodeWithTag("variation-equipment-smith").performScrollTo().assertIsSelected()
+        tap("variation-equipment-barbell")
         status("Remada curvada com barra supinada", "Variação nova")
         compose.defineTarget(); capture("24-meta")
         compose.onNodeWithTag("target-sets-3").assertIsSelected(); compose.onNodeWithTag("target-reps-8-12").assertIsSelected()

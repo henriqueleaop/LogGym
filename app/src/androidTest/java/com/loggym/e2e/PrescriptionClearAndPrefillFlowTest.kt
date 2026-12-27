@@ -34,7 +34,9 @@ class PrescriptionClearAndPrefillFlowTest {
         click("Adicionar exercício"); type("agachamento livre"); compose.hideKeyboard()
         compose.openBase("Agachamento", "exercise-picker-list"); compose.defineTarget()
         click("Fixas")
-        compose.onNodeWithTag("target-reps-10").assertIsSelected()
+        // O número fixo começa no máximo da faixa.
+        compose.onNodeWithTag("target-reps-12").assertIsSelected()
+        compose.onNodeWithTag("target-reps-10").performClick().assertIsSelected()
         compose.typeTarget("target-rest", "37")
         compose.onNodeWithTag("target-rest-more").performScrollTo().performClick()
         compose.onNodeWithTag("target-rest").assertTextEquals("52")
