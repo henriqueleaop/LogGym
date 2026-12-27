@@ -52,6 +52,10 @@ As opções passam de três para os sete dias, na ordem de domingo a sábado. O 
 - As folhas inferiores usam `LogGymSheet`: mesma alça, título, margens e área do teclado.
 - Valem as demais regras das [janelas](estatisticas-interacao-e-dialogos.md#janelas): Cancelar sempre no mesmo lugar e cor de erro só no que apaga ou descarta.
 
+### Texto abaixo de um campo
+
+Pedido do Henrique em 27/12/2026: ajuda, contador e erro alinham com a borda esquerda da caixa, em todo o app. Os campos usam `SupportedField` no lugar do `supportingText` do Material, que tem recuo. Um teste recusa o parâmetro antigo.
+
 ## O que substitui
 
 - [Início da semana](inicio-da-semana.md): a lista de três opções.

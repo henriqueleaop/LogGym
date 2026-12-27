@@ -109,6 +109,26 @@ Complemento de 27/12/2026 (UX-FB-42 e UX-FB-43), na mesma branch. Muda o catálo
 - **Telas revistas:** 411 dp escuro, 320 dp claro com fonte 1,3× e 320 dp escuro com fonte 2×.
 - **Ambiente:** emuladores com API 37. A CI usa API 35.
 
+## Folha do exercício, estatísticas completas e alinhamento dos campos
+
+Complemento de 27/12/2026, na mesma branch. Não muda o Room, o backup nem as chaves do catálogo.
+
+- **Telas:** `ExerciseDetailsSheet` e `UserNoteDialog` na tela do exercício pai; `ExerciseHistoryHost` leva à `ExerciseHistoryRoute`, que já existia.
+- **Campos:** `SupportedField` em todos os textos abaixo de um campo; `FieldAlignmentTest` recusa `supportingText`.
+- **Ordem:** `sortedByLabel`, com as regras do português, em pegadas e equipamentos.
+- **Correção junto:** com fonte 1,3× em 320 dp, os nomes das abas do histórico apareciam cortados.
+
+| Verificação, em 27/12/2026 | Resultado |
+| --- | --- |
+| `assembleDebug`, `assembleDebugAndroidTest`, `lintDebug` | Aprovados; lint com 0 erros e 27 avisos |
+| `testDebugUnitTest` | 785 testes, 0 falhas, 3 ignorados (geradores) |
+| Suíte instrumentada, 320×640 dp e 411 dp | 365 de 365 em cada tamanho |
+| Três classes afetadas, com a versão final | 18 de 18 em cada tamanho |
+
+- O lint falhou uma vez por erro interno da ferramenta, ao rodar junto com os testes de unidade. Sozinho, passou.
+- Depois da suíte completa entraram um ajuste no fechamento da observação e testes. Por isso as classes afetadas foram repetidas.
+- **Mutações:** três regras quebradas de propósito, todas detectadas: volta da observação aos detalhes, ordem alfabética com acentos e texto de apoio com recuo.
+
 ## Limites
 
 - TalkBack, aparelho físico e revisão da classificação por profissional de educação física estão no [roteiro](../homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).

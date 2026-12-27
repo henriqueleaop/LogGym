@@ -99,6 +99,17 @@ Refeita em 26/12/2026: o Henrique achou ruim a tela anterior, uma sequência lon
 
 São opcionais e têm até 80 caracteres. Não substituem a anotação do dia, que continua no caderno do exercício. Uma observação não conta como edição de um exercício nativo.
 
+## Folha do exercício e estatísticas completas
+
+Pedidos do Henrique em 27/12/2026, sobre a tela de um exercício pai.
+
+- **Folha do exercício:** tocar em uma variação abre uma folha, no lugar da janela. No alto, o que ela é; abaixo, uma linha por ação: histórico, observação, preenchimento, biblioteca, editar e, nos personalizados, excluir.
+- **Observação:** a mesma janela para o exercício pai e para a variação. Abre com o teclado e o cursor no fim do texto. Salvar só funciona com mudança, e **Apagar** aparece quando já há uma gravada.
+- **Histórico na biblioteca:** visão rápida, só com a evolução. **Ver estatísticas completas** abre a tela com Evolução, Recordes e Treinos, a mesma das Estatísticas, e Voltar retorna à visão rápida. No treino, a folha continua com as três abas.
+- **Trocar variação e Trocar exercício:** ícones diferentes no menu do plano e do treino.
+- **"Nova" variação:** tem "+" e fica no fim, separada por uma linha. As existentes vêm antes, para a pessoa vê-las antes de criar uma repetida.
+- **Equipamento:** ordem alfabética dentro de cada grupo, também nos sugeridos. "Não informado" não entra na ordem.
+
 ## Resumo do treino
 
 Concluir abre a tela de resumo. **Concluir** ou Voltar leva ao Início, e **Ver no histórico** abre o treino.

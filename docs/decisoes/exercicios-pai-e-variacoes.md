@@ -63,6 +63,7 @@ Pedido do Henrique em 27/12/2026. "Baixa", "Baixa pegada aberta" e "Baixa supina
 | Altura da polia | Crossover |
 | Onde | Elevação de pernas e de joelhos |
 
+- As opções aparecem em ordem alfabética e com o nome real. "Tradicional" virou **Pronada**, **Barra reta** (tríceps) ou **Centralizados** (pés no leg press).
 - Só aparece onde há mais de uma opção. Rosca martelo e Rosca inversa continuam como variações, porque são nomes que todos usam.
 - Trocar a pegada mantém equipamento e execução. Trocar a variação mantém a pegada, se ela existir na nova.
 - **Cada pegada continua com histórico, recordes e evolução próprios.** A separação é só na tela: o tipo gravado, as chaves e os dados não mudam, e não há mudança no Room nem no backup.
@@ -79,7 +80,7 @@ Pedido do Henrique em 27/12/2026. "Baixa", "Baixa pegada aberta" e "Baixa supina
 ## Biblioteca e cadastro
 
 - A aba Exercícios lista só pais, com busca e filtro por grupo. Um subgrupo também encontra o pai pelas variações comuns do catálogo.
-- O pai mostra **Variações salvas**, **Fora da biblioteca** (recolhida) e **Criar variação**. Cada variação abre histórico, observação, preenchimento, edição e a saída ou volta à biblioteca.
+- O pai mostra **Variações salvas**, **Fora da biblioteca** (recolhida) e **Criar variação**. Cada variação abre [uma folha com as ações dela](detalhes-do-exercicio-e-resumo.md#folha-do-exercício-e-estatísticas-completas).
 - **Novo exercício** cria um pai e a primeira variação. Na linha **Exercício pai**, a pessoa escolhe um existente. [Como é a tela](detalhes-do-exercicio-e-resumo.md#tela-de-cadastro).
 - Numa variação nova, nome, participação e tipo de registro acompanham a combinação até serem editados.
 - Uma variação personalizada pode mudar de pai com o mesmo histórico. Um nativo não muda de pai nem de tipo.

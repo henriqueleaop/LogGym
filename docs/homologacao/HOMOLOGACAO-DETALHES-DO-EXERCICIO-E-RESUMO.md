@@ -48,3 +48,8 @@ Faça um backup manual antes. Um backup feito nesta versão não abre nas anteri
 | D40 | No plano, toque em um exercício e troque a meta | A mesma folha, com os valores atuais marcados |
 | D41 | Em Planos, toque em "Usar um plano pronto" e marque cada plano | As divisões aparecem no plano marcado; nada é criado antes de confirmar |
 | D42 | Em um aparelho sem dados do LogGym, abra o app | Boas-vindas com os quatro planos; "Pular" entra sem criar plano |
+| D43 | Na biblioteca, abra Supino, toque em uma variação já treinada e em "Histórico e evolução" | A evolução aparece, com "Ver estatísticas completas" sempre à vista |
+| D44 | Toque em "Ver estatísticas completas" e depois na seta de voltar | Tela com Evolução, Recordes e Treinos; a volta é para a visão rápida |
+| D45 | Adicione uma observação, abra de novo, edite e depois apague | Contador alinhado à caixa, cursor no fim do texto, e a folha do exercício continua aberta |
+| D46 | Em um exercício do plano, abra o menu | Trocar variação e Trocar exercício têm ícones diferentes |
+| D47 | Em "Criar variação" de Puxada, abra Variação, Pegada e Equipamento | "Nova" com "+" no fim; pegadas e equipamentos em ordem alfabética |

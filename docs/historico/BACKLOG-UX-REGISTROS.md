@@ -655,3 +655,16 @@ Resultado em [boas-vindas e planos prontos](../decisoes/configuracoes-e-janelas.
 > deixe a parte de atribuição melhor, semelhante a como ta a parte de criação de variação. ta muito ruim desse jeito. também facilite e melhore a UX enormemenete. atualmente tem que clicar no input e digitar as séries. deveria ter como fazer isso mais raído e e de forma intuitiva. revise as variações. a pegada, dependendo do exercício, pode ser algo a parte.
 
 Resultado em [meta em toques](../decisoes/detalhes-do-exercicio-e-resumo.md#meta-em-toques) e [pegada separada](../decisoes/exercicios-pai-e-variacoes.md#pegada-separada-da-variação).
+
+> * ter tela para redirecionar para estatisticas completas (com botao de voltar no canto superior esquerdo para retornar a essa tela)
+> * melhorar esse modal (alinhar limite de caracter na esquerda)
+> * melhorar modal que aparece ao clicar em cima do exercício
+
+> * fazer um botao diferente entre trocar exercicio e trocar variação. pode seguir o mesmo modelo atual, mas quero que sejam diferentes
+> * alinhe left a descrição do input com a caixa do input. Esse desalinhamento é frequente nas implementacoes e quase sempre preciso pedir para você corrigir. Também adicione um ícone de + no "Novo" e avalie se faz mais sentido ele ser a primeira opção ou continuar sendo a última
+> * ordene ASC as Pegadas [...]
+> * dentro de Equipamento, para os sub-items (Polia, Máquina, Barra, Barra W, ...), gostaria que eles ficassem em ordem alfabética
+
+> também melhore o modal de editar observação do exercício
+
+Resultado na [folha do exercício](../decisoes/detalhes-do-exercicio-e-resumo.md#folha-do-exercício-e-estatísticas-completas) e no [texto abaixo de um campo](../decisoes/configuracoes-e-janelas.md#texto-abaixo-de-um-campo).
