@@ -157,7 +157,9 @@ private fun PresetChoice(title: String, presets: List<Pair<String, String>>, val
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         presets.forEach { (key, label) ->
-            ChoiceChip(!adjusting && key == value, { open = false; onPick(key) }, label = { Text(label, textAlign = TextAlign.Center) }, modifier = Modifier.widthIn(min = 48.dp).testTag("$tag-$key"))
+            ChoiceChip(!adjusting && key == value, { open = false; onPick(key) },
+                // A largura mínima é do texto: na caixa, ele ficaria encostado no começo.
+                label = { Text(label, Modifier.widthIn(min = 16.dp), textAlign = TextAlign.Center) }, modifier = Modifier.testTag("$tag-$key"))
         }
         ChoiceChip(adjusting, { open = true }, label = { Text(stringResource(R.string.target_other)) }, modifier = Modifier.testTag("$tag-other"))
     }

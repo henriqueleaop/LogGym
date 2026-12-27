@@ -2,7 +2,7 @@ package com.loggym.ui.exercises.picker
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
-import com.loggym.ui.util.sortedByLabel
+import com.loggym.ui.util.sortedByEquipment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -36,7 +36,7 @@ internal val equipmentGroups: List<Pair<Int, List<Equipment>>> = listOf(
 )
 
 @Composable
-private fun Iterable<Equipment>.alphabetical(): List<Equipment> = LocalResources.current.let { resources -> sortedByLabel { resources.getString(it.labelRes()) } }
+private fun Iterable<Equipment>.alphabetical(): List<Equipment> = LocalResources.current.let { resources -> sortedByEquipment { resources.getString(it.labelRes()) } }
 
 /** Título de um grupo de opções, com a ação dele na mesma linha: o que é ação nunca se mistura com o que é escolha. Sem largura para os dois, a ação desce. */
 @Composable

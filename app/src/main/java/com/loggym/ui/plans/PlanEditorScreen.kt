@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -868,8 +869,8 @@ private fun WorkoutExerciseRow(
                         )
                         // Cadastro global; a meta desta ocorrência abre pelo toque na linha.
                         option(R.string.ui_editar_exercicio, rememberVectorPainter(Icons.Filled.Edit), action = onEditExercise)
-                        option(R.string.replace_variation_menu, painterResource(R.drawable.ic_tune), action = onReplaceVariation)
-                        option(R.string.replace_exercise_menu, painterResource(R.drawable.ic_swap), action = onReplace)
+                        option(R.string.replace_variation_menu, painterResource(R.drawable.ic_swap), action = onReplaceVariation)
+                        option(R.string.replace_exercise_menu, rememberVectorPainter(Icons.Filled.Refresh), action = onReplace)
                         if (onMoveToWorkout != null) option(R.string.move_exercise_menu, rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowForward), action = onMoveToWorkout)
                         option(R.string.remove_exercise_menu, rememberVectorPainter(Icons.Filled.Delete), action = onRemove)
                     }

@@ -79,9 +79,9 @@ class OnboardingPlanCreationFlowTest {
         composeRule.awaitTag("exercise-variation")
         composeRule.chooseOption("exercise-variation", "variation-type-stiff")
         composeRule.onNodeWithTag("exercise-equipment").performScrollTo().assertTextContains("Barra")
-        // Dentro de cada grupo, os equipamentos seguem a ordem alfabética.
+        // Dentro de cada grupo, os equipamentos seguem a ordem alfabética; "Dois halteres" já está nos sugeridos.
         composeRule.onNodeWithTag("exercise-equipment").performClick(); composeRule.awaitTag("exercise-equipment-option-none")
-        val free = listOf("Anilha ou peso extra", "Barra W", "Kettlebell").map { composeRule.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().positionInRoot.y }
+        val free = listOf("Anilha ou peso extra", "Barra W", "Um halter", "Kettlebell").map { composeRule.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().positionInRoot.y }
         assertEquals(free.sorted(), free)
         click("Cancelar")
         click("Salvar")

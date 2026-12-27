@@ -199,7 +199,9 @@ private fun ExerciseDetailsSheet(exercise: Exercise, lastTrained: Instant?, onHi
             enabled = true, tag = "exercise-details-prefill", optionTag = { "exercise-prefill-${it ?: "default"}" }, onSelect = onPrefillChange)
         FormSwitchRow(stringResource(R.string.exercise_details_library), stringResource(R.string.exercise_details_library_hint), exercise.inLibrary, enabled = true,
             tag = "exercise-library-toggle", onChange = onLibraryChange)
-        FormActionRow(stringResource(R.string.ui_editar_exercicio), enabled = true, onEdit, Modifier.testTag("exercise-details-edit"))
+        FilledTonalButton(onEdit, Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).heightIn(min = 48.dp).testTag("exercise-details-edit")) {
+            Icon(Icons.Filled.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(LogGymSpacing.small)); Text(stringResource(R.string.ui_editar_exercicio))
+        }
         // RF-19: nativos não podem ser excluídos.
         if (exercise.isCustom) FormActionRow(stringResource(R.string.exercise_details_delete), enabled = true, onDelete, Modifier.testTag("exercise-details-delete"),
             icon = Icons.Filled.Delete, destructive = true)

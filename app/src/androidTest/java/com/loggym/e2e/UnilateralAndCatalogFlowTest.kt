@@ -237,6 +237,10 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("variation-equipment-cable").performScrollTo().performClick(); status("Abdominal na polia", "Variação nova")
         compose.onNodeWithTag("variation-type-menu").performScrollTo().performClick(); waitTag("variation-type-prancha")
         compose.onNodeWithTag("variation-type-prancha").performScrollTo().performClick(); status("Prancha", "Variação nova")
+        // "Nova" é a última opção do menu, e Cancelar volta às existentes.
+        compose.onNodeWithTag("variation-type-menu").performScrollTo().performClick(); waitTag("variation-type-new")
+        compose.onNodeWithTag("variation-type-new").performScrollTo().performClick(); waitTag("variation-type-name")
+        compose.onNodeWithTag("variation-type-new").performScrollTo().performClick(); waitTag("variation-type-menu"); status("Prancha", "Variação nova")
         compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 4 }
         assertEquals(listOf("Prancha", "abdominal", TrackingType.TIME), items().last().exercise.let { listOf(it.name, it.baseKey, it.trackingType) })

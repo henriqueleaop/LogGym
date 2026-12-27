@@ -217,12 +217,15 @@ private fun BaseChoiceDialog(library: ExerciseLibrary, onPick: (ExerciseSearch.B
         dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) }, scrollable = false) {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("exercise-base-search"), placeholder = { Text(stringResource(R.string.ui_buscar_exercicio)) },
             leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true)
-        LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exercise-base-options")) {
-            item(key = "new") {
-                ListItem(headlineContent = { Text(stringResource(R.string.editor_base_new)) }, supportingContent = { Text(stringResource(R.string.editor_base_new_hint)) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable { onPick(null) }.testTag("exercise-base-new"))
-            }
+        LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).testTag("exercise-base-options")) {
             items(matches, key = { it.base.key }) { match -> BaseRow(match, library, Modifier.clickable { onPick(match) }) }
+        }
+        // Fora da rolagem: com dezenas de exercícios, criar um no fim da lista não seria visto.
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ListItem(headlineContent = { Text(stringResource(R.string.editor_base_new)) }, supportingContent = { Text(stringResource(R.string.editor_base_new_hint)) },
+                leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable { onPick(null) }.testTag("exercise-base-new"))
         }
     }
 }

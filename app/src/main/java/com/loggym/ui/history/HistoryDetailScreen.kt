@@ -7,13 +7,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -233,10 +237,10 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
                         Icon(Icons.Filled.MoreVert, stringResource(R.string.history_exercise_actions, exercise.name))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        if (onReplaceVariation != null) DropdownMenuItem(text = { Text(stringResource(R.string.replace_variation_menu)) }, onClick = { menu = false; onReplaceVariation() })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.replace_exercise_menu)) }, onClick = { menu = false; onReplace() })
-                        if (onMoveUp != null) DropdownMenuItem(text = { Text(stringResource(R.string.history_move_up)) }, onClick = { menu = false; onMoveUp() })
-                        if (onMoveDown != null) DropdownMenuItem(text = { Text(stringResource(R.string.history_move_down)) }, onClick = { menu = false; onMoveDown() })
+                        if (onReplaceVariation != null) DropdownMenuItem(text = { Text(stringResource(R.string.replace_variation_menu)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) }, onClick = { menu = false; onReplaceVariation() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.replace_exercise_menu)) }, leadingIcon = { Icon(Icons.Filled.Refresh, null) }, onClick = { menu = false; onReplace() })
+                        if (onMoveUp != null) DropdownMenuItem(text = { Text(stringResource(R.string.history_move_up)) }, leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, null) }, onClick = { menu = false; onMoveUp() })
+                        if (onMoveDown != null) DropdownMenuItem(text = { Text(stringResource(R.string.history_move_down)) }, leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, null) }, onClick = { menu = false; onMoveDown() })
                     }
                 }
             }

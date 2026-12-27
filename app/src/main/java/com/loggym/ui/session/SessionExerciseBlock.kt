@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -210,13 +211,13 @@ internal fun SessionExerciseBlock(
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             if (exercise.exerciseId != null) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.replace_variation_menu)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.ic_tune), contentDescription = null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_swap), contentDescription = null) },
                                 onClick = { menu = false; onReplaceVariation() },
                                 modifier = Modifier.testTag("exercise-replace-variation-${exercise.id}"),
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.replace_exercise_menu)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.ic_swap), contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
                                 onClick = { menu = false; onReplace() },
                                 modifier = Modifier.testTag("exercise-replace-${exercise.id}"),
                             )

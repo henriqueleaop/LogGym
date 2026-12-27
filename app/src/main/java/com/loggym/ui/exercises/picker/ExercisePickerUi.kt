@@ -228,11 +228,13 @@ private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariati
 /** Movimentos do pai; "Nova" abre o campo para um nome livre ([newType]), e nulo desiste dele. */
 @Composable
 private fun TypeChoice(options: VariationOptions, form: VariationForm, newType: String?, onChoose: (VariationForm) -> Unit, onNewType: (String?) -> Unit) = Column {
-    ChoiceHeader(R.string.picker_type, if (newType == null) R.string.picker_new_type else R.string.ui_cancelar, "variation-type-new",
-        info = stringResource(R.string.picker_type_info), actionIcon = Icons.Filled.Add.takeIf { newType == null }) { onNewType(if (newType == null) "" else null) }
     val movements = remember(options, form.type, newType == null) { options.movements(form.type.takeIf { newType == null }) }
+    // No menu, "Nova" é a última opção dele; nas caixinhas, fica no título.
+    val inMenu = movements.size > MAX_TYPE_CHIPS
+    ChoiceHeader(R.string.picker_type, if (newType != null) R.string.ui_cancelar else if (inMenu) null else R.string.picker_new_type, "variation-type-new",
+        info = stringResource(R.string.picker_type_info), actionIcon = Icons.Filled.Add.takeIf { newType == null }) { onNewType(if (newType == null) "" else null) }
     // Uma parede de opções esconderia o equipamento e a execução: com muitos movimentos, um menu com o atual à vista.
-    if (movements.size > MAX_TYPE_CHIPS) { if (newType == null) TypeMenu(movements, form.type) { onChoose(options.withMovement(form, it)) } }
+    if (inMenu) { if (newType == null) TypeMenu(movements, form.type, onNew = { onNewType("") }) { onChoose(options.withMovement(form, it)) } }
     else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         movements.forEach { movement ->
             val current = newType == null && form.type in movement
@@ -270,7 +272,7 @@ internal fun VariationDetailKind.labelRes(): Int = when (this) {
 }
 
 @Composable
-private fun TypeMenu(movements: List<Movement>, selected: VariationType, onSelect: (Movement) -> Unit) {
+private fun TypeMenu(movements: List<Movement>, selected: VariationType, onNew: () -> Unit, onSelect: (Movement) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val standard = stringResource(R.string.picker_standard_type)
     val title = stringResource(R.string.picker_type)
@@ -288,6 +290,9 @@ private fun TypeMenu(movements: List<Movement>, selected: VariationType, onSelec
                     Modifier.testTag("variation-type-${movement.id}").semantics { this.selected = current },
                     trailingIcon = if (current) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null)
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DropdownMenuItem({ Text(stringResource(R.string.picker_new_type)) }, { open = false; onNew() }, Modifier.testTag("variation-type-new"),
+                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) })
         }
     }
 }
