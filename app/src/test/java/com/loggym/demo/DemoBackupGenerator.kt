@@ -41,6 +41,9 @@ import kotlin.random.Random
  *
  * Com LOGGYM_LOAD_OUT gera também a massa de carga: um ano com várias versões do plano (UX-FB-40), período sem plano e
  * treinos com todo tipo de ajuste.
+ *
+ * Com LOGGYM_MANUAL_OUT gera a massa da homologação manual: pequena, com a biblioteca de quem instalou agora e um caso de cada
+ * regra recente. O roteiro está em docs/demo/README.md.
  */
 @RunWith(AndroidJUnit4::class)
 class DemoBackupGenerator {
@@ -73,12 +76,12 @@ class DemoBackupGenerator {
     }
 
     /** Banco, preferências e repositórios reais em arquivos temporários, com o relógio controlado. */
-    private class Env(start: Instant) {
+    private class Env(start: Instant, fullLibrary: Boolean = true) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         private val name = "demo-${UUID.randomUUID()}.db"
         val clock = MutableClock(start)
         private val coordinator = PersistenceCoordinator()
-        private val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
+        private val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).apply { if (fullLibrary) addCallback(FullLibrary.Callback()) }.addCallback(NativeExerciseSeedCallback()).build()
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val store = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
             File(context.filesDir, "$name.preferences_pb")
@@ -183,6 +186,77 @@ class DemoBackupGenerator {
             val versions = plans.observePlanVersions().first()
             println("CARGA: $count treinos, $sets séries, ${versions.size} versões, $first a $end -> $out")
             versions.forEach { println("  ${it.planName} ${it.startedAt.atZone(zone).toLocalDate()}..${it.endedAt?.atZone(zone)?.toLocalDate()} ${it.totalSets} séries") }
+        } finally { close() } }
+    }
+
+    private fun native(key: String, library: Boolean = true, note: String? = null, equipment: Equipment? = null): ExerciseChoice {
+        val item = com.loggym.data.seed.NativeExercises.all.single { it.key == key }
+        return ExerciseChoice.New(VariationDraft(item.catalog.parentKey, item.catalog.type, equipment ?: item.equipment, item.isUnilateral, item.isAlternating,
+            item.trackingType, item.muscles, note = note), saveToLibrary = library)
+    }
+
+    @Test fun generateManual(): Unit = runBlocking {
+        val out = System.getenv("LOGGYM_MANUAL_OUT")
+        assumeTrue("Defina LOGGYM_MANUAL_OUT para gerar o arquivo.", !out.isNullOrBlank())
+        val zone = ZoneId.of("America/Sao_Paulo")
+        // O último treino cai neste dia.
+        val end = System.getenv("LOGGYM_DEMO_END")?.let(LocalDate::parse) ?: LocalDate.now(zone).minusDays(1)
+        val weeks = 14L
+        val random = Random(27)
+        val env = Env(end.minusWeeks(weeks).atTime(7, 0).atZone(zone).toInstant(), fullLibrary = false)
+        with(env) { try {
+            preferences.replace(PersistedPreferences(UserSettings(workoutOrder = WorkoutOrder.QUEUE), true))
+            fun reps(sets: Int, min: Int, max: Int, rest: Long, side: Int? = null) = ExerciseTarget.Repetitions(sets, min, max, Duration.ofSeconds(rest), side)
+            fun time(sets: Int, seconds: Int) = ExerciseTarget.Timed(sets, seconds, Duration.ofSeconds(60))
+            val plan = plans.createPlan("Massa de teste"); plans.setActivePlan(plan)
+            val (push, pull, legs, core) = listOf("Push", "Pull", "Legs", "Core e braços").map { plans.addWorkout(plan, it) }
+            suspend fun add(workout: Long, choice: ExerciseChoice, target: ExerciseTarget) = plans.addExerciseToWorkout(workout, choice, target)
+            add(push, native("supino_reto"), reps(4, 6, 10, 150))
+            add(push, native("supino_inclinado_na_maquina", note = "Banco no furo 3", equipment = Equipment.MACHINE_PLATES_INDEPENDENT), reps(3, 8, 12, 120))
+            add(push, native("elevacao_lateral"), reps(3, 12, 15, 60)); add(push, native("triceps_corda"), reps(3, 10, 15, 60))
+            add(pull, native("puxada_frontal"), reps(4, 8, 12, 120)); add(pull, native("remada_unilateral"), reps(3, 8, 12, 60, 30)); add(pull, native("face_pull"), reps(3, 12, 15, 60))
+            val own = exercises.createCustom(ExerciseDraft("Remada no aparelho azul", MuscleParticipations(mapOf(MuscleGroup.LATS to 100, MuscleGroup.BICEPS to 50), MuscleGroup.LATS),
+                equipment = Equipment.MACHINE_STACK, note = "Assento no 5")) as SaveExerciseResult.Saved
+            plans.addExerciseToWorkout(pull, own.exerciseId, reps(3, 8, 12, 90))
+            add(legs, native("agachamento_livre"), reps(4, 6, 10, 180)); add(legs, native("leg_press"), reps(3, 10, 12, 120))
+            add(legs, native("mesa_flexora"), reps(3, 10, 12, 90)); add(legs, native("panturrilha_em_pe"), reps(4, 10, 15, 60))
+            add(core, native("abdominal_polia"), reps(3, 12, 15, 60)); add(core, native("elevacao_de_pernas_estendidas_na_barra_fixa"), reps(3, 8, 12, 60))
+            add(core, native("prancha"), time(3, 40)); add(core, native("rosca_martelo_alternada_com_halteres", library = false), reps(3, 8, 12, 60))
+            exercises.updateBaseNote("supino", "Escápulas presas no banco"); exercises.updateBaseNote("abdominal", "Soltar o ar na subida")
+            suspend fun draft() = sessions.observeDraft().first()!!
+            var count = 0
+            suspend fun train(day: LocalDate, workout: Long, partial: Boolean = false, extra: suspend (Session) -> Unit = {}) {
+                clock.now = day.atTime(18, random.nextInt(60)).atZone(zone).toInstant()
+                check(sessions.startSession(workout) is StartSessionResult.Started)
+                extra(draft())
+                val week = (day.toEpochDay() - end.minusWeeks(weeks).toEpochDay()) / 7
+                draft().exercises.forEachIndexed { index, item -> if (!partial || index == 0) perform(item, week, random) }
+                clock.now = clock.now.plusSeconds(120)
+                check(sessions.finishSession(draft().id, partial) == FinishSessionResult.Finished); count++
+            }
+            val rotation = listOf(push, pull, legs, core)
+            val busyUntil = end.minusDays(11)
+            var index = 0
+            for (day in generateSequence(end.minusWeeks(weeks)) { it.plusDays(1) }.takeWhile { it.isBefore(busyUntil) }) {
+                if (day.dayOfWeek !in setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY) || random.nextInt(100) < 12) continue
+                // Mudança de meta no meio do período: uma segunda versão do plano.
+                if (index == 24) plans.observePlan(plan).first()!!.workouts[0].exercises[0].let { plans.updateWorkoutExercise(it.id, reps(5, 5, 8, 180)) }
+                val workout = rotation[index % 4]
+                train(day, workout) { session -> when (index) {
+                    // Itens que saíram do catálogo continuam para quem os usou.
+                    2, 6 -> sessions.addExerciseToSession(session.id, native("caminhada_na_esteira", library = false), ExerciseTarget.Timed(1, 600, Duration.ZERO))
+                    3, 7 -> sessions.addExerciseToSession(session.id, native("dead_bug", library = false), reps(2, 8, 12, 60))
+                    8 -> sessions.setExerciseNote(session.exercises[0].id, "Ombro incomodou, reduzir a pegada")
+                } }
+                index++
+            }
+            // Última volta, fora da ordem do plano. Na fila: Braços (nunca), Legs, Push, Core e braços, Pull. O Push parcial não conta.
+            train(end.minusDays(9), legs); train(end.minusDays(5), push); train(end.minusDays(3), core); train(end.minusDays(1), push, partial = true); train(end, pull)
+            val arms = plans.addWorkout(plan, "Braços (novo)")
+            add(arms, native("rosca_direta"), reps(3, 8, 12, 90)); add(arms, native("triceps_testa_com_barra_w"), reps(3, 8, 12, 90))
+            clock.now = end.atTime(22, 0).atZone(zone).toInstant()
+            export(out)
+            println("MANUAL: $count treinos até $end -> $out")
         } finally { close() } }
     }
 
