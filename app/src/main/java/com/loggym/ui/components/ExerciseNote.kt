@@ -95,8 +95,7 @@ internal fun ExerciseNotebookSheet(
                     Text(stringResource(R.string.exercise_notebook_current), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium)
                     if (editable) {
-                        // O contador fica fora do campo (supportingText tem recuo) para alinhar com a borda dele.
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SupportedField("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}", supportModifier = Modifier.testTag("exercise-note-counter")) {
                             OutlinedTextField(
                                 value = text,
                                 onValueChange = { text = it.take(InputRules.SESSION_NOTE_MAX_LENGTH) },
@@ -106,8 +105,6 @@ internal fun ExerciseNotebookSheet(
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
                             )
-                            Text("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}", Modifier.testTag("exercise-note-counter"),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         // FlowRow: com fonte grande, Salvar desce para a linha de baixo em vez de ser espremido.
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),

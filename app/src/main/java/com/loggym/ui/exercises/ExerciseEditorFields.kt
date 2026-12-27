@@ -1,5 +1,7 @@
 package com.loggym.ui.exercises
 
+import com.loggym.ui.util.sortedByLabel
+import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -117,9 +119,10 @@ private fun NameField(editor: ExerciseEditorState, onChange: ((ExerciseEditorSta
         EditorError.NOT_EDITABLE -> R.string.ui_este_exercicio_nao_pode_ser_editado
         else -> null
     }
-    OutlinedTextField(editor.name, { value -> onChange { it.copy(name = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_nome)) },
-        placeholder = { Text(stringResource(R.string.exercise_name_example)) }, singleLine = true, isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it)) } })
+    SupportedField(error?.let { stringResource(it) }, isError = true) {
+        OutlinedTextField(editor.name, { value -> onChange { it.copy(name = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_nome)) },
+            placeholder = { Text(stringResource(R.string.exercise_name_example)) }, singleLine = true, isError = error != null)
+    }
 }
 
 /** UX-FB-30: de qual exercício pai é esta variação e qual o tipo dela. Num nativo, os dois são os do catálogo. */
@@ -146,7 +149,7 @@ private fun VariationField(options: VariationOptions, editor: ExerciseEditorStat
     val movements = options.movements(selected.takeIf { editor.newType == null })
     val current = movements.firstOrNull { editor.newType == null && selected in it }
     FormDropdownRow(stringResource(R.string.picker_type), movements.map { it to (it.name ?: standard) } + (null to stringResource(R.string.picker_new_type)),
-        current, enabled, "exercise-variation", { "variation-type-${it?.id ?: "new"}" }) { movement ->
+        current, enabled, "exercise-variation", { "variation-type-${it?.id ?: "new"}" }, isAction = { it == null }) { movement ->
         onChange { when (movement) {
             null -> it.copy(newType = "")
             current -> it
@@ -155,12 +158,13 @@ private fun VariationField(options: VariationOptions, editor: ExerciseEditorStat
     }
     val kind = options.detailOf(selected)?.kind
     if (kind != null && current != null && current.types.size > 1) FormDropdownRow(stringResource(kind.labelRes()),
-        current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }, current.types.first { it.id == selected.id }, enabled,
+        current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }.sortedByLabel { it.second }, current.types.first { it.id == selected.id }, enabled,
         "exercise-variation-detail", { "variation-detail-${it.id}" }) { type -> onChange { it.copy(type = type) } }
     editor.newType?.let { text ->
-        OutlinedTextField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } },
-            Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen).testTag("variation-type-name"),
-            label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true, supportingText = { Text(stringResource(R.string.picker_new_type_hint)) })
+        SupportedField(stringResource(R.string.picker_new_type_hint), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)) {
+            OutlinedTextField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } }, Modifier.fillMaxWidth().testTag("variation-type-name"),
+                label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true)
+        }
     }
 }
 
@@ -200,7 +204,7 @@ private fun NoteFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorSt
         if (describing || editor.description.isNotEmpty()) OutlinedTextField(editor.description, { value -> onChange { it.copy(description = value) } },
             field.fillMaxWidth().testTag("exercise-description"), label = { Text(stringResource(R.string.ui_descricao_ou_instrucao)) }, minLines = 2)
         else FormActionRow(stringResource(R.string.exercise_description_add), enabled = true, { describing = true }, Modifier.testTag("exercise-description-add"), icon = Icons.Filled.Add)
-        if (noting || editor.note.isNotEmpty()) UserNoteField(editor.note, { note -> onChange { it.copy(note = note) } }, field.testTag("exercise-user-note"))
+        if (noting || editor.note.isNotEmpty()) UserNoteField(editor.note, { note -> onChange { it.copy(note = note) } }, "exercise-user-note", field)
         else FormActionRow(stringResource(R.string.user_note_add), enabled = true, { noting = true }, Modifier.testTag("exercise-user-note-add"), icon = Icons.Filled.Add)
     }
 }

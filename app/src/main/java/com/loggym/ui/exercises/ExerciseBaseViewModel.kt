@@ -34,7 +34,8 @@ data class ExerciseBaseUiState(
 sealed interface ExerciseDialog {
     data class Details(val exerciseId: Long) : ExerciseDialog
     data class ConfirmDelete(val exercise: Exercise, val planUsages: Int) : ExerciseDialog
-    data class BaseNote(val text: String) : ExerciseDialog
+    /** Observação do pai ou, com [exerciseId], de uma variação, por cima dos detalhes dela. */
+    data class Note(val exerciseId: Long?, val original: String, val text: String = original) : ExerciseDialog
     data class RenameBase(val name: String, val error: Error? = null) : ExerciseDialog {
         enum class Error { BLANK, TAKEN }
     }
@@ -63,13 +64,9 @@ class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, pr
 
     private val _dialog = MutableStateFlow<ExerciseDialog?>(null)
     val dialog: StateFlow<ExerciseDialog?> = _dialog.asStateFlow()
-    fun dismissDialog() { _dialog.value = null }
+    /** Fechar a observação de uma variação volta aos detalhes dela. */
+    fun dismissDialog() { _dialog.update { current -> (current as? ExerciseDialog.Note)?.exerciseId?.let(ExerciseDialog::Details) } }
     fun openDetails(exercise: Exercise) { _dialog.value = ExerciseDialog.Details(exercise.id) }
-
-    /** RF-133. */
-    fun saveNote(exerciseId: Long, note: String) {
-        operations.launch { repository.updateUserNote(exerciseId, note.take(InputRules.USER_NOTE_MAX_LENGTH)) }
-    }
 
     fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
         operations.launch { repository.updatePrefillOverride(exerciseId, override) }
@@ -94,11 +91,18 @@ class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, pr
         }
     }
 
-    fun openBaseNote() { uiState.value.base?.let { _dialog.value = ExerciseDialog.BaseNote(it.note.orEmpty()) } }
-    fun onBaseNoteChange(text: String) { _dialog.update { if (it is ExerciseDialog.BaseNote) ExerciseDialog.BaseNote(text) else it } }
-    fun saveBaseNote() {
-        val note = _dialog.value as? ExerciseDialog.BaseNote ?: return
-        operations.launch { repository.updateBaseNote(baseKey, note.text); _dialog.value = null }
+    fun openBaseNote() { uiState.value.base?.let { _dialog.value = ExerciseDialog.Note(null, it.note.orEmpty()) } }
+    /** RF-133. */
+    fun openNote(exercise: Exercise) { _dialog.value = ExerciseDialog.Note(exercise.id, exercise.userNote.orEmpty()) }
+    fun onNoteChange(text: String) { _dialog.update { if (it is ExerciseDialog.Note) it.copy(text = text.take(InputRules.USER_NOTE_MAX_LENGTH)) else it } }
+    fun saveNote() = (_dialog.value as? ExerciseDialog.Note)?.let { write(it, it.text) } ?: Unit
+    fun deleteNote() = (_dialog.value as? ExerciseDialog.Note)?.let { write(it, "") } ?: Unit
+    private fun write(note: ExerciseDialog.Note, text: String) {
+        operations.launch {
+            if (note.exerciseId == null) repository.updateBaseNote(baseKey, text) else repository.updateUserNote(note.exerciseId, text)
+            // Cancelada durante a gravação, a janela já fechou: não fecha também a folha de baixo.
+            if (_dialog.value is ExerciseDialog.Note) dismissDialog()
+        }
     }
 
     fun openRename() { uiState.value.base?.takeIf { it.isCustom }?.let { _dialog.value = ExerciseDialog.RenameBase(it.name) } }

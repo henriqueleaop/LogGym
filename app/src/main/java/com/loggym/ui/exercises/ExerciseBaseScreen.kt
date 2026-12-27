@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -35,7 +37,7 @@ import java.time.Instant
 /** UX-FB-30: um exercício pai, com as variações salvas, as que ficaram fora da biblioteca e a criação de outra. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCreateVariation: () -> Unit,
+fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCreateVariation: () -> Unit, onOpenStatistics: (Exercise) -> Unit,
     viewModel: ExerciseBaseViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -105,33 +107,33 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
             }
         }
     }
-    historyId?.let { id -> state.find(id)?.let { com.loggym.ui.history.ExerciseHistoryHost(it.id, it.name, it.trackingType, onClose = { historyId = null }) } }
+    historyId?.let { id -> state.find(id)?.let { com.loggym.ui.history.ExerciseHistoryHost(it.id, it.name, it.trackingType, onClose = { historyId = null }, onOpenFull = { onOpenStatistics(it) }) } }
+    // A folha continua aberta por baixo da observação.
+    val details = dialog.let { (it as? ExerciseDialog.Details)?.exerciseId ?: (it as? ExerciseDialog.Note)?.exerciseId }?.let(state::find)
+    if (details != null) ExerciseDetailsSheet(
+        exercise = details,
+        lastTrained = state.lastTrained[details.id],
+        onHistory = { viewModel.dismissDialog(); historyId = details.id },
+        onNote = { viewModel.openNote(details) },
+        onPrefillChange = { viewModel.setPrefillOverride(details.id, it) },
+        onLibraryChange = { viewModel.setInLibrary(details.id, it) },
+        onEdit = { viewModel.dismissDialog(); onEditExercise(details.id) },
+        onDelete = { viewModel.requestDelete(details) },
+        onDismiss = viewModel::dismissDialog,
+    )
     when (val current = dialog) {
-        is ExerciseDialog.Details -> state.find(current.exerciseId)?.let { exercise ->
-            ExerciseDetailsDialog(
-                exercise = exercise,
-                onSaveNote = { note -> viewModel.saveNote(exercise.id, note) },
-                onPrefillChange = { viewModel.setPrefillOverride(exercise.id, it) },
-                onEdit = { viewModel.dismissDialog(); onEditExercise(exercise.id) },
-                onDelete = { viewModel.requestDelete(exercise) },
-                onDismiss = viewModel::dismissDialog,
-                onHistory = { viewModel.dismissDialog(); historyId = exercise.id },
-                onLibraryChange = { viewModel.setInLibrary(exercise.id, it) },
-            )
-        }
+        is ExerciseDialog.Details -> Unit
         is ExerciseDialog.ConfirmDelete -> ConfirmDeleteDialog(current, viewModel::confirmDelete, viewModel::dismissDialog)
-        is ExerciseDialog.BaseNote -> LogGymDialog(onDismissRequest = viewModel::dismissDialog, title = stringResource(R.string.base_note_title, base?.name.orEmpty()),
-            confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::saveBaseNote, Modifier.testTag("base-note-save"), enabled = !busy) },
-            dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog) }, withKeyboard = true) {
-            UserNoteField(current.text, viewModel::onBaseNoteChange, Modifier.testTag("base-note-field"))
-            Text(stringResource(R.string.base_note_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        is ExerciseDialog.Note -> UserNoteDialog(
+            hint = if (current.exerciseId == null) stringResource(R.string.base_note_hint, base?.name.orEmpty()) else stringResource(R.string.variation_note_hint, details?.name.orEmpty()),
+            note = current.text, original = current.original, busy = busy, onChange = viewModel::onNoteChange, onSave = viewModel::saveNote, onDelete = viewModel::deleteNote, onDismiss = viewModel::dismissDialog)
         is ExerciseDialog.RenameBase -> LogGymDialog(onDismissRequest = viewModel::dismissDialog, title = stringResource(R.string.base_rename),
             confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::saveBaseName, enabled = !busy) },
             dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog) }, withKeyboard = true) {
-            OutlinedTextField(current.name, viewModel::onBaseNameChange, Modifier.fillMaxWidth().testTag("base-name"), label = { Text(stringResource(R.string.ui_nome)) },
-                singleLine = true, isError = current.error != null, supportingText = current.error?.let { error -> { Text(stringResource(
-                    if (error == ExerciseDialog.RenameBase.Error.BLANK) R.string.ui_informe_um_nome else R.string.base_name_taken)) } })
+            SupportedField(current.error?.let { stringResource(if (it == ExerciseDialog.RenameBase.Error.BLANK) R.string.ui_informe_um_nome else R.string.base_name_taken) }, isError = true) {
+                OutlinedTextField(current.name, viewModel::onBaseNameChange, Modifier.fillMaxWidth().testTag("base-name"), label = { Text(stringResource(R.string.ui_nome)) },
+                    singleLine = true, isError = current.error != null)
+            }
         }
         null -> Unit
     }
@@ -167,71 +169,47 @@ private fun ExerciseRow(exercise: Exercise, lastTrained: Instant?, enabled: Bool
     )
 }
 
-/** Detalhes e observação; sem [onEdit]/[onDelete] (fora da biblioteca) mostra só a leitura. */
+/** Uma variação: o que ela é e, em linhas, o que dá para fazer com ela. */
 @Composable
-internal fun ExerciseDetailsDialog(
-    exercise: Exercise,
-    onSaveNote: (String) -> Unit,
-    onPrefillChange: (Boolean?) -> Unit,
-    onEdit: (() -> Unit)?,
-    onDelete: (() -> Unit)?,
-    onDismiss: () -> Unit,
-    onHistory: (() -> Unit)? = null,
-    onLibraryChange: ((Boolean) -> Unit)? = null,
-) {
-    val resources = LocalResources.current
-    var note by remember(exercise.id, exercise.userNote) { mutableStateOf(exercise.userNote.orEmpty()) }
-    val noteChanged = note.trim() != exercise.userNote.orEmpty()
-
-    LogGymDialog(
-        onDismissRequest = onDismiss,
-        title = exercise.name,
-        confirmButton = { DialogAction(resources.getString(R.string.ui_fechar), onDismiss) },
-        dismissButton = {
-            if (onEdit != null || onDelete != null) {
-                Row {
-                    // RF-19: nativos não podem ser excluídos.
-                    if (exercise.isCustom && onDelete != null) TextButton(onClick = onDelete) { Text(resources.getString(R.string.ui_excluir)) }
-                    if (onEdit != null) TextButton(onClick = onEdit) { Text(resources.getString(R.string.ui_editar)) }
-                }
-            }
-        },
-        withKeyboard = true,
-    ) {
-        Text(
-            resources.getString(when {
-                exercise.isCustom -> R.string.ui_exercicio_personalizado
-                exercise.isEditedNative -> R.string.exercise_native_edited_details
-                else -> R.string.ui_exercicio_nativo
-            }),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        val groups = exercise.muscles.factorLabels()
-        if (groups.isNotEmpty()) Text(groups, style = MaterialTheme.typography.bodyMedium)
-        Text((if (exercise.trackingType == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) +
-            exercise.variationLabel().let { if (it.isEmpty()) "" else " · $it" })
-        exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        // RF-133: observação do usuário, inclusive em nativos.
-        UserNoteField(note, { note = it })
-        if (noteChanged) {
-            TextButton(onClick = { onSaveNote(note) }) { Text(resources.getString(R.string.ui_salvar_observacao)) }
+private fun ExerciseDetailsSheet(exercise: Exercise, lastTrained: Instant?, onHistory: () -> Unit, onNote: () -> Unit, onPrefillChange: (Boolean?) -> Unit,
+    onLibraryChange: (Boolean) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) = LogGymSheet(onDismiss, Modifier.testTag("exercise-details")) {
+    LogGymSheetHeader(exercise.name, stringResource(R.string.ui_fechar), onDismiss, subtitle = stringResource(when {
+        exercise.isCustom -> R.string.ui_exercicio_personalizado
+        exercise.isEditedNative -> R.string.exercise_native_edited_details
+        else -> R.string.ui_exercicio_nativo
+    }))
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = LogGymSpacing.small, bottom = LogGymSpacing.screen)) {
+        Column(Modifier.padding(horizontal = LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            exercise.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            val muscles = exercise.muscles.factorLabels()
+            if (muscles.isNotEmpty()) Fact(stringResource(R.string.ui_grupos_musculares), muscles)
+            val variation = exercise.variationLabel()
+            if (variation.isNotEmpty()) Fact(stringResource(R.string.exercise_details_equipment), variation)
+            Fact(stringResource(R.string.exercise_details_tracking), stringResource(if (exercise.trackingType == TrackingType.TIME) R.string.ui_tempo_segundos else R.string.ui_carga_e_repeticoes))
         }
-        if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.testTag("exercise-details-history")) {
-            Text(resources.getString(R.string.exercise_history_details))
+        HorizontalDivider(Modifier.padding(vertical = LogGymSpacing.small), color = MaterialTheme.colorScheme.outlineVariant)
+        FormActionRow(stringResource(R.string.exercise_history_details), enabled = true, onHistory, Modifier.testTag("exercise-details-history")) {
+            FormHelp(lastTrained?.let { stringResource(R.string.base_last_trained, it.formatDay()) } ?: stringResource(R.string.exercise_details_untrained))
         }
-        if (onLibraryChange != null) TextButton(onClick = { onLibraryChange(!exercise.inLibrary) }, modifier = Modifier.testTag("exercise-library-toggle")) {
-            Text(resources.getString(if (exercise.inLibrary) R.string.base_remove_from_library else R.string.picker_save))
+        FormActionRow(stringResource(R.string.ui_minha_observacao), enabled = true, onNote, Modifier.testTag("exercise-details-note"), icon = Icons.Filled.Edit) {
+            FormHelp(exercise.userNote ?: stringResource(R.string.exercise_details_no_note))
         }
-        Text(resources.getString(R.string.exercise_prefill_title), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            listOf(null to R.string.exercise_prefill_default, true to R.string.exercise_prefill_always,
-                false to R.string.exercise_prefill_never).forEach { (value, label) ->
-                FilterChip(selected = exercise.prefillOverride == value, onClick = { onPrefillChange(value) },
-                    label = { Text(resources.getString(label)) })
-            }
-        }
+        FormDropdownRow(stringResource(R.string.exercise_prefill_title), listOf(null to stringResource(R.string.exercise_prefill_default),
+            true to stringResource(R.string.exercise_prefill_always), false to stringResource(R.string.exercise_prefill_never)), exercise.prefillOverride,
+            enabled = true, tag = "exercise-details-prefill", optionTag = { "exercise-prefill-${it ?: "default"}" }, onSelect = onPrefillChange)
+        FormSwitchRow(stringResource(R.string.exercise_details_library), stringResource(R.string.exercise_details_library_hint), exercise.inLibrary, enabled = true,
+            tag = "exercise-library-toggle", onChange = onLibraryChange)
+        FormActionRow(stringResource(R.string.ui_editar_exercicio), enabled = true, onEdit, Modifier.testTag("exercise-details-edit"))
+        // RF-19: nativos não podem ser excluídos.
+        if (exercise.isCustom) FormActionRow(stringResource(R.string.exercise_details_delete), enabled = true, onDelete, Modifier.testTag("exercise-details-delete"),
+            icon = Icons.Filled.Delete, destructive = true)
     }
+}
+
+@Composable
+private fun Fact(label: String, value: String) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(value, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** RF-17 e RF-21: confirmação, com aviso quando o exercício está em planos. */

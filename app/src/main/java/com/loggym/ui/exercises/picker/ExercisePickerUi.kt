@@ -1,5 +1,8 @@
 package com.loggym.ui.exercises.picker
 
+import androidx.compose.material.icons.filled.Add
+import com.loggym.ui.util.sortedByLabel
+import com.loggym.ui.components.SupportedField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -226,7 +229,7 @@ private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariati
 @Composable
 private fun TypeChoice(options: VariationOptions, form: VariationForm, newType: String?, onChoose: (VariationForm) -> Unit, onNewType: (String?) -> Unit) = Column {
     ChoiceHeader(R.string.picker_type, if (newType == null) R.string.picker_new_type else R.string.ui_cancelar, "variation-type-new",
-        info = stringResource(R.string.picker_type_info)) { onNewType(if (newType == null) "" else null) }
+        info = stringResource(R.string.picker_type_info), actionIcon = Icons.Filled.Add.takeIf { newType == null }) { onNewType(if (newType == null) "" else null) }
     val movements = remember(options, form.type, newType == null) { options.movements(form.type.takeIf { newType == null }) }
     // Uma parede de opções esconderia o equipamento e a execução: com muitos movimentos, um menu com o atual à vista.
     if (movements.size > MAX_TYPE_CHIPS) { if (newType == null) TypeMenu(movements, form.type) { onChoose(options.withMovement(form, it)) } }
@@ -237,9 +240,10 @@ private fun TypeChoice(options: VariationOptions, form: VariationForm, newType: 
                 label = { Text(movement.name ?: stringResource(R.string.picker_standard_type)) }, modifier = Modifier.testTag("variation-type-${movement.id}"))
         }
     }
-    if (newType != null) OutlinedTextField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) },
-        Modifier.fillMaxWidth().testTag("variation-type-name"), label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true,
-        supportingText = { Text(stringResource(R.string.picker_new_type_hint)) })
+    if (newType != null) SupportedField(stringResource(R.string.picker_new_type_hint)) {
+        OutlinedTextField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) }, Modifier.fillMaxWidth().testTag("variation-type-name"),
+            label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true)
+    }
 }
 
 private const val MAX_TYPE_CHIPS = 12
@@ -251,7 +255,7 @@ private fun DetailChoice(options: VariationOptions, form: VariationForm, onChoos
     val kind = options.detailOf(form.type)?.kind
     if (kind == null || movement.types.size < 2) return
     Choice(kind.labelRes()) {
-        movement.types.forEach { type ->
+        movement.types.sortedByLabel { options.detailOf(it)?.name ?: it.name.orEmpty() }.forEach { type ->
             ChoiceChip(type.id == form.type.id, { onChoose(options.withDetail(form, type)) },
                 label = { Text(options.detailOf(type)?.name ?: type.name.orEmpty()) }, modifier = Modifier.testTag("variation-detail-${type.id}"))
         }
@@ -345,7 +349,7 @@ private fun VariationDetails(selection: VariationSelection, resolved: ResolvedVa
     }
     if (!shown) return
     ParticipationSection(selection, resolved, onMuscles)
-    if (resolved.existing == null) UserNoteField(selection.note, onNote, Modifier.padding(top = LogGymSpacing.small).testTag("variation-note"))
+    if (resolved.existing == null) UserNoteField(selection.note, onNote, "variation-note", Modifier.padding(top = LogGymSpacing.small))
 }
 
 /** Só uma variação nova é editada aqui: mudar uma existente mexeria nas estatísticas dela. */

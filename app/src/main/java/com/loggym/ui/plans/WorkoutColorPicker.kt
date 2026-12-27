@@ -1,5 +1,6 @@
 package com.loggym.ui.plans
 
+import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
@@ -197,7 +198,7 @@ internal fun CustomColorDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: (
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(48.dp).background(WorkoutPalette.color(preview), CircleShape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).testTag("custom-color-preview"))
-            OutlinedTextField(
+            SupportedField(if (parsed == null) stringResource(R.string.workout_color_hex_invalid) else null, Modifier.weight(1f), isError = true) { OutlinedTextField(
                 value = hex,
                 onValueChange = { text ->
                     hex = text.filter { it == '#' || it.isLetterOrDigit() }.take(7).uppercase()
@@ -209,11 +210,10 @@ internal fun CustomColorDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: (
                 label = { Text(stringResource(R.string.workout_color_hex)) },
                 singleLine = true,
                 isError = parsed == null,
-                supportingText = if (parsed == null) ({ Text(stringResource(R.string.workout_color_hex_invalid)) }) else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
                     keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-                modifier = Modifier.weight(1f).onFocusChanged { hexFocused = it.isFocused }.testTag("custom-color-hex"),
-            )
+                modifier = Modifier.fillMaxWidth().onFocusChanged { hexFocused = it.isFocused }.testTag("custom-color-hex"),
+            ) }
         }
     }
 }

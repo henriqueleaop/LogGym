@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.ui.components.SupportedField
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -158,15 +159,15 @@ private fun NameForm(form: GroupNameForm, busy: Boolean, failed: Boolean, viewMo
     withKeyboard = true,
 ) {
     if (failed) OperationError(viewModel::dismissError)
-    OutlinedTextField(form.name, viewModel::onNameChange, Modifier.fillMaxWidth().testTag("group-name"), singleLine = true,
-        label = { Text(stringResource(R.string.muscle_groups_name)) }, isError = form.error != null,
-        supportingText = form.error?.let { error -> {
-            Text(when (error) {
-                GroupNameError.BLANK -> stringResource(R.string.ui_informe_um_nome)
-                GroupNameError.TOO_LONG -> stringResource(R.string.muscle_groups_name_too_long, MuscleGroupNames.MAX_LENGTH)
-                GroupNameError.TAKEN -> stringResource(R.string.muscle_groups_name_taken)
-            })
-        } })
+    SupportedField(when (form.error) {
+        GroupNameError.BLANK -> stringResource(R.string.ui_informe_um_nome)
+        GroupNameError.TOO_LONG -> stringResource(R.string.muscle_groups_name_too_long, MuscleGroupNames.MAX_LENGTH)
+        GroupNameError.TAKEN -> stringResource(R.string.muscle_groups_name_taken)
+        null -> null
+    }, isError = true) {
+        OutlinedTextField(form.name, viewModel::onNameChange, Modifier.fillMaxWidth().testTag("group-name"), singleLine = true,
+            label = { Text(stringResource(R.string.muscle_groups_name)) }, isError = form.error != null)
+    }
     ParentField(form, viewModel::onParentChange)
 }
 
@@ -179,24 +180,23 @@ private fun ParentField(form: GroupNameForm, onChange: (MuscleGroupId?) -> Unit)
     val enabled = form.parents.isNotEmpty()
     val resources = LocalResources.current
     val options = remember(form.parents, catalog) { sortedMuscleGroups(form.parents) { it.name(resources, catalog) } }
-    ExposedDropdownMenuBox(open, { open = it && enabled }) {
+    SupportedField(when {
+        !enabled -> stringResource(R.string.muscle_groups_parent_locked)
+        form.hasInvalidParent -> stringResource(R.string.muscle_groups_parent_invalid)
+        form.parent != null -> stringResource(R.string.muscle_groups_parent_hint)
+        else -> null
+    }, isError = enabled && form.hasInvalidParent) { ExposedDropdownMenuBox(open, { open = it && enabled }) {
         OutlinedTextField(form.parent?.label() ?: stringResource(R.string.muscle_groups_parent_none), {}, readOnly = true, enabled = enabled,
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).testTag("group-parent"),
             label = { Text(stringResource(R.string.muscle_groups_parent)) }, isError = form.hasInvalidParent,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-            supportingText = when {
-                !enabled -> ({ Text(stringResource(R.string.muscle_groups_parent_locked)) })
-                form.hasInvalidParent -> ({ Text(stringResource(R.string.muscle_groups_parent_invalid)) })
-                form.parent != null -> ({ Text(stringResource(R.string.muscle_groups_parent_hint)) })
-                else -> null
-            })
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) })
         ExposedDropdownMenu(open, { open = false }) {
             (listOf<MuscleGroupId?>(null) + options).forEach { group ->
                 DropdownMenuItem({ Text(group?.label() ?: stringResource(R.string.muscle_groups_parent_none)) }, { open = false; onChange(group) },
                     modifier = Modifier.testTag("group-parent-${group?.key ?: "none"}"))
             }
         }
-    }
+    } }
 }
 
 @Composable

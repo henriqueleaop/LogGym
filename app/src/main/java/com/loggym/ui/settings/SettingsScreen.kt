@@ -54,7 +54,7 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                 FormGroup(stringResource(R.string.settings_training)) {
                     FormDropdownRow(stringResource(R.string.settings_workout_order), WorkoutOrder.entries.map { it to stringResource(it.label()) },
                         settings.workoutOrder, !blocked, "settings-order", { "settings-order-${it.name}" }, stringResource(R.string.settings_workout_order_help),
-                        viewModel::setWorkoutOrder)
+                        onSelect = viewModel::setWorkoutOrder)
                     FormSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
                         !blocked, "settings-prefill", viewModel::setPrefill)
                     FormSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,
@@ -65,7 +65,7 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                         settings.themeMode, !blocked, "settings-theme", { "settings-theme-${it.name}" }, onSelect = viewModel::setTheme)
                     FormDropdownRow(stringResource(R.string.settings_week_start), WeekStart.entries.map { it to stringResource(it.label()) },
                         settings.weekStart, !blocked, "settings-week", { "settings-week-${it.key}" }, stringResource(R.string.settings_week_start_help),
-                        viewModel::setWeekStart)
+                        onSelect = viewModel::setWeekStart)
                 }
                 BackupSection(backup, !busy, viewModel::export, viewModel::writeExport, viewModel::importBackup,
                     viewModel::confirmImport, viewModel::cancelBackup, onNavigationLock = { backupLocked = it }) {

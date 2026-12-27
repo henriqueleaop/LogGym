@@ -1,5 +1,6 @@
 package com.loggym.ui.settings
 
+import com.loggym.ui.components.SupportedField
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -256,9 +257,10 @@ private fun NameDialog(current: String, format: BackupFileFormat, onDismiss: () 
         dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
         withKeyboard = true,
     ) {
-        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("auto-backup-name"), singleLine = true, isError = name == null,
-            suffix = { Text(format.extension) },
-            supportingText = if (name == null) { { Text(stringResource(R.string.auto_backup_file_name_error)) } } else null,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
+        SupportedField(if (name == null) stringResource(R.string.auto_backup_file_name_error) else null, isError = true) {
+            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("auto-backup-name"), singleLine = true, isError = name == null,
+                suffix = { Text(format.extension) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
+        }
     }
 }

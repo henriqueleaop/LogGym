@@ -1,5 +1,8 @@
 package com.loggym.ui.exercises.picker
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
+import com.loggym.ui.util.sortedByLabel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -25,22 +28,28 @@ import com.loggym.ui.components.LogGymDialog
 import com.loggym.ui.components.labelRes
 import com.loggym.ui.theme.LogGymSpacing
 
-/** UX-FB-42: a lista completa, na ordem em que a pessoa procura. */
+/** UX-FB-42: a lista completa. Dentro de cada grupo, a tela usa a ordem alfabética. */
 internal val equipmentGroups: List<Pair<Int, List<Equipment>>> = listOf(
     R.string.equipment_group_free to listOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.DUMBBELLS, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.PLATE),
     R.string.equipment_group_machines to listOf(Equipment.MACHINE, Equipment.SMITH, Equipment.CABLE, Equipment.CABLES),
     R.string.equipment_group_body to listOf(Equipment.BODYWEIGHT, Equipment.BAND, Equipment.ANKLE_WEIGHT),
 )
 
+@Composable
+private fun Iterable<Equipment>.alphabetical(): List<Equipment> = LocalResources.current.let { resources -> sortedByLabel { resources.getString(it.labelRes()) } }
+
 /** Título de um grupo de opções, com a ação dele na mesma linha: o que é ação nunca se mistura com o que é escolha. Sem largura para os dois, a ação desce. */
 @Composable
-internal fun ChoiceHeader(title: Int, action: Int? = null, actionTag: String = "", info: String? = null, onAction: () -> Unit = {}) =
+internal fun ChoiceHeader(title: Int, action: Int? = null, actionTag: String = "", info: String? = null, actionIcon: ImageVector? = null, onAction: () -> Unit = {}) =
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(title), Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
             if (info != null) InfoTip(stringResource(title), info)
         }
-        if (action != null) TextButton(onAction, Modifier.testTag(actionTag), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(action)) }
+        if (action != null) TextButton(onAction, Modifier.testTag(actionTag), contentPadding = PaddingValues(horizontal = 8.dp)) {
+            if (actionIcon != null) { Icon(actionIcon, contentDescription = null, Modifier.size(18.dp)); Spacer(Modifier.width(LogGymSpacing.extraSmall)) }
+            Text(stringResource(action))
+        }
     }
 
 /**
@@ -60,7 +69,8 @@ internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag
             else -> null
         }) { choosing = true }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            shown.forEach { option ->
+            // "Não informado" não é um equipamento: fica no fim.
+            (shown.filterNotNull().alphabetical() + shown.filter { it == null }).forEach { option ->
                 ChoiceChip(option == family, { if (option != family) onSelect(option) },
                     label = { Text(stringResource(option?.labelRes() ?: R.string.picker_no_equipment)) }, modifier = Modifier.testTag("$tag-${option?.key ?: "none"}"))
             }
@@ -122,7 +132,7 @@ internal fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Bool
             groups.filter { it.second.isNotEmpty() }.forEach { (title, equipments) ->
                 Text(stringResource(title), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary)
-                equipments.forEach { option(it) }
+                equipments.alphabetical().forEach { option(it) }
             }
         }
     }

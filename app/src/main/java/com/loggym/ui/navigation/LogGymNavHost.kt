@@ -247,7 +247,10 @@ fun LogGymNavHost(
                 if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) navController.navigate(it)
             }
             com.loggym.ui.exercises.ExerciseBaseScreen(onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
-                onEditExercise = { open(ExerciseEditorRoute(it)) }, onCreateVariation = { open(ExerciseEditorRoute(baseKey = entry.toRoute<ExerciseBaseRoute>().baseKey)) })
+                onEditExercise = { open(ExerciseEditorRoute(it)) }, onCreateVariation = { open(ExerciseEditorRoute(baseKey = entry.toRoute<ExerciseBaseRoute>().baseKey)) },
+                onOpenStatistics = { exercise ->
+                    if (navController.currentBackStackEntry == entry) navController.navigate(ExerciseHistoryRoute(exercise.id, exercise.name, exercise.trackingType.name)) { launchSingleTop = true }
+                })
         }
         composable<ExerciseEditorRoute> { entry ->
             ExerciseEditorScreen(onBack = navigateBack, onManageGroups = {

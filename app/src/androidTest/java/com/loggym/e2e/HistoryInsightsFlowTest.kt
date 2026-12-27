@@ -122,7 +122,7 @@ class HistoryInsightsFlowTest {
         compose.onNode(hasText("Panturrilha S17") and hasClickAction()).performClick()
         waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()
-        waitTag("exercise-history-tab-PROGRESS"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected()
+        waitTag("exercise-history-quick"); compose.onNodeWithTag("exercise-history-tab-RECORDS").assertDoesNotExist()
         waitTag("progress-chart"); capture("09-evolucao")
         compose.onNodeWithTag("progress-value").assert(hasText("60 kg"))
         compose.onNodeWithTag("progress-chart").performScrollTo().performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
@@ -130,6 +130,17 @@ class HistoryInsightsFlowTest {
         waitTag("chart-callout"); compose.onNodeWithTag("chart-callout").assert(!hasText("60 kg", substring = true)); capture("09b-ponto")
         compose.onNodeWithTag("progress-value").assert(hasText("60 kg"))
         compose.clickNode("Volume"); capture("10-evolucao-volume")
+
+        // As estatísticas completas abrem em tela própria, e Voltar retorna à visão rápida.
+        compose.onNodeWithTag("exercise-history-full").assertIsDisplayed().performClick()
+        waitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-quick").assertDoesNotExist()
+        compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected(); capture("10b-completas")
+        compose.onNodeWithTag("exercise-history-tab-SESSIONS").performClick(); waitTag("exercise-sessions")
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        waitTag("exercise-history-quick"); compose.onNodeWithTag("exercise-screen").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Fechar histórico").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-history-quick").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-base-list").assertIsDisplayed()
     }
 
     /** RF-268 a RF-270: datas no Histórico e na edição de um treino, e as rodas do calendário mensal. */

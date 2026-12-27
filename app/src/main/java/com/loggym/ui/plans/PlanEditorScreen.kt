@@ -1,5 +1,7 @@
 package com.loggym.ui.plans
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -859,17 +861,17 @@ private fun WorkoutExerciseRow(
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         @Composable
-                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) = DropdownMenuItem(
+                        fun option(label: Int, icon: androidx.compose.ui.graphics.painter.Painter, action: () -> Unit) = DropdownMenuItem(
                             text = { Text(resources.getString(label)) },
                             leadingIcon = { Icon(icon, contentDescription = null) },
                             onClick = { menu = false; action() },
                         )
                         // Cadastro global; a meta desta ocorrência abre pelo toque na linha.
-                        option(R.string.ui_editar_exercicio, Icons.Filled.Edit, action = onEditExercise)
-                        option(R.string.replace_variation_menu, Icons.Filled.Refresh, action = onReplaceVariation)
-                        option(R.string.replace_exercise_menu, Icons.Filled.Refresh, action = onReplace)
-                        if (onMoveToWorkout != null) option(R.string.move_exercise_menu, Icons.AutoMirrored.Filled.ArrowForward, action = onMoveToWorkout)
-                        option(R.string.remove_exercise_menu, Icons.Filled.Delete, action = onRemove)
+                        option(R.string.ui_editar_exercicio, rememberVectorPainter(Icons.Filled.Edit), action = onEditExercise)
+                        option(R.string.replace_variation_menu, painterResource(R.drawable.ic_tune), action = onReplaceVariation)
+                        option(R.string.replace_exercise_menu, painterResource(R.drawable.ic_swap), action = onReplace)
+                        if (onMoveToWorkout != null) option(R.string.move_exercise_menu, rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowForward), action = onMoveToWorkout)
+                        option(R.string.remove_exercise_menu, rememberVectorPainter(Icons.Filled.Delete), action = onRemove)
                     }
                 }
             }
@@ -980,15 +982,16 @@ private fun WorkoutEditDialog(
         dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
         withKeyboard = true,
     ) {
-        OutlinedTextField(
-            value = dialog.name,
-            onValueChange = onNameChange,
-            placeholder = { Text(nameLabel) },
-            singleLine = true,
-            isError = dialog.showBlankError,
-            supportingText = if (dialog.showBlankError) ({ Text(stringResource(R.string.ui_informe_um_nome)) }) else null,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
-        )
+        SupportedField(if (dialog.showBlankError) stringResource(R.string.ui_informe_um_nome) else null, isError = true) {
+            OutlinedTextField(
+                value = dialog.name,
+                onValueChange = onNameChange,
+                placeholder = { Text(nameLabel) },
+                singleLine = true,
+                isError = dialog.showBlankError,
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
+            )
+        }
         Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
         WorkoutColorGrid(dialog.color, dialog.planColors, onColorChange, onCustom = { customColor = true })
     }

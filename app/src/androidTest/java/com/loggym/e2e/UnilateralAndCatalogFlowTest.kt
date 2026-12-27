@@ -193,12 +193,22 @@ class UnilateralAndCatalogFlowTest {
         compose.activityRule.scenario.recreate(); waitTag("exercise-row-$bench")
         // Sair da biblioteca não tira do plano: a variação só muda de lugar na tela do pai.
         compose.onNodeWithTag("exercise-row-$bench").performClick()
-        compose.waitForNode("Exercício nativo"); compose.clickNode("Remover da biblioteca"); compose.clickNode("Fechar")
+        compose.waitForNode("Exercício nativo")
+        // A observação abre por cima dos detalhes e volta a eles; o contador alinha com a borda do campo.
+        compose.onNodeWithTag("exercise-details-note").performScrollTo().performClick(); waitTag("user-note-field")
+        compose.onNodeWithTag("user-note-field").performTextReplacement("furo 3"); capture("08c-observacao")
+        assertEquals(compose.onNodeWithTag("user-note-field").fetchSemanticsNode().boundsInRoot.left,
+            compose.onNodeWithTag("user-note-field-counter").fetchSemanticsNode().boundsInRoot.left, 1f)
+        compose.onNodeWithTag("user-note-save").performClick()
+        compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first() }.single { it.id == bench }.userNote == "furo 3" }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("user-note-field").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-details-note").assert(hasText("furo 3")); capture("08d-detalhes")
+        compose.onNodeWithTag("exercise-library-toggle").performScrollTo().performClick().assertIsOff(); compose.clickNode("Fechar")
         waitTag("base-others"); assertTrue(compose.onAllNodesWithTag("exercise-row-$bench").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("base-others").performClick(); waitTag("exercise-row-$bench"); capture("08b-fora-da-biblioteca")
         assertEquals(3, runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size })
         compose.onNodeWithTag("exercise-row-$bench").performClick()
-        compose.clickNode("Salvar na biblioteca"); compose.clickNode("Fechar")
+        toggle("exercise-library-toggle"); compose.clickNode("Fechar")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-others").fetchSemanticsNodes().isEmpty() }
         androidx.test.espresso.Espresso.pressBack(); waitTag("exercise-library-list")
 
@@ -319,9 +329,14 @@ class UnilateralAndCatalogFlowTest {
         fun choose(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
         library()
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("Leg press"); compose.hideKeyboard(); compose.openBase("Leg press")
-        waitTag("base-note"); compose.onNodeWithTag("base-note").performClick(); waitTag("base-note-field")
-        compose.onNodeWithTag("base-note-field").performTextReplacement("pés no alto"); compose.onNodeWithTag("base-note-save").performClick()
+        waitTag("base-note"); compose.onNodeWithTag("base-note").performClick(); waitTag("user-note-field")
+        compose.onNodeWithTag("user-note-save").assertIsNotEnabled()
+        compose.onNodeWithTag("user-note-field").performTextReplacement("pés no alto"); compose.onNodeWithTag("user-note-save").performClick()
         compose.waitForNode("pés no alto"); compose.hideKeyboard(); capture("22-observacao-do-pai")
+        // Editar abre com o cursor no fim, e Apagar só existe para o que já foi gravado.
+        compose.onNodeWithTag("base-note").performClick(); waitTag("user-note-delete"); compose.waitForNode("Editar observação")
+        compose.onNodeWithTag("user-note-field").performTextInput(" e juntos"); compose.onNodeWithTag("user-note-field").assert(hasText("pés no alto e juntos"))
+        compose.clickNode("Cancelar"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("user-note-field").fetchSemanticsNodes().isEmpty() }
         compose.pressBackWhenWindowFocused(); waitTag("exercise-library-list")
 
         tab("plans"); compose.onNodeWithTag("plans-subtab-plans").performClick(); compose.clickNode("Plano S18")

@@ -1,5 +1,6 @@
 package com.loggym.ui.components
 
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -60,10 +61,10 @@ internal fun FormActionRow(title: String, enabled: Boolean, onClick: () -> Unit,
     }
 }
 
-/** Escolha única em um menu, com o valor atual na linha. Sem largura para os dois, o valor desce. */
+/** Escolha única em um menu, com o valor atual na linha. Sem largura para os dois, o valor desce. O que cria uma opção ([isAction]) vem com "+" e separado das demais. */
 @Composable
 internal fun <T> FormDropdownRow(title: String, options: List<Pair<T, String>>, selected: T, enabled: Boolean, tag: String,
-    optionTag: (T) -> String, help: String? = null, onSelect: (T) -> Unit) {
+    optionTag: (T) -> String, help: String? = null, isAction: (T) -> Boolean = { false }, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
         FormValueRow(title, options.first { it.first == selected }.second, enabled, tag, help, Icons.Filled.ArrowDropDown, Role.DropdownList) { open = true }
@@ -71,8 +72,10 @@ internal fun <T> FormDropdownRow(title: String, options: List<Pair<T, String>>, 
         Box(Modifier.align(Alignment.BottomEnd)) {
             DropdownMenu(open && enabled, { open = false }) {
                 options.forEach { (option, label) ->
+                    if (isAction(option)) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DropdownMenuItem({ Text(label) }, { open = false; if (option != selected) onSelect(option) },
                         Modifier.testTag(optionTag(option)).semantics { this.selected = option == selected },
+                        leadingIcon = if (isAction(option)) ({ Icon(Icons.Filled.Add, contentDescription = null) }) else null,
                         trailingIcon = if (option != selected) null else ({ Icon(Icons.Filled.Check, contentDescription = null) }))
                 }
             }
