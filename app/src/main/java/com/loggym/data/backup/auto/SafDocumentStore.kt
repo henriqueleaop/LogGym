@@ -100,7 +100,7 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
      */
     private suspend fun <T> io(uri: String, block: suspend () -> T): T = withContext(Dispatchers.IO) {
         try { block() } catch (error: CancellationException) { throw error }
-        catch (error: SecurityException) { 
+        catch (error: SecurityException) {
             throw DestinationException(if (hasPermission(uri)) AutoBackupFailure.WRITE_FAILED else AutoBackupFailure.ACCESS_LOST, error)
         }
     }

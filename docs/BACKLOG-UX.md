@@ -20,9 +20,9 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados, ainda sem versão
+## Implementados na 1.0.0
 
-Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, não integrada. [Homologação](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) pendente.
+Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, contida na seguinte. [Homologação](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) pendente.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, não integrada. [Homolo
 | UX-FB-40 (Henrique) | Versões do plano e comparação com a meta de cada época | [Versões do plano](decisoes/versoes-do-plano.md) |
 | UX-FB-41 (Henrique) | Ordem dos treinos na tela inicial. [Pedido](historico/BACKLOG-UX-REGISTROS.md#ordenação-personalizada-dos-treinos-henrique-25122026) | [Ordem dos treinos](decisoes/ordem-dos-treinos.md) |
 
-Branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, sobre a anterior e também não integrada. [Homologação](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) pendente.
+Branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, sobre a anterior, com um PR só para as duas. [Homologação](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) pendente.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
