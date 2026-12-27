@@ -1,8 +1,10 @@
 # Catálogo de exercícios
 
-**Vigente: v7**, de 26/12/2026, que só acrescenta a [classificação por subgrupo](detalhes-do-exercicio-e-resumo.md#subgrupos-novos) à v6, de 25/12/2026, com 48 exercícios pai e 357 variações comuns ([regras](exercicios-pai-e-variacoes.md) e [lista](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md)). `families.tsv` deu lugar a `bases.tsv` e `variations.tsv`.
+**Vigente: v8**, de 27/12/2026, só com exercícios de força: 35 exercícios pai e 288 variações comuns ([regras](exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força)).
 
-Antes dela, a v5, de 24/12/2026, com 421 variações na biblioteca e 234 retiradas ([regras e lista](catalogo-e-busca.md)). O texto abaixo descreve a v4; o que mudou está na tabela de campos e na decisão da v5.
+Antes dela, a v7, de 26/12/2026, que só acrescenta a [classificação por subgrupo](detalhes-do-exercicio-e-resumo.md#subgrupos-novos) à v6, de 25/12/2026, com 48 exercícios pai e 357 variações comuns ([regras](exercicios-pai-e-variacoes.md) e [lista](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md)). `families.tsv` deu lugar a `bases.tsv` e `variations.tsv`.
+
+Antes delas, a v5, de 24/12/2026, com 421 variações na biblioteca e 234 retiradas ([regras e lista](catalogo-e-busca.md)). O texto abaixo descreve a v4; o que mudou está na tabela de campos e na decisão da v5.
 
 Documento trazido do commit `128ce96`, de Henrique Leão, e atualizado na [S18](S18-refinamentos-treino-catalogo.md). O catálogo v4, da 0.8.1, não tem exercícios novos: só troca o equipamento de dez variações para "duas polias" ([regra e lista](duas-polias.md)).
 

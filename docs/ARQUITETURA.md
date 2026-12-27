@@ -62,7 +62,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - Um único plano ativo e um único rascunho são garantidos pelos repositórios dentro das transações.
 - `sessions.status` vale `DRAFT` ou `COMPLETED`. Finalizar remove séries não concluídas e exercícios sem séries e atualiza o status atomicamente. Descartar remove o rascunho.
 - Desde a S15, sessões concluídas permitem editar horários, editar/adicionar/remover séries, alternar o registro parcial e excluir o treino. A S16 acrescentou anotação por exercício no patch 0.6.1. A S17 acrescentou incluir, trocar e reordenar exercícios e desfazer a exclusão, com a cópia só em memória. As operações respeitam os filtros por status e o coordenador. [Decisão S15](decisoes/S15-historico.md).
-- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v7 oferece 48 exercícios pai com 357 variações comuns, lidos de arquivos TSV. Uma variação só ocupa linha em `exercises` quando é usada ou salva ([regra](decisoes/exercicios-pai-e-variacoes.md)). NativeCatalogSync alinha os nativos a ele na criação, abertura e restauração do banco, de forma idempotente, menos nos campos alterados pelo usuário (`exercises.overrides`, S21) e em um nome já usado por outro exercício.
+- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v8 oferece 35 exercícios pai com 288 variações comuns, lidos de arquivos TSV. Uma variação só ocupa linha em `exercises` quando é usada ou salva ([regra](decisoes/exercicios-pai-e-variacoes.md)). NativeCatalogSync alinha os nativos a ele na criação, abertura e restauração do banco, de forma idempotente, menos nos campos alterados pelo usuário (`exercises.overrides`, S21) e em um nome já usado por outro exercício.
 
 ### Treino planejado e busca
 
@@ -132,7 +132,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | 0.9.2 | v12 | v12 | Treino planejado, hora da série e grupo principal de um personalizado; ausentes nos arquivos anteriores |
 | Sem versão definida | v13 | v13 | Versões do plano, os sete dias de início da semana e ordem dos treinos; arquivos anteriores começam com uma versão do plano ativo |
 | Sem versão definida | v14 | v14 | Exercícios pai e variações, catálogo v6; o arquivo leva só os exercícios gravados |
-| Sem versão definida | v15 | v15 | Observação do exercício pai (`exercise_base_notes`), detalhes da máquina e catálogo v7 com mais subgrupos |
+| Sem versão definida | v15 | v15 | Observação do exercício pai (`exercise_base_notes`), detalhes da máquina e catálogo v8, com mais subgrupos e só exercícios de força |
 
 - [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→14, sem fallback destrutivo.
 - [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v15 e importa v2–v15 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; exercícios de v2–v13 por `ExerciseBaseConversion`, a mesma regra da 13→14; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.

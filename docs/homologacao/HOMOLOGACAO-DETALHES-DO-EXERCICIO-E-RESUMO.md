@@ -27,9 +27,24 @@ Faça um backup manual antes. Um backup feito nesta versão não abre nas anteri
 | D19 | Cadastre outro com Unilateral, Máquina, Dorsais e Bíceps | Cada linha mostra o valor escolhido; em Grupos musculares aparecem só os dois, com o principal marcado |
 | D20 | No mesmo cadastro, gire o aparelho antes de salvar | Nada se perde |
 | D21 | Edite um exercício nativo | Exercício pai, Variação e Tipo de registro aparecem sem permitir troca |
-| D22 | Adicione um exercício e toque em "Definir meta" | Abre a meta, com o nome da variação; "Usar padrão" preenche tudo |
-| D23 | Na meta, digite as séries e volte pelo gesto; depois avance de novo | A variação continua escolhida e as séries continuam digitadas |
+| D22 | Adicione um exercício e toque em "Definir meta" | Abre a meta, com o nome da variação e o padrão já marcado |
+| D23 | Na meta, troque as séries e volte pelo gesto; depois avance de novo | A variação e as séries continuam escolhidas |
 | D24 | Toque em cada "i" da folha | A explicação abre sobre a tela e fecha com outro toque |
 | D25 | Use "Trocar variação" em um exercício do plano | Sem etapa de meta: "Trocar" confirma direto, com o aviso de que a meta continua |
 | D26 | Em Estatísticas, Músculos, troque o período e depois escolha datas | O botão mostra sempre o que está valendo |
 | D27 | Escolha uma "Versão do plano" e toque no "X" | O período vai aos dias da versão; o "X" volta à meta de cada época |
+| D28 | Na biblioteca, procure "prancha", "oblíquo" e "infra" | Todos abrem Abdominal, com o tipo já escolhido |
+| D29 | Procure os exercícios que você faz hoje e depois "esteira" | Os seus aparecem; cardio não |
+| D30 | Se você usava um abdominal antigo, abra o histórico dele | Os mesmos treinos e valores de antes |
+| D31 | No Início, ordene por "Há mais tempo sem treinar" e conclua o primeiro treino | A divisão vai para o fim da fila, e o cartão mostra a data |
+| D32 | Conclua outro treino como parcial | A divisão não muda de lugar |
+| D33 | Exporte um backup. Em Ajustes, toque em "Limpar histórico" e cancele com LIMPAR digitado | Nada é apagado; ao abrir de novo, o campo está vazio |
+| D34 | Com o backup automático completo ligado e um treino em andamento, limpe o histórico | O histórico fica vazio; planos, exercícios e o treino em andamento continuam; o backup automático fica pausado |
+| D35 | Importe o backup do D33 | O histórico volta |
+| D36 | Adicione Remada e escolha "Baixa". Troque a pegada para "Supinada" | O nome muda; equipamento e execução continuam |
+| D37 | Ainda na Remada, troque para "Curvada" e depois para "Serrote" | A pegada supinada continua na Curvada; no Serrote, a escolha de pegada some |
+| D38 | Defina a meta 4 × 6–8 com 2 min sem usar o teclado | Três toques e Adicionar; o plano mostra a meta certa |
+| D39 | Em Repetições, toque em "Outro" e aumente o mínimo até passar do máximo | O máximo acompanha |
+| D40 | No plano, toque em um exercício e troque a meta | A mesma folha, com os valores atuais marcados |
+| D41 | Em Planos, toque em "Usar um plano pronto" e marque cada plano | As divisões aparecem no plano marcado; nada é criado antes de confirmar |
+| D42 | Em um aparelho sem dados do LogGym, abra o app | Boas-vindas com os quatro planos; "Pular" entra sem criar plano |

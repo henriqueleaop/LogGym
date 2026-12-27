@@ -11,7 +11,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | Aplicativo | 0.10.0 / versionCode 15 no código |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
 | Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 no código atual, com migrações sequenciais de 1 a 15 |
-| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 no código atual; catálogo nativo v5 na 0.10.0 e v7 no código atual; backup automático (S19) |
+| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 no código atual; catálogo nativo v5 na 0.10.0 e v8 no código atual; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 

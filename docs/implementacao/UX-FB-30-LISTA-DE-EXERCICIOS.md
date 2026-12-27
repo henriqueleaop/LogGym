@@ -1,6 +1,6 @@
 # Lista de exercícios pai e variações (UX-FB-30)
 
-**Lista aprovada pelo Henrique em 25/12/2026.** Fonte do catálogo v6.
+**Lista aprovada pelo Henrique em 25/12/2026.** Fonte do catálogo v6. O [catálogo v8](../decisoes/exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força) retirou parte dela.
 
 | | Hoje | Proposta |
 | --- | --- | --- |

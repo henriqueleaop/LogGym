@@ -17,7 +17,7 @@ Faça um backup manual antes. O APK de debug só instala por cima de outro APK d
 | # | Passo | Esperado |
 | --- | --- | --- |
 | E04 | Em uma divisão, adicione um exercício, busque "Rosca" e toque em Rosca | Folha com variação, equipamento, execução e meta |
-| E05 | Escolha Martelo, "Ver todos" em Equipamento, Kettlebell, "Usar padrão" e Adicionar | Entra no plano como "Rosca martelo com kettlebell" |
+| E05 | Escolha Martelo, "Ver todos" em Equipamento, Kettlebell, Definir meta e Adicionar | Entra no plano como "Rosca martelo com kettlebell" |
 | E06 | Abra Rosca na biblioteca | A variação está em "Fora da biblioteca" |
 | E07 | Repita o E04 com Martelo e dois halteres, ligando "Salvar na biblioteca" | Entra no plano e aparece em "Variações salvas" |
 | E08 | Busque "rosca martelo" | Rosca abre com Martelo escolhido |

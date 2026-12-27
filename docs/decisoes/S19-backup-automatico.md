@@ -34,7 +34,7 @@ O backup automático grava uma cópia `.loggym` em um destino escolhido pela pes
 - **Textos:** o sucesso é "Arquivo gravado no destino", nunca "enviado ao Drive", porque o seletor não informa quando o upload termina. A tela avisa que o arquivo não é criptografado e contém treinos, anotações e, no modo completo, o treino em andamento.
 - **Situações:** desligado; escolha onde gravar; gravando; pausado após a restauração; acesso perdido; destino não encontrado; nome já usado na pasta; falha (com nova tentativa automática); aguardando conexão, rede sem cobrança ou carregador; há alterações para gravar; arquivo gravado; ligado sem arquivo ainda.
 - **Nome ocupado na pasta** por um arquivo que o app não criou: a automação para e oferece "Alterar nome" ou "Substituir arquivo". Substituir pede confirmação e explica que o arquivo antigo vira cópia anterior (ou é apagado, se nenhuma cópia é mantida).
-- **Após restaurar** um backup, a gravação fica pausada até "Gravar dados restaurados". Restauração desfeita por falha não pausa.
+- **Após restaurar** um backup ou [limpar o histórico](configuracoes-e-janelas.md#limpar-histórico), a gravação fica pausada até "Gravar dados atuais" (até 27/12/2026, "Gravar dados restaurados"). Restauração desfeita por falha não pausa.
 
 ## Regras
 

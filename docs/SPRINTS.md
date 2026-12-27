@@ -424,7 +424,7 @@ UX-FB-30, do Rhuan e do Henrique, com plano e lista de exercícios aprovados pel
 - **Biblioteca:** [48 exercícios pai](decisoes/exercicios-pai-e-variacoes.md) no lugar de 421 linhas; as variações ficam dentro de cada um.
 - **Plano, treino e histórico:** variação, equipamento, execução e meta em uma só folha, com opção de salvar na biblioteca.
 - **Dados:** Room **v14**, backup público **v14** e catálogo **v6**. Arquivos v2–v13 continuam importáveis; versões anteriores do app não abrem o v14.
-- **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
+- **Versão:** não definida. Push da branch autorizado pelo Henrique em 27/12/2026; PR, merge e release sem autorização registrada.
 - **Verificação:** [registro de implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
 
 ## Subgrupos, máquinas, observações e resumo do treino
@@ -432,9 +432,12 @@ UX-FB-30, do Rhuan e do Henrique, com plano e lista de exercícios aprovados pel
 UX-FB-42, pedido pelo Henrique em 26/12/2026, na mesma branch dos exercícios pai.
 
 - **Músculos:** [19 subgrupos novos](decisoes/detalhes-do-exercicio-e-resumo.md), sem mudar os totais dos grupos.
+- **Catálogo:** [só exercícios de força](decisoes/exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força), com 35 exercícios pai, 288 variações, um único Abdominal e a [pegada separada da variação](decisoes/exercicios-pai-e-variacoes.md#pegada-separada-da-variação).
+- **Início e Configurações:** [fila por tempo sem treinar](decisoes/ordem-dos-treinos.md) e [Limpar histórico](decisoes/configuracoes-e-janelas.md#limpar-histórico) (UX-FB-43), com os grupos reordenados.
+- **Meta e planos:** [meta em toques](decisoes/detalhes-do-exercicio-e-resumo.md#meta-em-toques), já com o padrão marcado; [boas-vindas e planos prontos](decisoes/configuracoes-e-janelas.md#boas-vindas-e-planos-prontos) refeitos.
 - **Exercícios:** placas, anilhas e lados independentes como variações, observação por exercício e por variação, e lista completa de equipamentos no lugar de "Outro".
 - **Telas:** ordenação do Início em um ícone e [cadastro de exercício](decisoes/detalhes-do-exercicio-e-resumo.md#tela-de-cadastro) refeito em linhas; escolha de exercício em [duas etapas](decisoes/detalhes-do-exercicio-e-resumo.md#folha-em-duas-etapas) e [período das Estatísticas](decisoes/estatisticas-interacao-e-dialogos.md#período-e-lista-de-músculos) em um botão.
 - **Treino:** tela de resumo ao concluir, com volume, recordes e evolução. Corrige o fechamento do app ao iniciar o descanso logo depois de abrir o treino.
-- **Dados:** Room **v15**, backup público **v15** e catálogo **v7**. Arquivos v2–v14 continuam importáveis; versões anteriores do app não abrem o v15.
-- **Versão:** não definida. Push, PR, merge e release sem autorização registrada.
+- **Dados:** Room **v15**, backup público **v15** e catálogo **v8**. Arquivos v2–v14 continuam importáveis; versões anteriores do app não abrem o v15.
+- **Versão:** não definida. Push da branch autorizado pelo Henrique em 27/12/2026; PR, merge e release sem autorização registrada.
 - **Verificação:** [registro de implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).

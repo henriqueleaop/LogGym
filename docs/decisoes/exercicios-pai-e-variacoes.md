@@ -1,6 +1,6 @@
 # Exercícios pai e variações
 
-UX-FB-30, registrado pelo Rhuan em 21/12/2026 e pedido de novo pelo Henrique em 25/12/2026, com plano e [lista de exercícios](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) aprovados pelo Henrique na mesma data. As opções "Outro" e "Criar outra" foram trocadas em 26/12/2026 pela [lista completa e por "Nova"](detalhes-do-exercicio-e-resumo.md#escolha-das-opções). Muda o Room (v14), o backup (v14) e o catálogo (v6).
+UX-FB-30, registrado pelo Rhuan em 21/12/2026 e pedido de novo pelo Henrique em 25/12/2026, com plano e [lista de exercícios](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) aprovados pelo Henrique na mesma data. As opções "Outro" e "Criar outra" foram trocadas em 26/12/2026 pela [lista completa e por "Nova"](detalhes-do-exercicio-e-resumo.md#escolha-das-opções). Muda o Room (v14), o backup (v14) e o catálogo (v6). Desde 27/12/2026 vale o [catálogo v8](#catálogo-v8-só-exercícios-de-força).
 
 ## Problema
 
@@ -37,6 +37,44 @@ O registro do Rhuan previa pais mais estreitos (Supino reto, Supino inclinado) e
 6. No histórico, a escolha é a mesma, sem a meta.
 
 A variação e o lugar dela no plano ou no treino são gravados na mesma transação. A escolha sobrevive à rotação e ao processo encerrado.
+
+## Catálogo v8: só exercícios de força
+
+Pedido do Henrique em 27/12/2026: limpar mais a base, conferir os principais exercícios de musculação, agrupar os abdominais e retirar o cardio. De 48 para **35** exercícios pai e de 357 para **288** variações comuns.
+
+| Tema | Regra |
+| --- | --- |
+| Abdominais | Oito exercícios pai viraram um, **Abdominal**, com 20 tipos: supra, infra, oblíquo, prancha, elevação de pernas, roda, Pallof press e outros |
+| Cardio | Saem esteira, bicicleta, elíptico, escada, remo ergométrico e pular corda |
+| Outras saídas | Variações com elástico e miniband e as quase repetidas ou de pouco uso, como dead bug, terra no Smith e agachamento na caixa |
+| Entradas | Puxada por trás da cabeça, Crucifixo inclinado na polia, Rosca inversa com barra W, Abdominal remador e quatro opções de pegada em supino e remada |
+| Pegada | Escolha [separada da variação](#pegada-separada-da-variação) |
+| Busca | Nomes usados na academia: supino articulado, pulley frente, remada serrote, tríceps banco, manguito e outros |
+| Muitos tipos | Acima de 12, a escolha da variação é um menu, e não uma fila de botões |
+
+### Pegada separada da variação
+
+Pedido do Henrique em 27/12/2026. "Baixa", "Baixa pegada aberta" e "Baixa supinada" eram três botões entre as variações da Remada. Agora a variação é **Baixa**, e a pegada aparece logo abaixo.
+
+| Escolha | Onde aparece |
+| --- | --- |
+| Pegada | Supino reto, inclinado e vertical; Puxada frontal; Barra fixa; Remada curvada, baixa e sentada; Desenvolvimento sentado; Rosca Scott; Tríceps na polia; Pullover com braços estendidos |
+| Posição dos pés | Leg press 45° |
+| Altura da polia | Crossover |
+| Onde | Elevação de pernas e de joelhos |
+
+- Só aparece onde há mais de uma opção. Rosca martelo e Rosca inversa continuam como variações, porque são nomes que todos usam.
+- Trocar a pegada mantém equipamento e execução. Trocar a variação mantém a pegada, se ela existir na nova.
+- **Cada pegada continua com histórico, recordes e evolução próprios.** A separação é só na tela: o tipo gravado, as chaves e os dados não mudam, e não há mudança no Room nem no backup.
+- `variations.tsv` ganhou `movement`, `detail_kind` e `detail`. No cadastro, a pegada é uma linha abaixo de Variação.
+
+### Regras de atualização
+
+- Quem já usa um exercício retirado continua com ele, com plano, histórico e evolução. Os retirados também podem ser recriados pela escolha livre.
+- Ao atualizar ou importar um arquivo, os abdominais antigos passam para o pai único. Nenhum histórico é unido. A observação de um pai antigo passa para as variações dele que não ultrapassem os 80 caracteres.
+- `exercises.tsv` guarda o pai e o tipo publicados até a v7, em `published_parent` e `published_variation`. As assinaturas v1–v7 continuam as mesmas.
+- **Fora desta versão:** barra fixa e paralelas no gravitron. Nelas o peso é ajuda, e anotá-lo como carga distorceria volume e recordes.
+- Falta a revisão por profissional de educação física.
 
 ## Biblioteca e cadastro
 

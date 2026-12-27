@@ -383,7 +383,7 @@ Origem: [registro da decisão S1-04](docs/decisoes/S1-04.md). Os itens marcados 
 | **RF-140** | A carga aceita até 2 casas decimais, digitada com vírgula ou ponto e exibida no formato pt-BR, sem zeros à direita. | `[D]` |
 | **RF-141** | Não há limite superior de regra para carga, repetições executadas, séries ou repetições prescritas. | `[D]` |
 | **RF-142** | O descanso aceita segundos inteiros de 0 a 600, por digitação ou botões de ±15 sem arredondamento (refinamento S4). | `[D]` |
-| **RF-143** | Ao adicionar um exercício a uma divisão, a configuração começa vazia; o padrão (3 séries, 8–12 repetições, 90 s) só é aplicado por escolha do usuário. | `[D]` |
+| **RF-143** | Ao adicionar um exercício a uma divisão, a configuração começa no padrão (3 séries, 8–12 repetições ou 30 s, 90 s de descanso), marcado na tela e alterável em um toque. | `[D]` |
 | **RF-144** | Os planos pré-definidos são PPL, Upper/Lower, Bro Split e Full Body 3x, com 4 a 6 exercícios e 12 a 20 séries por treino. | `[D]` |
 | **RF-145** | Escolher o mesmo template mais de uma vez gera instâncias distintas e totalmente editáveis. | `[D]` |
 | **RF-146** | Ao criar um plano a partir de template fora do onboarding, o sistema pergunta se o novo plano deve ser ativado. | `[D]` |
@@ -662,9 +662,9 @@ Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-i
 | RF-284 | O gráfico semanal do músculo mostra a meta de cada semana. |
 | RF-285 | O backup leva as versões do plano. Arquivos anteriores começam com uma versão do plano ativo. |
 | RF-286 | O início da semana pode ser qualquer um dos sete dias. |
-| RF-287 | Configurações reúne as opções em Geral, Treino, e Dados e backup. |
+| RF-287 | Configurações reúne as opções em Treino, Geral, Backup e Apagar dados. |
 | RF-288 | Janelas e folhas inferiores têm o mesmo canto, margens e posição das ações. |
-| RF-289 | A tela inicial mostra as divisões na ordem do plano, com as concluídas na semana por último ou em ordem alfabética, sem alterar o plano. A escolha também aparece em Configurações e vai no backup. |
+| RF-289 | A tela inicial mostra as divisões na ordem do plano, com as concluídas na semana por último, a partir da que está há mais tempo sem treino ou em ordem alfabética, sem alterar o plano. A escolha também aparece em Configurações e vai no backup. |
 
 Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos treinos](docs/decisoes/ordem-dos-treinos.md), [Configurações e janelas](docs/decisoes/configuracoes-e-janelas.md).
 
@@ -685,5 +685,7 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-300 | O exercício pai e a variação aceitam uma observação opcional, mostrada durante o treino. |
 | RF-301 | A escolha mostra os equipamentos comuns para o tipo e dá acesso à lista completa, organizada por categoria. |
 | RF-302 | Ao concluir um treino, um resumo mostra duração, séries, volume dos últimos treinos da divisão, recordes e a evolução de cada exercício. |
+| RF-303 | A pessoa pode apagar todos os treinos concluídos, depois de ver o que será apagado, receber a oferta de um backup e digitar uma palavra. Planos, exercícios e o treino em andamento continuam. |
+| RF-304 | Limpar o histórico pausa o backup automático completo até a pessoa confirmar, para a última cópia não ser trocada por uma vazia. |
 
 Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md) e [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md).

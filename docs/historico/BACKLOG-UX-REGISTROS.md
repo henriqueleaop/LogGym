@@ -584,6 +584,12 @@ Registrado como UX-FB-41. O UX-FB-40 já está em uso na branch das versões do 
 >
 > Objetivo: proporcionar maior flexibilidade e personalização na organização dos treinos, facilitando a visualização das atividades pendentes e permitindo que cada usuário organize sua rotina da maneira que preferir.
 
+Complemento de 27/12/2026:
+
+> deve haver uma opção de ordenação em que não leva em conta a semana, mas sim ordena de modo que os concluidos recentes vão pro final e os que foram concluidos mais no passado para o início, entendeu? tipo, eu concluo o push hoje e ele vai pro final da fila, a reordenando. então amanhã, o primeiro treino vai ser o que eu fiquei a mais tempo sem concluir
+
+Virou a opção [Há mais tempo sem treinar](../decisoes/ordem-dos-treinos.md).
+
 #### Situação atual
 
 A "tela de Treino" foi entendida como a tela inicial (aba Início), que lista as divisões do plano ativo na ordem do plano. Essa é a ordem padrão. Os cartões não indicam se a divisão já foi feita.
@@ -623,3 +629,29 @@ Complemento de 27/12/2026, com capturas da folha de variação e de Estatística
 > dê uma limpada nesses textos. acho que pra ter melhor UX/UI, vale a pena simplificar, usar hint com tooltip explicativo, coisas do tipo. a interface tem que ser a mais intuitiva possível sem ficar poluída. talvez colocar mais um step na parte de atribuição de exercício. sei lá, você é melhor que eu então ache a melhor solução possível. essa parte de selecionar o período nas estatísticas está estranha também, melhore
 
 A folha passou a ter [duas etapas](../decisoes/detalhes-do-exercicio-e-resumo.md#folha-em-duas-etapas), e o período virou [um botão](../decisoes/estatisticas-interacao-e-dialogos.md#período-e-lista-de-músculos).
+
+Complemento do mesmo dia:
+
+> limpe ainda mais a base e verifique se contempla os principais exercícios de musculação. pode agrupar abdominais e incluir tiop específico na veriação. escada e esteira também não faz sentido. acho que remo também não. a ideia é realmente ser mais voltado a exercícios de força
+
+Resultado no [catálogo v8](../decisoes/exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força). Bicicleta, elíptico e pular corda saíram pelo mesmo motivo.
+
+### Limpar histórico (Henrique, 27/12/2026)
+
+Registrado como UX-FB-43.
+
+> inclua um botão de "autodestruição" nas configurações bem protegido, obviamente. é pra ser um "Limpa Histórico". organize a tela de configurações da melhor maneira possível e entenda onde é o lugar ideal para incluir essa opção
+
+Regras em [Configurações](../decisoes/configuracoes-e-janelas.md#limpar-histórico).
+
+Complementos do mesmo dia, com capturas das duas telas:
+
+> aplique os mesmo principios de UX/UI nessa tela de boas-vindas. ta uma bosta
+
+> ta meio feinha essa lista de plano prontos. dá um tapa
+
+Resultado em [boas-vindas e planos prontos](../decisoes/configuracoes-e-janelas.md#boas-vindas-e-planos-prontos).
+
+> deixe a parte de atribuição melhor, semelhante a como ta a parte de criação de variação. ta muito ruim desse jeito. também facilite e melhore a UX enormemenete. atualmente tem que clicar no input e digitar as séries. deveria ter como fazer isso mais raído e e de forma intuitiva. revise as variações. a pegada, dependendo do exercício, pode ser algo a parte.
+
+Resultado em [meta em toques](../decisoes/detalhes-do-exercicio-e-resumo.md#meta-em-toques) e [pegada separada](../decisoes/exercicios-pai-e-variacoes.md#pegada-separada-da-variação).

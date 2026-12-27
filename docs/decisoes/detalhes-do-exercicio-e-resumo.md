@@ -62,6 +62,24 @@ Complemento de 27/12/2026. O Henrique pediu menos texto, explicações sob deman
 - As explicações ficam no ícone "i": histórico por combinação, carga por halter ou polia, lados independentes, salvar na biblioteca, participação de uma variação existente e descanso entre lados. Erros e impedimentos continuam à vista.
 - A janela de editar a meta usa os mesmos campos.
 
+## Meta em toques
+
+UX-FB-43, pedido do Henrique em 27/12/2026. Antes, era preciso tocar em cada campo e digitar.
+
+| Campo | Opções em um toque |
+| --- | --- |
+| Séries | 1 a 5 |
+| Repetições | Faixas de 4–6 a 15–20 ou, em "Fixas", de 5 a 20 |
+| Duração | De 20 s a 1:30 |
+| Descanso | De 30 s a 3 min |
+| Descanso entre lados | Sem, 5, 10, 15 e 30 s |
+
+- **A meta já começa em 3 × 8–12, ou 3 × 30 s, com 1:30 de descanso.** Quem usa o padrão só toca em Adicionar. Isso substitui a RF-143, que começava vazia e exigia tocar em "Usar padrão".
+- **Outro** abre − e + ao lado do número, que ainda pode ser digitado. Um valor fora das opções já abre assim.
+- Nos toques, mínimo e máximo nunca se invertem: um acompanha o outro.
+- Editar a meta no plano usa a mesma folha, no lugar da janela com campos.
+- As validações continuam as mesmas. Valem para o que for digitado.
+
 ## Tela de cadastro
 
 Refeita em 26/12/2026: o Henrique achou ruim a tela anterior, uma sequência longa de botões de opção. As regras do cadastro não mudaram.
@@ -100,6 +118,7 @@ Concluir abre a tela de resumo. **Concluir** ou Voltar leva ao Início, e **Ver 
 
 - **Room 14→15:** só cria `exercise_base_notes`, com a chave do pai e o texto. Nenhuma linha existente muda. Excluir um pai criado pela pessoa apaga a observação dele.
 - **Catálogo v7:** `exercises.tsv` ganha `groups_before_parts`, com a classificação publicada até a v6. As assinaturas v1–v6 são as mesmas.
+- **Catálogo v8:** desde 27/12/2026, [só exercícios de força](exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força). A tabela de classificação abaixo é a da v7.
 - **Backup v15:** leva as observações dos pais. Arquivos v2–v14 continuam importáveis. O arquivo é recusado se citar um pai inexistente ou trouxer observação vazia ou longa demais. Versões anteriores do app não abrem arquivos v15.
 
 ## Classificação do catálogo

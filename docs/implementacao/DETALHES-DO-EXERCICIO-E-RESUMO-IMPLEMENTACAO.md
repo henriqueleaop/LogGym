@@ -86,6 +86,29 @@ Complemento de 27/12/2026, na mesma branch. Não muda dados, backup nem regras d
 - **Falha isolada:** em uma rodada parcial, com o lint em paralelo, `libraryUsesSharedCreationAndPreservesQueryAfterCancelSaveAndRecreation` excedeu o tempo de espera. Passou nas rodadas seguintes, sem mudança.
 - **Telas revistas:** 411 dp escuro, 411 dp claro com fonte 1,3× e 320 dp com fontes 1,3× (claro) e 2× (escuro).
 
+## Catálogo v8, fila, Limpar histórico, planos prontos, meta e pegada
+
+Complemento de 27/12/2026 (UX-FB-42 e UX-FB-43), na mesma branch. Muda o catálogo; não muda o Room (v15) nem o backup (v15).
+
+- **Catálogo:** 288 variações oferecidas em 35 exercícios pai. `NativeCatalogSync` e `ExerciseBaseConversion` levam os abdominais antigos ao pai único, ao atualizar e ao importar.
+- **Pegada:** `VariationDetail` divide o tipo em movimento e opção só na apresentação. `VariationOptions.movements` alimenta a folha e o cadastro.
+- **Meta:** `ExerciseTargetSheet`, comum à escolha e à edição no plano. `TargetForm.suggested` traz o padrão marcado.
+- **Limpar histórico:** `SessionRepository.clearHistory`, que pausa o backup automático completo antes de apagar.
+- **Boas-vindas e planos prontos:** `PlanTemplateChoice`, comum às duas telas.
+
+| Verificação, em 27/12/2026 | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 27 avisos |
+| `testDebugUnitTest` | 781 testes, 0 falhas, 3 ignorados (geradores de demonstração, carga e massa manual) |
+| Suíte instrumentada, 320×640 dp e 411 dp | 363 de 365 em cada tamanho. As duas falhas eram dos testes novos ou adaptados desta rodada |
+| Classes com as duas falhas, corrigidas | 16 de 16 em cada tamanho |
+
+- **As duas falhas:** um teste esperava 10 repetições fixas, e o app mantém o máximo da faixa; o outro procurava "Máquina" entre os equipamentos da Remada baixa. Só os testes mudaram, então a suíte inteira não foi repetida.
+- **Mutações:** sete regras quebradas de propósito, todas detectadas: fila sem a data, abdominais sem conversão, backup automático sem pausa, contagem do que foi apagado, pegada ao trocar de variação, faixa invertida e padrão da meta.
+- **Uso:** atualização por cima da versão anterior com 202 treinos e 2.960 séries iguais; limpeza e nova importação; importação da massa manual, com 47 treinos.
+- **Telas revistas:** 411 dp escuro, 320 dp claro com fonte 1,3× e 320 dp escuro com fonte 2×.
+- **Ambiente:** emuladores com API 37. A CI usa API 35.
+
 ## Limites
 
 - TalkBack, aparelho físico e revisão da classificação por profissional de educação física estão no [roteiro](../homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).

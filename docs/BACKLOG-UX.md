@@ -37,6 +37,7 @@ Branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, sobre a anterior e também
 | ID | Entrega | Decisão |
 | --- | --- | --- |
 | UX-FB-30 (Rhuan e Henrique) | Biblioteca de exercícios pai, com variação, equipamento, execução e meta na mesma escolha. [Registro original](historico/BACKLOG-UX-REGISTROS.md#reorganização-do-catálogo-e-seleção-de-variações-na-prescrição-rhuan-21122026) | [Exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md) |
+| UX-FB-43 (Henrique) | Limpar histórico, protegido; Configurações, boas-vindas e planos prontos refeitos; meta em toques e pegada separada. [Pedido](historico/BACKLOG-UX-REGISTROS.md#limpar-histórico-henrique-27122026). [Homologação](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) pendente | [Configurações](decisoes/configuracoes-e-janelas.md#limpar-histórico) |
 | UX-FB-42 (Henrique) | Mais subgrupos, detalhes da máquina, observações, opções sem "Outro" e tela de resumo ao concluir. [Pedido](historico/BACKLOG-UX-REGISTROS.md#subgrupos-máquinas-observações-e-resumo-do-treino-henrique-26122026). [Homologação](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) pendente | [Subgrupos, máquinas, observações e resumo](decisoes/detalhes-do-exercicio-e-resumo.md) |
 
 ## Implementados na 0.10.0
