@@ -167,6 +167,9 @@ interface SessionDao {
     @Query("DELETE FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
     suspend fun deleteCompleted(sessionId: Long): Int
 
+    @Query("DELETE FROM sessions WHERE status = 'COMPLETED'")
+    suspend fun deleteAllCompleted(): Int
+
     @Transaction
     @Query("SELECT * FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
     suspend fun getCompletedWithExercises(sessionId: Long): SessionWithExercises?

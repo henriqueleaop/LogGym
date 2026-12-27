@@ -41,7 +41,7 @@
     <string name="auto_backup_status_disabled">Desligado</string>
     <string name="auto_backup_status_no_destination">Escolha onde gravar</string>
     <string name="auto_backup_status_running">Gravando…</string>
-    <string name="auto_backup_status_restore">Pausado após a restauração. Para voltar a gravar, confirme que o destino pode receber os dados restaurados.</string>
+    <string name="auto_backup_status_restore">Pausado porque os dados foram restaurados ou apagados. Para voltar a gravar, confirme que o destino pode receber os dados atuais.</string>
     <string name="auto_backup_status_access_lost">O LogGym perdeu o acesso ao destino. Escolha o destino novamente.</string>
     <string name="auto_backup_status_missing">O destino não foi encontrado. Confira se ele ainda existe ou escolha outro.</string>
     <string name="auto_backup_status_name_taken">Já existe nesta pasta um arquivo com o nome escolhido. Use outro nome ou substitua o arquivo.</string>
@@ -102,7 +102,7 @@
     <string name="auto_backup_charging_help">Não vale para “Fazer backup agora”.</string>
     <string name="auto_backup_privacy_full">O arquivo não é criptografado e contém seus treinos, anotações e o treino em andamento. Quem tiver acesso ao destino poderá ler tudo.</string>
     <string name="auto_backup_privacy_without_history">O arquivo não é criptografado e contém seus planos, exercícios, anotações e configurações. Quem tiver acesso ao destino poderá ler tudo.</string>
-    <string name="auto_backup_confirm_restored">Gravar dados restaurados</string>
+    <string name="auto_backup_confirm_restored">Gravar dados atuais</string>
     <string name="auto_backup_replace">Substituir arquivo</string>
     <string name="auto_backup_replace_title">Substituir o arquivo existente?</string>
     <string name="auto_backup_replace_text">“%1$s” passará a receber os backups. O arquivo atual será guardado como cópia anterior até o limite de cópias ser atingido.</string>
@@ -385,10 +385,32 @@
     <string name="settings_title">Configurações</string>
     <string name="settings_general">Geral</string>
     <string name="settings_theme">Tema</string>
-    <string name="settings_data">Dados e backup</string>
+    <string name="settings_data">Backup</string>
+    <string name="settings_erase">Apagar dados</string>
+    <string name="clear_history">Limpar histórico</string>
+    <string name="clear_history_empty">Nenhum treino no histórico</string>
+    <string name="clear_history_title">Limpar todo o histórico?</string>
+    <string name="clear_history_keeps">Continuam: planos, exercícios, observações, configurações e o treino em andamento.</string>
+    <string name="clear_history_auto_backup">O backup automático fica pausado até você confirmar, para não substituir a última cópia.</string>
+    <string name="clear_history_export">Exportar backup antes</string>
+    <string name="clear_history_word">LIMPAR</string>
+    <string name="clear_history_type">Digite %1$s para confirmar</string>
+    <string name="clear_history_confirm">Limpar histórico</string>
+    <plurals name="clear_history_count">
+        <item quantity="one">%1$d treino concluído</item>
+        <item quantity="other">%1$d treinos concluídos</item>
+    </plurals>
+    <plurals name="clear_history_done">
+        <item quantity="one">Histórico limpo: %1$d treino apagado</item>
+        <item quantity="other">Histórico limpo: %1$d treinos apagados</item>
+    </plurals>
+    <plurals name="clear_history_text">
+        <item quantity="one">%1$d treino concluído, de %2$s, será apagado, com séries, recordes e evolução. Não é possível desfazer.</item>
+        <item quantity="other">%1$d treinos concluídos, de %2$s a %3$s, serão apagados, com séries, recordes e evolução. Não é possível desfazer.</item>
+    </plurals>
     <string name="sheet_close">Fechar</string>
     <string name="settings_week_start">Início da semana</string>
-    <string name="settings_week_start_help">Vale para o calendário e os filtros do histórico e para as estatísticas.</string>
+    <string name="settings_week_start_help">Vale para o histórico e as estatísticas.</string>
     <string name="week_start_sunday">Domingo</string>
     <string name="week_start_monday">Segunda-feira</string>
     <string name="week_start_tuesday">Terça-feira</string>
@@ -398,7 +420,7 @@
     <string name="week_start_saturday">Sábado</string>
     <string name="settings_training">Treino</string>
     <string name="settings_workout_order">Ordem dos treinos</string>
-    <string name="settings_workout_order_help">Vale para a tela inicial e não altera o plano.</string>
+    <string name="settings_workout_order_help">Muda só a tela inicial, não o plano.</string>
     <string name="workout_order_plan">Ordem do plano</string>
     <string name="workout_order_done_last">Concluídos por último</string>
     <string name="workout_order_queue">Há mais tempo sem treinar</string>
@@ -542,7 +564,7 @@
     <string name="plan_apply_to_draft_reorder">A ordem dos exercícios de %1$s foi alterada. Deseja atualizar a ordem também no treino atual?</string>
     <string name="plan_apply_to_draft_rename">A divisão foi renomeada para %1$s. Deseja atualizar o nome também no treino atual?</string>
     <string name="rest_sound_label">Som ao concluir descanso</string>
-    <string name="rest_sound_help">Reproduz um aviso sonoro curto quando o temporizador de descanso termina.</string>
+    <string name="rest_sound_help">Toca um aviso curto quando o tempo termina.</string>
     <string name="rest_skipped_feedback">Descanso pulado.</string>
     <string name="session_finished_feedback">Treino concluído.</string>
     <string name="session_discarded_feedback">Treino descartado.</string>

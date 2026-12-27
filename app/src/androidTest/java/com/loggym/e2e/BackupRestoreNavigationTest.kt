@@ -37,15 +37,15 @@ class BackupRestoreNavigationTest {
         hilt.inject()
         file = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "s7-navigation.loggym")
         compose.waitUntil(15000) {
-            if (compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isEmpty()) {
                 val lists = compose.onAllNodes(hasScrollAction())
                 repeat(lists.fetchSemanticsNodes().size) { index ->
-                    runCatching { lists[index].performScrollToNode(hasText("Pular por enquanto")) }
+                    runCatching { lists[index].performScrollToNode(hasText("Pular")) }
                 }
             }
-            compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Pular por enquanto").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Pular").assertIsDisplayed().performClick()
         runBlocking { plans.createPlan("Plano original S7") }
     }
     @After fun cleanup() { engine.checkpoint = {}; file.delete() }
@@ -135,10 +135,10 @@ class BackupRestoreNavigationTest {
         val original = documents.named(name)!!
         restore(BackupMode.FULL)
         tab("settings")
-        compose.waitForNode("Pausado após a restauração. Para voltar a gravar, confirme que o destino pode receber os dados restaurados.")
+        compose.waitForNode("Pausado porque os dados foram restaurados ou apagados. Para voltar a gravar, confirme que o destino pode receber os dados atuais.")
         assertArrayEquals(original, documents.named(name))
         compose.onNodeWithTag("auto-backup-configure").performScrollTo().performClick()
-        compose.clickNode("Gravar dados restaurados")
+        compose.clickNode("Gravar dados atuais")
         compose.waitForNode("Arquivo gravado no destino")
         assertFalse(original.contentEquals(documents.named(name)))
         compose.clickNode("Voltar")

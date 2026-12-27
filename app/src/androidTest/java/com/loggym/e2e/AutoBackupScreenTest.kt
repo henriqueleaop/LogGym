@@ -194,7 +194,7 @@ class AutoBackupScreenTest {
     @Test fun restoredDataIsSentOnlyAfterConfirmation() {
         withDestination(); controller.state.update { it.copy(confirmRestored = true) }; open()
         compose.onNodeWithText("Fazer backup agora").assertDoesNotExist(); assertTrue(controller.calls.isEmpty())
-        compose.clickNode("Gravar dados restaurados")
+        compose.clickNode("Gravar dados atuais")
         compose.waitUntil(5_000) { controller.calls == listOf("confirm", "now") }
     }
 

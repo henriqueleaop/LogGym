@@ -79,4 +79,21 @@ class SettingsViewModelTest {
         fail = false; vm.retry()
         assertEquals(ThemeMode.DARK, vm.uiState.awaitFirst { it.settings != null }.settings!!.themeMode)
     }
+
+    @Test fun clearHistoryReportsWhatWasErasedAndSurvivesAFailure() = runTest {
+        var fail = true
+        val first = java.time.Instant.parse("2026-01-05T10:00:00Z"); val last = java.time.Instant.parse("2026-03-09T10:00:00Z")
+        val rows = kotlinx.coroutines.flow.MutableStateFlow(listOf(last, first).mapIndexed { i, at ->
+            com.loggym.domain.model.SessionSummary(i + 1L, "Plano", "A", at, at) })
+        val sessions = object : com.loggym.StubSessionRepository() {
+            override fun observeHistory() = rows
+            override suspend fun clearHistory(): Int { if (fail) throw java.io.IOException(); return rows.value.size.also { rows.value = emptyList() } }
+        }
+        val vm = SettingsViewModel(FakeUserPreferences(), sessions = sessions)
+        assertEquals(HistoryTotals(2, first, last), vm.history.awaitFirst { it != null })
+        vm.clearHistory(); vm.operationFailed.awaitFirst { it }; vm.busy.awaitFirst { !it }
+        assertNull(vm.clearedWorkouts.value); assertEquals(2, vm.history.value!!.workouts)
+        fail = false; vm.clearHistory()
+        assertEquals(2, vm.clearedWorkouts.awaitFirst { it != null }); assertEquals(HistoryTotals(), vm.history.awaitFirst { it?.workouts == 0 })
+    }
 }

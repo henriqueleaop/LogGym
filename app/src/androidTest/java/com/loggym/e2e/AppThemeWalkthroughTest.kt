@@ -36,7 +36,7 @@ class AppThemeWalkthroughTest {
     private var theme = "light"
     private lateinit var planName: String
 
-    @Before fun setup() { hilt.inject(); waitFor("Bem-vindo ao LogGym") }
+    @Before fun setup() { hilt.inject(); waitFor("Escolha seu plano") }
     @Test fun lightScreensPreserveMixedWorkoutAndNavigation() = inspect(ThemeMode.LIGHT)
     @Test fun darkScreensPreserveMixedWorkoutAndNavigation() = inspect(ThemeMode.DARK)
     private fun inspect(mode: ThemeMode) {
@@ -64,7 +64,7 @@ class AppThemeWalkthroughTest {
             // Stable historical date and Home time; business persistence is unchanged.
             database.openHelper.writableDatabase.execSQL("UPDATE sessions SET started_at = 1793102400000, finished_at = CASE WHEN status = 'COMPLETED' THEN 1793104200000 ELSE NULL END")
         }
-        click("Pular por enquanto"); waitFor("Treino em andamento"); capture("02-home")
+        click("Pular"); waitFor("Treino em andamento"); capture("02-home")
         tab("plans"); waitFor(planName); capture("03-plans")
         click(planName); waitFor("Adicionar divisão"); capture("04-plan-editor"); back()
         compose.onNodeWithTag("plans-subtab-exercises").performClick().assertIsSelected()
@@ -74,7 +74,7 @@ class AppThemeWalkthroughTest {
         tab("history"); openLatestHistoryMonth(); waitFor("Força e estabilidade"); capture("07-history")
         click("Força e estabilidade"); waitFor("Detalhes do treino"); capture("08-history-detail"); back()
         tab("settings"); waitFor("Geral"); capture("09-settings")
-        compose.scrollToNode("Dados e backup"); capture("10-backup")
+        compose.scrollToNode("Apagar dados"); capture("10-backup")
         click("Sobre backup e restauração"); capture("11-backup-info"); click("Entendi")
         click("Exportar backup"); capture("12-export-dialog"); back()
         tab("home"); click("Retomar"); waitFor("Editar série 1 de Supino com halteres A5")

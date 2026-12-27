@@ -19,6 +19,8 @@ import com.loggym.ui.components.LoadingState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.domain.backup.BackupFileFormat
+import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.WeekStart
 import com.loggym.domain.model.WorkoutOrder
@@ -34,9 +36,13 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val failed by viewModel.operationFailed.collectAsStateWithLifecycle()
     val backup by viewModel.backupState.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val cleared by viewModel.clearedWorkouts.collectAsStateWithLifecycle()
+    val automatic by autoBackup.uiState.collectAsStateWithLifecycle()
     var backupLocked by remember { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
     val blocked = busy || backup.busy || backup.step in setOf(com.loggym.domain.backup.BackupStep.PREVIEW, com.loggym.domain.backup.BackupStep.DESTINATION)
-    RootNavigationLock(blocked || backupLocked || failed)
+    RootNavigationLock(blocked || backupLocked || clearing || failed)
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
@@ -44,13 +50,7 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
             if (state.failed) LoadError(viewModel::retry)
             else if (state.settings == null) LoadingState()
             state.settings?.let { settings ->
-                FormGroup(stringResource(R.string.settings_general)) {
-                    FormDropdownRow(stringResource(R.string.settings_theme), ThemeMode.entries.map { it to stringResource(it.label()) },
-                        settings.themeMode, !blocked, "settings-theme", { "settings-theme-${it.name}" }, onSelect = viewModel::setTheme)
-                    FormDropdownRow(stringResource(R.string.settings_week_start), WeekStart.entries.map { it to stringResource(it.label()) },
-                        settings.weekStart, !blocked, "settings-week", { "settings-week-${it.key}" }, stringResource(R.string.settings_week_start_help),
-                        viewModel::setWeekStart)
-                }
+                // Do que mais se ajusta ao que quase nunca se usa; o que apaga dados fica por último e isolado.
                 FormGroup(stringResource(R.string.settings_training)) {
                     FormDropdownRow(stringResource(R.string.settings_workout_order), WorkoutOrder.entries.map { it to stringResource(it.label()) },
                         settings.workoutOrder, !blocked, "settings-order", { "settings-order-${it.name}" }, stringResource(R.string.settings_workout_order_help),
@@ -60,10 +60,21 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                     FormSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,
                         !blocked, "settings-rest-sound", viewModel::setRestSound)
                 }
+                FormGroup(stringResource(R.string.settings_general)) {
+                    FormDropdownRow(stringResource(R.string.settings_theme), ThemeMode.entries.map { it to stringResource(it.label()) },
+                        settings.themeMode, !blocked, "settings-theme", { "settings-theme-${it.name}" }, onSelect = viewModel::setTheme)
+                    FormDropdownRow(stringResource(R.string.settings_week_start), WeekStart.entries.map { it to stringResource(it.label()) },
+                        settings.weekStart, !blocked, "settings-week", { "settings-week-${it.key}" }, stringResource(R.string.settings_week_start_help),
+                        viewModel::setWeekStart)
+                }
                 BackupSection(backup, !busy, viewModel::export, viewModel::writeExport, viewModel::importBackup,
                     viewModel::confirmImport, viewModel::cancelBackup, onNavigationLock = { backupLocked = it }) {
                     AutoBackupRow(autoBackup, enabled = !blocked && !backupLocked, onConfigure = onConfigureAutoBackup)
                 }
+                ClearHistorySection(history, cleared, enabled = !blocked && !backupLocked,
+                    pausesAutoBackup = automatic.overview?.state?.config?.let { it.destination != null && it.mode == BackupMode.FULL } == true,
+                    onExport = { viewModel.export(BackupMode.FULL, BackupFileFormat.LOGGYM) }, onClear = { viewModel.clearHistory() },
+                    onNavigationLock = { clearing = it })
             }
         }
     }

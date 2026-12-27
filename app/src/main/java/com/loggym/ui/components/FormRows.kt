@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -46,15 +47,18 @@ internal fun FormSwitchRow(title: String, help: String, checked: Boolean, enable
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 
-/** Abre uma tela, uma janela ou um campo. [leading] mostra a situação, quando há uma. */
+/** Abre uma tela, uma janela ou um campo. [leading] mostra a situação, quando há uma. [destructive] usa a cor de erro, para o que apaga dados. */
 @Composable
 internal fun FormActionRow(title: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-    leading: (@Composable () -> Unit)? = null, icon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, details: @Composable ColumnScope.() -> Unit = {}) =
+    leading: (@Composable () -> Unit)? = null, icon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    destructive: Boolean = false, details: @Composable ColumnScope.() -> Unit = {}) {
+    val erases = destructive && enabled
     FormRow(modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
         leading?.invoke()
-        FormText(title, enabled, Modifier.weight(1f), details)
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        FormText(title, enabled, Modifier.weight(1f), if (erases) MaterialTheme.colorScheme.error else null, details)
+        Icon(icon, contentDescription = null, tint = if (erases) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
 
 /** Escolha única em um menu, com o valor atual na linha. Sem largura para os dois, o valor desce. */
 @Composable
@@ -106,8 +110,8 @@ private fun FormRow(modifier: Modifier, content: @Composable RowScope.() -> Unit
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium), content = content)
 
 @Composable
-private fun FormText(title: String, enabled: Boolean, modifier: Modifier, details: @Composable ColumnScope.() -> Unit) = Column(modifier) {
+private fun FormText(title: String, enabled: Boolean, modifier: Modifier, color: Color? = null, details: @Composable ColumnScope.() -> Unit) = Column(modifier) {
     Text(title, style = MaterialTheme.typography.bodyLarge,
-        color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        color = color ?: if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
     details()
 }

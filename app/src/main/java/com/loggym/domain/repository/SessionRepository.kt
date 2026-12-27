@@ -160,6 +160,12 @@ interface SessionRepository {
     /** Encerra a possibilidade de desfazer a última exclusão. */
     fun forgetDeletedSession() = Unit
 
+    /**
+     * Apaga todos os treinos concluídos e devolve quantos eram. Planos, exercícios e o treino em andamento ficam. Não há como
+     * desfazer; o backup automático fica pausado até a pessoa confirmar, para a cópia que existe não ser trocada por uma vazia.
+     */
+    suspend fun clearHistory(): Int = 0
+
     /** Acrescenta um exercício a um treino concluído, com uma série de valores ausentes; retorna o id dessa série. */
     suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = null
 

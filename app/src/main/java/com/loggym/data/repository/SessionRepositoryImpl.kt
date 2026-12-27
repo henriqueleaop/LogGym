@@ -38,6 +38,12 @@ import com.loggym.domain.repository.SessionRepository
 import com.loggym.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import com.loggym.domain.backup.BackupMode
+import com.loggym.domain.backup.auto.AutoBackupRules
+import com.loggym.domain.backup.auto.AutoBackupStore
+import com.loggym.domain.backup.auto.NoAutoBackupStore
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import com.loggym.domain.rest.NoOpRestTimerController
 import com.loggym.domain.rest.RestTimerController
 import kotlinx.coroutines.flow.map
@@ -55,6 +61,7 @@ class SessionRepositoryImpl @Inject constructor(
     private val coordinator: PersistenceCoordinator = PersistenceCoordinator(),
     private val draftTimerStore: DraftTimerStore = NoOpDraftTimerStore,
     private val restTimerController: RestTimerController = NoOpRestTimerController,
+    private val autoBackup: AutoBackupStore = NoAutoBackupStore,
 ) : SessionRepository {
     private val variations = VariationStore(database)
 
@@ -764,6 +771,21 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     override fun forgetDeletedSession() { lastDeleted = null }
+
+    override suspend fun clearHistory(): Int {
+        var removed = 0
+        // Durável antes de apagar, como na restauração: se o app fechar no meio, a cópia do destino continua protegida.
+        autoBackup.update(AutoBackupRules::restoreStarted)
+        try {
+            coordinator.write { withContext(NonCancellable) { removed = sessionDao.deleteAllCompleted(); lastDeleted = null } }
+        } finally {
+            // "Sem histórico" não leva treinos, então o arquivo do destino não perde nada.
+            withContext(NonCancellable) {
+                autoBackup.update { AutoBackupRules.restoreFinished(it, removed > 0 && it.config.mode == BackupMode.FULL) }
+            }
+        }
+        return removed
+    }
 
     override suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = addCompletedExercise(sessionId, ExerciseChoice.Existing(exerciseId))
 
