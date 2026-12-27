@@ -69,7 +69,9 @@ class SeedDataTest {
             }
             assertTrue(base.key, base.types.none { it.id !in base.details && base.details.values.any { d -> d.movement == it.name } })
         }
-        assertEquals(setOf("Tradicional", "Aberta", "Triângulo", "Supinada", "Neutra"),
+        // "Tradicional" não diz qual é a pegada.
+        assertTrue(NativeExercises.bases.none { base -> base.details.values.any { it.name == "Tradicional" } })
+        assertEquals(setOf("Pronada", "Aberta", "Triângulo", "Supinada", "Neutra"),
             NativeExercises.basesByKey.getValue("puxada_vertical").details.values.map { it.name }.toSet())
     }
 

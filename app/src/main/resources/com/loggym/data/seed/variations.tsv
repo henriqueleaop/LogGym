@@ -1,9 +1,9 @@
 base_key	key	name	movement	detail_kind	detail
-supino	reto	Reto	Reto	GRIP	Tradicional
-supino	inclinado	Inclinado	Inclinado	GRIP	Tradicional
+supino	reto	Reto	Reto	GRIP	Pronada
+supino	inclinado	Inclinado	Inclinado	GRIP	Pronada
 supino	inclinado_pegada_neutra	Inclinado pegada neutra	Inclinado	GRIP	Neutra
 supino	declinado	Declinado			
-supino	vertical	Vertical	Vertical	GRIP	Tradicional
+supino	vertical	Vertical	Vertical	GRIP	Pronada
 supino	vertical_pegada_neutra	Vertical pegada neutra	Vertical	GRIP	Neutra
 supino	convergente	Convergente			
 supino	pegada_fechada	Pegada fechada	Reto	GRIP	Fechada
@@ -24,9 +24,9 @@ mergulho	paralelas	Paralelas
 mergulho	banco	Banco			
 mergulho	maquina	Máquina			
 pullover	tradicional	Tradicional			
-pullover	bracos_estendidos	Braços estendidos	Braços estendidos	GRIP	Barra
+pullover	bracos_estendidos	Braços estendidos	Braços estendidos	GRIP	Barra reta
 pullover	bracos_estendidos_com_corda	Braços estendidos com corda	Braços estendidos	GRIP	Corda
-puxada_vertical	frontal	Frontal	Frontal	GRIP	Tradicional
+puxada_vertical	frontal	Frontal	Frontal	GRIP	Pronada
 puxada_vertical	pegada_aberta	Pegada aberta	Frontal	GRIP	Aberta
 puxada_vertical	triangulo	Triângulo	Frontal	GRIP	Triângulo
 puxada_vertical	supinada	Supinada	Frontal	GRIP	Supinada
@@ -45,7 +45,7 @@ remada	serrote	Serrote
 remada	cavalinho	Cavalinho			
 remada	cavalinho_com_apoio	Cavalinho com apoio			
 remada	apoiada_no_banco	Apoiada no banco			
-remada	sentada	Sentada	Sentada	GRIP	Tradicional
+remada	sentada	Sentada	Sentada	GRIP	Pronada
 remada	sentada_pegada_neutra	Sentada pegada neutra	Sentada	GRIP	Neutra
 remada	sentada_pegada_aberta	Sentada pegada aberta	Sentada	GRIP	Aberta
 remada	alta_costas	Alta (costas)			
@@ -54,7 +54,7 @@ remada	invertida	Invertida
 encolhimento	tradicional	Tradicional			
 extensao_lombar	banco_romano	Banco romano			
 extensao_lombar	maquina	Máquina			
-desenvolvimento	sentado	Sentado	Sentado	GRIP	Tradicional
+desenvolvimento	sentado	Sentado	Sentado	GRIP	Pronada
 desenvolvimento	em_pe_militar	Em pé (militar)			
 desenvolvimento	pegada_neutra	Pegada neutra	Sentado	GRIP	Neutra
 desenvolvimento	arnold	Arnold			
@@ -82,7 +82,7 @@ rosca_de_biceps	spider	Spider
 rosca_de_biceps	inversa	Inversa			
 rosca_de_biceps	bayesian	Bayesian			
 rosca_de_biceps	polia_alta	Polia alta			
-extensao_de_triceps	polia	Polia	Polia	GRIP	Tradicional
+extensao_de_triceps	polia	Polia	Polia	GRIP	Barra reta
 extensao_de_triceps	corda	Corda	Polia	GRIP	Corda
 extensao_de_triceps	barra_v	Barra V	Polia	GRIP	Barra V
 extensao_de_triceps	supinado	Supinado	Polia	GRIP	Supinada
@@ -114,7 +114,7 @@ afundo_e_passada	passada	Passada
 afundo_e_passada	lateral	Lateral			
 afundo_e_passada	cruzado	Cruzado			
 subida_no_banco	tradicional	Tradicional			
-leg_press	45	45°	45°	FEET	Tradicional
+leg_press	45	45°	45°	FEET	Centralizados
 leg_press	45_pes_afastados	45° pés afastados	45°	FEET	Afastados
 leg_press	45_pes_proximos	45° pés próximos	45°	FEET	Próximos
 leg_press	45_pes_altos	45° pés altos	45°	FEET	Altos
