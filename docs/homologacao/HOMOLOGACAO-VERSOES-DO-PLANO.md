@@ -10,7 +10,7 @@ O APK de debug só instala por cima de outro APK de debug feito no mesmo computa
 | --- | --- | --- |
 | V01 | Em Estatísticas, Músculos, escolha datas de um mês passado e anote o valor do plano de Costas. No plano ativo, aumente as séries de um exercício de costas, faça um treino e volte às mesmas datas | O valor do plano daquele mês não mudou |
 | V02 | Escolha 7 dias | O plano já considera a meta nova nos dias em que ela vale |
-| V03 | Toque em "Comparar com" e escolha uma versão antiga | O período vai para as datas dela, e o plano usa as séries dela |
+| V03 | Toque em "Versão do plano" e escolha uma versão antiga | O período vai para as datas dela, e o plano usa as séries dela |
 | V04 | Com a versão escolhida, mude o período e abra Costas | A versão continua; o detalhe abre com a mesma escolha |
 | V05 | Limpe a comparação | Volta à meta de cada época |
 | V06 | No detalhe, toque em uma coluna do gráfico semanal | Mostra a semana, as séries e a meta daquela semana |
@@ -38,6 +38,6 @@ O APK de debug só instala por cima de outro APK de debug feito no mesmo computa
 
 | # | Passo | Esperado |
 | --- | --- | --- |
-| V16 | Com TalkBack, percorra Configurações, Comparar com, ordem dos treinos e o gráfico semanal | Cada controle diz o nome, o valor e o que faz |
+| V16 | Com TalkBack, percorra Configurações, Versão do plano, ordem dos treinos e o gráfico semanal | Cada controle diz o nome, o valor e o que faz |
 | V17 | Use o app em um aparelho físico, com fonte grande e tema escuro | Nada cortado ou sobreposto |
 | V18 | Restaure um backup da 0.10.0 | Os dados voltam. A tela informa desde quando há metas |

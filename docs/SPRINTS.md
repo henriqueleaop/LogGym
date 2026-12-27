@@ -433,7 +433,7 @@ UX-FB-42, pedido pelo Henrique em 26/12/2026, na mesma branch dos exercícios pa
 
 - **Músculos:** [19 subgrupos novos](decisoes/detalhes-do-exercicio-e-resumo.md), sem mudar os totais dos grupos.
 - **Exercícios:** placas, anilhas e lados independentes como variações, observação por exercício e por variação, e lista completa de equipamentos no lugar de "Outro".
-- **Telas:** ordenação do Início em um ícone e [cadastro de exercício](decisoes/detalhes-do-exercicio-e-resumo.md#tela-de-cadastro) refeito em linhas.
+- **Telas:** ordenação do Início em um ícone e [cadastro de exercício](decisoes/detalhes-do-exercicio-e-resumo.md#tela-de-cadastro) refeito em linhas; escolha de exercício em [duas etapas](decisoes/detalhes-do-exercicio-e-resumo.md#folha-em-duas-etapas) e [período das Estatísticas](decisoes/estatisticas-interacao-e-dialogos.md#período-e-lista-de-músculos) em um botão.
 - **Treino:** tela de resumo ao concluir, com volume, recordes e evolução. Corrige o fechamento do app ao iniciar o descanso logo depois de abrir o treino.
 - **Dados:** Room **v15**, backup público **v15** e catálogo **v7**. Arquivos v2–v14 continuam importáveis; versões anteriores do app não abrem o v15.
 - **Versão:** não definida. Push, PR, merge e release sem autorização registrada.

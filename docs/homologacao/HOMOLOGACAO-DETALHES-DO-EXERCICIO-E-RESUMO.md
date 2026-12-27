@@ -8,11 +8,11 @@ Faça um backup manual antes. Um backup feito nesta versão não abre nas anteri
 | --- | --- | --- |
 | D01 | Depois de atualizar, abra Estatísticas, Músculos | Os totais de cada grupo são os de antes; ao abrir um grupo, aparecem os subgrupos novos |
 | D02 | Adicione Leg press a uma divisão | Equipamento sem "Outro", com "Ver todos" ao lado |
-| D03 | Marque Anilhas e Lados independentes | O nome acompanha, e a folha avisa que é uma variação nova e que a carga é a de um lado |
+| D03 | Marque Anilhas e Lados independentes | O nome acompanha, e a folha avisa que é uma variação nova; o "i" de Lados independentes explica a carga |
 | D04 | Desmarque os dois | Volta à "Máquina" de antes, com o último treino |
 | D05 | Toque em "Ver todos" e escolha Kettlebell | A lista fecha, e Kettlebell aparece marcado entre as opções |
 | D06 | Toque em "Nova", ao lado de Variação | Campo de nome no lugar das opções; "Cancelar" volta a elas |
-| D07 | Use "Adicionar observação" em uma variação nova | A observação aparece no treino, sob a prescrição |
+| D07 | Em uma variação nova, abra "Mais detalhes" e escreva uma observação | A observação aparece no treino, sob a prescrição |
 | D08 | Na biblioteca, abra Supino e adicione uma observação | Aparece no treino em qualquer variação de Supino |
 | D09 | Treine a máquina com lados independentes, 20 kg × 10 | O volume da série é 400 kg |
 | D10 | Conclua um treino com um recorde | O resumo mostra os números, as colunas, o recorde com o valor superado e a evolução por exercício |
@@ -27,3 +27,9 @@ Faça um backup manual antes. Um backup feito nesta versão não abre nas anteri
 | D19 | Cadastre outro com Unilateral, Máquina, Dorsais e Bíceps | Cada linha mostra o valor escolhido; em Grupos musculares aparecem só os dois, com o principal marcado |
 | D20 | No mesmo cadastro, gire o aparelho antes de salvar | Nada se perde |
 | D21 | Edite um exercício nativo | Exercício pai, Variação e Tipo de registro aparecem sem permitir troca |
+| D22 | Adicione um exercício e toque em "Definir meta" | Abre a meta, com o nome da variação; "Usar padrão" preenche tudo |
+| D23 | Na meta, digite as séries e volte pelo gesto; depois avance de novo | A variação continua escolhida e as séries continuam digitadas |
+| D24 | Toque em cada "i" da folha | A explicação abre sobre a tela e fecha com outro toque |
+| D25 | Use "Trocar variação" em um exercício do plano | Sem etapa de meta: "Trocar" confirma direto, com o aviso de que a meta continua |
+| D26 | Em Estatísticas, Músculos, troque o período e depois escolha datas | O botão mostra sempre o que está valendo |
+| D27 | Escolha uma "Versão do plano" e toque no "X" | O período vai aos dias da versão; o "X" volta à meta de cada época |

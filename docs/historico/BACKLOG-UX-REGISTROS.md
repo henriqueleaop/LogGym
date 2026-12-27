@@ -617,3 +617,9 @@ Complemento do mesmo dia, com uma captura de "Cadastrar exercício":
 > tire esse "Ordem do plano" da tela inicial ou coloque apenas um ícone discreto de sort. a UI dessa parte também tá uma bosta
 
 Ficou o ícone, e a tela de cadastro foi [refeita](../decisoes/detalhes-do-exercicio-e-resumo.md#tela-de-cadastro).
+
+Complemento de 27/12/2026, com capturas da folha de variação e de Estatísticas, Músculos:
+
+> dê uma limpada nesses textos. acho que pra ter melhor UX/UI, vale a pena simplificar, usar hint com tooltip explicativo, coisas do tipo. a interface tem que ser a mais intuitiva possível sem ficar poluída. talvez colocar mais um step na parte de atribuição de exercício. sei lá, você é melhor que eu então ache a melhor solução possível. essa parte de selecionar o período nas estatísticas está estranha também, melhore
+
+A folha passou a ter [duas etapas](../decisoes/detalhes-do-exercicio-e-resumo.md#folha-em-duas-etapas), e o período virou [um botão](../decisoes/estatisticas-interacao-e-dialogos.md#período-e-lista-de-músculos).

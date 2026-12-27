@@ -47,6 +47,21 @@ Substitui as opções "Outro" e "Outra".
 - **Variação:** **Nova** abre o campo de nome livre no lugar das opções.
 - A opção marcada tem fundo e contorno da cor principal.
 
+## Folha em duas etapas
+
+Complemento de 27/12/2026. O Henrique pediu menos texto, explicações sob demanda e, talvez, mais uma etapa. A solução ficou a critério da implementação. Substitui a folha única dos [exercícios pai](exercicios-pai-e-variacoes.md#escolha-no-plano-no-treino-e-no-histórico).
+
+| Etapa | Conteúdo | Botão |
+| --- | --- | --- |
+| Variação | Salvas, variação, equipamento, execução, nome com o último treino, **Salvar na biblioteca** e **Mais detalhes** | **Definir meta** |
+| Meta | Padrão, séries, repetições e descanso | **Adicionar** ou **Trocar** |
+
+- Quando não há meta a pedir, como na troca com o mesmo tipo de registro e no histórico, a primeira etapa já confirma.
+- A seta e o gesto de voltar retornam à variação sem perder o que foi digitado. O "X" sai da folha. A etapa sobrevive à rotação e ao processo encerrado.
+- **Mais detalhes** começa recolhido, com a participação muscular e a observação de uma variação nova.
+- As explicações ficam no ícone "i": histórico por combinação, carga por halter ou polia, lados independentes, salvar na biblioteca, participação de uma variação existente e descanso entre lados. Erros e impedimentos continuam à vista.
+- A janela de editar a meta usa os mesmos campos.
+
 ## Tela de cadastro
 
 Refeita em 26/12/2026: o Henrique achou ruim a tela anterior, uma sequência longa de botões de opção. As regras do cadastro não mudaram.

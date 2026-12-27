@@ -67,6 +67,25 @@ Complemento de 26/12/2026, na mesma branch. Não muda dados, backup nem regras.
 - **Telas revistas:** 411 dp escuro, 411 dp claro com fonte 1,3× e 320 dp escuro com fonte 2×.
 - **Falhas de ferramenta:** o Gradle travou uma vez em um laço interno, e o lint falhou uma vez por erro próprio. As duas execuções passaram ao repetir, sem mudança relacionada no código.
 
+## Folha em duas etapas e período das Estatísticas
+
+Complemento de 27/12/2026, na mesma branch. Não muda dados, backup nem regras de cálculo.
+
+- **Folha:** a etapa fica em `VariationSelection`, junto do resto da escolha. `LogGymSheet` ganhou o voltar entre etapas, e `InfoSwitchRow` é a chave com a explicação no "i".
+- **Meta:** `TargetFields` é o mesmo na folha e na janela de editar a meta. O padrão vem primeiro, e os ajustes de 15 s ficam ao lado do descanso.
+- **Período:** `PeriodMenu` substituiu três conjuntos de botões: Músculos, Plano e evolução do exercício.
+
+| Verificação, em 27/12/2026 | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Aprovados; lint com 0 erros e 27 avisos |
+| `testDebugUnitTest` | 768 testes, 0 falhas, 2 ignorados |
+| Suíte instrumentada, API 37 | 357 de 357 em 320×640 dp; 356 de 357 em 411 dp. O teste da falha tocava no "i", e não na chave ao lado |
+| Depois da correção do teste | `UnilateralAndCatalogFlowTest` repetida: 13 de 13 em cada tamanho. A suíte inteira não foi repetida |
+| Mutações | Duas, detectadas: voltar da meta saindo da folha e "Trocar variação" que não fecha |
+
+- **Falha isolada:** em uma rodada parcial, com o lint em paralelo, `libraryUsesSharedCreationAndPreservesQueryAfterCancelSaveAndRecreation` excedeu o tempo de espera. Passou nas rodadas seguintes, sem mudança.
+- **Telas revistas:** 411 dp escuro, 411 dp claro com fonte 1,3× e 320 dp com fontes 1,3× (claro) e 2× (escuro).
+
 ## Limites
 
 - TalkBack, aparelho físico e revisão da classificação por profissional de educação física estão no [roteiro](../homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).
