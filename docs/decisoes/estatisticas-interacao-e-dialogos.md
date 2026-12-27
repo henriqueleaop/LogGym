@@ -48,8 +48,19 @@ Continuam como texto os estados vazios, o aviso de treinos sem o planejado e out
 
 O volume em redução também fica vermelho. É só a direção do número: o app não avalia se o treino foi pior.
 
+## Período e lista de músculos
+
+Refeitos em 27/12/2026: o Henrique achou estranha a escolha do período, que ocupava três linhas de opções, e pediu menos texto.
+
+- O período é um botão que diz qual está valendo, como "Últimos 30 dias". O menu traz as janelas prontas e **Escolher datas…**. Com datas, o botão mostra quais são. É o mesmo em Músculos, no detalhe do músculo, em Plano (sem datas) e na evolução do exercício.
+- As janelas, o padrão de cada tela e a conta não mudaram. Para deixar as datas, escolhe-se uma janela pronta, ou **Limpar** no calendário.
+- "Comparar com" virou **Versão do plano**, ao lado do período.
+- Na lista de músculos, cada linha traz o total, a meta do plano depois da barra ("17,9 / 14,4") e o gráfico. Os números de diretas e indiretas ficam no detalhe, e o leitor de tela continua a ouvi-los na lista.
+- O aviso de quando começam as metas registradas ficou em uma linha, com o motivo no "i".
+
 ## Janelas
 
+- *Cantos de 16 dp e folhas inferiores padronizadas depois, nas [Configurações e janelas](configuracoes-e-janelas.md#janelas).*
 - Toda janela usa `LogGymDialog`: formato, margens e tipografia do Material 3, 12 dp entre os itens, rolagem e ações na mesma ordem. Listas de opções usam menos espaço, porque a linha já tem altura própria. O tamanho segue o conteúdo.
 - "Cancelar" ocupa sempre o mesmo lugar, e o que apaga ou descarta dados usa a cor de erro.
 - Janelas de nome respeitam o teclado e só reservam espaço para o erro quando ele existe.

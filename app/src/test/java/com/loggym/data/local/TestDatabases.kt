@@ -11,9 +11,10 @@ val testContext: Context get() = ApplicationProvider.getApplicationContext()
 
 val fixedClock: Clock = Clock.fixed(Instant.parse("2026-01-01T10:00:00Z"), ZoneOffset.UTC)
 
-/** Banco em memória com a mesma carga inicial do app. */
-fun inMemoryDatabase(): LogGymDatabase =
+/** Banco em memória com todas as variações do catálogo salvas ([FullLibrary]); sem [full], como o app o cria. */
+fun inMemoryDatabase(full: Boolean = true): LogGymDatabase =
     Room.inMemoryDatabaseBuilder(testContext, LogGymDatabase::class.java)
+        .apply { if (full) addCallback(FullLibrary.Callback()) }
         .addCallback(BackupRevisionCallback())
         .addCallback(NativeExerciseSeedCallback())
         .build()

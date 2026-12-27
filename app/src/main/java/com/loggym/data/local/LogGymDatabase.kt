@@ -20,15 +20,19 @@ import com.loggym.data.local.entity.WorkoutExerciseEntity
         com.loggym.data.local.entity.BackupRevisionEntity::class,
         ExerciseEntity::class,
         com.loggym.data.local.entity.CustomMuscleGroupEntity::class,
+        com.loggym.data.local.entity.CustomExerciseBaseEntity::class,
+        com.loggym.data.local.entity.ExerciseBaseNoteEntity::class,
         PlanEntity::class,
         WorkoutEntity::class,
         WorkoutExerciseEntity::class,
+        com.loggym.data.local.entity.PlanVersionEntity::class,
+        com.loggym.data.local.entity.PlanVersionExerciseEntity::class,
         SessionEntity::class,
         com.loggym.data.local.entity.SessionPlannedExerciseEntity::class,
         SessionExerciseEntity::class,
         SessionSetEntity::class,
     ],
-    version = 12,
+    version = 15,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -38,6 +42,8 @@ abstract class LogGymDatabase : RoomDatabase() {
     abstract fun muscleGroupDao(): com.loggym.data.local.dao.MuscleGroupDao
 
     abstract fun planDao(): PlanDao
+
+    abstract fun planVersionDao(): com.loggym.data.local.dao.PlanVersionDao
 
     abstract fun sessionDao(): SessionDao
 

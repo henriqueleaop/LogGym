@@ -2,6 +2,7 @@ package com.loggym.domain.repository
 
 import com.loggym.domain.logic.SetValues
 import com.loggym.domain.logic.SideValues
+import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.FinishSessionResult
 import com.loggym.domain.model.Session
@@ -16,6 +17,9 @@ interface SessionRepository {
 
     /** RF-116/RF-117: apenas sessões finalizadas. */
     fun observeHistory(): Flow<List<SessionSummary>>
+
+    /** UX-FB-41: início do último treino completo de cada divisão, pelo id dela; parciais não contam. */
+    fun observeLastCompletedWorkouts(): Flow<Map<Long, java.time.Instant>> = kotlinx.coroutines.flow.flowOf(emptyMap())
 
     /** UX-FB-09: séries e volume por exercício de cada treino concluído, para filtrar o histórico. */
     fun observeHistoryExercises(): Flow<List<com.loggym.domain.logic.HistoryExerciseTotals>> = kotlinx.coroutines.flow.flowOf(emptyList())
@@ -78,6 +82,19 @@ interface SessionRepository {
 
     /** UX-FB-04: adiciona um exercício livre apenas ao rascunho em andamento, sem alterar o plano. */
     suspend fun addExerciseToSession(sessionId: Long, exerciseId: Long, target: ExerciseTarget): Long?
+
+    /** UX-FB-30: a variação nova é criada na mesma transação do exercício no treino; vale para as três operações abaixo. */
+    suspend fun addExerciseToSession(sessionId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long? =
+        addExerciseToSession(sessionId, (choice as ExerciseChoice.Existing).exerciseId, target)
+
+    suspend fun replaceSessionExercise(sessionId: Long, sessionExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long? =
+        replaceSessionExercise(sessionId, sessionExerciseId, (choice as ExerciseChoice.Existing).exerciseId, target)
+
+    suspend fun addCompletedExercise(sessionId: Long, choice: ExerciseChoice): Long? =
+        addCompletedExercise(sessionId, (choice as ExerciseChoice.Existing).exerciseId)
+
+    suspend fun replaceCompletedExercise(sessionExerciseId: Long, choice: ExerciseChoice): Boolean =
+        replaceCompletedExercise(sessionExerciseId, (choice as ExerciseChoice.Existing).exerciseId)
 
     /** UX-FB-05: atualiza a prescrição do exercício no rascunho preservando séries já concluídas. */
     suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget): Boolean
@@ -142,6 +159,12 @@ interface SessionRepository {
 
     /** Encerra a possibilidade de desfazer a última exclusão. */
     fun forgetDeletedSession() = Unit
+
+    /**
+     * Apaga todos os treinos concluídos e devolve quantos eram. Planos, exercícios e o treino em andamento ficam. Não há como
+     * desfazer; o backup automático fica pausado até a pessoa confirmar, para a cópia que existe não ser trocada por uma vazia.
+     */
+    suspend fun clearHistory(): Int = 0
 
     /** Acrescenta um exercício a um treino concluído, com uma série de valores ausentes; retorna o id dessa série. */
     suspend fun addCompletedExercise(sessionId: Long, exerciseId: Long): Long? = null

@@ -47,6 +47,7 @@ class RestTimerService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var countdownJob: Job? = null
     private var exactAlarmListener: AlarmManager.OnAlarmListener? = null
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -57,6 +58,7 @@ class RestTimerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         activeInstance = this
+        lastStartId = startId
         when (intent?.action) {
             ACTION_SKIP -> {
                 val sessionId = intent.getLongExtra(EXTRA_SESSION_ID, -1L)
@@ -71,14 +73,8 @@ class RestTimerService : Service() {
                     } else {
                         controller.onRestCleared(null)
                     }
-                    stopSelfSafely()
+                    stopSelfSafely(startId)
                 }
-                return START_NOT_STICKY
-            }
-
-            ACTION_STOP -> {
-                cancelScheduledWakeups()
-                stopSelfSafely()
                 return START_NOT_STICKY
             }
 
@@ -124,6 +120,12 @@ class RestTimerService : Service() {
         // Sempre promove para foreground ao receber startForegroundService para cumprir o contrato
         // do Android 8+; quando já venceu, a notificação nasce sem chronometer regressivo.
         promoteToForeground(rest, nowMillis)
+        // Encerrado entre o pedido e o início do serviço.
+        if (controller.activeRest.value == null) {
+            cancelScheduledWakeups()
+            stopSelfSafely()
+            return
+        }
         val remainingMillis = RestTimer.remainingMillis(rest.endsAtMillis, nowMillis)
         if (remainingMillis == 0L) {
             dispatchDue(rest)
@@ -212,11 +214,12 @@ class RestTimerService : Service() {
         runCatching { alarmManager.cancel(listener) }
     }
 
-    private fun stopSelfSafely() {
-        runCatching {
+    /** O Android ignora a parada se já houver um início depois de [startId]: ele ainda vai se apresentar e decide de novo. */
+    private fun stopSelfSafely(startId: Int = lastStartId) {
+        if (startId == lastStartId) runCatching {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         }
-        stopSelf()
+        stopSelf(startId)
     }
 
     private fun stopIfNoActiveRest() {
@@ -248,7 +251,6 @@ class RestTimerService : Service() {
 
         private const val ACTION_START_OR_UPDATE = "com.loggym.action.REST_START_OR_UPDATE"
         private const val ACTION_SKIP = "com.loggym.action.REST_SKIP"
-        private const val ACTION_STOP = "com.loggym.action.REST_STOP"
 
         private const val EXTRA_SESSION_ID = "session_id"
         private const val EXTRA_WORKOUT_NAME = "workout_name"
@@ -265,7 +267,7 @@ class RestTimerService : Service() {
         /**
          * Remove imediatamente a notificação de primeiro plano (4101) quando o descanso termina
          * ou é cancelado por qualquer gatilho (serviço, alarme ou UI), sem aguardar o ciclo
-         * assíncrono completo de `context.stopService(...)`.
+         * assíncrono completo do serviço.
          */
         fun stopForegroundImmediately() {
             val service = activeInstance ?: return
@@ -295,11 +297,6 @@ class RestTimerService : Service() {
                 action = ACTION_SKIP
                 putExtra(EXTRA_SESSION_ID, sessionId)
                 putExtra(EXTRA_KIND, kind.name)
-            }
-
-        fun stopIntent(context: Context): Intent =
-            Intent(context, RestTimerService::class.java).apply {
-                action = ACTION_STOP
             }
     }
 }

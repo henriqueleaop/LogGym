@@ -64,6 +64,7 @@ fun NameDialog(title: String, label: String, name: String, showBlankError: Boole
     dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
     withKeyboard = true,
 ) {
-    OutlinedTextField(name, onNameChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, isError = showBlankError,
-        supportingText = if (showBlankError) ({ Text(stringResource(R.string.ui_informe_um_nome)) }) else null)
+    SupportedField(if (showBlankError) stringResource(R.string.ui_informe_um_nome) else null, isError = true) {
+        OutlinedTextField(name, onNameChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, isError = showBlankError)
+    }
 }

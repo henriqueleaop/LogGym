@@ -27,7 +27,7 @@ class BackupRepositoryTest {
     private lateinit var repository: BackupRepositoryImpl
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     @Before fun setup() {
-        db = Room.inMemoryDatabaseBuilder(context, LogGymDatabase::class.java).addCallback(NativeExerciseSeedCallback()).build()
+        db = Room.inMemoryDatabaseBuilder(context, LogGymDatabase::class.java).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         repository = BackupRepositoryImpl(context, BackupEngine(context, db, FakeUserPreferences(), PersistenceCoordinator(), Clock.systemUTC()))
     }
     @After fun close() { db.close() }

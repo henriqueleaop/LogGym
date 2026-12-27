@@ -77,20 +77,20 @@ class TimedExerciseFlowTest {
         compose.waitForIdle()
         compose.clickNode("Novo exercício")
         compose.onNodeWithText("Nome").performTextInput("Prancha S2")
-        compose.clickNode("Tempo (seg.)")
+        compose.chooseOption("exercise-tracking", "exercise-tracking-${TrackingType.TIME.key}")
         compose.clickNode("Salvar")
         compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first().isNotEmpty() } }
         assertEquals(TrackingType.TIME, runBlocking { exercises.observeAll().first().single().trackingType })
         compose.onNodeWithTag("plans-subtab-exercises").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Prancha S2").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasText("Prancha S2")) }.isSuccess }
         compose.onNodeWithText("Prancha S2").assertIsDisplayed()
         compose.onNodeWithTag("plans-subtab-plans").performClick()
         compose.waitForIdle()
         compose.clickNode("Plano S2")
         compose.clickNode("Adicionar exercício")
-        compose.clickNode("Prancha S2")
-        compose.clickNode("Usar padrão (3 × 30 s, 1:30)")
-        compose.clickNode("Salvar")
+        compose.openBase("Prancha S2", "exercise-picker-list")
+        compose.defineTarget()
+        compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { runBlocking { plans.observePlan(plan).first()!!.workouts.single().exercises.isNotEmpty() } }
         compose.onNodeWithContentDescription("Voltar").performClick()
         compose.openSetTile(1, "Prancha S2")

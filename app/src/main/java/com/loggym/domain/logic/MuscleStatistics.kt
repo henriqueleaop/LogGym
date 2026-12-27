@@ -4,7 +4,7 @@ import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.PerformedExercise
-import com.loggym.domain.model.Plan
+import com.loggym.domain.model.PlanVersion
 import com.loggym.domain.model.WeekStart
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -72,7 +72,9 @@ data class MuscleSets(val direct: BigDecimal, val indirect: BigDecimal) {
 }
 
 /** Uma coluna do gráfico. */
-data class MuscleWeek(val start: LocalDate, val sets: MuscleSets)
+data class MuscleWeek(val start: LocalDate, val sets: MuscleSets,
+    /** Meta semanal dos dias da coluna; nula nas colunas por mês, porque a meta é por semana, e nos dias sem registro. */
+    val planned: BigDecimal? = null)
 
 /** O que as colunas mostram: as últimas semanas do calendário ou o período escolhido, por semana ou por mês. */
 enum class MuscleChart { LAST_WEEKS, PERIOD_WEEKS, PERIOD_MONTHS }
@@ -85,7 +87,7 @@ data class MuscleOverview(
     val group: MuscleGroupId,
     /** Séries por semana no período. */
     val perWeek: MuscleSets,
-    /** Séries equivalentes de uma volta do plano ativo; nulo sem plano ativo. */
+    /** Séries equivalentes de uma volta do plano, conforme [PlanTargets]; nulo sem meta registrada no período. */
     val planned: BigDecimal?,
     /** Último dia com série direta em todo o histórico. */
     val lastDirect: LocalDate?,
@@ -113,7 +115,7 @@ data class MuscleDetail(
 /** UX-FB-35: volume por músculo. Funções puras; a regra de contagem por grupo é a de [MuscleHierarchy]. */
 class MuscleStatistics(
     private val performed: List<PerformedExercise>,
-    private val plan: Plan?,
+    private val targets: PlanTargets,
     private val hierarchy: MuscleHierarchy,
     private val today: LocalDate,
     private val zone: ZoneId,
@@ -135,10 +137,10 @@ class MuscleStatistics(
 
     private fun weeks(days: Long): BigDecimal = BigDecimal.valueOf(days.coerceAtLeast(7)).divide(BigDecimal.valueOf(7), 8, RoundingMode.HALF_UP)
 
-    /** Grupos principais com séries no período ou no plano ativo, do maior volume para o menor. */
+    /** Grupos principais com séries no período ou nas metas dele, do maior volume para o menor. */
     fun overview(period: StatisticsPeriod): List<MuscleOverview> {
         val rows = inside(period.range(today))
-        val roots = (rows.map { it.muscles } + plannedExercises().map { it.first })
+        val roots = (rows.map { it.muscles } + targets.within(counted(period)).flatMap { (version, _) -> version.exercises.map { it.muscles } })
             .flatMapTo(LinkedHashSet()) { hierarchy.contributing(it).map(hierarchy::rootOf) }
         return roots.map { overview(it, period, rows) }
             .sortedWith(compareByDescending<MuscleOverview> { it.perWeek.total }.thenByDescending { it.planned ?: BigDecimal.ZERO }
@@ -168,12 +170,24 @@ class MuscleStatistics(
         )
     }
 
+    /** Os dias pelos quais [weeksIn] divide: a meta usa os mesmos, para os dois números falarem do mesmo tempo. */
+    private fun counted(period: StatisticsPeriod): ClosedRange<LocalDate> {
+        val range = period.range(today)
+        val end = minOf(range.endInclusive, today)
+        return minOf(maxOf(range.start, firstDay ?: today), end)..end
+    }
+
+    /** Primeiro dia com meta, quando parte do período é anterior a ele; nulo se a comparação cobre tudo ou é com uma versão só. */
+    fun targetsSince(period: StatisticsPeriod): LocalDate? =
+        targets.since?.takeIf { targets.selected == null && counted(period).start.isBefore(it) }
+
     /** Semanas do calendário até hoje, sem relação com a janela escolhida. */
     private fun lastWeeks(group: MuscleGroupId): List<MuscleWeek> {
         val thisWeek = weekStart.weekOf(today)
         return (WEEKS - 1 downTo 0).map { ago ->
             val start = thisWeek.minusWeeks(ago.toLong())
-            MuscleWeek(start, sum(inside(start..minOf(start.plusDays(6), today)), group))
+            val range = start..minOf(start.plusDays(6), today)
+            MuscleWeek(start, sum(inside(range), group), planned(group, range))
         }
     }
 
@@ -183,20 +197,22 @@ class MuscleStatistics(
         fun column(day: LocalDate) = if (byMonth) day.withDayOfMonth(1) else weekStart.weekOf(day)
         val sets = rows.groupBy { column(days.getValue(it)) }
         val columns = generateSequence(column(period.from)) { if (byMonth) it.plusMonths(1) else it.plusWeeks(1) }.takeWhile { !it.isAfter(period.to) }
-            .map { MuscleWeek(maxOf(it, period.from), sum(sets[it].orEmpty(), group)) }.toList()
+            .map {
+                val start = maxOf(it, period.from)
+                val end = minOf(it.plusDays(6), period.to, today)
+                MuscleWeek(start, sum(sets[it].orEmpty(), group), if (byMonth || start.isAfter(end)) null else planned(group, start..end))
+            }.toList()
         return (if (byMonth) MuscleChart.PERIOD_MONTHS else MuscleChart.PERIOD_WEEKS) to columns
     }
 
     private fun overview(group: MuscleGroupId, period: StatisticsPeriod, rows: List<PerformedExercise>) = MuscleOverview(
-        group, sum(rows, group).perWeek(weeksIn(period)), planned(group),
+        group, sum(rows, group).perWeek(weeksIn(period)), planned(group, counted(period)),
         performed.filter { isDirect(it.muscles, group) }.map(days::getValue).filter { !it.isAfter(today) }.maxOrNull())
 
-    /** Uma volta completa pelas divisões do plano ativo. */
-    private fun planned(group: MuscleGroupId): BigDecimal? = if (plan == null) null else
-        plannedExercises().sumOf { (muscles, sets) -> equivalent(sets, hierarchy.contribution(muscles, group) ?: 0) }
-
-    private fun plannedExercises(): List<Pair<MuscleParticipations, Int>> =
-        plan?.workouts.orEmpty().flatMap { it.exercises }.map { it.exercise.muscles to it.target.targetSets }
+    /** Uma volta completa pelas divisões do plano, na média do intervalo. */
+    private fun planned(group: MuscleGroupId, range: ClosedRange<LocalDate>): BigDecimal? = targets.perWeek(range) { version: PlanVersion ->
+        version.exercises.sumOf { equivalent(it.targetSets, hierarchy.contribution(it.muscles, group) ?: 0) }
+    }
 
     private fun inside(range: ClosedRange<LocalDate>) = performed.filter { days.getValue(it) in range }
 

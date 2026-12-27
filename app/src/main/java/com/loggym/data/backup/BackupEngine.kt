@@ -14,6 +14,7 @@ import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.UserSettings
 import com.loggym.domain.model.WeekStart
+import com.loggym.domain.model.WorkoutOrder
 import com.loggym.domain.repository.DraftTimerStore
 import com.loggym.domain.repository.NoOpDraftTimerStore
 import com.loggym.domain.repository.PersistedPreferences
@@ -81,7 +82,8 @@ class BackupEngine @Inject constructor(
         val header = BackupHeader(magic = if (undo) "LOGGYM_UNDO" else "LOGGYM_BACKUP", mode = mode,
             createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
             preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled,
-                restSoundEnabled = settings.settings.restSoundEnabled, weekStart = settings.settings.weekStart.key),
+                restSoundEnabled = settings.settings.restSoundEnabled, weekStart = settings.settings.weekStart.key,
+                workoutOrder = settings.settings.workoutOrder.key),
             previousOnboarding = if (undo) settings.onboardingCompleted else null)
         val atomic = AtomicFile(file)
         val stream = atomic.startWrite()
@@ -149,13 +151,13 @@ class BackupEngine @Inject constructor(
             }
         } finally { staging.close(); context.deleteDatabase(name) }
     }
-    /** Grava as preferências do arquivo e confere o resultado. Arquivo anterior à v8 mantém o som do descanso do aparelho; sem dia de início da semana, vale o padrão. */
+    /** Grava as preferências do arquivo e confere o resultado. Arquivo anterior à v8 mantém o som do descanso do aparelho; sem dia de início da semana ou ordem dos treinos, vale o padrão. */
     private suspend fun replacePreferences(header: BackupHeader, undo: Boolean) {
         val source = header.preferences
         val target = PersistedPreferences(
             UserSettings(ThemeMode.fromKey(source.theme), source.prefillEnabled,
                 source.restSoundEnabled ?: preferences.snapshot().settings.restSoundEnabled,
-                WeekStart.fromKey(source.weekStart)),
+                WeekStart.fromKey(source.weekStart), WorkoutOrder.fromKey(source.workoutOrder)),
             if (undo) requireNotNull(header.previousOnboarding) else true)
         preferences.replace(target)
         check(preferences.snapshot() == target)
@@ -192,6 +194,7 @@ class BackupEngine @Inject constructor(
                     val imported = source.inputStream().use { input ->
                         BackupData.import(db, input)
                     }
+                    BackupData.startPlanVersions(db, imported)
                     BackupData.restoreFloors(db, imported.floors, previous)
                     // S16: backup de catálogo anterior recebe os nativos/metadados vigentes dentro da mesma transação.
                     com.loggym.data.local.NativeCatalogSync.sync(db)
@@ -234,6 +237,7 @@ class BackupEngine @Inject constructor(
             val old = FileInputStream(previous).use { input ->
                 BackupData.import(db, input, internal = true)
             }
+            BackupData.startPlanVersions(db, old)
             BackupData.restoreFloors(db, old.floors, floors)
             old
         }

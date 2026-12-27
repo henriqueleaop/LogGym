@@ -3,12 +3,23 @@ package com.loggym.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import com.loggym.data.local.entity.CustomExerciseBaseEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.domain.model.Equipment
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExerciseDao {
+    /** UX-FB-30: último treino concluído de cada variação, só com séries feitas. */
+    @Query("""
+        SELECT se.exercise_id AS exerciseId, MAX(s.started_at) AS startedAt FROM sessions s
+        INNER JOIN session_exercises se ON se.session_id = s.id
+        WHERE s.status = 'COMPLETED' AND se.exercise_id IS NOT NULL
+            AND EXISTS (SELECT 1 FROM session_sets ss WHERE ss.session_exercise_id = se.id AND ss.is_completed = 1)
+        GROUP BY se.exercise_id
+    """)
+    fun observeLastTrained(): Flow<List<LastTrainedRow>>
+
     @Query("SELECT * FROM exercises ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<ExerciseEntity>>
 
@@ -20,6 +31,54 @@ interface ExerciseDao {
 
     @Query("SELECT * FROM exercises WHERE native_key IN (:keys)")
     suspend fun getByNativeKeys(keys: List<String>): List<ExerciseEntity>
+
+    @Query("SELECT * FROM exercises WHERE base_key = :baseKey ORDER BY id")
+    suspend fun getByBase(baseKey: String): List<ExerciseEntity>
+
+    @Query("SELECT * FROM custom_exercise_bases ORDER BY name COLLATE NOCASE")
+    fun observeCustomBases(): Flow<List<CustomExerciseBaseEntity>>
+
+    @Query("SELECT * FROM custom_exercise_bases")
+    suspend fun getCustomBases(): List<CustomExerciseBaseEntity>
+
+    @Query("SELECT * FROM custom_exercise_bases WHERE `key` = :key")
+    suspend fun getCustomBase(key: String): CustomExerciseBaseEntity?
+
+    @Insert
+    suspend fun insertBase(base: CustomExerciseBaseEntity): Long
+
+    @Query("UPDATE custom_exercise_bases SET name = :name WHERE `key` = :key")
+    suspend fun renameBase(key: String, name: String): Int
+
+    /** Um pai criado pelo usuário existe enquanto tiver alguma variação. */
+    @Query("DELETE FROM custom_exercise_bases WHERE `key` NOT IN (SELECT base_key FROM exercises)")
+    suspend fun deleteEmptyBaseRows()
+
+    @Query("DELETE FROM exercise_base_notes WHERE base_key LIKE 'base:%' AND base_key NOT IN (SELECT `key` FROM custom_exercise_bases)")
+    suspend fun deleteOrphanBaseNotes()
+
+    /** O pai vazio leva a observação dele junto. */
+    @androidx.room.Transaction
+    suspend fun deleteEmptyBases() { deleteEmptyBaseRows(); deleteOrphanBaseNotes() }
+
+    @Query("SELECT * FROM exercise_base_notes")
+    fun observeBaseNotes(): Flow<List<com.loggym.data.local.entity.ExerciseBaseNoteEntity>>
+
+    @Query("SELECT note FROM exercise_base_notes WHERE base_key = :baseKey")
+    suspend fun getBaseNote(baseKey: String): String?
+
+    @Insert
+    suspend fun insertBaseNote(note: com.loggym.data.local.entity.ExerciseBaseNoteEntity): Long
+
+    @Query("UPDATE exercise_base_notes SET note = :note WHERE base_key = :baseKey AND note <> :note")
+    suspend fun updateBaseNote(baseKey: String, note: String): Int
+
+    @Query("DELETE FROM exercise_base_notes WHERE base_key = :baseKey")
+    suspend fun deleteBaseNote(baseKey: String)
+
+    /** Sem alterar quando já está assim. */
+    @Query("UPDATE exercises SET in_library = :inLibrary WHERE id = :exerciseId AND in_library <> :inLibrary")
+    suspend fun setInLibrary(exerciseId: Long, inLibrary: Boolean)
 
     @Insert
     suspend fun insert(exercise: ExerciseEntity): Long
@@ -58,6 +117,13 @@ interface ExerciseDao {
     """)
     suspend fun freezePlannedMuscles(exerciseId: Long)
 
+    /** O mesmo para as versões do plano. */
+    @Query("""
+        UPDATE plan_version_exercises SET (muscle_groups, primary_group) = (SELECT e.muscle_groups, e.primary_group FROM exercises e WHERE e.id = :exerciseId)
+        WHERE exercise_id = :exerciseId AND EXISTS (SELECT 1 FROM exercises e WHERE e.id = :exerciseId AND e.is_custom = 1)
+    """)
+    suspend fun freezePlanVersionsMuscles(exerciseId: Long)
+
     /** O filtro `is_custom = 1` impede a exclusão de nativos (RF-19). */
     @Query("DELETE FROM exercises WHERE id = :exerciseId AND is_custom = 1")
     suspend fun deleteCustom(exerciseId: Long): Int
@@ -65,3 +131,5 @@ interface ExerciseDao {
     @Query("SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = :exerciseId")
     suspend fun countPlanUsages(exerciseId: Long): Int
 }
+
+data class LastTrainedRow(val exerciseId: Long, val startedAt: java.time.Instant)

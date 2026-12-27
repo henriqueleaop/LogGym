@@ -14,9 +14,9 @@ data object PlansRoute
 @Serializable
 data object StatisticsRoute
 
-/** UX-FB-35: detalhe de um músculo; [period] é a chave do período escolhido na lista. */
+/** UX-FB-35: detalhe de um músculo; [period] e [version] são os escolhidos na lista. */
 @Serializable
-data class StatisticsMuscleRoute(val groupKey: String, val period: String)
+data class StatisticsMuscleRoute(val groupKey: String, val period: String, val version: Long? = null)
 
 /** Histórico já filtrado por um grupo e um período (datas ISO), aberto por cima de quem pediu, com Voltar. A aba Histórico não muda. */
 @Serializable
@@ -35,6 +35,10 @@ data class PlanEditorRoute(val planId: Long, val focusWorkoutId: Long? = null)
 @Serializable
 data object SessionRoute
 
+/** UX-FB-42: aberta ao concluir um treino. */
+@Serializable
+data class SessionSummaryRoute(val sessionId: Long)
+
 @Serializable
 data object HistoryRoute
 
@@ -48,7 +52,10 @@ data object SettingsRoute
 data object AutoBackupRoute
 
 @Serializable
-data class ExerciseEditorRoute(val exerciseId: Long? = null)
+data class ExerciseEditorRoute(val exerciseId: Long? = null, val baseKey: String? = null)
+
+@Serializable
+data class ExerciseBaseRoute(val baseKey: String)
 
 @Serializable
 data object MuscleGroupsRoute

@@ -28,7 +28,7 @@ class SaveHistoryAndClearFlowTest {
     @Inject lateinit var sessions: SessionRepository
     @Before fun setup() {
         hilt.inject()
-        waitFor("Pular por enquanto")
+        waitFor("Pular")
         runBlocking {
             val plan = plans.createPlan("Plano S6"); plans.setActivePlan(plan)
             val workout = plans.addWorkout(plan, "Misto S6")
@@ -46,7 +46,7 @@ class SaveHistoryAndClearFlowTest {
     }
     private fun draft() = runBlocking { sessions.observeDraft().first()!! }
     @Test fun savingKeepsSetsPendingAndHistoryAndClearPreserveWorkoutAndRest() {
-        click("Pular por enquanto"); click("Retomar")
+        click("Pular"); click("Retomar")
         // Salvar grava os valores e nunca conclui a série; só "Concluir série" conclui.
         openSet(1, "Halter S6"); click("Salvar")
         assertEquals(0, draft().completedSetCount)
@@ -92,7 +92,7 @@ class SaveHistoryAndClearFlowTest {
         field("Carga (kg)", 0).performTextReplacement("0")
         field("Repetições", 0).performTextReplacement("0")
         click("Concluir série"); awaitCount(2)
-        click("Finalizar"); click("Finalizar")
+        click("Finalizar"); click("Finalizar"); click("Concluir")
         click("Histórico"); compose.openHistorySession("Misto S6")
         compose.waitForDescriptionPart("Duração: 46 s")
         compose.waitForDescriptionPart("Carga: 0 kg")

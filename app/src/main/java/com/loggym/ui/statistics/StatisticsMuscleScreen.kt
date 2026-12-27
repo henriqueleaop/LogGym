@@ -59,8 +59,10 @@ fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<Local
             when {
                 state.failed || detail == null -> item(key = "error") { LoadError(viewModel::retry, stringResource(R.string.statistics_load_error)) }
                 else -> {
-                    item(key = "window") { PeriodChips(state.period, state.today, state.weekStart, viewModel::selectPeriod) }
-                    item(key = "volume") { VolumeCard(detail, onHistory = { onOpenHistory(viewModel.historyRange()) }) }
+                    item(key = "window") {
+                        PeriodAndPlan(state.period, state.comparison, state.today, state.weekStart, viewModel::selectPeriod, viewModel::selectVersion)
+                    }
+                    item(key = "volume") { VolumeCard(detail, state.comparison, onHistory = { onOpenHistory(viewModel.historyRange()) }) }
                     item(key = "weeks") { WeeksCard(detail.chart, detail.weeks, column) { column = it } }
                     if (detail.parts.isNotEmpty()) item(key = "parts") { PartsCard(viewModel.group!!, detail) }
                     item(key = "frequency") { FrequencyCard(detail, state.today) }
@@ -74,7 +76,7 @@ fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<Local
 }
 
 @Composable
-private fun VolumeCard(detail: MuscleDetail, onHistory: () -> Unit) {
+private fun VolumeCard(detail: MuscleDetail, comparison: PlanComparison, onHistory: () -> Unit) {
     StatisticsCard(stringResource(R.string.muscles_per_week), Modifier.testTag("muscle-volume"), stringResource(R.string.muscles_info)) {
         val sets = detail.overview.perWeek
         val planned = detail.overview.planned
@@ -91,6 +93,7 @@ private fun VolumeCard(detail: MuscleDetail, onHistory: () -> Unit) {
         SetsLegend(planned != null) { series ->
             when (series) { SetsSeries.DIRECT -> sets.direct; SetsSeries.INDIRECT -> sets.indirect; SetsSeries.PLAN -> planned!! }
         }
+        TargetsSinceHint(comparison)
         Hint(stringResource(R.string.muscles_period_total, SessionMetrics.formatSets(detail.total.total)))
         TextButton(onClick = onHistory, modifier = Modifier.testTag("muscle-open-history")) { Text(stringResource(R.string.muscles_open_history)) }
     }
@@ -108,6 +111,7 @@ private fun WeeksCard(chart: MuscleChart, weeks: List<MuscleWeek>, selected: Int
         MuscleChart.PERIOD_MONTHS -> R.string.muscles_period_months
     }), Modifier.testTag("muscle-weeks"), if (isEmpty) null else stringResource(if (chart == MuscleChart.LAST_WEEKS) R.string.muscles_weeks_info else R.string.muscles_period_chart_info)) {
         if (isEmpty) { EmptyState(stringResource(if (chart == MuscleChart.LAST_WEEKS) R.string.muscles_weeks_empty else R.string.muscles_period_chart_empty)); return@StatisticsCard }
+        if (weeks.any { it.planned != null }) SetsLegend(withPlan = true)
         SetsBarChart(weeks, selected, onSelect, label = { format.format(it.start) },
             name = { stringResource(if (byMonth) R.string.muscles_month_name else R.string.muscles_week_name, format.format(it.start)) }) {
             if (chart == MuscleChart.LAST_WEEKS) Text(stringResource(R.string.muscles_this_week, average(weeks.last().sets.total)), style = MaterialTheme.typography.bodyMedium)

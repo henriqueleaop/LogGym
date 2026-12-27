@@ -3,16 +3,12 @@ package com.loggym.ui.history
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -21,25 +17,24 @@ import com.loggym.R
 import com.loggym.domain.model.ExerciseHistoryStats
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.summary
+import com.loggym.ui.components.LogGymSheet
+import com.loggym.ui.components.LogGymSheetHeader
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 
-/** Histórico de um exercício por cima da biblioteca ou do treino, sem sair deles. */
+/** Histórico de um exercício por cima do treino, sem sair dele. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseHistorySheet(name: String, state: ExerciseHistoryUiState, onClose: () -> Unit, onMore: () -> Unit, onRetry: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.exercise_history_title, name), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.exercise_history_close)) }
-        }
+    LogGymSheet(onClose) {
+        LogGymSheetHeader(stringResource(R.string.exercise_history_title, name), stringResource(R.string.exercise_history_close), onClose)
         ExerciseHistoryContent(state, onMore, onRetry)
     }
 }
 
-/** O mesmo conteúdo em tela própria, aberta pelas Estatísticas. */
+/** O mesmo conteúdo em tela própria, aberta pelas Estatísticas e pela visão rápida da biblioteca. */
 @Composable
 fun ExerciseHistoryScreen(exerciseId: Long, name: String, type: TrackingType, onBack: () -> Unit,
     viewModel: ExerciseHistoryViewModel = hiltViewModel()) {
@@ -70,7 +65,7 @@ private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, on
     }
     // Com fonte grande os três nomes não cabem em partes iguais: a linha passa a rolar.
     val transparent = androidx.compose.ui.graphics.Color.Transparent
-    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) PrimaryScrollableTabRow(tab.ordinal, containerColor = transparent, edgePadding = 0.dp, minTabWidth = 72.dp, tabs = tabs)
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) PrimaryScrollableTabRow(tab.ordinal, containerColor = transparent, edgePadding = 0.dp, minTabWidth = 72.dp, tabs = tabs)
     else PrimaryTabRow(tab.ordinal, containerColor = transparent, tabs = tabs)
     if (tab == ExerciseHistoryTab.PROGRESS) ExerciseProgressPane(state, type, onRetry)
     else if (tab == ExerciseHistoryTab.RECORDS) ExerciseRecordsPane(state, type, onRetry)
@@ -129,10 +124,23 @@ internal enum class ExerciseHistoryTab(val label: Int) {
     SESSIONS(R.string.exercise_history_tab_sessions),
 }
 
-/** Folha aberta na biblioteca, com seu próprio carregamento. */
+/** Visão rápida aberta na biblioteca: só a evolução. Recordes e treinos ficam em [onOpenFull], e Voltar de lá retorna a esta folha. */
 @Composable
-internal fun ExerciseHistoryHost(exerciseId: Long, name: String, type: TrackingType, onClose: () -> Unit, viewModel: ExerciseHistoryViewModel = hiltViewModel()) {
+internal fun ExerciseHistoryHost(exerciseId: Long, name: String, type: TrackingType, onClose: () -> Unit, onOpenFull: () -> Unit,
+    viewModel: ExerciseHistoryViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(exerciseId, type) { viewModel.open(exerciseId, type) }
-    ExerciseHistorySheet(name, state, onClose = { viewModel.close(); onClose() }, viewModel::more, viewModel::retry)
+    val close = { viewModel.close(); onClose() }
+    LogGymSheet(close, Modifier.testTag("exercise-history-quick")) {
+        LogGymSheetHeader(stringResource(R.string.exercise_history_title, name), stringResource(R.string.exercise_history_close), close)
+        val opened = state.type
+        if (opened == null) { LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen)); return@LogGymSheet }
+        ExerciseHistoryStatsLine(state.stats, Modifier.padding(horizontal = LogGymSpacing.screen))
+        Box(Modifier.weight(1f, fill = false)) { ExerciseProgressPane(state, opened, viewModel::retry) }
+        // Sem treino, a tela completa também estaria vazia. O botão fica fora da rolagem, sempre à vista.
+        if ((state.stats?.sessionCount ?: 0) > 0) FilledTonalButton(onOpenFull,
+            Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).testTag("exercise-history-full")) {
+            Text(stringResource(R.string.exercise_history_full))
+        }
+    }
 }

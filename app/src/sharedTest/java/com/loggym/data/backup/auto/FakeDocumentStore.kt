@@ -29,6 +29,7 @@ class FakeDocumentStore : DocumentStore {
     private suspend fun step(operation: String, target: String) { log += "$operation $target"; before(operation) }
     private fun uri(name: String) = "$FOLDER/$name"
 
+    override fun hasPermission(uri: String) = granted
     override suspend fun requireAccess(kind: DestinationKind, uri: String) {
         step("access", uri)
         if (!granted) throw DestinationException(AutoBackupFailure.ACCESS_LOST)

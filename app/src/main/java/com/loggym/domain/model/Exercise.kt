@@ -27,12 +27,19 @@ data class Exercise(
     val catalog: ExerciseCatalogInfo? = null,
     /** UX-FB-21: campos de um nativo alterados pelo usuário; sempre vazio nos personalizados. */
     val overrides: Set<NativeField> = emptySet(),
+    /** UX-FB-30: exercício pai. */
+    val baseKey: String = "",
+    val type: VariationType = VariationType.SINGLE,
+    /** Salva entre as variações do pai. */
+    val inLibrary: Boolean = true,
 ) {
     val muscleGroups: Set<MuscleGroupId> get() = muscles.groups
     val mainGroup: MuscleGroupId? get() = muscles.primary
 
     /** Grupo único usado para navegar: o da família nos nativos, até o usuário mudar os grupos; senão, o principal. */
     val browseGroup: MuscleGroupId? get() = if (catalog == null || NativeField.CLASSIFICATION in overrides) mainGroup else catalog.mainGroup
+
+    val combination: VariationKey get() = VariationKey(baseKey, type.id, equipment, isUnilateral, isAlternating)
 
     val isEditedNative: Boolean get() = !isCustom && overrides.isNotEmpty()
 
@@ -66,6 +73,7 @@ data class ExerciseCatalogInfo(
     val familyAliases: List<String> = emptyList(),
     /** Ordem de publicação: os primeiros são os mais comuns. */
     val order: Int = 0,
+    val type: VariationType = VariationType.SINGLE,
 ) {
     /** Já normalizados para a busca. */
     val aliasPhrases: List<ExerciseSearch.Phrase> by lazy { aliases.map(ExerciseSearch::Phrase) }

@@ -57,7 +57,7 @@ data class AutoBackupConfig(
 data class BackupRevision(val catalog: Long, val history: Long, val finished: Long, val preferences: String)
 
 enum class AutoBackupFailure {
-    /** A permissão de gravar no destino foi revogada. */
+    /** O sistema não guarda mais a permissão de gravar no destino. */
     ACCESS_LOST,
     /** Pasta ou arquivo removido. */
     DESTINATION_MISSING,

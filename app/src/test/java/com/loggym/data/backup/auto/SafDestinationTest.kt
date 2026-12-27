@@ -40,11 +40,12 @@ class FaultyDocumentsProvider : DocumentsProvider() {
     override fun onCreate() = true
     override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(arrayOf("root_id"))
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        if (denied) throw SecurityException("conta indisponível")
         if (!file(documentId).exists()) throw FileNotFoundException(documentId)
         return rows(projection, listOf(file(documentId)))
     }
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =
-        rows(projection, file(parentDocumentId).listFiles()!!.sorted())
+        if (denied) throw SecurityException("conta indisponível") else rows(projection, file(parentDocumentId).listFiles()!!.sorted())
     override fun isChildDocument(parentDocumentId: String, documentId: String) = documentId.startsWith(parentDocumentId)
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
         if (readOnly) throw UnsupportedOperationException()
@@ -54,6 +55,7 @@ class FaultyDocumentsProvider : DocumentsProvider() {
         return "$parentDocumentId/$name".also { assertTrue(file(it).createNewFile()) }
     }
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
+        if (denied) throw SecurityException("conta indisponível")
         modes += mode
         if (mode == "wt" && refuseWt) throw IllegalArgumentException("modo")
         val effective = if (ignoreTruncate) mode.replace("t", "") else mode
@@ -68,10 +70,10 @@ class FaultyDocumentsProvider : DocumentsProvider() {
 
     companion object {
         lateinit var root: File
-        var readOnly = false; var refuseWt = false; var ignoreTruncate = false; var noRename = false
+        var readOnly = false; var refuseWt = false; var ignoreTruncate = false; var noRename = false; var denied = false
         val modes = mutableListOf<String>()
         val mimeTypes = mutableListOf<String>()
-        fun reset(directory: File) { root = directory; readOnly = false; refuseWt = false; ignoreTruncate = false; noRename = false; modes.clear(); mimeTypes.clear() }
+        fun reset(directory: File) { root = directory; readOnly = false; refuseWt = false; ignoreTruncate = false; noRename = false; denied = false; modes.clear(); mimeTypes.clear() }
     }
 }
 
@@ -121,6 +123,22 @@ class SafDestinationTest {
         assertTrue(held.single().let { it.isReadPermission && it.isWritePermission })
         resolver.release(tree); assertTrue(held.isEmpty())
         assertEquals(AutoBackupFailure.ACCESS_LOST, assertRejects<DestinationException> { store.requireAccess(DestinationKind.FOLDER, tree) }.failure)
+    }
+
+    /** Uma recusa do serviço com a permissão guardada é passageira; só sem ela a pessoa precisa escolher de novo. */
+    @Test fun refusalIsOnlyLostAccessWhenTheSystemNoLongerHoldsThePermission() = runBlocking {
+        File(directory, "pasta/meu.loggym").createNewFile()
+        for ((kind, uri) in listOf(DestinationKind.FOLDER to tree, DestinationKind.FILE to single)) {
+            assertNotNull(resolve(kind, uri))
+            val document = if (kind == DestinationKind.FILE) single else store.children(tree).single().uri
+            suspend fun failures() = listOf<suspend () -> Unit>({ store.requireAccess(kind, uri) }, { store.sha256(document) }, { store.write(document, sample("x")) })
+                .map { operation -> assertRejects<DestinationException> { operation() }.failure }
+            FaultyDocumentsProvider.denied = true
+            assertEquals(List(3) { AutoBackupFailure.WRITE_FAILED }, failures())
+            resolver.release(uri)
+            assertEquals(List(3) { AutoBackupFailure.ACCESS_LOST }, failures())
+            FaultyDocumentsProvider.denied = false
+        }
     }
 
     @Test fun folderWithoutCreateRenameOrTruncateIsRefusedAndLeftClean() = runBlocking {

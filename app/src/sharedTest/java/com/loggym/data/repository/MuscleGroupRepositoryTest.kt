@@ -30,7 +30,7 @@ class MuscleGroupRepositoryTest {
 
     @Before fun setup() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), LogGymDatabase::class.java)
-            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         val coordinator = PersistenceCoordinator()
         groups = MuscleGroupRepositoryImpl(db, nativeGroupNames, coordinator)
         exercises = ExerciseRepositoryImpl(db, db.exerciseDao(), coordinator)
@@ -205,7 +205,7 @@ class MuscleGroupRepositoryTest {
         val used = exercise("Giro próprio", MuscleParticipations.of(deep)); val plan = plans.createPlan("Plano"); val workout = plans.addWorkout(plan, "A")
         plans.setActivePlan(plan)
         val changes: List<Pair<String, suspend () -> Unit>> = listOf(
-            "novo subgrupo" to { groups.create("Oblíquos", core) },
+            "novo subgrupo" to { groups.create("Oblíquos da casa", core) },
             "novo exercício" to { exercise("Outro giro", MuscleParticipations.of(core)) },
             "outro fator" to { exercises.update(used, ExerciseDraft("Giro próprio", MuscleParticipations(mapOf(deep to 70, MuscleGroup.ABS to 20), deep))) },
             "entrou em um plano" to { plans.addExerciseToWorkout(workout, used, ExerciseTarget.Repetitions(1, 8, 12, Duration.ZERO)) },

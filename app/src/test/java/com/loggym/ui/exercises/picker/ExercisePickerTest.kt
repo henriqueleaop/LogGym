@@ -1,0 +1,253 @@
+package com.loggym.ui.exercises.picker
+
+import androidx.lifecycle.SavedStateHandle
+import com.loggym.data.seed.NativeExercises
+import com.loggym.domain.logic.ExerciseSearch
+import com.loggym.domain.logic.Execution
+import com.loggym.domain.logic.VariationForm
+import com.loggym.domain.logic.VariationOptions
+import com.loggym.domain.model.*
+import com.loggym.ui.plans.TargetFormError
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.Duration
+
+/** UX-FB-30: escolha guiada, sem banco nem tela. */
+class ExercisePickerTest {
+    private val curl = NativeExercises.basesByKey.getValue("rosca_de_biceps")
+    private fun own(id: Long, type: String, equipment: Equipment?, name: String = "Minha $id", alternating: Boolean = false, inLibrary: Boolean = true) =
+        Exercise(id, name, MuscleParticipations.of(MuscleGroup.BICEPS), null, null, true, equipment = equipment, isAlternating = alternating,
+            baseKey = curl.key, type = curl.types.first { it.key == type }, inLibrary = inLibrary)
+    private fun library(vararg own: Exercise) = ExerciseLibrary(NativeExercises.bases, own.toList())
+    private val handle = SavedStateHandle()
+    private val picker = ExercisePicker(handle)
+    private val selection get() = checkNotNull(picker.state.value?.selection)
+    private fun ExerciseLibrary.found(query: String) = search(query, null, MuscleHierarchy.NATIVE).first()
+    private fun fill() = picker.target { it.withDefault() }
+
+    @Test fun `rosca abre na forma mais comum e rosca martelo ja com o tipo`() {
+        val library = library()
+        picker.open(5)
+        picker.pick(library.found("rosca"), library)
+        val options = library.options(curl.key)!!
+        assertEquals(options.types.first(), selection.form(options).type)
+        assertTrue(options.types.mapNotNull { it.name }.containsAll(listOf("Direta", "Martelo", "Inclinada", "Scott")))
+        picker.back(); assertNull(picker.state.value!!.selection)
+        picker.pick(library.found("rosca martelo"), library)
+        assertEquals("martelo", selection.typeKey)
+        assertEquals(5L, picker.state.value!!.contextId)
+    }
+
+    @Test fun `combinacao do catalogo vira variacao nova sem salvar por padrao`() {
+        val library = library()
+        picker.open(); picker.pick(library.found("rosca martelo"), library)
+        picker.target { it.copy(sets = "") }
+        assertNull(picker.confirm(library, PickerRules()))
+        assertEquals(TargetFormError.MISSING_SETS, selection.targetError)
+        fill()
+        val picked = picker.confirm(library, PickerRules())!!
+        val choice = picked.choice as ExerciseChoice.New
+        assertFalse(choice.saveToLibrary)
+        assertEquals(InputRules.DEFAULT_TARGET, picked.target)
+        val native = NativeExercises.byCombination.getValue(choice.draft.combination)
+        assertEquals(native.muscles, choice.draft.muscles)
+        assertEquals(native.trackingType, choice.draft.trackingType)
+    }
+
+    @Test fun `mesma combinacao reaproveita a existente mesmo escolhida pelas opcoes`() {
+        val mine = own(9, "martelo", Equipment.KETTLEBELL, inLibrary = false)
+        val library = library(mine)
+        val options = library.options(curl.key)!!
+        picker.open(); picker.pick(library.found("rosca"), library)
+        val form = options.withEquipment(options.withType(selection.form(options), mine.type), Equipment.KETTLEBELL).copy(execution = Execution.BILATERAL)
+        picker.change { it.with(form).copy(save = true, muscles = EditedMuscles.from(MuscleParticipations.of(MuscleGroup.CHEST))).aligned(options) }
+        assertNull("A participação de uma existente não muda aqui", selection.muscles)
+        fill()
+        assertEquals(ExerciseChoice.Existing(9, saveToLibrary = true), picker.confirm(library, PickerRules())!!.choice)
+        // Outro equipamento é outra variação.
+        picker.change { it.with(form.copy(equipment = Equipment.EZ_BAR)).aligned(options) }
+        assertTrue(picker.confirm(library, PickerRules())!!.choice is ExerciseChoice.New)
+    }
+
+    @Test fun `tipo novo pede nome, aceita participacao propria e nao repete um tipo existente`() {
+        val library = library()
+        val options = library.options(curl.key)!!
+        picker.open(); picker.pick(library.found("rosca"), library); fill()
+        picker.change { it.copy(newType = "") .aligned(options) }
+        assertNull(picker.confirm(library, PickerRules()))
+        val muscles = MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.FOREARMS)
+        picker.change { it.copy(newType = "  Com   toalha ", muscles = EditedMuscles.from(muscles)).aligned(options) }
+        val draft = (picker.confirm(library, PickerRules())!!.choice as ExerciseChoice.New).draft
+        assertEquals(VariationType(null, "Com toalha"), draft.type)
+        assertEquals(muscles, draft.muscles)
+        picker.change { it.copy(newType = "MARTELO").aligned(options) }
+        assertEquals("martelo", (picker.confirm(library, PickerRules())!!.choice as ExerciseChoice.New).draft.type.key)
+        picker.change { it.copy(muscles = selection.muscles!!.copy(factors = selection.muscles!!.factors.mapValues { "9" })) }
+        assertNull(picker.confirm(library, PickerRules()))
+    }
+
+    @Test fun `trocar variacao abre na atual e so confirma depois de mudar`() {
+        val current = own(3, "direta", Equipment.BARBELL); val other = own(4, "direta", Equipment.EZ_BAR)
+        val library = library(current, other)
+        val options = library.options(curl.key)!!
+        val rules = PickerRules("Minha 3", 3, keepTargetFor = TrackingType.WEIGHT_REPS, excluded = setOf(3, 4))
+        picker.openVariation(current, library, replacingId = 30)
+        assertEquals(VariationOptions.formOf(current), selection.form(options))
+        assertNull(picker.confirm(library, rules))
+        picker.change { it.with(VariationOptions.formOf(other)).aligned(options) }
+        assertNull("Já está no treino", picker.confirm(library, rules))
+        val picked = picker.confirm(library, rules.copy(excluded = setOf(3)))!!
+        assertEquals(ExerciseChoice.Existing(4), picked.choice); assertNull("A meta atual continua", picked.target)
+        // No histórico só vale o mesmo tipo de registro.
+        assertNull(picker.confirm(library, PickerRules("x", 3, requiredType = TrackingType.TIME, withTarget = false)))
+        picker.back(); assertNull(picker.state.value)
+    }
+
+    @Test fun `a meta e uma segunda etapa que volta para a variacao sem perder nada`() {
+        val library = library(own(3, "direta", Equipment.BARBELL))
+        picker.open(); picker.pick(library.found("rosca martelo"), library)
+        assertFalse(selection.onTarget)
+        picker.toTarget(); picker.target { it.copy(sets = "5") }
+        assertTrue(ExercisePicker(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).state.value!!.selection!!.onTarget)
+        picker.back()
+        assertFalse(selection.onTarget); assertEquals("5", selection.target.sets); assertEquals("martelo", selection.typeKey)
+        // Sair vale em qualquer etapa: volta à lista ou, em "Trocar variação", fecha.
+        picker.toTarget(); picker.leave(); assertNull(picker.state.value!!.selection)
+        picker.openVariation(library.exercises.single(), library); picker.toTarget(); picker.back(); assertFalse(selection.onTarget)
+        picker.toTarget(); picker.leave(); assertNull(picker.state.value)
+    }
+
+    @Test fun `estado inteiro volta depois do processo encerrado e o cadastrado ja abre escolhido`() {
+        val library = library(own(9, "martelo", Equipment.KETTLEBELL))
+        picker.open(7, 8); picker.onQuery("rosca"); picker.onGroup(MuscleGroup.BICEPS); picker.rememberPosition(3, 12)
+        picker.pick(library.found("rosca"), library); fill()
+        picker.change { it.copy(save = true, newType = "Com pausa", muscles = EditedMuscles.from(MuscleParticipations.of(MuscleGroup.BICEPS))) }
+        val restored = ExercisePicker(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }))
+        assertEquals(picker.state.value, restored.state.value)
+        assertEquals(3 to 12, restored.index to restored.offset)
+
+        restored.back(); restored.suspend(); restored.resume(9, ExerciseLibrary())
+        assertNull(restored.state.value!!.selection)
+        restored.resolveCreated(library)
+        fun ExercisePicker.existing() = state.value!!.selection!!.let { s -> library.options(curl.key)!!.let { it.resolve(s.form(it)).existing?.id } }
+        assertEquals(9L, restored.existing())
+        assertEquals("rosca", restored.state.value!!.query)
+        restored.close(); assertNull(ExercisePicker(SavedStateHandle()).state.value)
+    }
+
+    @Test fun `meta acompanha registro e execucao sem perder o digitado`() {
+        val library = library()
+        picker.open(); picker.pick(library.found("rosca"), library)
+        val options = library.options(curl.key)!!
+        picker.target { it.copy(sets = "4", restSeconds = "75") }
+        picker.change { it.copy(execution = Execution.UNILATERAL).aligned(options) }
+        assertEquals(listOf("4", "75", true), selection.target.let { listOf(it.sets, it.restSeconds, it.unilateral) })
+        picker.pick(library.found("prancha"), library)
+        assertEquals(TrackingType.TIME, selection.target.trackingType)
+        picker.target { it.copy(sets = "2", durationSeconds = "40", restSeconds = "30") }
+        assertEquals(ExerciseTarget.Timed(2, 40, Duration.ofSeconds(30), selection.target.let { if (it.unilateral) it.sideRestValue else null }),
+            picker.confirm(library, PickerRules())!!.target)
+    }
+
+    @Test fun `a meta ja comeca no padrao de cada registro e voltar ao anterior traz o que havia`() {
+        val library = library()
+        fun valid() = (selection.target.validate() as com.loggym.ui.plans.TargetFormResult.Valid).target
+        picker.open(); picker.pick(library.found("prancha"), library)
+        assertEquals(ExerciseTarget.Timed(3, 30, Duration.ofSeconds(90)), valid())
+        picker.pick(library.found("supra"), library)
+        assertEquals(InputRules.DEFAULT_TARGET, valid())
+        val options = library.options("abdominal")!!
+        fun type(key: String) = picker.change { it.with(options.withType(it.form(options), options.types.first { type -> type.key == key })).aligned(options) }
+        picker.target { it.copy(repMin = "15", repMax = "20") }
+        type("prancha"); assertEquals(30, valid().durationSeconds); assertEquals(TrackingType.TIME, valid().trackingType)
+        type("crunch"); assertEquals(15 to 20, valid().repMin to valid().repMax)
+    }
+
+    @Test fun `pegada e escolhida a parte sem mudar equipamento nem execucao`() {
+        val row = VariationOptions(NativeExercises.basesByKey.getValue("remada"), emptyList())
+        fun type(key: String) = row.types.first { it.key == key }
+        val low = row.movementOf(type("baixa"))
+        assertEquals(listOf("baixa", "baixa_pegada_aberta", "baixa_supinada"), low.types.map { it.key })
+        assertEquals(listOf("Triângulo", "Aberta", "Supinada"), low.types.map { row.detailOf(it)!!.name })
+        assertEquals(1, row.movements().count { it.name == "Baixa" })
+        val single = VariationForm(type("baixa"), Equipment.CABLE, Execution.UNILATERAL)
+        assertEquals(single.copy(type = type("baixa_supinada")), row.withDetail(single, type("baixa_supinada")))
+        assertEquals("As opções são as do movimento, seja qual for a pegada", row.equipments(type("baixa")), row.equipments(type("baixa_supinada")))
+        // Trocar de movimento leva a pegada, quando ela existe nele.
+        assertEquals("curvada_supinada", row.withMovement(single.copy(type = type("baixa_supinada")), row.movementOf(type("curvada"))).type.key)
+        assertEquals("curvada", row.withMovement(single, row.movementOf(type("curvada"))).type.key)
+        assertEquals(listOf("serrote"), row.movementOf(type("serrote")).types.map { it.key }); assertNull(row.detailOf(type("serrote")))
+        // Um tipo criado pela pessoa é um movimento dele mesmo.
+        val own = VariationType(null, "Com toalha")
+        assertEquals(listOf(own), row.movementOf(own).types)
+    }
+
+    /** Tudo que o catálogo oferece precisa ser alcançável pelas opções comuns, sem "Outro". */
+    @Test fun `toda combinacao do catalogo e alcancavel pela tela`() {
+        NativeExercises.bases.filterNot { it.isRetired }.forEach { base ->
+            val options = VariationOptions(base, emptyList())
+            base.common.forEach { variation ->
+                val execution = Execution.of(variation.isUnilateral, variation.isAlternating)
+                assertTrue(variation.nativeKey, variation.type.id in options.types.map { it.id } && variation.equipment in options.equipments(variation.type) &&
+                    execution in options.executions(variation.type, variation.equipment))
+            }
+            assertEquals(base.key, base.common.size == 1, options.isSingle)
+        }
+    }
+
+    @Test fun `filtro de grupo inclui variacao propria e tipo de registro limita os pais`() {
+        val library = library(own(9, "martelo", Equipment.KETTLEBELL).copy(muscles = MuscleParticipations.of(MuscleGroup.CHEST)))
+        fun keys(group: MuscleGroupId?, type: TrackingType? = null) = library.search("", group, MuscleHierarchy.NATIVE, type).map { it.base.key }
+        assertTrue(curl.key in keys(MuscleGroup.CHEST) && curl.key in keys(MuscleGroup.BICEPS))
+        assertFalse(curl.key in keys(MuscleGroup.CALVES))
+        assertTrue("abdominal" in keys(null, TrackingType.TIME)); assertFalse(curl.key in keys(null, TrackingType.TIME))
+        assertEquals(35, keys(null).size)
+    }
+
+    /** UX-FB-42: a lista completa reúne tudo uma vez, e os detalhes levam de uma máquina a outra e de volta. */
+    @Test fun `lista completa tem todos os equipamentos e as maquinas sao uma opcao so`() {
+        assertEquals(Equipment.families.toSet(), equipmentGroups.flatMap { it.second }.toSet())
+        assertEquals(Equipment.families.size, equipmentGroups.sumOf { it.second.size })
+        val machines = Equipment.entries.filter { it.isMachine }
+        assertEquals(6, machines.size); assertTrue(machines.all { it.family == Equipment.MACHINE })
+        machines.forEach { assertEquals(it, Equipment.machine(it.machineLoad, it.hasIndependentSides)) }
+    }
+
+    @Test fun `detalhes da maquina criam outra variacao e seguem a troca de tipo`() {
+        val legPress = NativeExercises.basesByKey.getValue("leg_press")
+        val type = legPress.common.first { it.equipment == Equipment.MACHINE }.type
+        fun own(id: Long, equipment: Equipment) = Exercise(id, "Leg $id", MuscleParticipations.of(MuscleGroup.QUADS), null, null, true, equipment = equipment,
+            baseKey = legPress.key, type = type)
+        val options = VariationOptions(legPress, listOf(own(1, Equipment.MACHINE), own(2, Equipment.MACHINE_PLATES)))
+        assertEquals(1, options.equipments(type).count { it?.isMachine == true })
+        val plain = com.loggym.domain.logic.VariationForm(type, Equipment.MACHINE, Execution.BILATERAL)
+        assertEquals(1L, options.resolve(plain).existing!!.id)
+        assertEquals(2L, options.resolve(plain.copy(equipment = Equipment.MACHINE_PLATES)).existing!!.id)
+        // Uma máquina ainda sem histórico herda a participação da máquina, e não de outro equipamento.
+        val stack = options.resolve(plain.copy(equipment = Equipment.MACHINE_STACK_INDEPENDENT))
+        assertNull(stack.existing); assertNull(stack.catalog); assertEquals(legPress.common.first { it.type == type && it.equipment == Equipment.MACHINE }.muscles, stack.muscles)
+        // Com outro tipo que também usa máquina, os detalhes ficam; sem máquina nele, vale o equipamento comum.
+        legPress.types.forEach { other ->
+            val next = options.withType(plain.copy(equipment = Equipment.MACHINE_PLATES), other)
+            assertEquals(if (Equipment.MACHINE in options.equipments(other)) Equipment.MACHINE_PLATES else options.equipments(other).first(), next.equipment)
+        }
+    }
+
+    @Test fun `observacao vai so com a variacao nova e sobrevive ao processo`() {
+        val mine = own(9, "martelo", Equipment.KETTLEBELL)
+        val library = library(mine)
+        picker.open(); picker.pick(library.found("rosca martelo"), library); fill()
+        picker.change { it.copy(equipment = Equipment.BAND.key, note = "pés afastados") }
+        assertEquals("pés afastados", ExercisePicker(handle).state.value!!.selection!!.note)
+        assertEquals("pés afastados", (picker.confirm(library, PickerRules())!!.choice as ExerciseChoice.New).draft.note)
+        picker.change { it.copy(equipment = Equipment.KETTLEBELL.key, execution = Execution.BILATERAL) }
+        assertEquals(ExerciseChoice.Existing(9), picker.confirm(library, PickerRules())!!.choice)
+    }
+
+    @Test fun `observacoes do pai e da variacao aparecem juntas no treino`() {
+        val mine = own(9, "martelo", Equipment.KETTLEBELL)
+        fun note(base: String?, variation: String?) = ExerciseLibrary(listOf(curl.copy(note = base)), listOf(mine.copy(userNote = variation))).standingNote(9)
+        assertEquals("A · B", note("A", "B")); assertEquals("B", note(null, "B")); assertEquals("A", note("A", null)); assertNull(note(null, null))
+        assertNull(library(mine).standingNote(null))
+    }
+}

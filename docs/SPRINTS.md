@@ -405,3 +405,39 @@ UX-FB-35, etapas 2 a 5, do Rhuan e do Henrique, e UX-FB-36, do Rhuan, com plano 
 - **Dados:** nada muda em Room (v12), backup (v12), DataStore ou catálogo.
 - **Versão:** 0.10.0 (versionCode 15). Mudança de versão, push, PR e merge autorizados pelo Rhuan em 25/12/2026; a release é publicada por ele.
 - **Verificação:** [registro de implementação](implementacao/ESTATISTICAS-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Rhuan em 25/12/2026](homologacao/HOMOLOGACAO-ESTATISTICAS.md).
+
+## Versões do plano, ordem dos treinos, Configurações e janelas
+
+UX-FB-37 a 39, do Rhuan, e UX-FB-40 e 41, do Henrique. Plano dos quatro primeiros aprovado pelo Henrique em 25/12/2026; o UX-FB-41 foi pedido por ele durante a implementação. Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, sobre `origin/main` em `dcf1dad`, ainda não integrada.
+
+- **Músculos:** cada período é comparado com a [meta que valia nele](decisoes/versoes-do-plano.md), com seletor de versão e traço por semana no gráfico.
+- **Início:** [ordem dos treinos](decisoes/ordem-dos-treinos.md) pelo plano, com os concluídos por último ou alfabética.
+- **Configurações e janelas:** [três grupos, sete dias para o início da semana e cantos de 16 dp](decisoes/configuracoes-e-janelas.md).
+- **Dados:** Room **v13** e backup público **v13**. Arquivos v2–v12 continuam importáveis; o app 0.10.0 não abre o v13. Catálogo sem mudança.
+- **Versão:** 1.0.0 (versionCode 16). Mudança de versão, push e PR autorizados pelo Henrique em 27/12/2026; o merge depende da homologação e da CI.
+- **Verificação:** [registro de implementação](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md).
+
+## Exercícios pai e variações
+
+UX-FB-30, do Rhuan e do Henrique, com plano e lista de exercícios aprovados pelo Henrique em 25/12/2026. Branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, sobre a das versões do plano, ainda não integrada.
+
+- **Biblioteca:** [48 exercícios pai](decisoes/exercicios-pai-e-variacoes.md) no lugar de 421 linhas; as variações ficam dentro de cada um.
+- **Plano, treino e histórico:** variação, equipamento, execução e meta em uma só folha, com opção de salvar na biblioteca.
+- **Dados:** Room **v14**, backup público **v14** e catálogo **v6**. Arquivos v2–v13 continuam importáveis; versões anteriores do app não abrem o v14.
+- **Versão:** 1.0.0 (versionCode 16). Mudança de versão, push e PR autorizados pelo Henrique em 27/12/2026; o merge depende da homologação e da CI.
+- **Verificação:** [registro de implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
+
+## Subgrupos, máquinas, observações e resumo do treino
+
+UX-FB-42, pedido pelo Henrique em 26/12/2026, na mesma branch dos exercícios pai.
+
+- **Músculos:** [19 subgrupos novos](decisoes/detalhes-do-exercicio-e-resumo.md), sem mudar os totais dos grupos.
+- **Catálogo:** [só exercícios de força](decisoes/exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força), com 35 exercícios pai, 288 variações, um único Abdominal e a [pegada separada da variação](decisoes/exercicios-pai-e-variacoes.md#pegada-separada-da-variação).
+- **Início e Configurações:** [fila por tempo sem treinar](decisoes/ordem-dos-treinos.md) e [Limpar histórico](decisoes/configuracoes-e-janelas.md#limpar-histórico) (UX-FB-43), com os grupos reordenados.
+- **Meta e planos:** [meta em toques](decisoes/detalhes-do-exercicio-e-resumo.md#meta-em-toques), já com o padrão marcado; [boas-vindas e planos prontos](decisoes/configuracoes-e-janelas.md#boas-vindas-e-planos-prontos) refeitos.
+- **Exercícios:** placas, anilhas e lados independentes como variações, observação por exercício e por variação, e lista completa de equipamentos no lugar de "Outro".
+- **Telas:** ordenação do Início em um ícone e [cadastro de exercício](decisoes/detalhes-do-exercicio-e-resumo.md#tela-de-cadastro) refeito em linhas; escolha de exercício em [duas etapas](decisoes/detalhes-do-exercicio-e-resumo.md#folha-em-duas-etapas) e [período das Estatísticas](decisoes/estatisticas-interacao-e-dialogos.md#período-e-lista-de-músculos) em um botão.
+- **Treino:** tela de resumo ao concluir, com volume, recordes e evolução. Corrige o fechamento do app ao iniciar o descanso logo depois de abrir o treino.
+- **Dados:** Room **v15**, backup público **v15** e catálogo **v8**. Arquivos v2–v14 continuam importáveis; versões anteriores do app não abrem o v15.
+- **Versão:** 1.0.0 (versionCode 16). Mudança de versão, push e PR autorizados pelo Henrique em 27/12/2026; o merge depende da homologação e da CI.
+- **Verificação:** [registro de implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).

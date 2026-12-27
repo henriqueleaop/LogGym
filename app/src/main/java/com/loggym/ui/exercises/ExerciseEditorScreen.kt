@@ -24,6 +24,8 @@ import com.loggym.ui.components.OperationError
 @Composable
 fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGroups: () -> Unit = {},
     viewModel: ExerciseEditorViewModel = hiltViewModel()) {
+    val library by viewModel.library.collectAsStateWithLifecycle()
+    val conflict by viewModel.conflict.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
@@ -49,7 +51,7 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Margem interna menor para "Cancelar" caber inteiro com fonte grande.
                 OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) { Text(stringResource(R.string.ui_cancelar)) }
-                Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY && !editor.hasInvalidFactor,
+                Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY && !editor.isIncomplete && conflict == null,
                     modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_salvar)) }
             }
         }
@@ -59,7 +61,8 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
             when (load) {
                 EditorLoad.READY -> ExerciseEditorFields(editor, viewModel::update, Modifier.weight(1f),
                     isNative = source?.isCustom == false, onManageGroups = onManageGroups,
-                    onRestoreOriginal = if (source?.isEditedNative == true) ({ confirmRestore = true }) else null)
+                    onRestoreOriginal = if (source?.isEditedNative == true) ({ confirmRestore = true }) else null,
+                    library = library, conflict = conflict, onBase = viewModel::setBase)
                 EditorLoad.FAILED -> LoadError(viewModel::retryLoad)
                 else -> LoadingState()
             }

@@ -17,6 +17,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.loggym.data.seed.NativeExercises
+import com.loggym.domain.model.ExerciseChoice
+import com.loggym.domain.model.VariationDraft
+import androidx.compose.ui.semantics.getOrNull
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -73,6 +77,61 @@ internal fun ComposeTestRule.clickNode(text: String, timeoutMillis: Long = 15_00
     runCatching { node.performScrollTo() }
     node.assertIsDisplayed().performClick()
     waitForIdle()
+}
+
+/** Na folha da variação: segue para a etapa da meta, que já começa com o padrão marcado. */
+internal fun ComposeTestRule.defineTarget() {
+    awaitTag("variation-next")
+    onNodeWithTag("variation-next").assertIsEnabled().performClick()
+    awaitTag("variation-confirm")
+    waitForIdle()
+}
+
+/** Na meta, abre o "Outro" de [preset] e digita [value] em [field]. */
+internal fun ComposeTestRule.typeTarget(preset: String, value: String, field: String = preset) {
+    if (onAllNodesWithTag(field).fetchSemanticsNodes().isEmpty()) onNodeWithTag("$preset-other").performScrollTo().performClick()
+    awaitTag(field)
+    onNodeWithTag(field).performScrollTo().performTextReplacement(value)
+    waitForIdle()
+}
+
+/** Abre um menu de período ou de ordem em [tag] e escolhe [option]; [label] confere o que passou a valer. */
+internal fun ComposeTestRule.choosePeriod(tag: String, option: String, label: String? = null) {
+    onNodeWithTag(tag).performClick()
+    awaitTag("$tag-$option")
+    onNodeWithTag("$tag-$option").performClick()
+    if (label != null) awaitPeriod(tag, label)
+}
+
+/** O botão do período mostra [label]. */
+internal fun ComposeTestRule.awaitPeriod(tag: String, label: String) =
+    waitUntil(10_000) { onAllNodes(hasTestTag(tag) and hasContentDescription("Período: $label")).fetchSemanticsNodes().isNotEmpty() }
+
+/** Na escolha de exercício: busca, abre o pai e adiciona com a meta padrão. [setUp] ajusta a folha da variação antes da meta. */
+internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.addExercise(query: String, base: String, withTarget: Boolean = true, setUp: () -> Unit = {}) {
+    awaitTag("exercise-picker-search")
+    onNodeWithTag("exercise-picker-search").performTextReplacement(query)
+    hideKeyboard()
+    openBase(base, "exercise-picker-list")
+    awaitTag("variation-sheet")
+    setUp()
+    if (withTarget) defineTarget()
+    onNodeWithTag("variation-confirm").assertIsEnabled().performClick()
+    waitForIdle()
+}
+
+/** Abre um exercício pai na lista [list]; a ação semântica não depende de o botão flutuante cobrir a linha. */
+internal fun ComposeTestRule.openBase(name: String, list: String = "exercise-library-list", timeoutMillis: Long = 15_000) {
+    val row = SemanticsMatcher("linha de um exercício pai") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("base-") == true } and hasText(name)
+    awaitTag(list)
+    waitUntil(timeoutMillis) { runCatching { onNodeWithTag(list).performScrollToNode(row) }.isSuccess }
+    onAllNodes(row).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+    waitForIdle()
+}
+
+/** Uma variação do catálogo, como a escolha guiada a entrega; o app só a grava quando ela é usada ou salva. */
+internal fun nativeChoice(name: String): ExerciseChoice = NativeExercises.available.single { it.name == name }.let {
+    ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, it.isUnilateral, it.isAlternating, it.trackingType, it.muscles), saveToLibrary = true)
 }
 
 /** Na lista do Histórico, rola até o treino e o abre: em tela pequena ele fica abaixo do calendário e da legenda. */
@@ -290,4 +349,12 @@ internal fun ComposeTestRule.pickDates(vararg dates: java.time.LocalDate) {
         spinWheel("wheel-year", date.year); spinWheel("wheel-month", date.monthValue); spinWheel("wheel-day", date.dayOfMonth)
     }
     onNodeWithTag("date-apply").assertIsEnabled().performClick(); waitForIdle()
+}
+
+/** Abre a linha [row] e toca em [option], no menu ou na janela que ela abre. */
+internal fun ComposeTestRule.chooseOption(row: String, option: String) {
+    onNodeWithTag(row).performScrollTo().performClick()
+    awaitTag(option)
+    onNodeWithTag(option).performScrollTo().performClick()
+    waitUntil(10_000) { onAllNodesWithTag(option).fetchSemanticsNodes().isEmpty() }
 }

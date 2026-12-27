@@ -70,7 +70,7 @@ class AutoBackupManager(
     }
 
     private suspend fun schedule(revision: BackupRevision, opening: Boolean) {
-        val state = store.state.first()
+        val state = recoverAccess()
         if (!AutoBackupRules.canRunAlone(state)) {
             scheduler.cancelPublish(); scheduler.cancelPeriodic(); scheduler.cancelReconcile()
             return
@@ -94,6 +94,14 @@ class AutoBackupManager(
                 scheduler.publish(state, 0, now())
             }
         }
+    }
+
+    /** Acesso dado como perdido com a permissão ainda guardada foi uma recusa passageira do destino: volta a tentar. */
+    private suspend fun recoverAccess(): AutoBackupState {
+        val state = store.state.first()
+        val destination = state.config.destination
+        if (state.failure != AutoBackupFailure.ACCESS_LOST || destination == null || !documents.hasPermission(destination.uri)) return state
+        return store.update { if (it.failure == AutoBackupFailure.ACCESS_LOST && it.config.destination?.uri == destination.uri) it.copy(failure = null) else it }
     }
 
     private fun now() = if (publisher.running.value) ScheduleMode.AFTER_CURRENT else ScheduleMode.REPLACE

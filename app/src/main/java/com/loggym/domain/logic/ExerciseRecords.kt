@@ -13,7 +13,9 @@ enum class RecordKind { LOAD, REPS, DURATION }
 
 /** Um recorde batido em um treino. [mark] em carga e repetições; [durationSeconds] em tempo. */
 data class ExerciseRecord(val exerciseId: Long, val name: String, val sessionId: Long, val startedAt: Instant, val kind: RecordKind,
-    val mark: SetMark? = null, val durationSeconds: Int? = null)
+    val mark: SetMark? = null, val durationSeconds: Int? = null,
+    /** O que foi superado: a maior carga anterior, mais repetições naquela carga ou a maior duração. */
+    val previousMark: SetMark? = null, val previousSeconds: Int? = null)
 
 /** Mais repetições já feitas com uma carga e o primeiro treino em que isso aconteceu. */
 data class LoadBest(val weightKg: Double, val reps: Int, val sessionId: Long, val startedAt: Instant)
@@ -83,25 +85,33 @@ object ExerciseRecords {
         return outings.mapNotNull { outing ->
             val row = outing.row
             val id = row.exerciseId ?: return@mapNotNull null
-            fun record(kind: RecordKind, mark: SetMark? = null, seconds: Int? = null) =
-                ExerciseRecord(id, row.name, row.sessionId, row.startedAt, kind, mark, seconds)
+            fun record(kind: RecordKind, mark: SetMark? = null, seconds: Int? = null, previousMark: SetMark? = null, previousSeconds: Int? = null) =
+                ExerciseRecord(id, row.name, row.sessionId, row.startedAt, kind, mark, seconds, previousMark, previousSeconds)
             if (row.trackingType == TrackingType.TIME) {
                 val now = outing.duration ?: return@mapNotNull null
                 val before = longest
                 longest = maxOf(now, before ?: now)
-                return@mapNotNull if (before != null && now > before) record(RecordKind.DURATION, seconds = now) else null
+                return@mapNotNull if (before != null && now > before) record(RecordKind.DURATION, seconds = now, previousSeconds = before) else null
             }
             val top = outing.marks.maxWithOrNull(bestFirst) ?: return@mapNotNull null
             val result = when {
                 best.isEmpty() -> null
-                top.weightKg > best.keys.max() -> record(RecordKind.LOAD, top)
+                top.weightKg > best.keys.max() -> record(RecordKind.LOAD, top, previousMark = best.keys.max().let { SetMark(it, best.getValue(it)) })
                 else -> outing.marks.filter { mark -> mark.weightKg in best &&
-                    mark.reps > best.filterKeys { it >= mark.weightKg }.values.max() }.maxWithOrNull(bestFirst)?.let { record(RecordKind.REPS, it) }
+                    mark.reps > repsAtLeast(best, mark.weightKg) }.maxWithOrNull(bestFirst)?.let {
+                    record(RecordKind.REPS, it, previousMark = SetMark(it.weightKg, repsAtLeast(best, it.weightKg))) }
             }
             outing.marks.forEach { best.merge(it.weightKg, it.reps, ::maxOf) }
             result
         }
     }
+
+    /** Mais repetições já feitas com [weightKg] ou mais. */
+    private fun repsAtLeast(best: Map<Double, Int>, weightKg: Double): Int = best.filterKeys { it >= weightKg }.values.max()
+
+    /** Melhor série: a maior carga e, nela, mais repetições. */
+    fun best(rows: List<PerformedExercise>): SetMark? = rows.flatMap { it.sets }.flatMap(::marks).maxWithOrNull(bestFirst)
+    fun longest(rows: List<PerformedExercise>): Int? = rows.flatMap { it.sets }.mapNotNull(::duration).maxOrNull()
 
     private fun byExercise(performed: List<PerformedExercise>) = performed.filter { it.exerciseId != null }.groupBy { it.exerciseId to it.trackingType }
 

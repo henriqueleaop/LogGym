@@ -1,21 +1,52 @@
 package com.loggym.ui.exercises
 
+import com.loggym.ui.util.sortedByLabel
+import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import com.loggym.domain.logic.ExerciseSearch
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.exercises.picker.BaseRow
+import com.loggym.ui.exercises.picker.ExerciseLibrary
+import com.loggym.domain.logic.Execution
+import com.loggym.domain.logic.VariationOptions
+import com.loggym.ui.components.CompactNumberField
+import com.loggym.ui.components.FormActionRow
+import com.loggym.ui.components.FormDropdownRow
+import com.loggym.ui.components.FormGroup
+import com.loggym.ui.components.FormHelp
+import com.loggym.ui.components.FormValueRow
+import com.loggym.ui.components.InfoTip
+import com.loggym.ui.components.MuscleGroupOption
+import com.loggym.ui.components.labelRes
+import com.loggym.ui.exercises.picker.EquipmentDialog
+import com.loggym.ui.exercises.picker.MachineDetails
+import com.loggym.ui.exercises.picker.labelRes
+import com.loggym.ui.theme.LogGymSpacing
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.Dp
+import com.loggym.ui.components.UserNoteField
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,7 +59,9 @@ import com.loggym.ui.components.label
 import com.loggym.ui.components.optionLabel
 import com.loggym.ui.components.LocalMuscleGroups
 import com.loggym.ui.components.rememberMuscleGroupOptions
-import com.loggym.ui.components.labelRes
+
+/** Sugestões de um exercício que ainda não tem pai. */
+private val usualEquipments = listOf(Equipment.BARBELL, Equipment.DUMBBELLS, Equipment.MACHINE, Equipment.CABLE, Equipment.BODYWEIGHT)
 
 internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
     is SaveExerciseResult.Saved -> null
@@ -36,165 +69,238 @@ internal fun SaveExerciseResult.editorError(): EditorError? = when (this) {
     SaveExerciseResult.DuplicateName -> EditorError.DUPLICATE_NAME
     SaveExerciseResult.InvalidGroup -> EditorError.INVALID_GROUP
     SaveExerciseResult.NotEditable -> EditorError.NOT_EDITABLE
+    SaveExerciseResult.DuplicateBase -> EditorError.DUPLICATE_BASE
+    is SaveExerciseResult.DuplicateVariation -> EditorError.DUPLICATE_VARIATION
 }
 
+/**
+ * Formulário do cadastro: cada escolha é uma linha com o valor atual, que abre as opções. As anotações e os grupos
+ * musculares ocupam espaço só depois de informados.
+ */
 @Composable
 internal fun ExerciseEditorFields(editor: ExerciseEditorState,
     onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, modifier: Modifier = Modifier,
-    isNative: Boolean = false, onManageGroups: () -> Unit = {}, onRestoreOriginal: (() -> Unit)? = null) {
-    val resources = LocalResources.current
-    Column(
-        modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (isNative) Hint(R.string.exercise_native_hint)
-        OutlinedTextField(
-            value = editor.name,
-            onValueChange = { value -> onChange { it.copy(name = value) } },
-            label = { Text(resources.getString(R.string.ui_nome)) },
-            singleLine = true,
-            isError = editor.error in setOf(EditorError.BLANK_NAME, EditorError.DUPLICATE_NAME, EditorError.NOT_EDITABLE),
-            supportingText = {
-                when (editor.error) {
-                    EditorError.BLANK_NAME -> Text(resources.getString(R.string.ui_informe_um_nome))
-                    EditorError.DUPLICATE_NAME -> Text(resources.getString(R.string.ui_ja_existe_um_exercicio_com_esse_nome))
-                    EditorError.NOT_EDITABLE -> Text(resources.getString(R.string.ui_este_exercicio_nao_pode_ser_editado))
-                    else -> Text(resources.getString(R.string.ui_ex_movimento_variacao_equipamento))
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // 0.6.1: tipo de registro e execução como chips, no mesmo padrão dos grupos musculares.
-        Text(resources.getString(R.string.ui_tipo_de_registro_fixo_apos_criar), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TrackingType.entries.forEach { type ->
-                FilterChip(
-                    selected = editor.trackingType == type,
-                    enabled = editor.editingId == null,
-                    onClick = { onChange { it.copy(trackingType = type) } },
-                    label = { Text(if (type == TrackingType.TIME) resources.getString(R.string.ui_tempo_segundos) else resources.getString(R.string.ui_carga_e_repeticoes)) },
-                )
-            }
-        }
-        Text(resources.getString(R.string.exercise_execution), style = MaterialTheme.typography.labelLarge)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                @Composable
-                fun option(label: Int, tag: String, unilateral: Boolean, alternating: Boolean) = FilterChip(
-                    selected = editor.isUnilateral == unilateral && editor.isAlternating == alternating,
-                    onClick = { onChange { it.copy(isUnilateral = unilateral, isAlternating = alternating) } },
-                    label = { Text(resources.getString(label)) },
-                    modifier = Modifier.testTag(tag),
-                )
-                option(R.string.exercise_bilateral, "exercise-bilateral", unilateral = false, alternating = false)
-                option(R.string.exercise_unilateral, "exercise-unilateral", unilateral = true, alternating = false)
-                option(R.string.exercise_alternating, "exercise-alternating", unilateral = false, alternating = true)
-            }
-            if (editor.isUnilateral) Hint(R.string.exercise_unilateral_hint)
-            if (editor.isAlternating) Hint(R.string.exercise_alternating_hint)
-        }
-        Text(resources.getString(R.string.equipment_title), style = MaterialTheme.typography.labelLarge)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Campo não obrigatório: tocar no escolhido desmarca.
-                Equipment.entries.forEach { equipment ->
-                    FilterChip(
-                        selected = editor.equipment == equipment,
-                        onClick = { onChange { it.copy(equipment = equipment.takeUnless { chosen -> chosen == it.equipment }) } },
-                        label = { Text(resources.getString(equipment.labelRes())) },
-                        modifier = Modifier.testTag("exercise-equipment-${equipment.key}"),
-                    )
-                }
-            }
-            if (editor.trackingType == TrackingType.WEIGHT_REPS) when (editor.equipment) {
-                Equipment.DUMBBELLS -> Hint(R.string.equipment_dumbbells_hint)
-                Equipment.CABLES -> Hint(R.string.equipment_cables_hint)
-                else -> Unit
-            }
+    isNative: Boolean = false, onManageGroups: () -> Unit = {}, onRestoreOriginal: (() -> Unit)? = null,
+    library: ExerciseLibrary = ExerciseLibrary(), conflict: Exercise? = null, onBase: (ExerciseSearch.BaseMatch?) -> Unit = {}) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
+        if (isNative) FormHelp(stringResource(R.string.exercise_native_hint))
+        NameField(editor, onChange)
+        FormGroup(stringResource(R.string.exercise_section_setup)) {
+            BaseFields(editor, library, isNative, conflict, onChange, onBase)
+            FormDropdownRow(stringResource(R.string.exercise_tracking),
+                TrackingType.entries.map { it to stringResource(if (it == TrackingType.TIME) R.string.ui_tempo_segundos else R.string.ui_carga_e_repeticoes) },
+                editor.trackingType, enabled = editor.editingId == null, "exercise-tracking", { "exercise-tracking-${it.key}" },
+                stringResource(R.string.exercise_tracking_help)) { type -> onChange { it.copy(trackingType = type) } }
+            FormDropdownRow(stringResource(R.string.exercise_execution), Execution.entries.map { it to stringResource(it.labelRes()) }, editor.execution, enabled = true,
+                "exercise-execution", { "exercise-${it.name.lowercase()}" }, when (editor.execution) {
+                    Execution.BILATERAL -> null
+                    Execution.UNILATERAL -> stringResource(R.string.exercise_unilateral_hint)
+                    Execution.ALTERNATING -> stringResource(R.string.exercise_alternating_hint)
+                }) { execution -> onChange { it.copy(isUnilateral = execution.isUnilateral, isAlternating = execution.isAlternating) } }
+            EquipmentField(editor, library) { equipment -> onChange { it.copy(equipment = equipment) } }
         }
         MuscleFields(editor, onChange, onManageGroups)
-        OutlinedTextField(
-            value = editor.description,
-            onValueChange = { value -> onChange { it.copy(description = value) } },
-            label = { Text(resources.getString(R.string.ui_descricao_ou_instrucao)) },
-            minLines = 2,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (onRestoreOriginal != null) {
+        NoteFields(editor, onChange)
+        if (onRestoreOriginal != null) Column {
             OutlinedButton(onClick = onRestoreOriginal, modifier = Modifier.fillMaxWidth().testTag("exercise-restore")) {
-                Text(resources.getString(R.string.exercise_restore_original))
+                Text(stringResource(R.string.exercise_restore_original))
             }
             if (editor.error == EditorError.ORIGINAL_NAME_TAKEN) ErrorText(R.string.exercise_restore_name_taken)
         }
     }
 }
 
-/** UX-FB-22/23: quais grupos participam, qual é o principal e quanto de cada série conta para cada um. */
 @Composable
-private fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
-    onManageGroups: () -> Unit) {
+private fun NameField(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+    val error = when (editor.error) {
+        EditorError.BLANK_NAME -> R.string.ui_informe_um_nome
+        EditorError.DUPLICATE_NAME -> R.string.ui_ja_existe_um_exercicio_com_esse_nome
+        EditorError.DUPLICATE_BASE -> R.string.editor_base_taken
+        EditorError.NOT_EDITABLE -> R.string.ui_este_exercicio_nao_pode_ser_editado
+        else -> null
+    }
+    SupportedField(error?.let { stringResource(it) }, isError = true) {
+        OutlinedTextField(editor.name, { value -> onChange { it.copy(name = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_nome)) },
+            placeholder = { Text(stringResource(R.string.exercise_name_example)) }, singleLine = true, isError = error != null)
+    }
+}
+
+/** UX-FB-30: de qual exercício pai é esta variação e qual o tipo dela. Num nativo, os dois são os do catálogo. */
+@Composable
+private fun BaseFields(editor: ExerciseEditorState, library: ExerciseLibrary, isNative: Boolean, conflict: Exercise?,
+    onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit, onBase: (ExerciseSearch.BaseMatch?) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val options = remember(library, editor.baseKey) { editor.baseKey?.let(library::options) }
+    FormValueRow(stringResource(R.string.editor_base_title), options?.base?.name ?: stringResource(R.string.editor_base_new), enabled = !isNative, "exercise-base",
+        if (editor.baseKey == null) stringResource(R.string.editor_base_new_hint) else null) { choosing = true }
+    if (options != null) VariationField(options, editor, enabled = !isNative, onChange)
+    if (conflict != null) Text(stringResource(R.string.editor_variation_exists, conflict.name),
+        Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.extraSmall).testTag("exercise-conflict").semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    else if (editor.error == EditorError.DUPLICATE_VARIATION) ErrorText(R.string.editor_variation_duplicate, Modifier.padding(horizontal = LogGymSpacing.screen))
+    if (choosing) BaseChoiceDialog(library, onPick = { choosing = false; onBase(it) }, onDismiss = { choosing = false })
+}
+
+/** Os tipos do pai e, no fim, "Nova", que abre o nome livre abaixo da linha. */
+@Composable
+private fun VariationField(options: VariationOptions, editor: ExerciseEditorState, enabled: Boolean, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+    val selected = editor.form(options).type
+    val standard = stringResource(R.string.picker_standard_type)
+    val movements = options.movements(selected.takeIf { editor.newType == null })
+    val current = movements.firstOrNull { editor.newType == null && selected in it }
+    FormDropdownRow(stringResource(R.string.picker_type), movements.map { it to (it.name ?: standard) } + (null to stringResource(R.string.picker_new_type)),
+        current, enabled, "exercise-variation", { "variation-type-${it?.id ?: "new"}" }, isAction = { it == null }) { movement ->
+        onChange { when (movement) {
+            null -> it.copy(newType = "")
+            current -> it
+            else -> it.copy(type = options.withMovement(it.form(options), movement).type, newType = null)
+        } }
+    }
+    val kind = options.detailOf(selected)?.kind
+    if (kind != null && current != null && current.types.size > 1) FormDropdownRow(stringResource(kind.labelRes()),
+        current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }.sortedByLabel { it.second }, current.types.first { it.id == selected.id }, enabled,
+        "exercise-variation-detail", { "variation-detail-${it.id}" }) { type -> onChange { it.copy(type = type) } }
+    editor.newType?.let { text ->
+        SupportedField(stringResource(R.string.picker_new_type_hint), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)) {
+            OutlinedTextField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } }, Modifier.fillMaxWidth().testTag("variation-type-name"),
+                label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true)
+        }
+    }
+}
+
+/** Opcional: "Não informado" é a primeira opção da lista. */
+@Composable
+private fun EquipmentField(editor: ExerciseEditorState, library: ExerciseLibrary, onSelect: (Equipment?) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val selected = editor.equipment
+    val family = selected?.family
+    val loaded = editor.trackingType == TrackingType.WEIGHT_REPS
+    val common = remember(library, editor.baseKey, editor.type) { editor.baseKey?.let(library::options)?.equipments(editor.type)?.filterNotNull() }
+    FormValueRow(stringResource(R.string.equipment_title), stringResource(family?.labelRes() ?: R.string.picker_no_equipment), enabled = true, "exercise-equipment",
+        when (selected.takeIf { loaded }) {
+            Equipment.DUMBBELLS -> stringResource(R.string.equipment_dumbbells_hint)
+            Equipment.CABLES -> stringResource(R.string.equipment_cables_hint)
+            else -> null
+        }) { choosing = true }
+    // Num exercício de tempo não há carga a detalhar; o que já foi informado continua visível.
+    if (selected != null && selected.isMachine && (loaded || selected != Equipment.MACHINE))
+        Box(Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, bottom = LogGymSpacing.small)) {
+            MachineDetails(selected, "exercise-equipment", editor.execution == Execution.BILATERAL, onSelect)
+        }
+    if (choosing) EquipmentDialog(family, "exercise-equipment", allowsNone = true, suggested = common?.takeIf { it.isNotEmpty() } ?: usualEquipments,
+        onDismiss = { choosing = false }) { option ->
+        choosing = false
+        if (option != family) onSelect(option)
+    }
+}
+
+/** Descrição e observação, opcionais: vazias, são só uma linha cada. */
+@Composable
+private fun NoteFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+    var describing by rememberSaveable { mutableStateOf(editor.description.isNotEmpty()) }
+    var noting by rememberSaveable { mutableStateOf(editor.note.isNotEmpty()) }
+    val field = Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)
+    FormGroup(stringResource(R.string.exercise_section_notes)) {
+        if (describing || editor.description.isNotEmpty()) OutlinedTextField(editor.description, { value -> onChange { it.copy(description = value) } },
+            field.fillMaxWidth().testTag("exercise-description"), label = { Text(stringResource(R.string.ui_descricao_ou_instrucao)) }, minLines = 2)
+        else FormActionRow(stringResource(R.string.exercise_description_add), enabled = true, { describing = true }, Modifier.testTag("exercise-description-add"), icon = Icons.Filled.Add)
+        if (noting || editor.note.isNotEmpty()) UserNoteField(editor.note, { note -> onChange { it.copy(note = note) } }, "exercise-user-note", field)
+        else FormActionRow(stringResource(R.string.user_note_add), enabled = true, { noting = true }, Modifier.testTag("exercise-user-note-add"), icon = Icons.Filled.Add)
+    }
+}
+
+@Composable
+private fun BaseChoiceDialog(library: ExerciseLibrary, onPick: (ExerciseSearch.BaseMatch?) -> Unit, onDismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = remember(library, query) { library.search(query, null, MuscleHierarchy.NATIVE) }
+    LogGymDialog(onDismissRequest = onDismiss, title = stringResource(R.string.editor_base_title), confirmButton = {},
+        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) }, scrollable = false) {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("exercise-base-search"), placeholder = { Text(stringResource(R.string.ui_buscar_exercicio)) },
+            leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true)
+        LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).testTag("exercise-base-options")) {
+            items(matches, key = { it.base.key }) { match -> BaseRow(match, library, Modifier.clickable { onPick(match) }) }
+        }
+        // Fora da rolagem: com dezenas de exercícios, criar um no fim da lista não seria visto.
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ListItem(headlineContent = { Text(stringResource(R.string.editor_base_new)) }, supportingContent = { Text(stringResource(R.string.editor_base_new_hint)) },
+                leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable { onPick(null) }.testTag("exercise-base-new"))
+        }
+    }
+}
+
+/**
+ * UX-FB-22/23: quais grupos participam, qual é o principal e quanto de cada série conta para cada um. Aqui ficam só os
+ * marcados; a lista completa abre em uma janela.
+ */
+@Composable
+internal fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
+    onManageGroups: (() -> Unit)?) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
     val options = rememberMuscleGroupOptions(editor.factors.keys)
+    val title = stringResource(R.string.ui_grupos_musculares)
+    FormGroup(title, action = if (editor.factors.isEmpty()) null else ({ InfoTip(title, stringResource(R.string.exercise_factors_hint)) })) {
+        Column(Modifier.selectableGroup()) {
+            options.flatMap { listOf(it.group) + it.subgroups }.filter { it in editor.factors }.forEach { group -> MuscleRow(group, editor, onChange) }
+        }
+        if (editor.error == EditorError.INVALID_GROUP) ErrorText(R.string.exercise_group_invalid, Modifier.padding(horizontal = LogGymSpacing.screen))
+        FormActionRow(stringResource(R.string.exercise_muscles_choose), enabled = true, { choosing = true }, Modifier.testTag("exercise-muscles-choose")) {
+            if (editor.factors.isEmpty()) FormHelp(stringResource(R.string.exercise_muscles_empty))
+        }
+    }
+    if (choosing) MuscleDialog(editor, options, onChange, onManageGroups) { choosing = false }
+}
+
+/** A linha escolhida é a do grupo principal; o campo é a participação. */
+@Composable
+private fun MuscleRow(group: MuscleGroupId, editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+    val focus = LocalFocusManager.current
+    val text = editor.factors.getValue(group)
+    val invalid = MuscleFactors.parse(text) == null
+    val isPrimary = editor.primaryGroup == group
+    Row(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        Row(Modifier.weight(1f).heightIn(min = LogGymSpacing.touchTarget).selectable(isPrimary, role = Role.RadioButton) { onChange { it.withPrimary(group) } }
+            .testTag("exercise-primary-${group.key}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+            RadioButton(isPrimary, onClick = null)
+            Column {
+                Text(group.label(), style = MaterialTheme.typography.bodyLarge)
+                if (isPrimary) Text(stringResource(R.string.exercise_primary_group), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary)
+                // Ao lado do campo, e não abaixo, para o teclado não cobrir o motivo.
+                if (invalid) ErrorText(R.string.exercise_factor_invalid)
+            }
+        }
+        CompactNumberField(text, { value -> onChange { it.withFactor(group, value) } }, stringResource(R.string.exercise_factor_of, group.label()),
+            Modifier.width(72.dp).testTag("exercise-factor-${group.key}"), isError = invalid, keyboardType = KeyboardType.Decimal, onImeAction = focus::clearFocus)
+    }
+}
+
+/** UX-FB-34: os subgrupos aparecem sob o grupo marcado. Cada toque já vale; a janela só fecha. */
+@Composable
+private fun MuscleDialog(editor: ExerciseEditorState, options: List<MuscleGroupOption>, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
+    onManageGroups: (() -> Unit)?, onDismiss: () -> Unit) {
     val hierarchy = LocalMuscleGroups.current.hierarchy
     val marked = editor.factors.keys.mapTo(HashSet(), hierarchy::rootOf)
-    Text(stringResource(R.string.ui_grupos_musculares), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        options.forEach { (group) ->
-            FilterChip(
-                selected = group in marked,
-                onClick = { onChange { it.toggleGroup(group, hierarchy) } },
-                label = { Text(group.optionLabel()) },
-                modifier = Modifier.testTag("exercise-group-${group.key}"),
-            )
+    LogGymDialog(onDismiss, stringResource(R.string.ui_grupos_musculares), spacing = 0.dp,
+        confirmButton = { DialogAction(stringResource(R.string.exercise_muscles_done), onDismiss, Modifier.testTag("exercise-muscles-done")) },
+        dismissButton = onManageGroups?.let { { DialogAction(stringResource(R.string.muscle_groups_manage), it, Modifier.testTag("exercise-manage-groups")) } }) {
+        FormHelp(stringResource(R.string.exercise_muscles_dialog_hint), Modifier.padding(bottom = LogGymSpacing.small))
+        @Composable
+        fun option(group: MuscleGroupId, checked: Boolean, indent: Dp) = Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) { onChange { it.toggleGroup(group, hierarchy) } }
+            .testTag("exercise-group-${group.key}").heightIn(min = LogGymSpacing.touchTarget).padding(start = indent),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+            Checkbox(checked, onCheckedChange = null)
+            Text(group.optionLabel(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
-    }
-    // UX-FB-34: subgrupos só dos grupos marcados. Sem escolher nenhum, o exercício conta no grupo inteiro.
-    options.filter { it.group in marked && it.subgroups.isNotEmpty() }.forEach { (group, subgroups) ->
-        Text(stringResource(R.string.exercise_subgroups_of, group.label()), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            subgroups.forEach { subgroup ->
-                FilterChip(selected = subgroup in editor.factors, onClick = { onChange { it.toggleGroup(subgroup, hierarchy) } },
-                    label = { Text(subgroup.optionLabel()) }, modifier = Modifier.testTag("exercise-group-${subgroup.key}"))
-            }
-        }
-    }
-    if (editor.error == EditorError.INVALID_GROUP) ErrorText(R.string.exercise_group_invalid)
-    // Sem margem lateral, o texto fica na mesma linha dos títulos e dos chips.
-    TextButton(onClick = onManageGroups, modifier = Modifier.testTag("exercise-manage-groups"),
-        contentPadding = PaddingValues(vertical = 8.dp)) { Text(stringResource(R.string.muscle_groups_manage)) }
-    if (editor.factors.isEmpty()) return
-    Text(stringResource(R.string.exercise_factors_title), style = MaterialTheme.typography.labelLarge)
-    Hint(R.string.exercise_factors_hint)
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        options.flatMap { listOf(it.group) + it.subgroups }.filter { it in editor.factors }.forEach { group ->
-            val text = editor.factors.getValue(group)
-            val invalid = MuscleFactors.parse(text) == null
-            val isPrimary = editor.primaryGroup == group
-            val label = group.label()
-            val fieldLabel = stringResource(R.string.exercise_factor_of, label)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.weight(1f).heightIn(min = 48.dp).selectable(isPrimary, role = Role.RadioButton) { onChange { it.withPrimary(group) } }
-                    .testTag("exercise-primary-${group.key}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RadioButton(isPrimary, onClick = null)
-                    Column {
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
-                        if (isPrimary) Text(stringResource(R.string.exercise_primary_group), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary)
-                        // Ao lado do campo, e não abaixo, para o teclado não cobrir o motivo.
-                        if (invalid) ErrorText(R.string.exercise_factor_invalid)
-                    }
-                }
-                OutlinedTextField(text, { value -> onChange { it.withFactor(group, value) } },
-                    Modifier.width(96.dp).testTag("exercise-factor-${group.key}").semantics { contentDescription = fieldLabel },
-                    isError = invalid, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            }
+        options.forEach { (group, subgroups) ->
+            option(group, group in marked, 0.dp)
+            if (group in marked) subgroups.forEach { option(it, it in editor.factors, 36.dp) }
         }
     }
 }
 
 @Composable
-private fun ErrorText(text: Int) = Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+private fun ErrorText(text: Int, modifier: Modifier = Modifier) = Text(stringResource(text), modifier.semantics { liveRegion = LiveRegionMode.Polite },
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-
-@Composable
-private fun Hint(text: Int) = Text(stringResource(text), style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant)

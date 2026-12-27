@@ -1,85 +1,62 @@
 package com.loggym.data.local
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.data.repository.PlanRepositoryImpl
 import com.loggym.data.seed.NativeExercises
-import kotlinx.coroutines.flow.first
+import com.loggym.data.seed.PlanTemplates
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** UX-FB-30: o catálogo é oferecido na escolha; o banco só guarda o que a pessoa usa ou salva. */
 @RunWith(AndroidJUnit4::class)
 class NativeExerciseSeedCallbackTest {
 
     @Test
-    fun `primeira criacao do banco carrega todos os nativos - RF-01`() = runTest {
-        val database = inMemoryDatabase()
-
-        val exercises = database.exerciseDao().observeAll().first()
-
-        assertEquals(NativeExercises.available.map { it.key }.toSet(), exercises.map { it.nativeKey }.toSet())
-        assertTrue(exercises.none { it.isCustom })
+    fun `banco novo comeca sem variacoes gravadas e com todos os pais - RF-01`() = runTest {
+        val database = inMemoryDatabase(full = false)
+        assertEquals(0, database.exerciseDao().getAll().size)
+        assertEquals(35, NativeExercises.bases.count { !it.isRetired })
         database.close()
     }
 
     @Test
-    fun `carga inicial grava grupos e descricao de cada nativo - RF-130 e RF-134`() = runTest {
-        val database = inMemoryDatabase()
-
-        val byKey = database.exerciseDao().observeAll().first().associateBy { it.nativeKey }
-
-        NativeExercises.available.forEach { native ->
-            val stored = byKey.getValue(native.key)
-            assertEquals(native.muscles, stored.muscles)
-            assertEquals(native.description, stored.description)
+    fun `plano pronto grava so o que usa, com grupos, descricao e pai do catalogo - RF-130, RF-134 e RF-145`() = runTest {
+        val database = inMemoryDatabase(full = false)
+        val plans = PlanRepositoryImpl(database, database.planDao(), database.exerciseDao(), fixedClock)
+        for (template in PlanTemplates.all) plans.createFromTemplate(template.key, activate = false)
+        plans.createFromTemplate(PlanTemplates.all.first().key, activate = false)
+        val rows = database.exerciseDao().getAll()
+        assertEquals(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.map { it.nativeKey }.toSet(), rows.map { it.nativeKey }.toSet())
+        assertEquals("sem repetir o que já existe", rows.size, rows.map { it.nativeKey }.toSet().size)
+        rows.forEach { row ->
+            val native = NativeExercises.byKey.getValue(row.nativeKey!!)
+            assertEquals(listOf(native.name, native.muscles, native.description, native.trackingType, native.combination, true),
+                listOf(row.name, row.muscles, row.description, row.trackingType, row.combination, row.inLibrary))
         }
         database.close()
     }
 
     @Test
-    fun `reabrir o banco nao duplica os nativos - RF-02`() = runTest {
+    fun `reabrir o banco nao muda nada e o nome do usuario prevalece - RF-02`() = runTest {
         val name = "seed-reopen.db"
         testContext.deleteDatabase(name)
-
         val first = fileDatabase(name)
-        val countAfterCreate = first.exerciseDao().observeAll().first().size
+        val db = first.openHelper.writableDatabase
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom) VALUES (1, 'prancha', '', 1)")
+        FullLibrary.insert(db, NativeExercises.byKey.getValue("prancha_lateral"))
+        NativeCatalogSync.sync(db)
+        val before = first.exerciseDao().getAll()
         first.close()
-
-        val reopened = fileDatabase(name)
-        val countAfterReopen = reopened.exerciseDao().observeAll().first().size
-        reopened.close()
-
-        assertEquals(NativeExercises.available.size, countAfterCreate)
-        assertEquals(countAfterCreate, countAfterReopen)
-        testContext.deleteDatabase(name)
-    }
-
-    /** S16: bancos existentes recebem nativos novos e o "unilateral" do catálogo; o nome do usuário prevalece. */
-    @Test
-    fun `sincronizacao do catalogo e idempotente e respeita nomes personalizados - S16`() = runTest {
-        val name = "seed-sync.db"
-        testContext.deleteDatabase(name)
-        val first = fileDatabase(name)
-        first.openHelper.writableDatabase.apply {
-            execSQL("DELETE FROM exercises WHERE native_key IN ('prancha', 'prancha_lateral')")
-            execSQL("UPDATE exercises SET is_unilateral = 0")
-            execSQL("INSERT INTO exercises (name, muscle_groups, is_custom, native_key) VALUES ('prancha', '', 1, NULL)")
-        }
-        first.close()
-
         repeat(2) {
             val reopened = fileDatabase(name)
-            val all = reopened.exerciseDao().observeAll().first()
-            val byKey = all.filter { !it.isCustom }.associateBy { it.nativeKey }
-            assertTrue("prancha" !in byKey)
-            assertEquals(com.loggym.domain.model.TrackingType.TIME, byKey.getValue("prancha_lateral").trackingType)
-            NativeExercises.available.filter { it.key != "prancha" }.forEach { native ->
-                assertEquals(native.key, native.isUnilateral, byKey.getValue(native.key).isUnilateral)
-            }
-            assertEquals(1, all.count { it.isCustom })
+            assertEquals(before, reopened.exerciseDao().getAll())
+            assertEquals(1, reopened.exerciseDao().getCustomBases().size)
             reopened.close()
         }
+        assertTrue(before.any { it.isCustom && it.name == "prancha" } && before.any { it.nativeKey == "prancha_lateral" })
         testContext.deleteDatabase(name)
     }
 }

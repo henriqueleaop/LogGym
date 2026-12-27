@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -89,13 +86,8 @@ internal fun ExerciseNotebookSheet(
     onDismiss: () -> Unit,
 ) {
     var text by rememberSaveable(exerciseName, note) { mutableStateOf(note.orEmpty()) }
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag("exercise-notebook")) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.exercise_note_title, exerciseName), Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = onDismiss, enabled = !busy) { Icon(Icons.Filled.Close, stringResource(R.string.exercise_notebook_close)) }
-        }
+    LogGymSheet({ if (!busy) onDismiss() }, Modifier.testTag("exercise-notebook")) {
+        LogGymSheetHeader(stringResource(R.string.exercise_note_title, exerciseName), stringResource(R.string.exercise_notebook_close), onDismiss, enabled = !busy)
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             item(key = "current") {
@@ -103,8 +95,7 @@ internal fun ExerciseNotebookSheet(
                     Text(stringResource(R.string.exercise_notebook_current), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium)
                     if (editable) {
-                        // O contador fica fora do campo (supportingText tem recuo) para alinhar com a borda dele.
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SupportedField("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}", supportModifier = Modifier.testTag("exercise-note-counter")) {
                             OutlinedTextField(
                                 value = text,
                                 onValueChange = { text = it.take(InputRules.SESSION_NOTE_MAX_LENGTH) },
@@ -114,8 +105,6 @@ internal fun ExerciseNotebookSheet(
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().testTag("exercise-note-field"),
                             )
-                            Text("${text.length}/${InputRules.SESSION_NOTE_MAX_LENGTH}", Modifier.testTag("exercise-note-counter"),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         // FlowRow: com fonte grande, Salvar desce para a linha de baixo em vez de ser espremido.
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),

@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.FakeUserPreferences
 import com.loggym.data.backup.BackupEngine
 import com.loggym.data.backup.BackupFormat
+import com.loggym.data.local.FullLibrary
 import com.loggym.data.local.BackupRevisionCallback
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.NativeExerciseSeedCallback
@@ -48,7 +49,7 @@ class AutoBackupPublisherTest {
     @Before fun setup() {
         context.deleteDatabase(name); local.deleteRecursively()
         db = Room.databaseBuilder(context, LogGymDatabase::class.java, name)
-            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         exercises = ExerciseRepositoryImpl(db, db.exerciseDao(), coordinator)
         process()
     }
@@ -463,5 +464,24 @@ class AutoBackupPublisherTest {
     private companion object {
         const val FILE = "content://arquivo"
         val ZERO = BackupRevision(0, 0, 0, "")
+    }
+
+    /** Limpar histórico não pode trocar a última cópia por uma vazia sem a pessoa confirmar. */
+    @Test fun clearedHistoryKeepsTheLastCopyUntilConfirmed() = runBlocking {
+        val plans = com.loggym.data.repository.PlanRepositoryImpl(db, db.planDao(), db.exerciseDao(), clock)
+        val sessions = com.loggym.data.repository.SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, preferences, coordinator, autoBackup = store)
+        val plan = plans.createPlan("Plano"); plans.setActivePlan(plan); val workout = plans.addWorkout(plan, "A")
+        plans.addExerciseToWorkout(workout, edit(), com.loggym.domain.model.InputRules.DEFAULT_TARGET)
+        sessions.startSession(workout); val draft = sessions.observeDraft().first()!!
+        sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, com.loggym.domain.logic.SetValues(10.0, 8), true); sessions.finishSession(draft.id)
+        configure(DestinationKind.FILE); run()
+        suspend fun workouts(): Long { val file = File(context.cacheDir, "conferencia.loggym").apply { writeBytes(documents.files.getValue(FILE).bytes) }
+            return engine.validate(file, java.util.UUID.randomUUID().toString()).sessions }
+        assertEquals(1L, workouts())
+
+        assertEquals(1, sessions.clearHistory())
+        assertEquals(PublishOutcome.NotNeeded, run()); assertEquals(PublishOutcome.NotNeeded, publisher.publish(manual = true)); assertEquals(1L, workouts())
+        store.update { it.copy(confirmRestored = false, published = null) }
+        run(); assertEquals(0L, workouts())
     }
 }

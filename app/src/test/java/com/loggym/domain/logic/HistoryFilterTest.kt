@@ -118,6 +118,10 @@ class HistoryFilterTest {
         assertEquals(LocalDate.of(2026, 12, 13)..LocalDate.of(2026, 12, 19), week.range(today, WeekStart.SUNDAY))
         assertEquals(LocalDate.of(2026, 12, 19)..LocalDate.of(2026, 12, 25), week.range(today, WeekStart.SATURDAY))
         assertEquals(week.range(today, WeekStart.MONDAY), week.range(today))
+        // Qualquer dia inicia uma semana de sete dias que contém hoje.
+        WeekStart.entries.forEach { start -> week.range(today, start)!!.let {
+            assertEquals(start.day, it.start.dayOfWeek); assertEquals(it.start.plusDays(6), it.endInclusive); assertTrue(today in it)
+        } }
         // O treino 2 é de domingo, 13/12, no fuso local.
         fun ids(start: WeekStart) = week.apply(sessions, rows, today, zone, start).rows.map { it.session.id }
         assertEquals(listOf(3L, 2L), ids(WeekStart.SUNDAY))

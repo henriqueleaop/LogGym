@@ -1,10 +1,13 @@
 package com.loggym.domain.repository
 
+import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.PlanSummary
 import com.loggym.domain.model.PlanTemplate
+import com.loggym.domain.model.PlanVersion
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface PlanRepository {
     fun templates(): List<PlanTemplate>
@@ -14,6 +17,9 @@ interface PlanRepository {
     fun observeActivePlan(): Flow<Plan?>
 
     fun observePlan(planId: Long): Flow<Plan?>
+
+    /** UX-FB-40: versões do plano ativo, da vigente à mais antiga. */
+    fun observePlanVersions(): Flow<List<PlanVersion>> = flowOf(emptyList())
 
     suspend fun createPlan(name: String): Long
 
@@ -41,10 +47,17 @@ interface PlanRepository {
 
     suspend fun addExerciseToWorkout(workoutId: Long, exerciseId: Long, target: ExerciseTarget): Long
 
+    /** UX-FB-30: a variação nova é criada na mesma transação; se falhar, nenhuma das duas fica gravada. */
+    suspend fun addExerciseToWorkout(workoutId: Long, choice: ExerciseChoice, target: ExerciseTarget): Long =
+        addExerciseToWorkout(workoutId, (choice as ExerciseChoice.Existing).exerciseId, target)
+
     suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget)
 
     /** UX-FB-17: troca o exercício mantendo a posição na divisão; [target] precisa ser do tipo do novo exercício. */
     suspend fun replaceExercise(workoutExerciseId: Long, exerciseId: Long, target: ExerciseTarget)
+
+    suspend fun replaceExercise(workoutExerciseId: Long, choice: ExerciseChoice, target: ExerciseTarget) =
+        replaceExercise(workoutExerciseId, (choice as ExerciseChoice.Existing).exerciseId, target)
 
     suspend fun removeExerciseFromWorkout(workoutExerciseId: Long)
 

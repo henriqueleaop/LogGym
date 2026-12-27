@@ -95,6 +95,24 @@ class AutoBackupManagerTest {
         assertTrue(documents.log.isEmpty())
     }
 
+    @Test fun wronglyLostAccessRecoversOnOpeningAndRevokedAccessWaitsForThePerson() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE); publisher.publish(state.epoch); edit()
+        store.update { it.copy(failure = AutoBackupFailure.ACCESS_LOST) }
+        documents.granted = false; manager.reconcile()
+        assertEquals(AutoBackupFailure.ACCESS_LOST, state.failure); assertTrue(scheduler.published.isEmpty())
+        documents.granted = true; manager.start(); settle { scheduler.published.isNotEmpty() }
+        assertNull(state.failure); assertNotNull("o destino continua", state.config.destination)
+        assertEquals(PublishOutcome.Published, publisher.publish(state.epoch))
+    }
+
+    @Test fun aRefusedWriteIsTriedAgainWithoutThePerson() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE)
+        documents.before = { if (it == "access") throw DestinationException(AutoBackupFailure.WRITE_FAILED) }
+        assertEquals(WorkDecision.RETRY, manager.runScheduled(state.epoch)); assertTrue(AutoBackupRules.canRunAlone(state))
+        documents.before = {}
+        assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch)); assertNull(state.failure)
+    }
+
     @Test fun changesAreGroupedByAPauseButAlreadyDurableFromTheFirstOne() = runBlocking {
         enable(AutoBackupFrequency.EVERY_CHANGE); publisher.publish(state.epoch)
         manager.start(); settle { "reconcile" in scheduler.calls }; quiet()

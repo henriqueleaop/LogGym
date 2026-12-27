@@ -1,6 +1,6 @@
 # Grupos musculares em dois níveis
 
-UX-FB-34, com plano aprovado pelo Rhuan em 24/12/2026. Usa o Room v12, o [backup v12](treino-planejado.md#backup-v12) e o [catálogo v5](catalogo-e-busca.md).
+UX-FB-34, com plano aprovado pelo Rhuan em 24/12/2026. Usa o Room v12, o [backup v12](treino-planejado.md#backup-v12) e o [catálogo v5](catalogo-e-busca.md). Em 26/12/2026, [mais oito grupos foram divididos](detalhes-do-exercicio-e-resumo.md#subgrupos-novos), com as mesmas regras.
 
 ## Regras
 

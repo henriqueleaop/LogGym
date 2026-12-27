@@ -32,7 +32,7 @@ class BackupFlowTest {
     @Inject lateinit var coordinator: PersistenceCoordinator
     @Before fun setup() { hilt.inject() }
     @Test fun exportFlushRestoreResetsNavigationAndOldEditorsThenResumesDraft() {
-        click("Pular por enquanto")
+        click("Pular")
         runBlocking {
             val plan = plans.createPlan("Plano backup"); plans.setActivePlan(plan)
             val workout = plans.addWorkout(plan, "Divisão backup")
@@ -60,7 +60,7 @@ class BackupFlowTest {
             val token = backup.state.value.token!!
             compose.runOnIdle { backup.confirmImport(token); backup.confirmImport(token) }
             waitStep(BackupStep.SUCCESS)
-            compose.waitUntil(10000) { compose.onAllNodesWithText("Backup e restauração").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10000) { compose.onAllNodesWithText("Backup").fetchSemanticsNodes().isNotEmpty() }
             assertEquals(draft, runBlocking { sessions.observeDraft().first() })
             assertEquals(1L, coordinator.generation.value)
             // Não pode haver participantes antigos tentando escrever com IDs/geração substituídos.

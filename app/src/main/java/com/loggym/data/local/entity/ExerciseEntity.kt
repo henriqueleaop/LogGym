@@ -8,6 +8,8 @@ import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.NativeField
+import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.VariationType
 
 @Entity(
     tableName = "exercises",
@@ -37,6 +39,16 @@ data class ExerciseEntity(
     @ColumnInfo(name = "prefill_override") val prefillOverride: Boolean? = null,
     /** UX-FB-21: campos de um nativo que não acompanham mais o catálogo; vazio nos personalizados. */
     @ColumnInfo(defaultValue = "''") val overrides: Set<NativeField> = emptySet(),
+    /** UX-FB-30: exercício pai, nativo ou personalizado, pela chave estável; sem chave estrangeira, como os grupos. */
+    @ColumnInfo(name = "base_key", defaultValue = "''") val baseKey: String = "",
+    /** Tipo do catálogo ("Martelo"); exclusivo com [variationName]. Os dois nulos = a forma única do pai. */
+    @ColumnInfo(name = "variation_key") val variationKey: String? = null,
+    /** Tipo criado pelo usuário. */
+    @ColumnInfo(name = "variation_name") val variationName: String? = null,
+    /** Salva entre as variações do pai. Fora dela, continua valendo no plano, no treino e no histórico. */
+    @ColumnInfo(name = "in_library", defaultValue = "0") val inLibrary: Boolean = false,
 ) {
+    val combination: VariationKey get() = VariationKey(baseKey, VariationType(variationKey, variationName).id, equipment, isUnilateral, isAlternating)
+
     val muscles: MuscleParticipations get() = MuscleParticipations.resolve(muscleGroups, primaryGroup)
 }

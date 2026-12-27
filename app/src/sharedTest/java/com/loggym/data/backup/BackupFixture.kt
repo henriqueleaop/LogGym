@@ -18,6 +18,22 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
         val end = lines.last()
         lines.subList(1, lines.size).clear(); lines += kept; lines += end
     }
+    val withoutVersions = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.PLAN_VERSIONS_SINCE } == true
+    if (withoutVersions) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - PLAN_VERSION_TABLES))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        lines.removeAll { line -> PLAN_VERSION_TABLES.any { line.contains("\"recordType\":\"$it\"") } }
+    }
+    val withoutBases = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.BASES_SINCE } == true
+    if (withoutBases) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "custom_exercise_bases"))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        lines.removeAll { it.contains("\"recordType\":\"custom_exercise_bases\"") }
+        for (i in 1 until lines.size - 1) lines[i] = withoutBases(lines[i])
+    }
+    val withoutBaseNotes = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.BASE_NOTES_SINCE } == true
+    if (withoutBaseNotes) {
+        (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "exercise_base_notes"))); lines[0] = JsonObject(first + ("data" to header)).toString() }
+        lines.removeAll { it.contains("\"recordType\":\"exercise_base_notes\"") }
+    }
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -31,7 +47,9 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     val body = lines.dropLast(1).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
     val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
     val data = end.getValue("data").jsonObject.let { data ->
-        val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned })
+        val missing = setOfNotNull("custom_muscle_groups".takeIf { legacyGroups }, "session_planned_exercises".takeIf { withoutPlanned },
+            "custom_exercise_bases".takeIf { withoutBases }, "exercise_base_notes".takeIf { withoutBaseNotes }) +
+            (if (withoutVersions) PLAN_VERSION_TABLES else emptySet())
         if (missing.isEmpty()) data else JsonObject(data + ("counts" to JsonObject(data.getValue("counts").jsonObject - missing)))
     }
     val counted = if (newerNatives == 0) data else data.getValue("counts").jsonObject.let { counts ->
@@ -39,6 +57,17 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     }
     val footer = JsonObject(end + ("data" to JsonObject(counted + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
     return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
+}
+
+/** Antes da v13 não havia versões do plano. */
+private val PLAN_VERSION_TABLES = setOf("plan_versions", "plan_version_exercises")
+
+/** Antes da v14 não havia exercício pai, tipo nem a marca de salvo. */
+private fun withoutBases(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val data = row.getValue("data").jsonObject
+    val old = data - setOf("base_key", "variation_key", "variation_name", "in_library")
+    return if (old.size == data.size) line else JsonObject(row + ("data" to JsonObject(old))).toString()
 }
 
 /** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */
@@ -62,6 +91,9 @@ private fun publishedNative(line: String, catalogVersion: Int): String? {
         ("name" to JsonPrimitive(then.name)).takeIf { data["name"]?.jsonPrimitive?.content == now.name },
         ("muscle_groups" to JsonPrimitive(factors(then))).takeIf { data["muscle_groups"]?.jsonPrimitive?.content == factors(now) },
         ("primary_group" to JsonPrimitive(then.primaryGroup.key)).takeIf { data["primary_group"]?.jsonPrimitive?.contentOrNull == now.primaryGroup.key },
+        ("equipment" to (then.equipment?.key?.let(::JsonPrimitive) ?: JsonNull)).takeIf { "equipment" in data && data["equipment"]?.jsonPrimitive?.contentOrNull == now.equipment?.key },
+        ("base_key" to JsonPrimitive(then.catalog.parentKey)).takeIf { data["base_key"]?.jsonPrimitive?.content == now.catalog.parentKey },
+        ("variation_key" to JsonPrimitive(then.catalog.type.key)).takeIf { data["base_key"] != null && data["variation_key"]?.jsonPrimitive?.contentOrNull == now.catalog.type.key },
     )
     return if (changed == data) line else JsonObject(row + ("data" to JsonObject(changed))).toString()
 }
@@ -93,7 +125,8 @@ private fun groupsWithoutFactors(line: String): String {
 private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val version = header["version"]?.jsonPrimitive?.intOrNull ?: return header
     val preferences = header["preferences"] as? JsonObject ?: return header
-    val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE })
+    val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE },
+        "workoutOrder".takeIf { version < BackupFormat.WORKOUT_ORDER_SINCE })
     return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
 

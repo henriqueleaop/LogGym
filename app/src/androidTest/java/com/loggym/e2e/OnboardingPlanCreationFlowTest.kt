@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -58,9 +59,9 @@ class OnboardingPlanCreationFlowTest {
     @Test
     fun planoPersonalizadoCriadoDoZeroEIniciadoPelaHome() {
         // Onboarding com aviso de saúde (RF-03, RF-06, RF-147).
-        waitFor("Bem-vindo ao LogGym")
+        waitFor("Escolha seu plano")
         waitFor("O LogGym não substitui a orientação de um profissional de educação física ou de saúde.")
-        click("Pular por enquanto")
+        click("Pular")
 
         // Nativos: com edição e sem exclusão (RF-223, RF-19), com observação do usuário (RF-133).
         waitFor("Nenhum plano ativo")
@@ -69,13 +70,29 @@ class OnboardingPlanCreationFlowTest {
             composeRule.onAllNodes(hasTestTag("plans-subtab-exercises")).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("plans-subtab-exercises").performClick().assertIsSelected()
+        // O exercício pai da busca traz a variação encontrada; criada sem mudanças, ela é a do catálogo.
         typeInto("stiff")
+        composeRule.hideKeyboard()
+        composeRule.openBase("Levantamento terra")
+        waitFor("Variações salvas")
+        click("Criar variação")
+        composeRule.awaitTag("exercise-variation")
+        composeRule.chooseOption("exercise-variation", "variation-type-stiff")
+        composeRule.onNodeWithTag("exercise-equipment").performScrollTo().assertTextContains("Barra")
+        // Dentro de cada grupo, os equipamentos seguem a ordem alfabética; "Dois halteres" já está nos sugeridos.
+        composeRule.onNodeWithTag("exercise-equipment").performClick(); composeRule.awaitTag("exercise-equipment-option-none")
+        val free = listOf("Anilha ou peso extra", "Barra W", "Um halter", "Kettlebell").map { composeRule.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(free.sorted(), free)
+        click("Cancelar")
+        click("Salvar")
         click("Stiff com barra")
         waitFor("Exercício nativo")
         waitFor("Minha observação")
-        waitFor("Editar")
-        assertAbsent("Excluir")
+        waitFor("Editar exercício")
+        assertAbsent("Excluir exercício")
         click("Fechar")
+        composeRule.pressBackWhenWindowFocused()
+        composeRule.awaitTag("exercise-library-list")
         composeRule.pressBackWhenWindowFocused()
         // Primeiro Voltar pode apenas fechar o IME da busca; a aba é o retorno explícito à raiz.
         composeRule.waitUntil(15_000) {
@@ -97,10 +114,9 @@ class OnboardingPlanCreationFlowTest {
         click("Salvar")
         waitFor("Treino A")
         click("Adicionar exercício")
-        typeInto("agachamento livre")
-        click("Agachamento livre")
-        click("Usar padrão (3 × 8–12, 1:30)")
-        click("Salvar")
+        composeRule.addExercise("agachamento livre", "Agachamento") {
+            composeRule.onNode(hasText("Agachamento livre") and hasText("Variação nova")).performScrollTo().assertIsDisplayed()
+        }
         waitFor("3 × 8–12 · 1:30")
 
         // Home: inicia o treino da divisão criada (RF-58).

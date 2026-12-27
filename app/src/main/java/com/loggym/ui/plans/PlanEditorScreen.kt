@@ -1,5 +1,7 @@
 package com.loggym.ui.plans
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -119,11 +122,10 @@ import com.loggym.ui.components.exerciseDragHandle
 import com.loggym.ui.components.rememberAnimationsDisabled
 import com.loggym.ui.components.rememberHoldProgress
 import com.loggym.ui.components.rememberNeighborSlide
-import com.loggym.ui.components.ExerciseTargetDialog
+import com.loggym.ui.components.ExerciseTargetSheet
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
-import com.loggym.ui.components.PickExerciseDialog
-import com.loggym.ui.exercises.filterExercises
+import com.loggym.ui.exercises.picker.ExercisePickerHost
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.restLabel
 import kotlinx.coroutines.CoroutineStart
@@ -149,6 +151,7 @@ fun PlanEditorScreen(
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
     val library by viewModel.library.collectAsStateWithLifecycle()
+    val pick by viewModel.picker.state.collectAsStateWithLifecycle()
     val effectiveFocusWorkoutId = focusWorkoutId ?: viewModel.focusWorkoutId
 
     LaunchedEffect(state) {
@@ -196,7 +199,7 @@ fun PlanEditorScreen(
                 plan = plan,
                 focusWorkoutId = effectiveFocusWorkoutId,
                 busy = busy,
-                hasOpenDialog = dialog != null,
+                hasOpenDialog = dialog != null || pick != null,
                 onEditExercise = onEditExercise,
                 viewModel = viewModel,
                 modifier = Modifier.fillMaxSize(),
@@ -204,6 +207,10 @@ fun PlanEditorScreen(
         }
     }
 
+    pick?.let { current ->
+        ExercisePickerHost(viewModel.picker, current, library, viewModel.pickerRules(current, plan), busy, libraryFailed, viewModel::retry,
+            onConfirm = viewModel::confirmPick, onCreate = onCreateExercise)
+    }
     when (val current = dialog) {
         is PlanEditorDialog.RenamePlan -> NameDialog(
             title = resources.getString(R.string.ui_renomear_plano),
@@ -237,29 +244,7 @@ fun PlanEditorScreen(
         ) {
             Text(resources.getString(R.string.ui_a_divisao_e_a_configuracao_dos_exercicios_dela_serao_removidas_o_historico_))
         }
-        is PlanEditorDialog.PickExercise -> {
-            val alreadyAdded = plan?.workouts?.firstOrNull { it.id == current.workoutId }
-                ?.exercises?.map { it.exercise.id }?.toSet().orEmpty()
-            val replaced = current.replacingId?.let { id ->
-                plan?.workouts?.flatMap { it.exercises }?.firstOrNull { it.id == id }?.exercise?.name
-            }
-            PickExerciseDialog(
-                title = replaced?.let { resources.getString(R.string.replace_exercise_title, it) }
-                    ?: resources.getString(R.string.ui_adicionar_exercicio),
-                query = current.query,
-                exercises = filterExercises(library, current.query, group = null).filterNot { it.id in alreadyAdded },
-                onQueryChange = viewModel::onPickQueryChange,
-                onPick = viewModel::pickExercise,
-                onDismiss = viewModel::dismissDialog,
-                failed = libraryFailed,
-                onRetry = viewModel::retry,
-                initialIndex = viewModel.pickerIndex,
-                initialOffset = viewModel.pickerOffset,
-                onPosition = viewModel::rememberPickerPosition,
-                onCreate = onCreateExercise,
-            )
-        }
-        is PlanEditorDialog.Target -> ExerciseTargetDialog(
+        is PlanEditorDialog.Target -> ExerciseTargetSheet(
             exerciseName = current.exerciseName,
             form = current.form,
             error = current.error,
@@ -710,6 +695,7 @@ private fun WorkoutCard(
                             onMoveDown = { viewModel.moveExercise(workout, item, +1) },
                             onRemove = { viewModel.removeExercise(item) },
                             onReplace = { viewModel.openReplaceExercise(workout, item) },
+                            onReplaceVariation = { viewModel.openReplaceVariation(workout, item) },
                             onMoveToWorkout = if (canTransfer) ({ viewModel.openMoveExercise(workout, item) }) else null,
                             onEditExercise = { onEditExercise(item.exercise.id) },
                             enabled = !busy,
@@ -768,6 +754,7 @@ private fun WorkoutExerciseRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
     onReplace: () -> Unit,
+    onReplaceVariation: () -> Unit,
     onMoveToWorkout: (() -> Unit)?,
     onEditExercise: () -> Unit,
     enabled: Boolean,
@@ -875,16 +862,17 @@ private fun WorkoutExerciseRow(
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         @Composable
-                        fun option(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) = DropdownMenuItem(
+                        fun option(label: Int, icon: androidx.compose.ui.graphics.painter.Painter, action: () -> Unit) = DropdownMenuItem(
                             text = { Text(resources.getString(label)) },
                             leadingIcon = { Icon(icon, contentDescription = null) },
                             onClick = { menu = false; action() },
                         )
                         // Cadastro global; a meta desta ocorrência abre pelo toque na linha.
-                        option(R.string.ui_editar_exercicio, Icons.Filled.Edit, action = onEditExercise)
-                        option(R.string.replace_exercise_menu, Icons.Filled.Refresh, action = onReplace)
-                        if (onMoveToWorkout != null) option(R.string.move_exercise_menu, Icons.AutoMirrored.Filled.ArrowForward, action = onMoveToWorkout)
-                        option(R.string.remove_exercise_menu, Icons.Filled.Delete, action = onRemove)
+                        option(R.string.ui_editar_exercicio, rememberVectorPainter(Icons.Filled.Edit), action = onEditExercise)
+                        option(R.string.replace_variation_menu, painterResource(R.drawable.ic_swap), action = onReplaceVariation)
+                        option(R.string.replace_exercise_menu, rememberVectorPainter(Icons.Filled.Refresh), action = onReplace)
+                        if (onMoveToWorkout != null) option(R.string.move_exercise_menu, rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowForward), action = onMoveToWorkout)
+                        option(R.string.remove_exercise_menu, rememberVectorPainter(Icons.Filled.Delete), action = onRemove)
                     }
                 }
             }
@@ -995,15 +983,16 @@ private fun WorkoutEditDialog(
         dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
         withKeyboard = true,
     ) {
-        OutlinedTextField(
-            value = dialog.name,
-            onValueChange = onNameChange,
-            placeholder = { Text(nameLabel) },
-            singleLine = true,
-            isError = dialog.showBlankError,
-            supportingText = if (dialog.showBlankError) ({ Text(stringResource(R.string.ui_informe_um_nome)) }) else null,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
-        )
+        SupportedField(if (dialog.showBlankError) stringResource(R.string.ui_informe_um_nome) else null, isError = true) {
+            OutlinedTextField(
+                value = dialog.name,
+                onValueChange = onNameChange,
+                placeholder = { Text(nameLabel) },
+                singleLine = true,
+                isError = dialog.showBlankError,
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
+            )
+        }
         Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
         WorkoutColorGrid(dialog.color, dialog.planColors, onColorChange, onCustom = { customColor = true })
     }

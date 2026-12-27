@@ -34,20 +34,20 @@ class BackupRevisionTest {
 
     private fun open() {
         db = Room.databaseBuilder(context, LogGymDatabase::class.java, name)
-            .addCallback(BackupRevisionCallback()).addCallback(NativeExerciseSeedCallback()).build()
+            .addCallback(BackupRevisionCallback()).addCallback(FullLibrary.Callback()).addCallback(NativeExerciseSeedCallback()).build()
         plans = PlanRepositoryImpl(db, db.planDao(), db.exerciseDao(), clock)
         sessions = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, FakeUserPreferences())
         exercises = ExerciseRepositoryImpl(db, db.exerciseDao())
     }
 
-    private enum class Counts { CATALOG, HISTORY, HISTORY_AND_FINISHED, NOTHING }
+    private enum class Counts { CATALOG, CATALOG_AND_HISTORY, HISTORY, HISTORY_AND_FINISHED, NOTHING }
 
     private suspend fun <T> expect(counts: Counts, label: String, action: suspend () -> T): T {
         val before = db.backupRevisionDao().get()!!
         val result = action()
         val after = db.backupRevisionDao().get()!!
-        assertEquals("cadastro: $label", counts == Counts.CATALOG, after.catalog > before.catalog)
-        assertEquals("histórico: $label", counts in setOf(Counts.HISTORY, Counts.HISTORY_AND_FINISHED), after.history > before.history)
+        assertEquals("cadastro: $label", counts in setOf(Counts.CATALOG, Counts.CATALOG_AND_HISTORY), after.catalog > before.catalog)
+        assertEquals("histórico: $label", counts in setOf(Counts.HISTORY, Counts.HISTORY_AND_FINISHED, Counts.CATALOG_AND_HISTORY), after.history > before.history)
         assertEquals("finalização: $label", if (counts == Counts.HISTORY_AND_FINISHED) 1L else 0L, after.finished - before.finished)
         return result
     }
@@ -82,12 +82,13 @@ class BackupRevisionTest {
         expect(Counts.CATALOG, "restaurar nativo") { exercises.restoreNative(native.id) }
         expect(Counts.NOTHING, "restaurar de novo") { exercises.restoreNative(native.id) }
         val plan = expect(Counts.CATALOG, "criar plano") { plans.createPlan("Plano") }
-        expect(Counts.CATALOG, "ativar plano") { plans.setActivePlan(plan) }
+        expect(Counts.CATALOG_AND_HISTORY, "ativar plano") { plans.setActivePlan(plan) }
+        // UX-FB-40: mudar o volume do plano ativo grava também a versão dele, que é histórico.
         val workout = expect(Counts.CATALOG, "criar divisão") { plans.addWorkout(plan, "A") }
         val second = plans.addWorkout(plan, "B")
         expect(Counts.CATALOG, "reordenar divisões") { plans.reorderWorkouts(listOf(second, workout)) }
-        val item = expect(Counts.CATALOG, "prescrever") { plans.addExerciseToWorkout(workout, exercise, ExerciseTarget.Repetitions(2, 8, 12, Duration.ofSeconds(60))) }
-        expect(Counts.CATALOG, "alterar meta") { plans.updateWorkoutExercise(item, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(60))) }
+        val item = expect(Counts.CATALOG_AND_HISTORY, "prescrever") { plans.addExerciseToWorkout(workout, exercise, ExerciseTarget.Repetitions(2, 8, 12, Duration.ofSeconds(60))) }
+        expect(Counts.CATALOG_AND_HISTORY, "alterar meta") { plans.updateWorkoutExercise(item, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(60))) }
 
         expect(Counts.HISTORY, "iniciar treino") { sessions.startSession(workout) }
         var draft = sessions.observeDraft().first()!!
@@ -106,7 +107,7 @@ class BackupRevisionTest {
         sessions.startSession(workout)
         draft = sessions.observeDraft().first()!!
         expect(Counts.HISTORY, "descartar") { sessions.discardSession(draft.id) }
-        expect(Counts.CATALOG, "excluir plano em cascata") { plans.deletePlan(plan) }
+        expect(Counts.CATALOG_AND_HISTORY, "excluir plano em cascata") { plans.deletePlan(plan) }
     }
 
     @Test fun rolledBackTransactionDoesNotCountAndReopeningTheAppKeepsTheRevision() = runBlocking {

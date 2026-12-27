@@ -47,7 +47,6 @@ import com.loggym.ui.settings.SettingsScreen
 import com.loggym.ui.statistics.StatisticsScreen
 
 private const val KEY_HOME_FEEDBACK = "homeFeedbackMessage"
-private const val KEY_HOME_FINISHED = "homeFinishedSessionId"
 private const val KEY_HISTORY_DATE = "historyOpenDate"
 private const val KEY_HISTORY_FEEDBACK = "historyFeedbackMessage"
 
@@ -141,15 +140,8 @@ fun LogGymNavHost(
                     homeViewModel.showMessage(messageRes)
                 }
             }
-            val finishedId by entry.savedStateHandle.getStateFlow<Long?>(KEY_HOME_FINISHED, null).collectAsState()
-            LaunchedEffect(finishedId) {
-                finishedId?.let { homeViewModel.showFinished(it); entry.savedStateHandle[KEY_HOME_FINISHED] = null }
-            }
             HomeScreen(
                 onOpenSession = { navController.navigate(SessionRoute) },
-                onOpenHistoryDetail = { id ->
-                    if (!locked) { homeViewModel.dismissFinished(); navController.navigate(HistoryDetailRoute(id)) }
-                },
                 onOpenPlans = {
                     if (!locked) {
                         openPlansSignal++
@@ -172,9 +164,9 @@ fun LogGymNavHost(
                         navController.navigate(ExerciseEditorRoute())
                     }
                 },
-                onEditExercise = { id ->
+                onOpenBase = { key ->
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                        navController.navigate(ExerciseEditorRoute(id))
+                        navController.navigate(ExerciseBaseRoute(key)) { launchSingleTop = true }
                     }
                 },
                 onManageGroups = { navController.navigate(MuscleGroupsRoute) { launchSingleTop = true } },
@@ -186,9 +178,9 @@ fun LogGymNavHost(
                 if (!locked && navController.currentBackStackEntry == entry) {
                     navController.openHistoryList()?.savedStateHandle?.set(KEY_HISTORY_DATE, date.toString())
                 }
-            }, onOpenMuscle = { group, period ->
+            }, onOpenMuscle = { group, period, version ->
                 if (!locked && navController.currentBackStackEntry == entry) {
-                    navController.navigate(StatisticsMuscleRoute(group.key, period.key)) { launchSingleTop = true }
+                    navController.navigate(StatisticsMuscleRoute(group.key, period.key, version)) { launchSingleTop = true }
                 }
             }, onOpenExercise = { exercise ->
                 if (!locked && navController.currentBackStackEntry == entry) {
@@ -250,6 +242,16 @@ fun LogGymNavHost(
                 },
             )
         }
+        composable<ExerciseBaseRoute> { entry ->
+            val open: (ExerciseEditorRoute) -> Unit = {
+                if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) navController.navigate(it)
+            }
+            com.loggym.ui.exercises.ExerciseBaseScreen(onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                onEditExercise = { open(ExerciseEditorRoute(it)) }, onCreateVariation = { open(ExerciseEditorRoute(baseKey = entry.toRoute<ExerciseBaseRoute>().baseKey)) },
+                onOpenStatistics = { exercise ->
+                    if (navController.currentBackStackEntry == entry) navController.navigate(ExerciseHistoryRoute(exercise.id, exercise.name, exercise.trackingType.name)) { launchSingleTop = true }
+                })
+        }
         composable<ExerciseEditorRoute> { entry ->
             ExerciseEditorScreen(onBack = navigateBack, onManageGroups = {
                 if (navController.currentBackStackEntry == entry) navController.navigate(MuscleGroupsRoute) { launchSingleTop = true }
@@ -278,12 +280,12 @@ fun LogGymNavHost(
                 onExitOutcome = { outcome ->
                     val finishedId = viewModel.uiState.value.finishedSessionId
                     if (outcome == SessionExitOutcome.FINISHED && finishedId != null) {
-                        runCatching { navController.getBackStackEntry<HomeRoute>() }.getOrNull()
-                            ?.savedStateHandle?.set(KEY_HOME_FINISHED, finishedId)
+                        // O resumo toma o lugar do treino: voltar dele leva ao Início.
+                        navController.navigate(SessionSummaryRoute(finishedId)) { popUpTo<SessionRoute> { inclusive = true } }
+                        return@SessionScreen
                     }
                     val feedbackRes = when (outcome) {
-                        // S16: o cartão de resumo na Home substitui o snackbar de finalização.
-                        SessionExitOutcome.FINISHED -> if (finishedId != null) null else R.string.session_finished_feedback
+                        SessionExitOutcome.FINISHED -> R.string.session_finished_feedback
                         SessionExitOutcome.DISCARDED -> R.string.session_discarded_feedback
                         SessionExitOutcome.BACK -> null
                     }
@@ -302,6 +304,14 @@ fun LogGymNavHost(
                     }
                 },
                 viewModel = viewModel,
+            )
+        }
+        composable<SessionSummaryRoute> { entry ->
+            com.loggym.ui.session.summary.SessionSummaryScreen(
+                onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                onOpenHistory = { id ->
+                    if (navController.currentBackStackEntry == entry) navController.navigate(HistoryDetailRoute(id)) { popUpTo<SessionSummaryRoute> { inclusive = true } }
+                },
             )
         }
         composable<HistoryRoute> { entry -> RootEntry(entry, locks) {

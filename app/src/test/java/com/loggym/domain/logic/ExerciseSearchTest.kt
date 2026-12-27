@@ -4,6 +4,8 @@ import com.loggym.data.seed.NativeExercise
 import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.VariationType
 import com.loggym.domain.model.MuscleParticipations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,11 +27,11 @@ class ExerciseSearchTest {
     }
 
     @Test fun `grafias do mesmo nome trazem primeiro o exato e depois as variacoes`() {
-        listOf("dead bug", "Dead Bug", "deadbug", "Dead-Bug", "DEADBUG").forEach {
-            assertEquals(it, listOf("Dead bug", "Dead bug com halter"), find(it))
+        listOf("mesa flexora", "Mesa Flexora", "mesaflexora", "Mesa-Flexora", "MESAFLEXORA").forEach {
+            assertEquals(it, listOf("Mesa flexora", "Mesa flexora unilateral"), find(it))
         }
         listOf("crossover", "cross over", "Cross-over").forEach { assertEquals(it, "Crossover na polia", find(it).first()) }
-        listOf("face pull", "facepull").forEach { assertEquals(it, setOf("Face pull na polia", "Face pull com elástico"), find(it).toSet()) }
+        listOf("face pull", "facepull").forEach { assertEquals(it, setOf("Face pull na polia"), find(it).toSet()) }
     }
 
     @Test fun `nomes usados na academia em portugues e ingles encontram o exercicio certo primeiro`() {
@@ -38,7 +40,7 @@ class ExerciseSearchTest {
             "hip thrust" to "Elevação pélvica", "leg extension" to "Cadeira extensora", "pec deck" to "Crucifixo na máquina",
             "voador" to "Crucifixo na máquina", "voador inverso" to "Crucifixo inverso na máquina", "serrote" to "Remada unilateral com halter",
             "puxada alta neutra" to "Puxada frontal com pegada neutra média", "skull crusher" to "Tríceps testa com barra",
-            "deadlift" to "Levantamento terra com barra", "farmers walk" to "Farmer's walk com halteres", "leg press 45" to "Leg press 45°",
+            "deadlift" to "Levantamento terra com barra", "leg press 45" to "Leg press 45°",
             "panturrilha em pé" to "Panturrilha em pé na máquina", "barbell row" to "Remada curvada com barra",
         ).forEach { (query, name) -> assertEquals(query, name, find(query).firstOrNull()) }
     }
@@ -53,7 +55,7 @@ class ExerciseSearchTest {
             "Rosca Direta Polia" to "Rosca direta na polia baixa", "Cross Polia Alta" to "Crossover na polia",
             "Rosca Martelo no Scott Unilateral" to "Rosca martelo Scott unilateral com halter",
             "Remada Aberta Barra T com Peito Apoiado" to "Remada cavalinho com apoio de peito",
-            "RDL" to "Levantamento terra romeno com barra", "Búlgaro" to "Agachamento búlgaro",
+            "RDL" to "Levantamento terra romeno com barra", "Búlgaro" to "Agachamento búlgaro com peso corporal",
         ).forEach { (query, name) -> assertEquals(query, name, find(query).firstOrNull()) }
     }
 
@@ -62,10 +64,10 @@ class ExerciseSearchTest {
         assertEquals(listOf("Supino reto com barra", "Supino reto com halteres"), supino.take(2))
         assertTrue(supino.all { it.startsWith("Supino") })
         // Nome completo primeiro, mesmo havendo nomes mais curtos com os mesmos termos.
-        assertEquals("Rosca Scott", find("rosca scott").first())
+        assertTrue(find("rosca scott").first().startsWith("Rosca Scott com "))
         // "Remada" também é o começo de outra família: a busca não a esconde, mas quem tem o termo só na família vem depois.
         val row = find("puxada unilateral")
-        assertEquals(setOf("Puxada unilateral na polia", "Puxada unilateral ajoelhada na polia"), row.take(2).toSet())
+        assertEquals("Puxada unilateral na polia", row.first())
         assertTrue("Puxada vertical unilateral na máquina" in row)
         assertTrue(row.none { "unilateral" !in it })
     }
@@ -106,6 +108,33 @@ class ExerciseSearchTest {
         assertTrue(listOf("remada da vó", "vo", "remada polia", "remada cable unilateral").all(::has))
         assertFalse(listOf("remada máquina", "mada", "remada halter").any(::has))
         assertEquals(mine.id, ExerciseSearch.search(library + mine, "Remada da vó").first().id)
+    }
+
+    private fun bases(query: String, own: List<Exercise> = emptyList(), extra: List<ExerciseBase> = emptyList()) =
+        ExerciseSearch.bases(NativeExercises.bases + extra, own, query)
+
+    /** UX-FB-30: a lista mostra pais; o texto que diz mais que o nome já aponta a variação. */
+    @Test fun `busca por pai traz um resultado por pai e aponta a variacao descrita`() {
+        assertEquals("rosca_de_biceps" to null, bases("rosca").first().let { it.base.key to it.variation })
+        mapOf("rosca martelo" to ("rosca_de_biceps" to "martelo"), "mesa flexora" to ("flexao_de_joelhos" to "mesa_deitada"),
+            "supino inclinado" to ("supino" to "inclinado"), "voador" to ("crucifixo" to "reto"), "stiff" to ("levantamento_terra" to "stiff"),
+            "agachamento hack" to ("agachamento" to "hack")).forEach { (query, expected) ->
+            assertEquals(query, expected, bases(query).first().let { it.base.key to it.variation?.typeId })
+        }
+        assertEquals(Equipment.CABLE, bases("rosca direta polia").first().variation?.equipment)
+        for (query in listOf("rosca", "remada", "halter", "")) bases(query).map { it.base.key }.let { assertEquals(query, it.distinct(), it) }
+        assertEquals(35, bases("").size)
+    }
+
+    @Test fun `pais do usuario entram na busca e os retirados so para quem tem variacao deles`() {
+        val mine = ExerciseBase("base:x", "Remada da vó", null, isCustom = true)
+        val variation = Exercise(1, "Remada da vó no quintal", MuscleParticipations.NONE, null, null, true, baseKey = mine.key,
+            type = VariationType(null, "Quintal"))
+        assertEquals(mine.key, bases("remada da vó", extra = listOf(mine)).first().base.key)
+        assertEquals("nome:quintal", bases("quintal", listOf(variation), listOf(mine)).single().variation?.typeId)
+        assertEquals(emptyList<Any>(), bases("burpee"))
+        val burpee = NativeExercises.all.first { it.catalog.parentKey == "burpee" }
+        assertEquals("burpee", bases("burpee", listOf(burpee.toExercise(2).copy(baseKey = "burpee"))).single().base.key)
     }
 
     @Test fun `sem texto devolve a lista como veio`() {

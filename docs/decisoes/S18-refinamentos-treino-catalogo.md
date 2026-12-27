@@ -13,7 +13,7 @@ Este registro substitui a S17 em quatro pontos: seções por grupo muscular na b
 
 ## B — Catálogo por exercício pai
 
-- **Fonte:** o TSV do commit `128ce96`, de Henrique Leão, com 652 variações em 71 famílias. Agora são dois arquivos: [exercises.tsv](../../app/src/main/resources/com/loggym/data/seed/exercises.tsv) (variações) e [families.tsv](../../app/src/main/resources/com/loggym/data/seed/families.tsv) (pais). Detalhes em [catálogo de exercícios](catalogo-exercicios.md).
+- **Fonte:** o TSV do commit `128ce96`, de Henrique Leão, com 652 variações em 71 famílias. Agora são dois arquivos: [exercises.tsv](../../app/src/main/resources/com/loggym/data/seed/exercises.tsv) (variações) e families.tsv (pais). Detalhes em [catálogo de exercícios](catalogo-exercicios.md).
 - **Pai não é executável.** Ele aparece em ordem alfabética, com a quantidade de variações, e só abre ou fecha. Biblioteca, seletor do plano e exercício livre usam a mesma árvore.
 - **Grupo principal único por família.** Supino aparece no filtro Peito, não em Tríceps nem em Ombros. Os grupos coadjuvantes continuam nos detalhes. É o grupo que mais vezes vem primeiro nas variações, com três escolhas manuais: Mergulho (tríceps), Pullover (costas) e Levantamento terra (posteriores).
 - **Busca** por nome, apelido, pai e etiqueta, sem diferenciar acento e maiúscula, com as palavras em qualquer ordem. O resultado continua dentro do pai.

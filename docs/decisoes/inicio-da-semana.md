@@ -6,7 +6,7 @@ UX-FB-31, pedido do Rhuan em 21/12/2026, com plano aprovado por ele em 24/12/202
 
 | Tema | Regra |
 | --- | --- |
-| Opções (RF-235) | Domingo, segunda-feira ou sábado, em Configurações |
+| Opções (RF-235) | Domingo, segunda-feira ou sábado, em Configurações. *Ampliado para os [sete dias](configuracoes-e-janelas.md#início-da-semana) em 25/12/2026* |
 | Padrão (RF-235) | Segunda-feira, que já aparece marcada. Sem valor, ou com um valor desconhecido no aparelho, vale segunda. O padrão fica em um só lugar: `WeekStart.DEFAULT` |
 | Alcance (RF-236) | Calendário do Histórico, filtro "Esta semana", seletor de período e Estatísticas (dias na semana, média, semanas seguidas e mapa) |
 | Efeito | Imediato. Treinos, datas e cores não mudam; média e semanas seguidas podem mudar, porque os dias se agrupam de outro jeito |

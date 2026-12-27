@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -77,7 +78,10 @@ internal fun SessionExerciseBlock(
     onClear: () -> Unit,
     onRemove: () -> Unit,
     onReplace: () -> Unit,
+    onReplaceVariation: () -> Unit,
     onNote: () -> Unit,
+    /** Observações do exercício e da variação: valem para todo treino, ao contrário da anotação do dia. */
+    standingNote: String? = null,
     sets: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
@@ -193,6 +197,7 @@ internal fun SessionExerciseBlock(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        com.loggym.ui.components.ExerciseNoteText(standingNote, Modifier.testTag("exercise-standing-note-${exercise.id}"))
                     }
                     if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
                         Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))
@@ -204,6 +209,12 @@ internal fun SessionExerciseBlock(
                             Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (exercise.exerciseId != null) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.replace_variation_menu)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_swap), contentDescription = null) },
+                                onClick = { menu = false; onReplaceVariation() },
+                                modifier = Modifier.testTag("exercise-replace-variation-${exercise.id}"),
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.replace_exercise_menu)) },
                                 leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },

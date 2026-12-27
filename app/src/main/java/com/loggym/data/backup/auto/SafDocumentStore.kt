@@ -24,15 +24,21 @@ import javax.inject.Inject
 class SafDocumentStore @Inject constructor(@ApplicationContext private val context: Context) : DocumentStore {
     private val resolver: ContentResolver get() = context.contentResolver
 
-    override suspend fun requireAccess(kind: DestinationKind, uri: String) = io {
+    override fun hasPermission(uri: String): Boolean {
         val target = uri.toUri()
-        val granted = resolver.persistedUriPermissions.any { it.uri == target && it.isReadPermission && it.isWritePermission }
-        if (!granted) throw DestinationException(AutoBackupFailure.ACCESS_LOST)
+        val granted = if (DocumentsContract.isTreeUri(target))
+            DocumentsContract.buildTreeDocumentUri(target.authority, DocumentsContract.getTreeDocumentId(target)) else target
+        return resolver.persistedUriPermissions.any { it.uri == granted && it.isReadPermission && it.isWritePermission }
+    }
+
+    override suspend fun requireAccess(kind: DestinationKind, uri: String) = io(uri) {
+        val target = uri.toUri()
+        if (!hasPermission(uri)) throw DestinationException(AutoBackupFailure.ACCESS_LOST)
         if (name(if (kind == DestinationKind.FOLDER) root(target) else target) == null)
             throw DestinationException(AutoBackupFailure.DESTINATION_MISSING)
     }
 
-    override suspend fun children(folder: String): List<StoredDocument> = io {
+    override suspend fun children(folder: String): List<StoredDocument> = io(folder) {
         val tree = folder.toUri()
         val list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val cursor = resolver.query(list, arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME), null, null, null)
@@ -45,13 +51,13 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
         }
     }
 
-    override suspend fun create(folder: String, name: String, mimeType: String): StoredDocument = io {
+    override suspend fun create(folder: String, name: String, mimeType: String): StoredDocument = io(folder) {
         val uri = DocumentsContract.createDocument(resolver, root(folder.toUri()), mimeType, name)
             ?: throw IOException("O destino não criou o arquivo")
         StoredDocument(uri.toString(), name(uri) ?: name)
     }
 
-    override suspend fun write(document: String, source: File) = io {
+    override suspend fun write(document: String, source: File) = io(document) {
         ParcelFileDescriptor.AutoCloseOutputStream(resolver.openForReplacement(document.toUri())).use { output ->
             source.inputStream().use { it.copyTo(output) }
             output.flush()
@@ -61,7 +67,7 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
         Unit
     }
 
-    override suspend fun sha256(document: String): String? = io {
+    override suspend fun sha256(document: String): String? = io(document) {
         val uri = document.toUri()
         val input = try { resolver.openInputStream(uri) } catch (error: FileNotFoundException) {
             if (name(uri) == null) return@io null else throw error
@@ -69,14 +75,14 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
         input.use { it.sha256() }
     }
 
-    override suspend fun rename(document: String, name: String): StoredDocument = io {
+    override suspend fun rename(document: String, name: String): StoredDocument = io(document) {
         val uri = document.toUri()
         // Provedores que mantêm o endereço devolvem nulo.
         val renamed = DocumentsContract.renameDocument(resolver, uri, name) ?: uri
         StoredDocument(renamed.toString(), name(renamed) ?: throw IOException("O destino perdeu o arquivo ao renomear"))
     }
 
-    override suspend fun delete(document: String) = io {
+    override suspend fun delete(document: String) = io(document) {
         if (!DocumentsContract.deleteDocument(resolver, document.toUri())) throw IOException("O destino não apagou o arquivo")
     }
 
@@ -88,8 +94,14 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
             ?.use { if (it.moveToFirst()) it.getString(0).orEmpty() else null }
     } catch (error: SecurityException) { throw error } catch (_: Exception) { null }
 
-    private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) {
+    /**
+     * Um serviço pode recusar o acesso por um tempo, por exemplo sem a conta disponível. Só é acesso perdido, que espera
+     * a pessoa, quando o sistema não guarda mais a permissão; senão, é uma falha comum, tentada de novo.
+     */
+    private suspend fun <T> io(uri: String, block: suspend () -> T): T = withContext(Dispatchers.IO) {
         try { block() } catch (error: CancellationException) { throw error }
-        catch (error: SecurityException) { throw DestinationException(AutoBackupFailure.ACCESS_LOST, error) }
+        catch (error: SecurityException) {
+            throw DestinationException(if (hasPermission(uri)) AutoBackupFailure.WRITE_FAILED else AutoBackupFailure.ACCESS_LOST, error)
+        }
     }
 }

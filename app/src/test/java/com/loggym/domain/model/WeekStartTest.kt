@@ -12,9 +12,9 @@ class WeekStartTest {
     @Test fun missingOrUnknownKeyFallsBackToMonday() {
         assertEquals(WeekStart.MONDAY, WeekStart.DEFAULT)
         assertEquals(WeekStart.MONDAY, UserSettings().weekStart)
-        listOf(null, "", "friday", "MONDAY").forEach { assertEquals(WeekStart.MONDAY, WeekStart.fromKey(it)) }
+        listOf(null, "", "feriado", "MONDAY").forEach { assertEquals(WeekStart.MONDAY, WeekStart.fromKey(it)) }
         WeekStart.entries.forEach { assertEquals(it, WeekStart.fromKey(it.key)) }
-        assertEquals(listOf("sunday", "monday", "saturday"), WeekStart.entries.map { it.key })
+        assertEquals(listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"), WeekStart.entries.map { it.key })
     }
 
     @Test fun weekStartsOnTheChosenDayIncludingTheDayItselfAndTheYearTurn() {
@@ -22,6 +22,7 @@ class WeekStartTest {
         assertEquals(d("2026-12-27"), WeekStart.SUNDAY.weekOf(d("2027-01-01")))
         assertEquals(d("2026-12-28"), WeekStart.MONDAY.weekOf(d("2027-01-01")))
         assertEquals(d("2026-12-26"), WeekStart.SATURDAY.weekOf(d("2027-01-01")))
+        assertEquals(d("2027-01-01"), WeekStart.FRIDAY.weekOf(d("2027-01-01"))); assertEquals(d("2026-12-29"), WeekStart.TUESDAY.weekOf(d("2027-01-01")))
         WeekStart.entries.forEach { start ->
             val first = start.weekOf(d("2026-12-24"))
             assertEquals(start.day, first.dayOfWeek)
@@ -34,5 +35,6 @@ class WeekStartTest {
         assertEquals(listOf(SUNDAY, MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY), WeekStart.SUNDAY.days)
         assertEquals(java.time.DayOfWeek.entries.toList(), WeekStart.MONDAY.days)
         assertEquals(listOf(SATURDAY, SUNDAY, MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY), WeekStart.SATURDAY.days)
+        assertEquals(listOf(WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY, MONDAY, TUESDAY), WeekStart.WEDNESDAY.days)
     }
 }

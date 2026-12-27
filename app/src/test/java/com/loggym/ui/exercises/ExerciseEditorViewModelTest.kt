@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.MuscleParticipations
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -244,5 +245,59 @@ class ExerciseEditorViewModelTest {
         val id = restored.savedId.awaitFirst { it != null }
         assertEquals(MuscleParticipations(mapOf(MuscleGroup.BACK to 100, MuscleGroup.BICEPS to 25), MuscleGroup.BACK),
             repository.observeAll().first().single { it.id == id }.muscles)
+    }
+
+    /** UX-FB-30: o cadastro de uma variação acompanha a combinação até a pessoa mexer no campo. */
+    @Test
+    fun `nova variacao de um pai sugere nome e participacao e recusa combinacao repetida`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val handle = SavedStateHandle(mapOf("baseKey" to "rosca_de_biceps"))
+        val vm = ExerciseEditorViewModel(handle, repository)
+        vm.load.awaitFirst { it == EditorLoad.READY }
+        val library = vm.library.awaitFirst { it.bases.isNotEmpty() }
+        assertFalse(vm.hasChanges)
+        val martelo = library.base("rosca_de_biceps")!!.types.first { it.key == "martelo" }
+        vm.update { it.copy(type = martelo, equipment = Equipment.KETTLEBELL, isUnilateral = false, isAlternating = false) }
+        assertEquals("Rosca martelo com kettlebell", vm.editor.value.name)
+        assertTrue(MuscleGroup.FOREARM_EXTENSORS in vm.editor.value.factors)
+        vm.update { it.copy(name = "Do meu jeito") }
+        vm.update { it.copy(equipment = Equipment.DUMBBELLS) }
+        assertEquals("Do meu jeito", vm.editor.value.name)
+        vm.update { it.copy(note = "cotovelo parado") }
+        // Os halteres já existem na biblioteca de teste: não dá para criar outra igual.
+        assertEquals("rosca_martelo", vm.conflict.awaitFirst { it != null }!!.let { c -> db.exerciseDao().getById(c.id)!!.nativeKey })
+        vm.save(); assertNull(vm.savedId.value)
+        vm.update { it.copy(equipment = Equipment.KETTLEBELL, newType = "") }
+        vm.save(); assertNull(vm.savedId.value)
+        vm.update { it.copy(newType = "Com pausa") }
+        vm.conflict.awaitFirst { it == null }
+        assertEquals(vm.editor.value, ExerciseEditorViewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }), repository)
+            .also { restored -> restored.load.awaitFirst { it == EditorLoad.READY } }.editor.value)
+        vm.save()
+        val saved = db.exerciseDao().getById(vm.savedId.awaitFirst { it != null }!!)!!
+        assertEquals("cotovelo parado", saved.userNote)
+        assertEquals(listOf("Do meu jeito", "rosca_de_biceps", null, "Com pausa", true), listOf(saved.name, saved.baseKey, saved.variationKey, saved.variationName, saved.inLibrary))
+    }
+
+    @Test
+    fun `personalizado muda de pai com o mesmo id e pode voltar a ter o proprio`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val id = custom(repository, "Rosca da casa")
+        suspend fun open() = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to id)), repository).also { vm ->
+            vm.load.awaitFirst { it == EditorLoad.READY }; vm.library.awaitFirst { it.bases.isNotEmpty() } }
+        val vm = open()
+        vm.setBase(com.loggym.domain.logic.ExerciseSearch.BaseMatch(vm.library.value.base("rosca_de_biceps")!!))
+        vm.update { it.copy(newType = "Da casa") }
+        vm.save(); vm.savedId.awaitFirst { it != null }
+        assertEquals("rosca_de_biceps" to "Da casa", db.exerciseDao().getById(id)!!.let { it.baseKey to it.variationName })
+        assertTrue(db.exerciseDao().getCustomBases().isEmpty())
+
+        val back = open(); back.setBase(null); back.save(); back.savedId.awaitFirst { it != null }
+        val own = db.exerciseDao().getById(id)!!
+        assertEquals("Rosca da casa", db.exerciseDao().getCustomBase(own.baseKey)!!.name)
+        // Um pai novo não pode repetir o nome de outro.
+        val taken = ExerciseEditorViewModel(SavedStateHandle(), repository)
+        taken.update { it.copy(name = "Rosca") }; taken.save()
+        assertEquals(EditorError.DUPLICATE_BASE, taken.editor.awaitFirst { it.error != null }.error)
     }
 }

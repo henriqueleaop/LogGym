@@ -18,8 +18,9 @@ enum class RepetitionMode { FIXED, RANGE }
 
 /**
  * Campos da prescrição de um exercício na divisão (seção 6).
- * Começa vazio; o padrão só é aplicado se o usuário escolher (RF-143).
+ * Na escolha de um exercício, começa em [suggested] (RF-143).
  */
+@kotlinx.serialization.Serializable
 data class TargetForm(
     val sets: String = "",
     val repMin: String = "",
@@ -51,6 +52,21 @@ data class TargetForm(
             .coerceIn(0, InputRules.REST_MAX_SECONDS).toString())
     } ?: this
 
+    /** Um toque no mínimo ou no máximo nunca deixa a faixa invertida: o outro lado acompanha. */
+    fun adjustRepMin(steps: Int): TargetForm = ((repMin.toIntOrNull() ?: 0) + steps).coerceIn(0, MAX_STEPPED).let { min ->
+        copy(repMin = min.toString(), repMax = maxOf(repMax.toIntOrNull() ?: 1, min, 1).toString())
+    }
+
+    fun adjustRepMax(steps: Int): TargetForm = ((repMax.toIntOrNull() ?: 0) + steps).coerceIn(1, MAX_STEPPED).let { max ->
+        copy(repMax = max.toString(), repMin = minOf(repMin.toIntOrNull() ?: 0, max).toString())
+    }
+
+    /** Entre faixa e número fixo, o que ainda não tem valor recebe um comum. */
+    fun withMode(mode: RepetitionMode): TargetForm = copy(repetitionMode = mode).let {
+        if (mode == RepetitionMode.FIXED && fixedReps.isBlank()) it.copy(fixedReps = "10")
+        else if (mode == RepetitionMode.RANGE && repMax.isBlank()) it.copy(repMin = "8", repMax = "12") else it
+    }
+
     /** RF-50 a RF-53. Não há limite superior (RF-141). */
     fun validate(): TargetFormResult {
         if (sets.isBlank()) return TargetFormResult.Invalid(TargetFormError.MISSING_SETS)
@@ -81,6 +97,10 @@ data class TargetForm(
     companion object {
         /** Limite de dígitos só para o layout (pendência P8). */
         const val MAX_DIGITS = 4
+        const val MAX_STEPPED = 9_999
+
+        /** UX-FB-43: a meta já começa com o padrão marcado, à vista e trocável em um toque. */
+        fun suggested(trackingType: TrackingType, unilateral: Boolean) = TargetForm(trackingType = trackingType, unilateral = unilateral).withDefault()
 
         /** A troca fixa das séries de tempo anteriores à configuração aparece como valor explícito. */
         private fun defaultSideRest(type: TrackingType, unilateral: Boolean) =

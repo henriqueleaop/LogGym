@@ -150,7 +150,11 @@ class SessionRepositoryTest {
             ExerciseDraft("V unilateral", equipment = Equipment.DUMBBELLS, isUnilateral = true) to 400.0,
             ExerciseDraft("V polia", equipment = Equipment.CABLE) to 200.0,
             ExerciseDraft("V duas polias", equipment = Equipment.CABLES) to 400.0,
-            ExerciseDraft("V duas polias unilateral", equipment = Equipment.CABLES, isUnilateral = true) to 400.0)
+            ExerciseDraft("V duas polias unilateral", equipment = Equipment.CABLES, isUnilateral = true) to 400.0) +
+            // UX-FB-42: placas ou anilhas não mudam a conta; lados independentes contam os dois, sem acumular com a execução.
+            Equipment.entries.filter { it.isMachine }.flatMap { machine ->
+                listOf(ExerciseDraft("V ${machine.key}", equipment = machine) to if (machine.hasIndependentSides) 400.0 else 200.0,
+                    ExerciseDraft("V ${machine.key} unilateral", equipment = machine, isUnilateral = true) to 400.0) }
         for ((draft, expected) in drafts) {
             val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
             val session = start()
@@ -1374,5 +1378,36 @@ class SessionRepositoryTest {
         override fun instant() = now
         override fun getZone(): ZoneId = ZoneOffset.UTC
         override fun withZone(zone: ZoneId): Clock = Clock.fixed(now, zone)
+    }
+
+    /** Limpar histórico: saem só os treinos concluídos, e a cópia automática completa espera a confirmação da pessoa. */
+    @Test fun clearHistoryKeepsPlansExercisesAndTheDraftAndHoldsTheAutomaticBackup() = runBlocking {
+        val store = com.loggym.data.backup.auto.InMemoryAutoBackupStore()
+        sessions = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), clock, preferences, autoBackup = store)
+        fun configure(mode: com.loggym.domain.backup.BackupMode) { store.value.value = com.loggym.domain.backup.auto.AutoBackupState(
+            com.loggym.domain.backup.auto.AutoBackupConfig(enabled = true, mode = mode, destination = com.loggym.domain.backup.auto.AutoBackupDestination(
+                com.loggym.domain.backup.auto.DestinationKind.FILE, "content://destino", "Destino", "", remote = false))) }
+        suspend fun finished() { val session = start(); sessions.saveSetAndSetCompleted(session.exercises[0].sets[0].id, SetValues(10.0, 8), true); sessions.finishSession(session.id) }
+
+        configure(com.loggym.domain.backup.BackupMode.FULL)
+        val epoch = store.value.value.epoch
+        assertEquals("sem treinos, nada muda", 0, sessions.clearHistory()); assertFalse(store.value.value.onHold)
+        repeat(3) { finished() }
+        assertTrue(sessions.deleteCompletedSession(sessions.observeHistory().first().first().id))
+        val open = start()
+        sessions.saveSetAndSetCompleted(open.exercises[0].sets[0].id, SetValues(12.5, 9), true)
+        val draft = draft(); val plan = plans.observePlan(planId).first(); val library = exercises.observeAll().first()
+
+        assertEquals(2, sessions.clearHistory())
+        assertTrue(sessions.observeHistory().first().isEmpty()); assertTrue(sessions.observeLastCompletedWorkouts().first().isEmpty())
+        assertEquals(draft, draft()); assertEquals(plan, plans.observePlan(planId).first()); assertEquals(library, exercises.observeAll().first())
+        assertFalse("um treino excluído antes também não volta", sessions.undoDeleteCompletedSession())
+        assertTrue(store.value.value.confirmRestored); assertFalse(store.value.value.restoring); assertTrue(store.value.value.epoch > epoch)
+        for ((table, parent) in listOf("session_exercises" to "sessions s ON s.id = c.session_id", "session_sets" to "session_exercises s ON s.id = c.session_exercise_id"))
+            db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM $table c LEFT JOIN $parent WHERE s.id IS NULL").use { it.moveToFirst(); assertEquals(table, 0, it.getInt(0)) }
+
+        sessions.finishSession(draft.id)
+        configure(com.loggym.domain.backup.BackupMode.WITHOUT_HISTORY)
+        assertEquals(1, sessions.clearHistory()); assertFalse("a cópia sem histórico não perde nada", store.value.value.onHold)
     }
 }

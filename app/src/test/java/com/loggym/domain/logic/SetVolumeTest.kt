@@ -26,12 +26,12 @@ class SetVolumeTest {
     /** UX-FB-14: cada variação dobra uma vez só; barra, máquina, polia e um halter contam como anotado. */
     @Test fun variationsDoubleOnceAndNeverAccumulate() {
         fun volume(unilateral: Boolean, alternating: Boolean, equipment: Equipment?) = v(SetVolume.of(set(20.0, 10), exercise(unilateral, alternating, equipment)))
-        for (single in listOf(null, Equipment.BARBELL, Equipment.DUMBBELL, Equipment.MACHINE, Equipment.CABLE)) {
+        for (single in listOf(null, Equipment.BARBELL, Equipment.DUMBBELL, Equipment.MACHINE, Equipment.MACHINE_STACK, Equipment.MACHINE_PLATES, Equipment.CABLE)) {
             assertEquals("$single", 200.0, volume(false, false, single)!!, 0.0)
             assertEquals("$single", 400.0, volume(true, false, single)!!, 0.0)
             assertEquals("$single", 400.0, volume(false, true, single)!!, 0.0)
         }
-        for (paired in listOf(Equipment.DUMBBELLS, Equipment.CABLES)) {
+        for (paired in listOf(Equipment.DUMBBELLS, Equipment.CABLES, Equipment.MACHINE_INDEPENDENT, Equipment.MACHINE_STACK_INDEPENDENT, Equipment.MACHINE_PLATES_INDEPENDENT)) {
             assertEquals("$paired", 400.0, volume(false, false, paired)!!, 0.0)
             assertEquals("$paired", 400.0, volume(true, false, paired)!!, 0.0)
             assertEquals("$paired", 400.0, volume(false, true, paired)!!, 0.0)

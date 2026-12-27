@@ -37,7 +37,7 @@ class HistoryInsightsFlowTest {
     private val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             val plan = plans.createPlan("Plano S17"); plans.setActivePlan(plan)
@@ -62,7 +62,7 @@ class HistoryInsightsFlowTest {
             val touched = sessions.observeHistory().first().first()
             sessions.setSessionPartial(touched.id, true); sessions.setSessionPartial(touched.id, false)
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
     }
 
     private suspend fun create(draft: ExerciseDraft) = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
@@ -100,8 +100,9 @@ class HistoryInsightsFlowTest {
         capture("04-edicao")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("history-add-exercise"))
         compose.onNodeWithTag("history-add-exercise").performClick()
-        compose.waitForNode("Panturrilha S17"); capture("05-seletor")
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("extra s17"); compose.clickNode("Extra S17")
+        waitTag("exercise-picker-list"); capture("05-seletor")
+        // No histórico não há meta: a folha só confirma a variação.
+        compose.addExercise("extra s17", "Extra S17", withTarget = false)
         compose.waitForNode("Salvar"); capture("06-serie-vazia")
         compose.clickNode("Salvar")
         assertEquals(listOf("Passada S17", "Panturrilha S17", "Extra S17"), runBlocking { sessions.observeSession(latest).first()!!.exercises.map { it.name } })
@@ -116,10 +117,12 @@ class HistoryInsightsFlowTest {
 
         tab("plans"); compose.onNodeWithTag("plans-subtab-exercises").performClick(); compose.waitForNode("Novo exercício")
         capture("08-biblioteca")
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard(); compose.clickNode("Panturrilha S17")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard()
+        compose.openBase("Panturrilha S17"); compose.awaitTag("exercise-base-list")
+        compose.onNode(hasText("Panturrilha S17") and hasClickAction()).performClick()
         waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()
-        waitTag("exercise-history-tab-PROGRESS"); compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected()
+        waitTag("exercise-history-quick"); compose.onNodeWithTag("exercise-history-tab-RECORDS").assertDoesNotExist()
         waitTag("progress-chart"); capture("09-evolucao")
         compose.onNodeWithTag("progress-value").assert(hasText("60 kg"))
         compose.onNodeWithTag("progress-chart").performScrollTo().performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
@@ -127,6 +130,17 @@ class HistoryInsightsFlowTest {
         waitTag("chart-callout"); compose.onNodeWithTag("chart-callout").assert(!hasText("60 kg", substring = true)); capture("09b-ponto")
         compose.onNodeWithTag("progress-value").assert(hasText("60 kg"))
         compose.clickNode("Volume"); capture("10-evolucao-volume")
+
+        // As estatísticas completas abrem em tela própria, e Voltar retorna à visão rápida.
+        compose.onNodeWithTag("exercise-history-full").assertIsDisplayed().performClick()
+        waitTag("exercise-screen"); compose.onNodeWithTag("exercise-history-quick").assertDoesNotExist()
+        compose.onNodeWithTag("exercise-history-tab-PROGRESS").assertIsSelected(); capture("10b-completas")
+        compose.onNodeWithTag("exercise-history-tab-SESSIONS").performClick(); waitTag("exercise-sessions")
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        waitTag("exercise-history-quick"); compose.onNodeWithTag("exercise-screen").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Fechar histórico").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-history-quick").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-base-list").assertIsDisplayed()
     }
 
     /** RF-268 a RF-270: datas no Histórico e na edição de um treino, e as rodas do calendário mensal. */

@@ -62,7 +62,13 @@ class BackupFormatTest {
         assertEquals("57c3e014a51bf24e485cdc6116ed80e78544cdf1634bb0a7b82146731fa041f7", BackupFormat.catalogHash(3))
         // Calculado à parte, a partir do código publicado na 0.8.1: os fatores da S21 não podem entrar no hash.
         assertEquals("8ff5e1283db18b9d4e59ff0529322eee3ec0444ca9ee4dafa1e36f1e7296b61e", BackupFormat.catalogHash(4))
-        assertEquals(listOf(1, 2, 3, 4, 5), (1..5).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
+        // Do cabeçalho de um backup v13 exportado pelo app antes dos exercícios pai.
+        assertEquals("cc7c7902741dbf45999ae114acf1561e3e37add8a8252adfc3ba03788902b2d1", BackupFormat.catalogHash(5))
+        // Do cabeçalho de um backup v14 exportado pelo app antes dos subgrupos novos.
+        assertEquals("c5ff9da0abbb2bd8b9866b1d9146e1e3b2f012f2945c476c951856890a67bcfd", BackupFormat.catalogHash(6))
+        // Calculado à parte, a partir das planilhas do catálogo v7, antes de reunir os abdominais.
+        assertEquals("fb2b66d7475714292ff68156acaf79aaabd07a4f751599b0e333d1dee7415a00", BackupFormat.catalogHash(7))
+        assertEquals((1..8).toList(), (1..8).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))
         assertEquals(BackupFormat.catalogHash(1), read(rewriteBackupHeader(legacy.toByteArray()) { it }).catalog)
@@ -132,7 +138,7 @@ class BackupFormatTest {
         read(encode(BackupMode.WITHOUT_HISTORY, sequenceOf(group)))
         val text = "\"version\":${BackupFormat.VERSION}"
         val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(9))) }
-        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups" - "session_planned_exercises", read(old).floors.keys)
+        assertEquals(BackupFormat.tables.toSet() - "custom_muscle_groups" - "session_planned_exercises" - "plan_versions" - "plan_version_exercises" - "custom_exercise_bases" - "exercise_base_notes", read(old).floors.keys)
         // Cabeçalho da v10 rotulado como v9, e o contrário.
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), text, "\"version\":9")) }
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(old, "\"version\":9", text)) }
@@ -155,7 +161,7 @@ class BackupFormatTest {
         assertEquals("sunday", read(bytes).preferences.weekStart)
         for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"weekStart\":null")))
             assertEquals(WeekStart.MONDAY, WeekStart.fromKey(read(edited).preferences.weekStart))
-        for (value in listOf("\"friday\"", "1", "true", "\"\"")) assertRejects<IllegalArgumentException>("Início da semana inválido") {
+        for (value in listOf("\"feriado\"", "1", "true", "\"\"")) assertRejects<IllegalArgumentException>("Início da semana inválido") {
             read(editBackupText(bytes, field, "\"weekStart\":$value"))
         }
         val v10 = rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(10))) }
@@ -163,5 +169,52 @@ class BackupFormatTest {
         // Um arquivo v10 com o campo novo não é um v10 válido.
         val version = "\"version\":${BackupFormat.VERSION}"
         assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(bytes, version, "\"version\":10")) }
+    }
+
+    /** UX-FB-37: os quatro dias novos só existem a partir da v13. */
+    @Test fun v13AcceptsEveryWeekStartAndOlderVersionsOnlyThree() {
+        fun file(day: String) = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, weekStart = day)), emptySequence()) }.toByteArray()
+        for (start in WeekStart.entries) {
+            assertEquals(start.key, read(file(start.key)).preferences.weekStart)
+            for (version in 11..12) {
+                val old = rewriteBackupHeader(file(start.key)) { JsonObject(it + ("version" to JsonPrimitive(version))) }
+                if (start in setOf(WeekStart.SUNDAY, WeekStart.MONDAY, WeekStart.SATURDAY)) assertEquals(start.key, read(old).preferences.weekStart)
+                else assertRejects<IllegalArgumentException>("Início da semana inválido") { read(old) }
+            }
+        }
+    }
+
+    /** UX-FB-40: as versões são histórico; não faltam na v13, não aparecem antes dela nem em um backup sem histórico. */
+    @Test fun planVersionsAreHistoryAndOnlyExistFromV13() {
+        val rows = sequenceOf(BackupRow("plan_versions", buildJsonObject { put("id", 1) }))
+        read(encode(rows = rows))
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { encode(BackupMode.WITHOUT_HISTORY, rows) }
+        val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(12))) }
+        assertEquals(BackupFormat.tables.toSet() - "plan_versions" - "plan_version_exercises" - "custom_exercise_bases" - "exercise_base_notes", read(old).floors.keys)
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), "\"version\":${BackupFormat.VERSION}", "\"version\":12")) }
+    }
+
+    /** UX-FB-42: a observação do exercício pai é do cadastro: vai também no backup sem histórico, e só existe desde a v15. */
+    @Test fun baseNotesBelongToTheCatalogAndOnlyExistFromV15() {
+        val rows = sequenceOf(BackupRow("exercise_base_notes", buildJsonObject { put("id", 1) }))
+        read(encode(BackupMode.WITHOUT_HISTORY, rows))
+        val old = rewriteBackupHeader(encode()) { JsonObject(it + ("version" to JsonPrimitive(14))) }
+        assertEquals(BackupFormat.tables.toSet() - "exercise_base_notes", read(old).floors.keys)
+        assertRejects<IllegalArgumentException>(FAILED_REQUIREMENT) { read(editBackupText(encode(), "\"version\":${BackupFormat.VERSION}", "\"version\":14")) }
+    }
+
+    /** UX-FB-41: a ordem dos treinos entra na v13; ausente ou nula vale a do plano, e um arquivo v12 não a tem. */
+    @Test fun v13CarriesWorkoutOrderAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, workoutOrder = "done_last")), emptySequence()) }.toByteArray()
+        val field = "\"workoutOrder\":\"done_last\""
+        fun order(file: ByteArray) = com.loggym.domain.model.WorkoutOrder.fromKey(read(file).preferences.workoutOrder)
+        assertEquals(com.loggym.domain.model.WorkoutOrder.DONE_LAST, order(bytes))
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"workoutOrder\":null"),
+            rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(12))) })) assertEquals(com.loggym.domain.model.WorkoutOrder.PLAN, order(edited))
+        for (value in listOf("\"outra\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Ordem dos treinos inválida") {
+            read(editBackupText(bytes, field, "\"workoutOrder\":$value"))
+        }
     }
 }

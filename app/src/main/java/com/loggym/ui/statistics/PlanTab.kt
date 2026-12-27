@@ -19,6 +19,7 @@ import com.loggym.domain.logic.PeriodAdherence
 import com.loggym.domain.logic.PlanPeriod
 import com.loggym.domain.logic.PlannedCount
 import com.loggym.ui.components.EmptyState
+import com.loggym.ui.components.PeriodMenu
 import com.loggym.ui.components.label
 import com.loggym.ui.history.PartialBadge
 import com.loggym.ui.theme.LogGymSpacing
@@ -34,7 +35,7 @@ private fun PlanPeriod.labelRes() = when (this) {
 
 internal fun LazyListScope.planItems(state: StatisticsUiState, onPeriod: (PlanPeriod) -> Unit, onOpenSession: (Long) -> Unit) {
     val adherence = state.adherence ?: return
-    item(key = "period") { ChoiceChips(PlanPeriod.entries.map { it to stringResource(it.labelRes()) }, state.period, "statistics-period", onPeriod) }
+    item(key = "period") { PeriodMenu(PlanPeriod.entries.map { it to stringResource(it.labelRes()) }, state.period, "statistics-period", onPeriod) }
     val total = adherence.total
     if (total == null) {
         item(key = "plan-empty") {

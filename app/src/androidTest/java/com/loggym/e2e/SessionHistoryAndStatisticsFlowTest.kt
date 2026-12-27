@@ -30,7 +30,7 @@ class SessionHistoryAndStatisticsFlowTest {
     @Before fun setup() {
         hilt.inject()
         // A recuperação inicial deve liberar a UI antes de preparar dados do cenário.
-        waitFor("Bem-vindo ao LogGym")
+        waitFor("Escolha seu plano")
         // Cadastro por tempo já é coberto pelo TimedExerciseFlowTest; aqui reutilizamos a biblioteca.
         runBlocking { exercises.createCustom(ExerciseDraft("Prancha S3", trackingType = TrackingType.TIME)) }
     }
@@ -59,15 +59,9 @@ class SessionHistoryAndStatisticsFlowTest {
         type("Treino misto S3")
         click("Salvar")
         click("Adicionar exercício")
-        type("agachamento livre")
-        click("Agachamento livre")
-        click("Usar padrão (3 × 8–12, 1:30)")
-        click("Salvar")
+        compose.addExercise("agachamento livre", "Agachamento")
         click("Adicionar exercício")
-        type("Prancha")
-        click("Prancha S3")
-        click("Usar padrão (3 × 30 s, 1:30)")
-        click("Salvar")
+        compose.addExercise("Prancha", "Prancha S3")
         waitFor("3 × 0:30 · 1:30")
         compose.pressBackWhenWindowFocused()
         waitFor("Usar um plano pronto")
@@ -92,6 +86,8 @@ class SessionHistoryAndStatisticsFlowTest {
         assertNotNull(runBlocking { sessions.observeDraft().first() })
         click("Finalizar")
         click("Finalizar")
+        // UX-FB-42: três das seis séries foram feitas; as outras não são registradas.
+        waitFor("Treino concluído"); compose.onNodeWithTag("summary-sets").assert(hasText("3")); click("Concluir")
         click("Estatísticas")
         // RF-169: resumo geral migrado para a aba Estatísticas, calculado só com a sessão finalizada.
         waitFor("Resumo")

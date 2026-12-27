@@ -20,7 +20,7 @@ import java.time.Instant
 private const val SET_VOLUME_SQL = """CASE
     WHEN se.tracking_type <> 'WEIGHT_REPS' THEN NULL
     WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
-    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment IN ('dumbbells', 'cables') THEN ss.weight_kg * ss.reps * 2
+    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment IN ('dumbbells', 'cables', 'machine_independent', 'machine_stack_independent', 'machine_plates_independent') THEN ss.weight_kg * ss.reps * 2
     ELSE ss.weight_kg * ss.reps END"""
 
 private const val PERFORMED_SETS_SQL = """SELECT ss.*, s.id AS sessionId, s.started_at AS startedAt, s.is_partial AS isPartial,
@@ -35,6 +35,8 @@ private const val PERFORMED_SETS_SQL = """SELECT ss.*, s.id AS sessionId, s.star
 /**
  * As alterações de séries só atingem rascunhos: o histórico concluído é somente leitura (RF-128).
  */
+data class LastCompletedWorkoutRow(val workoutId: Long, val startedAt: Instant)
+
 @Dao
 interface SessionDao {
     @Query("""
@@ -106,6 +108,13 @@ interface SessionDao {
     """)
     fun observeHistoryRows(): Flow<List<SessionHistoryRow>>
 
+    /** UX-FB-41: último treino completo de cada divisão. */
+    @Query("""
+        SELECT source_workout_id AS workoutId, MAX(started_at) AS startedAt FROM sessions
+        WHERE status = 'COMPLETED' AND is_partial = 0 AND source_workout_id IS NOT NULL GROUP BY source_workout_id
+    """)
+    fun observeLastCompletedWorkouts(): Flow<List<LastCompletedWorkoutRow>>
+
     /** UX-FB-09: totais por ocorrência de exercício nos treinos concluídos; o exercício pode já ter sido excluído. */
     @Query("""
         SELECT se.session_id AS sessionId, se.exercise_id AS exerciseId, se.exercise_name AS exerciseName,
@@ -157,6 +166,9 @@ interface SessionDao {
     /** S15: exclusão restrita a sessões concluídas; exercícios e séries saem por CASCADE. */
     @Query("DELETE FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")
     suspend fun deleteCompleted(sessionId: Long): Int
+
+    @Query("DELETE FROM sessions WHERE status = 'COMPLETED'")
+    suspend fun deleteAllCompleted(): Int
 
     @Transaction
     @Query("SELECT * FROM sessions WHERE id = :sessionId AND status = 'COMPLETED'")

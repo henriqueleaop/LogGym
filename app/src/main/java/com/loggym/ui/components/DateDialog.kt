@@ -205,7 +205,7 @@ private fun DateFields(selection: DateSelection, onActivate: (DateField) -> Unit
 }
 
 @Composable
-private fun Modifier.field(tag: String, active: Boolean, enabled: Boolean, onClick: () -> Unit): Modifier = clip(MaterialTheme.shapes.large)
+private fun Modifier.field(tag: String, active: Boolean, enabled: Boolean, onClick: () -> Unit): Modifier = clip(MaterialTheme.shapes.medium)
     .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent)
     .selectable(active, enabled = enabled, role = Role.Tab, onClick = onClick).testTag(tag)
 

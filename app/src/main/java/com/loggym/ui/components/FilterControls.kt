@@ -20,13 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loggym.R
+import com.loggym.domain.logic.CustomPeriod
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.WeekStart
 import com.loggym.ui.theme.LogGymSpacing
+import java.time.LocalDate
 
 /** Filtro fechado em um botão: mostra o que está escolhido e abre as opções. */
 @Composable
@@ -76,9 +80,10 @@ internal fun ClearableFilterChip(tag: String, title: String, value: String?, cle
     }
 }
 
-/** Escolha única; "Todos" remove o filtro. Listas longas ganham busca. */
+/** Escolha única; a primeira linha, [anyLabel], remove a escolha. Listas longas ganham busca. */
 @Composable
-internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T?) -> Unit) {
+internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit,
+    anyLabel: String = stringResource(R.string.history_filter_any), onPick: (T?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val key = ExerciseNames.searchKey(query)
     val visible = if (key.isEmpty()) options else options.filter { ExerciseNames.searchKey(it.second).contains(key) }
@@ -93,7 +98,7 @@ internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sel
         if (options.size > 15) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.history_filter_search)) }, singleLine = true)
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
-            if (key.isEmpty()) item { ChoiceRow(stringResource(R.string.history_filter_any), selected == null) { onPick(null) } }
+            if (key.isEmpty()) item { ChoiceRow(anyLabel, selected == null) { onPick(null) } }
             items(visible) { (value, label) -> ChoiceRow(label, value == selected) { onPick(value) } }
         }
     }
@@ -101,21 +106,23 @@ internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sel
 
 @Composable
 internal fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = LogGymSpacing.small),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         RadioButton(selected, onClick = null)
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
-/** Ordem da lista em um menu: ocupa só um botão com a escolha atual. */
+/** Ordem da lista em um menu: ocupa só um botão com a escolha atual ou, com [iconOnly], só um ícone. */
 @Composable
-internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: String, modifier: Modifier = Modifier, iconOnly: Boolean = false, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val current = options.first { it.first == selected }.second
     val description = stringResource(R.string.sort_by, current)
     Box(modifier) {
-        TextButton({ open = true }, Modifier.testTag(tag).semantics { contentDescription = description },
+        if (iconOnly) IconButton({ open = true }, Modifier.testTag(tag)) {
+            Icon(painterResource(R.drawable.ic_sort), description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else TextButton({ open = true }, Modifier.testTag(tag).semantics { contentDescription = description },
             contentPadding = PaddingValues(start = LogGymSpacing.small)) {
             Text(current, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
@@ -128,3 +135,40 @@ internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: Stri
         }
     }
 }
+
+/**
+ * Período em um único botão, que sempre diz qual está valendo. O menu traz as janelas prontas e, no fim, a escolha de datas,
+ * que ocupa o mesmo botão depois de aplicada. Sem [custom], só há janelas prontas.
+ */
+@Composable
+internal fun <T : Any> PeriodMenu(options: List<Pair<T, String>>, selected: T, tag: String, onSelect: (T) -> Unit, custom: PeriodDates<T>? = null) {
+    var open by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val dates = selected as? CustomPeriod
+    val label = dates?.let { rangeLabel(it.from, it.to) } ?: options.first { it.first == selected }.second
+    val title = stringResource(R.string.history_filter_period)
+    Box {
+        FilterChip(selected = false, onClick = { open = true }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Filled.DateRange, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            modifier = Modifier.testTag(tag).semantics { contentDescription = "$title: $label"; role = Role.DropdownList })
+        DropdownMenu(open, { open = false }) {
+            @Composable fun option(text: String, key: String, isSelected: Boolean, onClick: () -> Unit) =
+                DropdownMenuItem({ Text(text) }, { open = false; onClick() }, Modifier.testTag("$tag-$key").semantics { this.selected = isSelected },
+                    trailingIcon = if (!isSelected) null else ({ Icon(Icons.Filled.Check, contentDescription = null) }))
+            options.forEach { (value, text) -> option(text, value.toString(), value == selected) { onSelect(value) } }
+            if (custom != null) {
+                HorizontalDivider()
+                option(stringResource(R.string.period_custom), "custom", dates != null) { choosing = true }
+            }
+        }
+    }
+    if (choosing && custom != null) DateRangeDialog(dates?.from, dates?.to, custom.today, custom.weekStart, latest = custom.today, onDismiss = { choosing = false },
+        onClear = { onSelect(custom.default) }) { from, to ->
+        choosing = false
+        onSelect(custom.of(CustomPeriod(from, to)))
+    }
+}
+
+/** O que o [PeriodMenu] precisa para oferecer datas; limpar volta a [default]. */
+internal class PeriodDates<T>(val today: LocalDate, val weekStart: WeekStart, val default: T, val of: (CustomPeriod) -> T)

@@ -69,7 +69,7 @@ internal object BackupData {
         listOf("target_sets", "rep_max", "target_duration_seconds", "duration_seconds").forEach { key ->
             require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong())
         }
-        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides", "is_archived").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
+        listOf("is_active", "is_custom", "is_completed", "is_partial", "is_unilateral", "sides_split", "is_alternating", "prefill_override", "rest_between_sides", "is_archived", "is_baseline", "in_library").forEach { key -> require(long(key) == null || long(key)!! in 0L..1L) }
         require(long("reps_right") == null || long("reps_right")!! in 0..Int.MAX_VALUE.toLong())
         listOf("duration_seconds_right", "set_timer_target_seconds").forEach { key -> require(long(key) == null || long(key)!! in 1..Int.MAX_VALUE.toLong()) }
         require(long("is_unilateral") != 1L || long("is_alternating") != 1L)
@@ -82,10 +82,11 @@ internal object BackupData {
             if (row.version >= BackupFormat.RGB_COLORS_SINCE) require(color != null && color in 0L..com.loggym.domain.model.WorkoutColors.MAX_RGB.toLong()) { "Cor inválida" }
             else require(color == null || color in 0L until com.loggym.domain.model.LegacyWorkoutColors.COUNT.toLong()) { "Cor inválida" }
         }
-        listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id", "planned_id").forEach { key ->
+        listOf("plan_id", "workout_id", "exercise_id", "session_id", "session_exercise_id", "source_plan_id", "source_workout_id", "planned_id", "version_id").forEach { key ->
             require(long(key) == null || long(key)!! > 0)
         }
         require(long("completed_at") == null || long("completed_at")!! >= 0)
+        listOf("started_at", "ended_at").forEach { key -> if (row.table == "plan_versions") require(long(key) == null || long(key)!! >= 0) }
         require(long("reps") == null || long("reps")!! in 0..Int.MAX_VALUE.toLong())
         require(long("rest_seconds") == null || long("rest_seconds")!! in 0L..600L)
         for (name in listOf("name", "exercise_name", "plan_name", "workout_name"))
@@ -100,6 +101,16 @@ internal object BackupData {
             row.values["parent_key"]?.takeIf { it != JsonNull }?.let { require(MuscleGroupId.parse(it.jsonPrimitive.content) != null) { "Grupo principal inválido" } }
             val name = row.values.getValue("name").jsonPrimitive.content
             require(name == MuscleGroupNames.clean(name) && name.length <= MuscleGroupNames.MAX_LENGTH) { "Nome de grupo muscular inválido" }
+        }
+        if (row.table == "custom_exercise_bases") {
+            require(CustomExerciseBaseKey.isValid(row.values.getValue("key").jsonPrimitive.content)) { "Identidade de exercício pai inválida" }
+            require(row.values.getValue("name").jsonPrimitive.content.let { it == ExerciseNames.clean(it) }) { "Nome de exercício pai inválido" }
+        }
+        if (row.table == "exercise_base_notes") row.values.getValue("note").jsonPrimitive.content.let {
+            require(it.isNotEmpty() && it == it.trim() && it.length <= InputRules.USER_NOTE_MAX_LENGTH) { "Observação de exercício pai inválida" }
+        }
+        row.values["variation_name"]?.takeIf { it != JsonNull }?.jsonPrimitive?.content?.let {
+            require(it.isNotEmpty() && it == ExerciseNames.clean(it)) { "Nome de variação inválido" }
         }
         row.values["tracking_type"]?.let { TrackingType.valueOf(it.jsonPrimitive.content) }
         if (row.table == "session_exercises") row.values["note"]?.takeIf { it != JsonNull }?.let {
@@ -124,7 +135,13 @@ internal object BackupData {
         BackupFormat.read(input, internal = internal, header = {}, row = { insert(db, it) }).also { header ->
             if (header.version < BackupFormat.RGB_COLORS_SINCE) com.loggym.data.local.LegacyWorkoutColorConversion.convert(db)
             if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) com.loggym.data.local.LegacyMuscleGroupConversion.convert(db)
+            if (header.version < BackupFormat.BASES_SINCE) com.loggym.data.local.ExerciseBaseConversion.convert(db)
         }
+    /** UX-FB-40: um arquivo sem versões começa o registro com o plano ativo dele, na data em que foi gravado. */
+    fun startPlanVersions(db: SupportSQLiteDatabase, header: BackupHeader) {
+        if (header.version < BackupFormat.PLAN_VERSIONS_SINCE || header.mode == BackupMode.WITHOUT_HISTORY)
+            com.loggym.data.local.PlanVersionBaseline.create(db, header.createdAt)
+    }
     fun clearBusiness(db: SupportSQLiteDatabase) { BackupFormat.tables.asReversed().forEach { db.execSQL("DELETE FROM `$it`") } }
     fun restoreFloors(db: SupportSQLiteDatabase, imported: Map<String, Long>, previous: Map<String, Long>) {
         for (table in BackupFormat.tables) {
@@ -144,6 +161,9 @@ internal object BackupData {
         for ((table, parent) in listOf("workouts" to "plan_id", "workout_exercises" to "workout_id", "session_planned_exercises" to "session_id", "session_exercises" to "session_id", "session_sets" to "session_exercise_id")) {
             require(count("SELECT COUNT(*) FROM (SELECT $parent, position FROM $table GROUP BY $parent, position HAVING COUNT(*)>1)") == 0L) { "Posições duplicadas" }
         }
+        require(count("SELECT COUNT(*) FROM plan_versions WHERE ended_at IS NULL") <= 1) { "Mais de uma versão vigente do plano" }
+        require(count("SELECT COUNT(*) FROM plan_versions WHERE ended_at < started_at") == 0L) { "Versão do plano com fim antes do início" }
+        require(count("SELECT COUNT(*) FROM plan_versions a JOIN plan_versions b ON a.id < b.id WHERE a.started_at < COALESCE(b.ended_at, ${Long.MAX_VALUE}) AND b.started_at < COALESCE(a.ended_at, ${Long.MAX_VALUE})") == 0L) { "Versões do plano sobrepostas" }
         require(count("SELECT COUNT(*) FROM session_sets WHERE completed_at IS NOT NULL AND is_completed=0") == 0L) { "Horário em série não concluída" }
         require(count("SELECT COUNT(*) FROM session_exercises se WHERE se.planned_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM session_planned_exercises p WHERE p.id=se.planned_id AND p.session_id=se.session_id)") == 0L) { "Exercício ligado a um planejado de outro treino" }
         require(count("SELECT COUNT(*) FROM session_sets WHERE confirmed_side IS NOT NULL AND is_completed=1") == 0L) { "Confirmação por lado inválida" }
@@ -167,15 +187,28 @@ internal object BackupData {
             require(native != null || parent in groupKeys) { "Grupo principal desconhecido" }
             require(if (native != null) native.parent == null else groupParents[parent] == null) { "Subgrupo dentro de outro subgrupo" }
         }
-        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises UNION SELECT muscle_groups FROM session_planned_exercises").use { c -> while(c.moveToNext())
+        db.query("SELECT muscle_groups FROM exercises UNION SELECT muscle_groups FROM session_exercises UNION SELECT muscle_groups FROM session_planned_exercises UNION SELECT muscle_groups FROM plan_version_exercises").use { c -> while(c.moveToNext())
             require(Converters.decodeFactors(c.getString(0)).keys.all { it is MuscleGroup || it.key in groupKeys }) { "Grupo muscular desconhecido" }
         }
+        val customBases = db.query("SELECT `key` FROM custom_exercise_bases").use { c -> buildSet { while(c.moveToNext()) add(c.getString(0)) } }
+        db.query("SELECT base_key FROM exercise_base_notes").use { c -> while(c.moveToNext())
+            require(c.getString(0) in NativeExercises.basesByKey || c.getString(0) in customBases) { "Observação de exercício pai desconhecido" }
+        }
+        val combinations = HashSet<VariationKey>()
         val exerciseNames = db.query("SELECT name FROM exercises").use { c -> buildSet { while(c.moveToNext()) add(ExerciseNames.comparisonKey(c.getString(0))) } }
         db.query("SELECT * FROM exercises").use { c -> while(c.moveToNext()) {
             db.execSQL("INSERT INTO validation_names(name) VALUES (?)", arrayOf(ExerciseNames.comparisonKey(c.text("name"))))
+            val base=c.text("base_key"); val typeKey=c.optionalText("variation_key"); val typeName=c.optionalText("variation_name")
+            require(base in NativeExercises.basesByKey || base in customBases) { "Exercício pai desconhecido" }
+            require(typeKey==null || typeName==null && NativeExercises.typeName(base,typeKey)!=null) { "Tipo de variação desconhecido" }
+            val combination=VariationKey(base,VariationType(typeKey,typeName).id,Equipment.fromKey(c.optionalText("equipment")),c.number("is_unilateral")==1L,c.number("is_alternating")==1L)
+            // Um arquivo antigo só deixa de repetir combinações depois de receber os equipamentos do catálogo vigente.
+            require(combinations.add(combination) || header.version < BackupFormat.BASES_SINCE) { "Variação repetida" }
             if(c.number("is_custom") == 0L) {
                 val key=c.optionalText("native_key"); val native=NativeExercises.byKey[key]?.takeIf { it.catalogVersion <= catalogVersion }?.asOf(catalogVersion)
                 require(native != null && found.add(native.key)) { "Catálogo nativo incompatível" }
+                // Sem pai no arquivo, a conversão já usou o do catálogo vigente.
+                require(base==(if (header.version < BackupFormat.BASES_SINCE) NativeExercises.byKey.getValue(native.key) else native).catalog.parentKey) { "Exercício nativo em outro pai" }
                 // UX-FB-21: só os campos alterados pelo usuário podem diferir do catálogo. Um nome original ocupado por
                 // outro exercício também pode: a sincronização espera ele ficar livre.
                 val edited=Converters.decodeOverrides(c.text("overrides"))
@@ -187,7 +220,8 @@ internal object BackupData {
                         else factors==native.muscles.factors && c.optionalText("primary_group")==native.primaryGroup.key)) { "Exercício nativo diferente do catálogo" }
             } else require(c.optionalText("native_key")==null)
         } }
-        require(found.containsAll(required)) { "Catálogo nativo incompatível" }
+        // Da v14 em diante, só os nativos em uso ou salvos são gravados.
+        require(header.version >= BackupFormat.BASES_SINCE || found.containsAll(required)) { "Catálogo nativo incompatível" }
         db.query("SELECT we.*, e.tracking_type FROM workout_exercises we JOIN exercises e ON e.id=we.exercise_id").use { c -> while(c.moveToNext()) target(c) }
         db.query("SELECT * FROM session_exercises").use { c -> while(c.moveToNext()) target(c) }
         db.query("SELECT *, 0 AS rest_seconds FROM session_planned_exercises").use { c -> while(c.moveToNext()) target(c) }
@@ -196,8 +230,9 @@ internal object BackupData {
                 c.number("sides_split")==1L,c.optionalDouble("weight_kg_right"),c.optionalNumber("reps_right")?.toInt(),c.optionalNumber("duration_seconds_right")?.toInt())
                 .validate(TrackingType.valueOf(c.text("tracking_type")), c.number("is_unilateral")==1L || c.number("sides_split")==1L)
         } }
-        val references = mapOf("exercises" to "SELECT MAX(id) FROM (SELECT MAX(exercise_id) AS id FROM session_exercises UNION ALL SELECT MAX(exercise_id) FROM session_planned_exercises)", "plans" to "SELECT MAX(source_plan_id) FROM sessions", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
-        for(table in BackupFormat.tables) {
+        val references = mapOf("exercises" to "SELECT MAX(id) FROM (SELECT MAX(exercise_id) AS id FROM session_exercises UNION ALL SELECT MAX(exercise_id) FROM session_planned_exercises UNION ALL SELECT MAX(exercise_id) FROM plan_version_exercises)", "plans" to "SELECT MAX(id) FROM (SELECT MAX(source_plan_id) AS id FROM sessions UNION ALL SELECT MAX(plan_id) FROM plan_versions)", "workouts" to "SELECT MAX(source_workout_id) FROM sessions")
+        // As tabelas que o arquivo não tinha são preenchidas pela conversão e não têm piso para conferir.
+        for(table in BackupFormat.tablesOf(header.version)) {
             val max=count("SELECT COALESCE(MAX(id),0) FROM $table")
             val weak=references[table]?.let { sql -> db.query(sql).use { it.moveToFirst(); if(it.isNull(0)) 0L else it.getLong(0) } } ?: 0L
             require((header.floors[table] ?: 0L) >= maxOf(max,weak)) { "Piso de identidade inválido" }

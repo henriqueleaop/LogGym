@@ -30,15 +30,15 @@ class RootNavigationTest {
     @Before fun setup() {
         hilt.inject()
         compose.waitUntil(15000) {
-            if (compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isEmpty()) {
                 val lists = compose.onAllNodes(hasScrollAction())
                 repeat(lists.fetchSemanticsNodes().size) { index ->
-                    runCatching { lists[index].performScrollToNode(hasText("Pular por enquanto")) }
+                    runCatching { lists[index].performScrollToNode(hasText("Pular")) }
                 }
             }
-            compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Pular por enquanto").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Pular").assertIsDisplayed().performClick()
         awaitTab("home")
     }
     private fun awaitTab(tab: String) {
@@ -79,8 +79,8 @@ class RootNavigationTest {
         compose.waitUntil(10000) { compose.onAllNodesWithTag("root-navigation").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
-        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasText("Peito"))
-        compose.onNodeWithText("Peito").performClick()
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasTestTag("muscle-filter-chest"))
+        compose.onNodeWithTag("muscle-filter-chest").performClick()
         subtab("plans"); subtab("exercises")
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
         assertChestSelected()
@@ -113,7 +113,7 @@ class RootNavigationTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("a")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         compose.waitForIdle()
-        compose.onNodeWithTag("exercise-library-list").performScrollToIndex(35)
+        compose.onNodeWithTag("exercise-library-list").performScrollToIndex(20)
         val expected = position()
         assertTrue(expected > 0f)
         subtab("plans"); subtab("exercises"); loaded()
@@ -146,7 +146,7 @@ class RootNavigationTest {
         assertTrue(runBlocking { exercises.observeAll().first().none { it.name == "Cancelado S7" } })
         click("Novo exercício")
         compose.onNodeWithText("Nome").performTextInput("Prancha compartilhada S7")
-        click("Tempo (seg.)")
+        compose.chooseOption("exercise-tracking", "exercise-tracking-${TrackingType.TIME.key}")
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText("Nome").assertTextContains("Prancha compartilhada S7")
         click("Salvar")
@@ -181,12 +181,16 @@ class RootNavigationTest {
             }
         }
         compose.onNodeWithText("Prancha compartilhada S7").assertIsDisplayed().performClick()
-        click("Editar")
+        compose.awaitTag("exercise-base-list")
+        compose.onNodeWithTag("root-navigation").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Editar Prancha compartilhada S7").performClick()
         compose.onNodeWithText("Nome").performTextReplacement("Prancha editada S12")
         click("Salvar")
         compose.waitUntil(10000) {
             runBlocking { exercises.observeAll().first().any { it.name == "Prancha editada S12" } }
         }
+        // Salvar volta ao exercício pai, e dele, à biblioteca.
+        compose.awaitTag("exercise-base-list"); back(); awaitTab("plans")
         compose.onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(
             androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
     }
@@ -209,20 +213,19 @@ class RootNavigationTest {
         compose.onNodeWithText("Nome").performTextInput("Carga compartilhada S7")
         click("Salvar")
         compose.waitUntil(10000) {
-            compose.onAllNodes(hasSetTextAction() and hasText("Carga compartilhada S7")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag("variation-name") and hasText("Carga compartilhada S7"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.isEmpty() })
-        click("Carga compartilhada S7")
-        click("Usar padrão (3 × 8–12, 1:30)")
-        click("Salvar")
+        compose.defineTarget()
+        compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.size == 1 }
         }
     }
 
     private fun assertChestSelected() {
-        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasText("Peito"))
-        compose.onNodeWithText("Peito").assertIsSelected()
+        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasTestTag("muscle-filter-chest"))
+        compose.onNodeWithTag("muscle-filter-chest").assertIsSelected()
     }
 
     private fun click(text: String) {
@@ -251,7 +254,7 @@ class RootNavigationTest {
         click("Exportar backup")
         compose.onNodeWithTag("tab-home").assertIsNotEnabled()
         val host = compose.activity
-        compose.onNode(hasText("Completo") and hasClickAction() and isEnabled())
+        compose.onNode(hasText("Exportar") and hasClickAction() and isEnabled())
             .assertIsDisplayed()
             .performClick()
 

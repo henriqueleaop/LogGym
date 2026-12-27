@@ -141,3 +141,36 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
         db.execSQL("ALTER TABLE `custom_muscle_groups` ADD COLUMN `parent_key` TEXT")
     }
 }
+
+/** UX-FB-40: versões do plano ativo. A inicial é o plano ativo de agora; o que valia antes não é deduzido. */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `plan_versions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plan_id` INTEGER NOT NULL, `plan_name` TEXT NOT NULL, `started_at` INTEGER NOT NULL, `ended_at` INTEGER, `is_baseline` INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_plan_versions_started_at` ON `plan_versions` (`started_at`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `plan_version_exercises` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `version_id` INTEGER NOT NULL, `exercise_id` INTEGER NOT NULL, `exercise_name` TEXT NOT NULL, `muscle_groups` TEXT NOT NULL, `primary_group` TEXT, `target_sets` INTEGER NOT NULL, FOREIGN KEY(`version_id`) REFERENCES `plan_versions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_version_exercises_version_id_exercise_id` ON `plan_version_exercises` (`version_id`, `exercise_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_plan_version_exercises_exercise_id` ON `plan_version_exercises` (`exercise_id`)")
+        PlanVersionBaseline.create(db, System.currentTimeMillis())
+    }
+}
+
+/** UX-FB-30: exercícios pai. Cada exercício ganha pai e tipo; ids, nomes, históricos e planos não mudam. */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `custom_exercise_bases` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `key` TEXT NOT NULL, `name` TEXT NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_custom_exercise_bases_key` ON `custom_exercise_bases` (`key`)")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `base_key` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `variation_key` TEXT")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `variation_name` TEXT")
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `in_library` INTEGER NOT NULL DEFAULT 0")
+        ExerciseBaseConversion.convert(db)
+    }
+}
+
+/** UX-FB-42: observação do exercício pai. Nada muda nos dados que já existiam. */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `exercise_base_notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `base_key` TEXT NOT NULL, `note` TEXT NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_exercise_base_notes_base_key` ON `exercise_base_notes` (`base_key`)")
+    }
+}

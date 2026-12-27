@@ -36,7 +36,7 @@ class StatisticsTabsFlowTest {
     private var lastPush = 0L
 
     @Before fun setup() {
-        hilt.inject(); compose.waitForNode("Bem-vindo ao LogGym")
+        hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
             val plan = plans.createPlan("Plano S22"); plans.setActivePlan(plan)
@@ -55,7 +55,7 @@ class StatisticsTabsFlowTest {
             lastPush = train(push, null, skipFly = true) { press to List(3) { 50.0 to 10 } }
             train(pull, null, partial = true, swap = true) { pulldown to List(3) { 45.0 to 8 } }
         }
-        compose.clickNode("Pular por enquanto")
+        compose.clickNode("Pular")
     }
 
     private fun target(sets: Int) = ExerciseTarget.Repetitions(sets, 8, 10, Duration.ofSeconds(60))
@@ -93,7 +93,7 @@ class StatisticsTabsFlowTest {
         // Músculos → detalhe → Histórico filtrado com o mesmo número.
         scrollTo("week-sets"); compose.onNodeWithTag("week-sets").performClick()
         compose.awaitTag("muscles-card"); compose.onNodeWithTag("statistics-tab-MUSCLES").assertIsSelected()
-        compose.onNode(hasText("7 dias") and hasClickAction()).performClick()
+        compose.choosePeriod("statistics-window", "DAYS_7", "Últimos 7 dias")
         capture("03-musculos")
         compose.onNodeWithTag("muscle-chest").performScrollTo().performClick()
         compose.awaitTag("muscle-volume")
@@ -117,7 +117,7 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("muscle-open-history").performClick(); compose.awaitTag("history-filter-summary")
         compose.pressBackWhenWindowFocused(); compose.awaitTag("muscle-detail")
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("statistics-window"))
-        compose.onNode(hasText("7 dias") and hasClickAction()).assertIsSelected()
+        compose.awaitPeriod("statistics-window", "Últimos 7 dias")
         compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
         // A aba Histórico não recebeu o filtro.
         tab("history"); compose.awaitTag("history-calendar"); tab("statistics"); compose.awaitTag("muscles-card")
@@ -148,7 +148,7 @@ class StatisticsTabsFlowTest {
         scrollTo("plan-skipped"); compose.onNodeWithTag("plan-skipped").assert(hasAnyDescendant(hasText("1 de 2 vezes")))
         scrollTo("plan-changes"); compose.waitForNode("Remada S22 → Puxada S22"); capture("14-plano-trocas")
         // Treinos de semanas anteriores entram em 12 semanas; todos foram feitos com o previsto guardado.
-        scrollTo("statistics-period"); compose.onNode(hasText("12 semanas") and hasClickAction()).performClick()
+        scrollTo("statistics-period"); compose.choosePeriod("statistics-period", "TWELVE_WEEKS", "Últimas 12 semanas")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("15 de 19 séries previstas", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(compose.onAllNodesWithTag("plan-without-data").fetchSemanticsNodes().isEmpty())
         scrollTo("plan-session-$lastPush"); compose.onNodeWithTag("plan-session-$lastPush").performScrollTo().performClick()
@@ -224,15 +224,16 @@ class StatisticsTabsFlowTest {
 
         // Mês passado só teve Pull: 3 séries em um treino completo e 1 em um parcial.
         val month = YearMonth.now().minusMonths(1)
-        scrollTo("statistics-custom-period"); compose.onNodeWithTag("statistics-custom-period").performClick()
+        scrollTo("statistics-window"); compose.choosePeriod("statistics-window", "custom")
         compose.awaitTag("date-dialog"); capture("52-calendario")
         compose.pickDates(month.atDay(1), month.atEndOfMonth())
         val label = month.atDay(1).label() + " a " + month.atEndOfMonth().label()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(label)).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and hasContentDescription("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        awaitCustom(label)
+        // Sem série de peito e sem meta registrada naquele mês, o grupo sai da lista em vez de aparecer com a meta de hoje.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("muscle-chest").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithTag("muscle-back").fetchSemanticsNodes().isNotEmpty() }
         capture("53-personalizado")
         compose.onNodeWithTag("muscle-back").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
-        compose.onNodeWithTag("statistics-custom-period").assert(hasText(label)).assertIsSelected()
+        awaitCustom(label)
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasText("Total no período: 4 séries equivalentes.")); capture("54-musculo-personalizado")
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-weeks")); compose.waitForNode("Semanas do período"); capture("55-semanas-do-periodo")
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-open-history"))
@@ -253,21 +254,64 @@ class StatisticsTabsFlowTest {
         compose.clickNode("Voltar"); compose.awaitTag("muscle-contributors"); compose.onNodeWithText("Remada S22").assertIsDisplayed()
         compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
         compose.onNodeWithTag("muscles-order").assert(hasContentDescription("Ordenar por: Alfabética"))
-        scrollTo("statistics-window"); compose.onNodeWithTag("statistics-custom-period").assert(hasText(label))
-        // O X volta aos 30 dias sem abrir o seletor, e o detalhe tem o próprio período.
+        scrollTo("statistics-window"); awaitCustom(label)
+        // Uma janela pronta substitui as datas sem abrir o seletor, e o detalhe tem o próprio período.
         compose.onNodeWithTag("muscle-back").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
-        compose.onNodeWithTag("statistics-custom-period-clear").performClick(); awaitCustom("Personalizado")
-        compose.onNodeWithTag("date-dialog").assertDoesNotExist(); compose.onNode(hasText("30 dias") and hasClickAction()).assertIsSelected()
+        compose.choosePeriod("statistics-window", "DAYS_30")
+        compose.onNodeWithTag("date-dialog").assertDoesNotExist(); compose.awaitPeriod("statistics-window", "Últimos 30 dias")
         compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
-        scrollTo("statistics-window"); compose.onNodeWithTag("statistics-custom-period").assert(hasText(label)).performClick()
+        scrollTo("statistics-window"); awaitCustom(label); compose.choosePeriod("statistics-window", "custom")
         compose.awaitTag("date-dialog"); compose.onNodeWithTag("date-clear").performClick()
-        compose.onNodeWithTag("date-cancel").assert(hasText("Fechar")).performClick(); awaitCustom("Personalizado")
-        compose.onNode(hasText("30 dias") and hasClickAction()).assertIsSelected()
+        compose.onNodeWithTag("date-cancel").assert(hasText("Fechar")).performClick()
+        compose.awaitPeriod("statistics-window", "Últimos 30 dias")
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("muscle-chest") and !hasContentDescription("0 diretas", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun awaitCustom(text: String) =
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("statistics-custom-period") and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    /** UX-FB-40: aumentar a meta hoje não muda o passado; escolher uma versão leva o período aos dias dela. */
+    @Test fun planChangesKeepThePastTargetAndVersionsCanBeCompared() {
+        val today = LocalDate.now()
+        fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val first = today.minusDays(40); val change = today.minusDays(10)
+        runBlocking {
+            val item = plans.observeActivePlan().first()!!.workouts.first { it.id == push }.exercises.first { it.exercise.id == press }
+            plans.updateWorkoutExercise(item.id, target(6))
+            val ids = plans.observePlanVersions().first().sortedBy { it.id }.map { it.id }; assertEquals(2, ids.size)
+            database.openHelper.writableDatabase.apply {
+                execSQL("UPDATE plan_versions SET started_at = ${millis(first)}, ended_at = ${millis(change)} WHERE id = ${ids[0]}")
+                execSQL("UPDATE plan_versions SET started_at = ${millis(change)} WHERE id = ${ids[1]}")
+            }
+            // A consulta observada só é refeita com uma escrita pelo Room.
+            plans.renamePlan(plans.observeActivePlan().first()!!.id, "Plano S22")
+        }
+        fun awaitPlan(value: String) = compose.waitUntil(10_000) {
+            compose.onAllNodes(hasTestTag("muscle-chest") and hasContentDescription("plano $value", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-MUSCLES").performScrollTo().performClick(); compose.awaitTag("muscles-card")
+        compose.choosePeriod("statistics-window", "DAYS_7", "Últimos 7 dias"); awaitPlan("8"); capture("70-meta-da-epoca")
+        val old = first.label() + " a " + change.minusDays(1).label()
+        compose.onNodeWithTag("muscles-compare").performScrollTo().performClick(); compose.awaitTag("history-filter-dialog"); capture("71-versoes")
+        compose.onNode(hasText("Meta de cada época") and hasAnyAncestor(hasTestTag("history-filter-dialog"))).assertIsSelected()
+        compose.onNode(hasText("Plano S22 · $old · 8 séries")).performClick()
+        awaitPlan("5"); awaitCustom(old); capture("72-versao-antiga")
+        // O detalhe herda a versão, e a escolha resiste à recriação e à volta.
+        compose.onNodeWithTag("muscle-chest").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("muscles-compare").assert(hasContentDescription("Versão do plano: $old · Plano S22"))
+        compose.activityRule.scenario.recreate(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("muscles-compare-clear").performClick(); compose.awaitPeriod("statistics-window", "Últimos 30 dias")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-weeks-chart")); capture("73-meta-por-semana")
+        val chart = compose.onNodeWithTag("muscle-weeks-chart").performScrollTo()
+        chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; compose.awaitTag("chart-callout")
+        compose.onNodeWithTag("chart-callout").assert(hasContentDescription("plano 8", substring = true)); capture("74-coluna-com-meta")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+        scrollTo("statistics-window"); compose.onNodeWithTag("muscles-compare").assert(hasContentDescription("Versão do plano: $old · Plano S22"))
+        // Outro período mantém a versão; o X volta à meta de cada época e deixa o período escolhido.
+        compose.choosePeriod("statistics-window", "DAYS_7", "Últimos 7 dias"); awaitPlan("5")
+        compose.onNodeWithTag("muscles-compare-clear").performClick(); awaitPlan("8")
+        compose.awaitPeriod("statistics-window", "Últimos 7 dias")
+    }
+
+    private fun awaitCustom(text: String) = compose.awaitPeriod("statistics-window", text)
     private fun LocalDate.label() = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy").format(this)
     private fun choose(tag: String, option: String) {
         scrollTo("statistics-group"); compose.onNodeWithTag(tag).performClick(); compose.awaitTag("history-filter-dialog")
@@ -301,7 +345,7 @@ class StatisticsTabsFlowTest {
             assertTrue("${it.positionOnScreen} ${it.size}", it.positionOnScreen.x >= 0 && it.positionOnScreen.x + it.size.width <= screen.widthPixels)
         }
         tap(at); awaitGone("tooltip"); info.assert(hasAnyDescendant(hasContentDescription("Explicação: $title")))
-        for ((name, text) in listOf("DIRECT" to "é o principal", "INDIRECT" to "não é o principal", "PLAN" to "plano ativo")) {
+        for ((name, text) in listOf("DIRECT" to "é o principal", "INDIRECT" to "não é o principal", "PLAN" to "meta de cada época")) {
             val item = compose.onNodeWithTag("legend-$name").performScrollTo().center()
             tap(item); compose.awaitTag("tooltip"); compose.onNodeWithTag("tooltip").assert(hasText(text, substring = true) or hasAnyDescendant(hasText(text, substring = true)))
             capture("61-legenda-$name"); tap(item); awaitGone("tooltip")
@@ -313,7 +357,7 @@ class StatisticsTabsFlowTest {
         val chart = compose.onNodeWithTag("muscle-weeks-chart").performScrollTo()
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }
         compose.awaitTag("chart-callout"); capture("63-coluna")
-        compose.onNodeWithTag("chart-callout").assert(hasText("Semana de", substring = true)).assert(hasContentDescription("0 diretas · 3 indiretas"))
+        compose.onNodeWithTag("chart-callout").assert(hasText("Semana de", substring = true)).assert(hasContentDescription("0 diretas · 3 indiretas · plano 1,5"))
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; awaitGone("chart-callout")
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 4f, height / 2f)) }; compose.awaitTag("chart-callout")
         chart.performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height / 2f)) }
@@ -391,19 +435,17 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
         scrollTo("standing-$press"); compose.onNodeWithTag("standing-$press").performClick(); compose.awaitTag("progress-summary")
         val today = LocalDate.now()
-        fun awaitChip(text: String) =
-            compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("progress-custom-period") and hasText(text)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("progress-custom-period").performScrollTo().performClick(); compose.awaitTag("date-dialog")
+        fun awaitChip(text: String) = compose.awaitPeriod("progress-period", text)
+        compose.onNodeWithTag("progress-period").performScrollTo(); compose.choosePeriod("progress-period", "custom"); compose.awaitTag("date-dialog")
         compose.pickDates(today.minusYears(2), today); awaitChip(today.minusYears(2).label() + " a " + today.label())
-        compose.onNodeWithTag("progress-custom-period").assertIsSelected()
         compose.onNode(hasText("no último treino do período", substring = true)).assertExists(); capture("85-evolucao-datas")
         // As datas sobrevivem à recriação da tela.
         compose.activityRule.scenario.recreate(); awaitChip(today.minusYears(2).label() + " a " + today.label())
-        // Um período sem treinos fica vazio, com o filtro ainda à mão; o X volta aos 6 meses sem abrir o seletor.
-        compose.onNodeWithTag("progress-custom-period").performScrollTo().performClick(); compose.awaitTag("date-dialog")
+        // Um período sem treinos fica vazio, com o filtro ainda à mão; uma janela pronta volta sem abrir o seletor.
+        compose.onNodeWithTag("progress-period").performScrollTo(); compose.choosePeriod("progress-period", "custom"); compose.awaitTag("date-dialog")
         compose.pickDates(today.minusYears(2), today.minusYears(2).plusDays(1)); compose.waitForNode("Nenhum treino completo com este dado no período.")
-        compose.onNodeWithTag("progress-custom-period-clear").performScrollTo().performClick(); awaitChip("Personalizado")
-        compose.onNodeWithTag("date-dialog").assertDoesNotExist(); compose.onNode(hasText("6 meses") and hasClickAction()).assertIsSelected()
+        compose.onNodeWithTag("progress-period").performScrollTo(); compose.choosePeriod("progress-period", "SIX_MONTHS", "Últimos 6 meses")
+        compose.onNodeWithTag("date-dialog").assertDoesNotExist()
         compose.awaitTag("progress-summary")
     }
 
@@ -432,7 +474,7 @@ class StatisticsTabsFlowTest {
         assertEquals(listOf(0, 1), listOf(legend("Push"), legend("Parcial"))); capture("21-legenda-anterior")
     }
 
-    @Test fun finishingShowsTheRecordsOfTheWorkoutAtHome() {
+    @Test fun finishingOpensTheSummaryWithRecordsAndEvolution() {
         runBlocking {
             assertTrue(sessions.startSession(push) is StartSessionResult.Started)
             sessions.observeDraft().first()!!.exercises.forEach { exercise ->
@@ -440,9 +482,15 @@ class StatisticsTabsFlowTest {
             }
         }
         compose.clickNode("Retomar"); compose.clickNode("Finalizar")
-        compose.awaitTag("home-finished-records"); capture("30-home")
-        compose.onNodeWithTag("home-finished-records").assertIsDisplayed().assert(hasAnyDescendant(hasText("1 recorde")))
-            .assert(hasAnyDescendant(hasText("Supino S22: 55 kg × 8"))).assert(!hasAnyDescendant(hasText("Crucifixo S22", substring = true)))
+        compose.awaitTag("summary-records"); capture("30-resumo")
+        compose.onNodeWithTag("summary-records").performScrollTo().assert(hasAnyDescendant(hasText("1 recorde")))
+            .assert(hasAnyDescendant(hasText("Supino S22"))).assert(!hasAnyDescendant(hasText("Crucifixo S22"))); capture("31-resumo-recordes")
+        compose.onNode(hasText("50 kg → 55 kg", substring = true)).assertExists(); compose.onNode(hasText("+5 kg", substring = true)).assertExists()
+        compose.onNodeWithTag("summary-exercises").performScrollTo(); compose.onNode(hasText("Crucifixo S22")).performScrollTo(); capture("32-resumo-exercicios")
+        // Rotação mantém o resumo; o histórico abre no lugar dele e Voltar leva ao Início.
+        compose.activityRule.scenario.recreate(); compose.awaitTag("summary-open-history")
+        compose.onNodeWithTag("summary-open-history").performClick(); compose.waitForNode("Detalhes do treino")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("home-list"); compose.onNodeWithTag("session-summary").assertDoesNotExist()
     }
 
     private fun scrollTo(tag: String) { compose.onNodeWithTag("statistics-list").performScrollToNode(hasTestTag(tag)); compose.waitForIdle() }

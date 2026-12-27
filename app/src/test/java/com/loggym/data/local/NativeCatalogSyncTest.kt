@@ -113,7 +113,7 @@ class NativeCatalogSyncTest {
         assertEquals(listOf(known.key, "nota"), first.single { it.id == adopted }.let { listOf(it.nativeKey, it.userNote) })
         assertEquals(listOf(true, null), first.single { it.id == 6000L }.let { listOf(it.isCustom, it.nativeKey) })
         assertEquals(0, first.count { it.id == 6001L })
-        assertEquals(com.loggym.data.seed.NativeExercises.available.size + 1, first.size)
+        assertEquals(FullLibrary.natives.size + 1, first.size)
         assertEquals(listOf(6000L, adopted), listOf(1L, 2L).map { sessions.observeSession(it).first()!!.exercises.single().exerciseId })
         NativeCatalogSync.sync(db)
         assertEquals(first, database.exerciseDao().observeAll().first())
@@ -122,8 +122,7 @@ class NativeCatalogSyncTest {
     /** UX-FB-33: o que saiu da biblioteca fica onde houver qualquer uso e some de vez quando deixa de ser usado. */
     @Test fun `variacao retirada so sai do banco sem nenhum uso`() = runTest {
         val dao = database.exerciseDao()
-        val retired = com.loggym.data.seed.NativeExercises.all.filter { it.isRetired }.take(8)
-        assertEquals(0, dao.observeAll().first().count { row -> com.loggym.data.seed.NativeExercises.byKey[row.nativeKey]!!.isRetired })
+        val retired = com.loggym.data.seed.NativeExercises.all.filter { it.retiredSince == 5 }.take(8)
         // Banco de antes da v5: todas presentes.
         retired.forEachIndexed { i, native ->
             db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, native_key, tracking_type, is_unilateral) VALUES (?, ?, '', 0, ?, ?, 0)",
@@ -146,6 +145,10 @@ class NativeCatalogSyncTest {
 
         db.execSQL("DELETE FROM sessions")
         db.execSQL("DELETE FROM workout_exercises")
+        NativeCatalogSync.sync(db)
+        // O que estava em um plano foi salvo na conversão e só sai se a pessoa tirar da biblioteca.
+        assertEquals(listOf(8002L, 8003L, 8004L, 8005L), left())
+        dao.setInLibrary(8002, false)
         NativeCatalogSync.sync(db)
         assertEquals(listOf(8003L, 8004L, 8005L), left())
     }
@@ -180,6 +183,8 @@ class NativeCatalogSyncTest {
             NativeField.NAME to { it.copy(name = "Nome antigo") }, NativeField.DESCRIPTION to { it.copy(description = null) },
             NativeField.EQUIPMENT to { it.copy(equipment = null) }, NativeField.EXECUTION to { it.copy(isUnilateral = true) },
             NativeField.MUSCLES to { it.copy(muscleGroups = old.muscleGroups, primaryGroup = old.primaryGroup) })
+        // Sozinho no pai: com outra variação igual, a execução escolhida levaria o tipo próprio (teste abaixo).
+        db.execSQL("DELETE FROM exercises WHERE id <> $id")
         fields.forEach { (field, edit) ->
             dao.update(old.copy(description = null, overrides = setOf(field)))
             NativeCatalogSync.sync(db)
@@ -204,12 +209,71 @@ class NativeCatalogSyncTest {
         val native = com.loggym.data.seed.NativeExercises.all.first { it.isUnilateral }
         db.execSQL("UPDATE exercises SET user_note = 'banco no 3', is_unilateral = 0 WHERE native_key = ?", arrayOf<Any?>(native.key))
         db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, tracking_type, is_unilateral) VALUES (5000, 'Meu exercício', '', 1, 'WEIGHT_REPS', 1)")
-        val before = database.exerciseDao().observeAll().first()
+        val key = com.loggym.domain.model.CustomExerciseBaseKey.ofExercise(5000)
+        val before = database.exerciseDao().observeAll().first().map { if (it.id == 5000L) it.copy(baseKey = key, inLibrary = true) else it }
 
         NativeCatalogSync.sync(db)
 
         val after = database.exerciseDao().observeAll().first()
         assertFalse(before.first { it.nativeKey == native.key }.isUnilateral)
         assertEquals(before.map { if (it.nativeKey == native.key) it.copy(isUnilateral = true) else it }, after)
+    }
+
+    /** UX-FB-30: uma variação que ninguém salvou nem usa sai; salva ou usada, fica. */
+    @Test fun `sem salvar nem usar a variacao sai e o pai vazio sai junto`() = runTest {
+        val dao = database.exerciseDao(); val saved = idOf("supino_reto"); val used = idOf("supino_reto_halteres"); val unused = idOf("puxada_frontal")
+        db.execSQL("UPDATE exercises SET in_library = 0 WHERE id IN ($used, $unused)")
+        db.execSQL("INSERT INTO custom_exercise_bases (id, `key`, name) VALUES (1, 'base:a', 'Vazio'), (2, 'base:b', 'Com variação')")
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, is_custom, base_key, in_library) VALUES (9000, 'Solta', '', 1, 'base:a', 0), (9001, 'Salva', '', 1, 'base:b', 1)")
+        completedSession(1, used, unilateral = false)
+        NativeCatalogSync.sync(db)
+        assertEquals(listOf(true, true, false, false, true), listOf(saved, used, unused, 9000L, 9001L).map { dao.getById(it) != null })
+        assertEquals(false, dao.getById(used)!!.inLibrary)
+        assertEquals(listOf("base:b"), dao.getCustomBases().map { it.key })
+    }
+
+    /** UX-FB-42: quem usava Prancha ou Dead bug encontra tudo em Abdominal, com os mesmos ids, treinos e observações. */
+    @Test fun `abdominais de pais antigos passam para o pai unico sem unir historicos`() = runTest {
+        val dao = database.exerciseDao(); val plank = idOf("prancha"); val side = idOf("prancha_lateral"); val cable = idOf("abdominal_polia"); val bug = idOf("dead_bug")
+        val regrouped = com.loggym.data.seed.NativeExercises.all.filter { it.beforeRegroup != null && it in FullLibrary.natives }
+        regrouped.forEach { db.execSQL("UPDATE exercises SET base_key = ?, variation_key = ? WHERE native_key = ?", arrayOf<Any?>(it.beforeRegroup!!.baseKey, it.beforeRegroup.typeKey, it.key)) }
+        db.execSQL("UPDATE exercises SET user_note = 'cotovelo no colchonete' WHERE id = $side")
+        db.execSQL("""INSERT INTO exercises (id, name, muscle_groups, is_custom, base_key, variation_key, variation_name, equipment, tracking_type, in_library) VALUES
+            (9000, 'Prancha na bola', '', 1, 'prancha', NULL, 'Na bola', NULL, 'TIME', 1), (9001, 'Prancha com colete', '', 1, 'prancha', 'tradicional', NULL, 'ankle_weight', 'TIME', 1),
+            (9002, 'Crunch no cabo', '', 1, 'abdominal', 'crunch', NULL, 'cable', 'WEIGHT_REPS', 1)""")
+        db.execSQL("INSERT INTO exercise_base_notes (base_key, note) VALUES ('prancha', 'respirar'), ('dead_bug', '${"x".repeat(80)}'), ('abdominal', 'geral')")
+        db.execSQL("UPDATE exercises SET user_note = 'própria' WHERE id = $bug")
+        listOf(plank, side, cable, bug, 9000L, 9001L, 9002L).forEachIndexed { i, id -> completedSession(i + 1L, id, unilateral = false) }
+
+        NativeCatalogSync.sync(db)
+
+        val rows = dao.getAll().associateBy { it.id }
+        fun place(id: Long) = rows.getValue(id).let { listOf(it.baseKey, it.variationKey, it.variationName) }
+        assertEquals(listOf(listOf("abdominal", "prancha", null), listOf("abdominal", "prancha_lateral", null), listOf("abdominal", "crunch", null), listOf("abdominal", "dead_bug", null),
+            listOf("abdominal", null, "Na bola"), listOf("abdominal", "prancha", null), listOf("abdominal", null, "Crunch no cabo")),
+            listOf(plank, side, cable, bug, 9000L, 9001L, 9002L).map(::place))
+        assertEquals((1L..7L).toList(), (1L..7L).filter { sessions.observeSession(it).first()!!.exercises.single().exerciseId == listOf(plank, side, cable, bug, 9000L, 9001L, 9002L)[it.toInt() - 1] })
+        regrouped.forEach { assertEquals(it.key, it.combination, dao.getById(idOf(it.key))!!.combination) }
+        // A observação do pai vai só para as variações dele; a que não cabe continua guardada.
+        assertEquals(listOf("respirar", "cotovelo no colchonete · respirar", null, "própria", "respirar"), listOf(plank, side, cable, bug, 9000L).map { rows.getValue(it).userNote })
+        assertEquals(setOf("dead_bug", "abdominal"), dao.observeBaseNotes().first().map { it.baseKey }.toSet())
+        assertEquals(rows.size, rows.values.map { it.combination }.toSet().size)
+        NativeCatalogSync.sync(db)
+        assertEquals(rows, dao.getAll().associateBy { it.id })
+    }
+
+    /** Um nativo editado que ficou igual a outro continua separado, com o próprio histórico. */
+    @Test fun `combinacao repetida muda so o tipo de quem foi editado`() = runTest {
+        val dao = database.exerciseDao(); val barbell = idOf("supino_reto"); val dumbbells = idOf("supino_reto_halteres")
+        completedSession(1, barbell, unilateral = false); completedSession(2, dumbbells, unilateral = false)
+        db.execSQL("UPDATE exercises SET equipment = 'dumbbells', overrides = 'equipment', user_note = 'n' WHERE id = $barbell")
+        val before = dao.getById(barbell)!!; val untouched = dao.getById(dumbbells)!!
+        repeat(2) {
+            NativeCatalogSync.sync(db)
+            assertEquals(untouched, dao.getById(dumbbells))
+            assertEquals(before.copy(variationKey = null, variationName = "Supino reto com barra"), dao.getById(barbell))
+            assertEquals(listOf(barbell, dumbbells), listOf(1L, 2L).map { sessions.observeSession(it).first()!!.exercises.single().exerciseId })
+        }
+        val all = dao.getAll(); assertEquals(all.size, all.map { it.combination }.toSet().size)
     }
 }

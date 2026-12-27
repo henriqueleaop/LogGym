@@ -160,4 +160,48 @@ class ExerciseRepositoryImplTest {
 
         repository.updateUserNote(native.id, "x".repeat(81))
     }
+
+    /** UX-FB-42: a observação do pai vale para nativo e personalizado, some com texto em branco e sai junto com o pai. */
+    @Test
+    fun `observacao do exercicio pai e gravada trocada e apagada`() = runTest {
+        suspend fun note(key: String) = repository.observeBases().first().single { it.key == key }.note
+        repository.updateBaseNote("supino", "  banco no furo 4 "); assertEquals("banco no furo 4", note("supino"))
+        repository.updateBaseNote("supino", "furo 5"); assertEquals("furo 5", note("supino")); assertNull(note("leg_press"))
+        repository.updateBaseNote("supino", "   "); assertNull(note("supino"))
+        assertEquals(80, "x".repeat(80).also { repository.updateBaseNote("supino", it) }.let { note("supino")!!.length })
+        com.loggym.assertRejects<IllegalArgumentException>("A observação tem no máximo") { kotlinx.coroutines.runBlocking { repository.updateBaseNote("supino", "x".repeat(81)) } }
+        com.loggym.assertRejects<IllegalArgumentException>("Exercício pai inexistente") { kotlinx.coroutines.runBlocking { repository.updateBaseNote("base:nada", "n") } }
+
+        val id = (repository.createCustom(ExerciseDraft("Meu pai", newBaseName = "Meu pai")) as SaveExerciseResult.Saved).exerciseId
+        val key = database.exerciseDao().getById(id)!!.baseKey
+        repository.updateBaseNote(key, "minha"); assertEquals("minha", note(key))
+        repository.deleteCustom(id)
+        assertNull(database.exerciseDao().getBaseNote(key)); assertEquals(80, note("supino")!!.length)
+    }
+
+    @Test
+    fun `observacao da variacao vem do cadastro e nulo mantem a atual`() = runTest {
+        val id = (repository.createCustom(ExerciseDraft("Com nota", note = " pegada larga ")) as SaveExerciseResult.Saved).exerciseId
+        suspend fun note() = database.exerciseDao().getById(id)!!.userNote
+        assertEquals("pegada larga", note())
+        repository.update(id, ExerciseDraft("Com nota 2")); assertEquals("pegada larga", note())
+        repository.update(id, ExerciseDraft("Com nota 2", note = "")); assertNull(note())
+        // Observação não é uma alteração do cadastro de um nativo.
+        val native = database.exerciseDao().getAll().first { !it.isCustom }
+        repository.update(native.id, draftOf(native).copy(note = "n"))
+        assertEquals("n" to emptySet<NativeField>(), database.exerciseDao().getById(native.id)!!.let { it.userNote to it.overrides })
+    }
+
+    /** Detalhes da máquina são identidade: outra carga é outro exercício, com outro histórico. */
+    @Test
+    fun `maquina de placas e de anilhas sao variacoes diferentes`() = runTest {
+        val draft = com.loggym.domain.model.VariationDraft("leg_press", com.loggym.domain.model.VariationType(null, "Do canto"), com.loggym.domain.model.Equipment.MACHINE_PLATES, note = "n")
+        val store = VariationStore(database)
+        val plates = store.resolve(com.loggym.domain.model.ExerciseChoice.New(draft))!!
+        val stack = store.resolve(com.loggym.domain.model.ExerciseChoice.New(draft.copy(equipment = com.loggym.domain.model.Equipment.MACHINE_STACK)))!!
+        assertTrue(plates.id != stack.id && plates.name != stack.name)
+        assertEquals("n", plates.userNote)
+        assertEquals(plates.id, store.resolve(com.loggym.domain.model.ExerciseChoice.New(draft.copy(note = "outra")))!!.id)
+        assertEquals("a existente mantém a observação", "n", database.exerciseDao().getById(plates.id)!!.userNote)
+    }
 }

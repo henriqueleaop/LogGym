@@ -13,8 +13,20 @@ internal fun Equipment.labelRes(): Int = when (this) {
     Equipment.DUMBBELLS -> R.string.equipment_dumbbells
     Equipment.DUMBBELL -> R.string.equipment_dumbbell
     Equipment.MACHINE -> R.string.equipment_machine
+    Equipment.MACHINE_STACK -> R.string.equipment_machine_stack
+    Equipment.MACHINE_PLATES -> R.string.equipment_machine_plates
+    Equipment.MACHINE_INDEPENDENT -> R.string.equipment_machine_independent
+    Equipment.MACHINE_STACK_INDEPENDENT -> R.string.equipment_machine_stack_independent
+    Equipment.MACHINE_PLATES_INDEPENDENT -> R.string.equipment_machine_plates_independent
     Equipment.CABLE -> R.string.equipment_cable
     Equipment.CABLES -> R.string.equipment_cables
+    Equipment.SMITH -> R.string.equipment_smith
+    Equipment.EZ_BAR -> R.string.equipment_ez_bar
+    Equipment.KETTLEBELL -> R.string.equipment_kettlebell
+    Equipment.BAND -> R.string.equipment_band
+    Equipment.PLATE -> R.string.equipment_plate
+    Equipment.ANKLE_WEIGHT -> R.string.equipment_ankle_weight
+    Equipment.BODYWEIGHT -> R.string.equipment_bodyweight
 }
 
 /** "Dois halteres · Alternada"; vazio quando não há nada a destacar (bilateral sem equipamento informado). */

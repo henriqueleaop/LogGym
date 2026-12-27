@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -304,13 +305,11 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("session-add-exercise"))
         compose.onNodeWithTag("session-add-exercise").performClick()
 
-        // Usa o diálogo compartilhado de escolha de exercício.
-        compose.onNode(hasSetTextAction()).performTextInput("Rosca")
-        compose.onNodeWithText("Rosca direta").performClick()
-
-        // Usa o diálogo compartilhado de prescrição.
-        compose.onNodeWithText("Usar padrão", substring = true).performClick()
-        compose.onNodeWithText("Salvar").performClick()
+        // A mesma escolha do plano: exercício pai e, na folha, a variação com a meta.
+        compose.onNodeWithTag("exercise-picker-search").performTextInput("Rosca")
+        compose.openBase("Rosca direta", "exercise-picker-list")
+        compose.defineTarget()
+        compose.onNodeWithTag("variation-confirm").performClick()
 
         compose.waitUntil(5_000) {
             runBlocking {
@@ -398,7 +397,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
 
         // 2) Editar Supino reto na mesma divisão (Push): escolhe "Só no plano" -> rascunho fica com 3 séries.
         compose.onNodeWithText("Supino reto").performClick()
-        compose.onNodeWithText("Séries").performTextReplacement("4")
+        compose.awaitTag("target-sets-4"); compose.onNodeWithTag("target-sets-4").performClick()
         saveDialog()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("apply-to-draft-dismiss").fetchSemanticsNodes().isNotEmpty()
@@ -409,7 +408,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
 
         // 3) Editar novamente para 5 séries e escolher "Aplicar ao treino" -> rascunho atualiza preservando a série concluída.
         compose.onNodeWithText("Supino reto").performClick()
-        compose.onNodeWithText("Séries").performTextReplacement("5")
+        compose.awaitTag("target-sets-5"); compose.onNodeWithTag("target-sets-5").performClick()
         saveDialog()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("apply-to-draft-confirm").fetchSemanticsNodes().isNotEmpty()
@@ -490,9 +489,9 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
         // Adiciona um exercício livre e depois remove ambos pelo menu de três pontos.
         compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("session-add-exercise"))
         compose.onNodeWithTag("session-add-exercise").performClick()
-        compose.onNodeWithText("Tríceps corda").performClick()
-        compose.onNodeWithText("Usar padrão", substring = true).performClick()
-        compose.onNodeWithText("Salvar").performClick()
+        compose.openBase("Tríceps corda", "exercise-picker-list")
+        compose.defineTarget()
+        compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(5_000) {
             runBlocking { sessions.observeDraft().first()?.exercises?.size == 2 }
         }
@@ -525,9 +524,9 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
 
         // Adicionar um exercício a partir da sessão vazia restaura a lista ativa.
         compose.onNodeWithTag("session-empty-add-exercise").performClick()
-        compose.onNodeWithText("Tríceps corda").performClick()
-        compose.onNodeWithText("Usar padrão", substring = true).performClick()
-        compose.onNodeWithText("Salvar").performClick()
+        compose.openBase("Tríceps corda", "exercise-picker-list")
+        compose.defineTarget()
+        compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(5_000) {
             runBlocking { sessions.observeDraft().first()?.exercises?.map { it.name } == listOf("Tríceps corda") }
         }

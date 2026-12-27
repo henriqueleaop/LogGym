@@ -62,15 +62,15 @@ class RestFeedbackAndNavbarTest {
     fun setUp() {
         hilt.inject()
         compose.waitUntil(15_000) {
-            if (compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isEmpty()) {
                 val lists = compose.onAllNodes(hasScrollAction())
                 repeat(lists.fetchSemanticsNodes().size) { index ->
-                    runCatching { lists[index].performScrollToNode(hasText("Pular por enquanto")) }
+                    runCatching { lists[index].performScrollToNode(hasText("Pular")) }
                 }
             }
-            compose.onAllNodesWithText("Pular por enquanto").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Pular").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Pular por enquanto").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Pular").assertIsDisplayed().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("tab-home").fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -78,14 +78,13 @@ class RestFeedbackAndNavbarTest {
         val planId = plans.createPlan("Plano Feedback")
         plans.setActivePlan(planId)
         val workoutId = plans.addWorkout(planId, "Treino A")
-        val exercise = exercises.observeAll().first().first()
         plans.addExerciseToWorkout(
             workoutId = workoutId,
-            exerciseId = exercise.id,
+            choice = nativeChoice("Supino reto com barra"),
             // S16: concluir a última série não inicia descanso; a segunda série mantém o cenário.
             target = ExerciseTarget.Repetitions(2, 8, 12, Duration.ofSeconds(45)),
         )
-        exercise.name
+        "Supino reto com barra"
     }
 
     @Test
@@ -139,10 +138,12 @@ class RestFeedbackAndNavbarTest {
             compose.onAllNodesWithText("1 série será salva com campos vazios.").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNode(androidx.compose.ui.test.isEnabled() and hasText("Finalizar")).performClick()
-        // S16: a confirmação passou a ser o cartão de resumo na Home (substitui o snackbar).
+        // UX-FB-42: a confirmação é a tela de resumo; Voltar dela leva ao Início, e não ao treino que acabou.
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("home-finished-card").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("summary-close").fetchSemanticsNodes().isNotEmpty()
         }
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("tab-home").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-home").assertIsDisplayed()
 
         // 2. Iniciar novo treino e descartar pela tela de sessão -> feedback na Home.

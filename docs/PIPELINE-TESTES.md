@@ -25,7 +25,7 @@ Auditoria de 19/12/2026, sobre a versão 0.6.1.
 - Os 4 testes de `DataStoreDraftTimerStoreTest` falhavam no Windows porque, fora do Robolectric, o DataStore usa uma troca de arquivo antiga que não sobrescreve nesse sistema. Agora rodam sob Robolectric.
 - Verificação por mutação manual: 16 regras quebradas, uma por vez. Os testes detectaram 15; a restante (soma do cronômetro em nova pausa) ganhou um teste, que passou a detectá-la.
 
-O ignorado esperado é `DemoBackupGenerator`, um gerador de arquivo de demonstração que só roda com `LOGGYM_DEMO_OUT` definido.
+Os dois ignorados esperados são de `DemoBackupGenerator`, que só gera arquivos com `LOGGYM_DEMO_OUT` (demonstração) ou `LOGGYM_LOAD_OUT` (carga) definido.
 
 ## CI
 

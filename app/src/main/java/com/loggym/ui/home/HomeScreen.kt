@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -80,11 +81,14 @@ import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.Workout
 import com.loggym.domain.model.WorkoutExercise
+import com.loggym.domain.model.WorkoutOrder
+import com.loggym.ui.util.formatDay
 import com.loggym.domain.model.summary
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
 import com.loggym.ui.components.LogGymHomeTitle
+import com.loggym.ui.components.SortMenu
 import com.loggym.ui.navigation.RootNavigationLock
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.theme.logGymSuccessColor
@@ -101,7 +105,6 @@ fun HomeScreen(
     onOpenSession: () -> Unit,
     onOpenPlans: () -> Unit,
     onEditWorkout: (planId: Long, workoutId: Long?) -> Unit = { _, _ -> },
-    onOpenHistoryDetail: (Long) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val resources = LocalResources.current
@@ -132,14 +135,6 @@ fun HomeScreen(
         }
     }
 
-    // O resumo entra acima do que já estava na tela: sem rolar, ele ficaria escondido. Só na primeira vez que aparece.
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    var shownFinished by rememberSaveable { mutableStateOf<Long?>(null) }
-    val finishedId = state.finished?.session?.id
-    LaunchedEffect(finishedId) {
-        if (finishedId != null && finishedId != shownFinished) { shownFinished = finishedId; list.scrollToItem(0) }
-    }
-
     RootNavigationLock(state.isBusy || draftToDiscard != null)
     Scaffold(
         topBar = { TopAppBar(title = { LogGymHomeTitle() }) },
@@ -148,18 +143,13 @@ fun HomeScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            state = list,
+                .padding(padding)
+                .testTag("home-list"),
             contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium),
         ) {
             if (state.isLoading) item { LoadingState() }
             if (state.failed) item { LoadError(viewModel::retry) }
-            state.finished?.let { finished ->
-                item(key = "finished") {
-                    FinishedCard(finished, onOpen = { onOpenHistoryDetail(finished.session.id) }, onClose = viewModel::dismissFinished)
-                }
-            }
             state.draft?.let { draft ->
                 item(key = "draft") {
                     DraftCard(
@@ -179,21 +169,27 @@ fun HomeScreen(
             }
             if (plan != null) {
                 item(key = "plan-header") {
-                    Column(
-                        modifier = Modifier.padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = if (state.draft != null) LogGymSpacing.small else 0.dp),
+                        verticalAlignment = Alignment.Bottom,
                     ) {
-                        Text(
-                            text = resources.getString(R.string.ui_plano_ativo),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = plan.name,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.semantics { heading() },
-                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = resources.getString(R.string.ui_plano_ativo),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = plan.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                        }
+                        // Com uma divisão só não há o que ordenar.
+                        if (plan.workouts.size > 1) SortMenu(WorkoutOrder.entries.map { it to stringResource(it.label()) }, state.order, "home-order",
+                            // O desenho, e não a área de toque, termina na borda dos cartões.
+                            Modifier.offset(x = LogGymSpacing.medium), iconOnly = true, onSelect = viewModel::selectOrder)
                     }
                 }
                 if (plan.workouts.isEmpty()) {
@@ -204,11 +200,15 @@ fun HomeScreen(
                         )
                     }
                 } else {
-                    items(plan.workouts, key = { it.id }) { workout ->
+                    items(state.workouts, key = { it.id }) { workout ->
                         val isCurrentDraft = state.draft?.sourceWorkoutId == workout.id
                         WorkoutCard(
                             workout = workout,
                             isCurrentDraft = isCurrentDraft,
+                            // Explica por que a divisão foi para o fim; nas outras ordens não muda nada.
+                            isDone = state.order == WorkoutOrder.DONE_LAST && workout.id in state.doneThisWeek,
+                            queueNote = if (state.order != WorkoutOrder.QUEUE) null else state.lastCompleted[workout.id]
+                                ?.let { stringResource(R.string.picker_trained, it.formatDay()) } ?: stringResource(R.string.workout_never_done),
                             canStart = state.draft == null && !state.isBusy,
                             canResume = isCurrentDraft && !state.isBusy,
                             canEdit = !state.isBusy,
@@ -535,6 +535,9 @@ private fun EmptyActivePlanWorkoutsCard(enabled: Boolean, onEditPlan: () -> Unit
 private fun WorkoutCard(
     workout: Workout,
     isCurrentDraft: Boolean,
+    isDone: Boolean,
+    /** Na ordem em fila, o que define a posição da divisão. */
+    queueNote: String?,
     canStart: Boolean,
     canResume: Boolean,
     canEdit: Boolean,
@@ -600,6 +603,13 @@ private fun WorkoutCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    if (queueNote != null) Text(queueNote, Modifier.testTag("home-workout-last-${workout.id}"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (isDone) Row(Modifier.testTag("home-workout-done-${workout.id}"), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+                        Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(16.dp), tint = logGymSuccessColor())
+                        Text(stringResource(R.string.workout_done_this_week), style = MaterialTheme.typography.bodySmall, color = logGymSuccessColor())
                     }
                 }
                 if (isCurrentDraft) {
@@ -752,53 +762,5 @@ internal fun formatDraftProgress(
             resources.getQuantityString(R.plurals.home_draft_progress_yesterday, quantity, start.time, done, total)
         is DraftStartDisplay.OnDate ->
             resources.getQuantityString(R.plurals.home_draft_progress_date, quantity, start.date, start.time, done, total)
-    }
-}
-
-private const val MAX_FINISHED_RECORDS = 3
-
-/** S16: resumo curto do treino recém-finalizado, com comparação de volume quando há base. */
-@Composable
-private fun FinishedCard(finished: com.loggym.domain.logic.FinishedSummary, onOpen: () -> Unit, onClose: () -> Unit) {
-    val session = finished.session
-    val parts = buildList {
-        com.loggym.ui.util.sessionDurationSeconds(session.startedAt, session.finishedAt)?.let {
-            add(com.loggym.domain.logic.SessionMetrics.formatElapsedDuration(it))
-        }
-        add(androidx.compose.ui.res.pluralStringResource(R.plurals.history_sets, session.completedSetCount, session.completedSetCount))
-        session.volumeKg?.let { add(com.loggym.domain.logic.SessionMetrics.formatVolumeKg(it)) }
-    }
-    Card(Modifier.fillMaxWidth().testTag("home-finished-card"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-        Column(Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.small, top = LogGymSpacing.small,
-            bottom = LogGymSpacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_finished_title, session.workoutName.trim()), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium)
-                IconButton(onClick = onClose, modifier = Modifier.testTag("home-finished-close")) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.home_finished_close))
-                }
-            }
-            Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-            finished.volumeDeltaPercent?.let { delta ->
-                Text(stringResource(R.string.home_finished_delta, (if (delta > 0) "+" else "") + delta),
-                    Modifier.padding(top = LogGymSpacing.extraSmall).testTag("home-finished-delta"),
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            if (finished.records.isNotEmpty()) Column(Modifier.padding(top = LogGymSpacing.small).testTag("home-finished-records")) {
-                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_count, finished.records.size, finished.records.size),
-                    style = MaterialTheme.typography.titleSmall)
-                finished.records.take(MAX_FINISHED_RECORDS).forEach { record ->
-                    Text(stringResource(R.string.record_line, record.name, com.loggym.ui.util.recordValue(record.mark, record.durationSeconds)),
-                        style = MaterialTheme.typography.bodyMedium)
-                }
-                val more = finished.records.size - MAX_FINISHED_RECORDS
-                if (more > 0) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.records_more, more, more), style = MaterialTheme.typography.bodyMedium)
-            }
-            TextButton(onClick = onOpen, modifier = Modifier.testTag("home-finished-open")) {
-                Text(stringResource(R.string.home_finished_open))
-            }
-        }
     }
 }

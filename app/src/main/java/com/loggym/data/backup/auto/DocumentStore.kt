@@ -11,6 +11,8 @@ class DestinationException(val failure: AutoBackupFailure, cause: Throwable? = n
 
 /** Operações mínimas sobre o destino escolhido. Não conhece agendamento, revisões nem conteúdo do backup. */
 interface DocumentStore {
+    /** O sistema ainda guarda a permissão de ler e gravar no destino, ou na pasta em que o documento está. */
+    fun hasPermission(uri: String): Boolean
     /** Falha com [AutoBackupFailure.ACCESS_LOST] ou [AutoBackupFailure.DESTINATION_MISSING]. */
     suspend fun requireAccess(kind: DestinationKind, uri: String)
     suspend fun children(folder: String): List<StoredDocument>

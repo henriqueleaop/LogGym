@@ -4,22 +4,30 @@ import com.loggym.domain.backup.PersistenceCoordinator
 import androidx.room.withTransaction
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.dao.ExerciseDao
+import com.loggym.data.local.entity.CustomExerciseBaseEntity
+import com.loggym.data.local.entity.ExerciseBaseNoteEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.data.mapper.toDomain
 import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.model.CustomExerciseBaseKey
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.NativeField
+import com.loggym.domain.model.VariationType
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.SaveExerciseResult
 import com.loggym.domain.rest.NoOpRestTimerController
 import com.loggym.domain.rest.RestTimerController
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.time.Clock
 import javax.inject.Inject
 
 class ExerciseRepositoryImpl @Inject constructor(
@@ -27,17 +35,65 @@ class ExerciseRepositoryImpl @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val coordinator: PersistenceCoordinator = PersistenceCoordinator(),
     private val restTimerController: RestTimerController = NoOpRestTimerController,
+    clock: Clock = Clock.systemUTC(),
 ) : ExerciseRepository {
+    private val planVersions = PlanVersionRecorder(database, clock)
+    private val variations = VariationStore(database)
 
     override fun observeAll(): Flow<List<Exercise>> =
         exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() } }
 
-    override suspend fun createCustom(draft: ExerciseDraft): SaveExerciseResult = coordinator.write { database.withTransaction {
+    override fun observeBases(): Flow<List<ExerciseBase>> = combine(exerciseDao.observeCustomBases(), exerciseDao.observeAll(),
+        exerciseDao.observeBaseNotes()) { custom, exercises, rows ->
+        val notes = rows.associate { it.baseKey to it.note }
+        val byBase = exercises.groupBy { it.baseKey }
+        NativeExercises.bases.map { base -> notes[base.key]?.let { base.copy(note = it) } ?: base } + custom.map { base ->
+            ExerciseBase(base.key, base.name, byBase[base.key].orEmpty().minByOrNull { it.id }?.muscles?.primary, isCustom = true, note = notes[base.key])
+        }
+    }.distinctUntilChanged()
+
+    override fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> =
+        exerciseDao.observeLastTrained().map { rows -> rows.associate { it.exerciseId to it.startedAt } }.distinctUntilChanged()
+
+    override suspend fun renameBase(baseKey: String, name: String): Boolean = coordinator.write { database.withTransaction {
+        val clean = ExerciseNames.clean(name)
+        clean.isNotEmpty() && !isBaseNameTaken(clean, exceptKey = baseKey) && exerciseDao.renameBase(baseKey, clean) > 0
+    } }
+
+    override suspend fun updateBaseNote(baseKey: String, note: String?) = coordinator.write { database.withTransaction {
+        val cleaned = note.userNote()
+        when {
+            cleaned == null -> exerciseDao.deleteBaseNote(baseKey)
+            exerciseDao.getBaseNote(baseKey) != null -> exerciseDao.updateBaseNote(baseKey, cleaned)
+            else -> {
+                requireNotNull(variations.baseName(baseKey)) { "Exercício pai inexistente" }
+                exerciseDao.insertBaseNote(ExerciseBaseNoteEntity(baseKey = baseKey, note = cleaned))
+            }
+        }
+        Unit
+    } }
+
+    override suspend fun setInLibrary(exerciseId: Long, inLibrary: Boolean) = coordinator.write { exerciseDao.setInLibrary(exerciseId, inLibrary) }
+
+    override suspend fun createCustom(draft: ExerciseDraft): SaveExerciseResult = writing { cleared ->
         val name = ExerciseNames.clean(draft.name)
-        problemWith(name, draft.muscles, existing = null)?.let { return@withTransaction it }
-        val base = ExerciseEntity(name = name, isCustom = true, nativeKey = null, trackingType = draft.trackingType)
-        SaveExerciseResult.Saved(exerciseDao.insert(base.withDraft(draft, name)))
-    }
+        problemWith(name, draft.muscles, existing = null)?.let { return@writing it }
+        val baseName = draft.newBaseName?.let(ExerciseNames::clean)?.ifEmpty { null } ?: name
+        if (draft.baseKey == null && draft.newBaseName != null && isBaseNameTaken(baseName)) return@writing SaveExerciseResult.DuplicateBase
+        if (draft.baseKey != null && variations.baseName(draft.baseKey) == null) return@writing SaveExerciseResult.NotEditable
+        val baseKey = draft.baseKey ?: CustomExerciseBaseKey.new()
+        val new = ExerciseEntity(name = name, isCustom = true, nativeKey = null, trackingType = draft.trackingType, inLibrary = true)
+            .withDraft(draft, name).placed(draft.copy(baseKey = baseKey))
+        duplicateOf(new)?.let { return@writing it }
+        // A combinação do catálogo que ainda não era linha continua nativa, com os campos alterados marcados.
+        val native = variations.availableNative(new.combination)?.takeIf { it.trackingType == draft.trackingType }
+        if (native != null) {
+            val row = variations.insertNative(native, inLibrary = true)
+            val edited = row.withDraft(draft, name)
+            return@writing save(row, edited.copy(overrides = changes(row, edited)), cleared)
+        }
+        if (draft.baseKey == null) exerciseDao.insertBase(CustomExerciseBaseEntity(key = baseKey, name = baseName))
+        SaveExerciseResult.Saved(exerciseDao.insert(new))
     }
 
     override suspend fun update(exerciseId: Long, draft: ExerciseDraft): SaveExerciseResult = writing { cleared ->
@@ -45,7 +101,15 @@ class ExerciseRepositoryImpl @Inject constructor(
         val existing = exerciseDao.getById(exerciseId)
         if (name.isNotEmpty() && existing?.trackingType != draft.trackingType) return@writing SaveExerciseResult.NotEditable
         problemWith(name, draft.muscles, existing)?.let { return@writing it }
-        val edited = checkNotNull(existing).withDraft(draft, name)
+        if (draft.baseKey != null && variations.baseName(draft.baseKey) == null) return@writing SaveExerciseResult.NotEditable
+        // Sem pai e com nome para um novo, o personalizado passa a ter o próprio pai.
+        val newBase = draft.newBaseName?.takeIf { draft.baseKey == null && checkNotNull(existing).isCustom }?.let(ExerciseNames::clean)?.ifEmpty { null }
+        if (newBase != null && isBaseNameTaken(newBase)) return@writing SaveExerciseResult.DuplicateBase
+        val placed = if (newBase == null) draft else draft.copy(baseKey = CustomExerciseBaseKey.new(), type = draft.type ?: VariationType.SINGLE)
+        val edited = checkNotNull(existing).withDraft(draft, name).let { if (existing.isCustom) it.placed(placed) else it }
+        if (edited.combination != existing.combination) duplicateOf(edited)?.let { return@writing it }
+        if (newBase != null) exerciseDao.insertBase(CustomExerciseBaseEntity(key = edited.baseKey, name = newBase))
+        else if (edited.name != existing.name && edited.baseKey == existing.baseKey) renameOwnBase(existing, edited.name)
         save(existing, edited.copy(overrides = if (existing.isCustom) emptySet() else existing.overrides + changes(existing, edited)), cleared)
     }
 
@@ -53,14 +117,43 @@ class ExerciseRepositoryImpl @Inject constructor(
         val existing = exerciseDao.getById(exerciseId)
         val native = existing?.nativeKey?.let { NativeExercises.byKey[it] } ?: return@writing SaveExerciseResult.NotEditable
         if (isNameTaken(native.name, exceptId = exerciseId)) return@writing SaveExerciseResult.DuplicateName
-        save(existing, existing.copy(name = native.name, description = native.description, muscleGroups = native.muscles.factors,
+        val restored = existing.copy(name = native.name, description = native.description, muscleGroups = native.muscles.factors,
             primaryGroup = native.muscles.primary, equipment = native.equipment, isUnilateral = native.isUnilateral,
-            isAlternating = native.isAlternating, overrides = emptySet()), cleared)
+            isAlternating = native.isAlternating, overrides = emptySet(), variationKey = native.catalog.type.key, variationName = null)
+        duplicateOf(restored) ?: save(existing, restored, cleared)
+    }
+
+    private suspend fun duplicateOf(exercise: ExerciseEntity): SaveExerciseResult? =
+        exerciseDao.getByBase(exercise.baseKey).firstOrNull { it.id != exercise.id && it.combination == exercise.combination }
+            ?.let { SaveExerciseResult.DuplicateVariation(it.id, it.name) }
+
+    /** Pai e tipo escolhidos para um personalizado; o que não foi informado fica como está. */
+    private fun ExerciseEntity.placed(draft: ExerciseDraft): ExerciseEntity {
+        val type = draft.type
+        val moved = copy(baseKey = draft.baseKey ?: baseKey)
+        if (type == null) return if (moved.baseKey == baseKey || variationKey == null) moved
+            // O tipo do catálogo só existe no pai de origem: fora dele, continua pelo nome.
+            else moved.copy(variationKey = null, variationName = NativeExercises.typeName(baseKey, variationKey))
+        return moved.copy(variationKey = type.key, variationName = type.name.takeIf { type.key == null }?.let(ExerciseNames::clean)?.ifEmpty { null })
+    }
+
+    private suspend fun isBaseNameTaken(name: String, exceptKey: String? = null): Boolean {
+        val key = ExerciseNames.searchKey(name)
+        return NativeExercises.bases.any { !it.isRetired && ExerciseNames.searchKey(it.name) == key } ||
+            exerciseDao.getCustomBases().any { it.key != exceptKey && ExerciseNames.searchKey(it.name) == key }
     }
 
     /** Grava o cadastro e leva a variação aos treinos (0.6.1 e UX-FB-14); cargas, lados e confirmações ficam. */
+    /** Um pai com uma só variação e o mesmo nome dela é o próprio exercício para a pessoa: os dois mudam juntos. */
+    private suspend fun renameOwnBase(existing: ExerciseEntity, name: String) {
+        val base = exerciseDao.getCustomBase(existing.baseKey) ?: return
+        if (ExerciseNames.searchKey(base.name) == ExerciseNames.searchKey(existing.name) && exerciseDao.getByBase(base.key).size == 1 &&
+            !isBaseNameTaken(name, exceptKey = base.key)) exerciseDao.renameBase(base.key, name)
+    }
+
     private suspend fun save(before: ExerciseEntity, after: ExerciseEntity, cleared: (Long) -> Unit): SaveExerciseResult {
         if (after != before) check(exerciseDao.update(after) > 0)
+        if (after.baseKey != before.baseKey) exerciseDao.deleteEmptyBases()
         exerciseDao.setSessionsVariation(after.id, after.isUnilateral, after.isAlternating, after.equipment)
         if (before.isUnilateral != after.isUnilateral) stopSetTimerOf(after.id)?.let(cleared)
         return SaveExerciseResult.Saved(after.id)
@@ -99,7 +192,8 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     private fun ExerciseEntity.withDraft(draft: ExerciseDraft, name: String) = copy(name = name, description = draft.description.cleanOrNull(),
         muscleGroups = draft.muscles.factors, primaryGroup = draft.muscles.primary, isUnilateral = draft.isUnilateral,
-        isAlternating = draft.isAlternating, equipment = draft.equipment)
+        isAlternating = draft.isAlternating, equipment = draft.equipment,
+        userNote = if (draft.note == null) userNote else draft.note.userNote())
 
     private fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
         if (before.name != after.name) add(NativeField.NAME)
@@ -112,11 +206,7 @@ class ExerciseRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateUserNote(exerciseId: Long, note: String?) = coordinator.write {
-        val cleaned = note.cleanOrNull()
-        require(cleaned == null || cleaned.length <= InputRules.USER_NOTE_MAX_LENGTH) {
-            "A observação tem no máximo ${InputRules.USER_NOTE_MAX_LENGTH} caracteres (RF-133)."
-        }
-        exerciseDao.updateUserNote(exerciseId, cleaned)
+        exerciseDao.updateUserNote(exerciseId, note.userNote())
         Unit
     }
 
@@ -132,7 +222,9 @@ class ExerciseRepositoryImpl @Inject constructor(
         database.withTransaction {
             exerciseDao.freezeSessionsMuscles(exerciseId)
             exerciseDao.freezePlannedMuscles(exerciseId)
-            exerciseDao.deleteCustom(exerciseId) > 0
+            exerciseDao.freezePlanVersionsMuscles(exerciseId)
+            // A cascata tira o exercício do plano, o que muda as séries previstas.
+            (exerciseDao.deleteCustom(exerciseId) > 0).also { if (it) { exerciseDao.deleteEmptyBases(); planVersions.record() } }
         }
     }
 
