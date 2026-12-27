@@ -1,5 +1,6 @@
 package com.loggym.e2e
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,11 +34,11 @@ class PrescriptionClearAndPrefillFlowTest {
         click("Adicionar exercício"); type("agachamento livre"); compose.hideKeyboard()
         compose.openBase("Agachamento", "exercise-picker-list"); compose.defineTarget()
         click("Fixas")
-        compose.onNodeWithText("Por série").performTextReplacement("10")
-        compose.onNodeWithTag("target-rest").performTextReplacement("37")
-        click("+15 s")
-        compose.onNodeWithText("52").assertExists()
-        click("−15 s")
+        compose.onNodeWithTag("target-reps-10").assertIsSelected()
+        compose.typeTarget("target-rest", "37")
+        compose.onNodeWithTag("target-rest-more").performScrollTo().performClick()
+        compose.onNodeWithTag("target-rest").assertTextEquals("52")
+        compose.onNodeWithTag("target-rest-less").performClick(); compose.hideKeyboard()
         compose.onNodeWithTag("variation-confirm").performClick()
         waitFor("3 × 10 · 0:37")
         click("Adicionar exercício"); type("busca cancelada")
@@ -55,7 +56,7 @@ class PrescriptionClearAndPrefillFlowTest {
         assertEquals(1, runBlocking { plans.observeActivePlan().first()!!.workouts.single().exercises.size })
         // O exercício recém-cadastrado já abre escolhido.
         compose.defineTarget()
-        compose.onNodeWithTag("target-rest").performTextReplacement("37")
+        compose.typeTarget("target-rest", "37")
         compose.hideKeyboard(); compose.onNodeWithTag("variation-confirm").performClick(); waitFor("3 × 0:30 · 0:37")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("variation-sheet").fetchSemanticsNodes().isEmpty() }
         compose.pressBackWhenWindowFocused(); waitFor("Usar um plano pronto"); compose.pressBackWhenWindowFocused(); click("Iniciar")

@@ -102,7 +102,7 @@ class HistoryInsightsFlowTest {
         compose.onNodeWithTag("history-add-exercise").performClick()
         waitTag("exercise-picker-list"); capture("05-seletor")
         // No histórico não há meta: a folha só confirma a variação.
-        compose.addExercise("extra s17", "Extra S17", target = null)
+        compose.addExercise("extra s17", "Extra S17", withTarget = false)
         compose.waitForNode("Salvar"); capture("06-serie-vazia")
         compose.clickNode("Salvar")
         assertEquals(listOf("Passada S17", "Panturrilha S17", "Extra S17"), runBlocking { sessions.observeSession(latest).first()!!.exercises.map { it.name } })

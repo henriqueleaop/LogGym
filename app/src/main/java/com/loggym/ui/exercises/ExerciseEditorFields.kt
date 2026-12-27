@@ -143,12 +143,20 @@ private fun BaseFields(editor: ExerciseEditorState, library: ExerciseLibrary, is
 private fun VariationField(options: VariationOptions, editor: ExerciseEditorState, enabled: Boolean, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
     val selected = editor.form(options).type
     val standard = stringResource(R.string.picker_standard_type)
-    val types = (listOf(selected).filter { editor.newType == null } + options.types).distinctBy { it.id }
-        .sortedBy { type -> options.types.indexOfFirst { it.id == type.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE }
-    FormDropdownRow(stringResource(R.string.picker_type), types.map { it to (it.name ?: standard) } + (null to stringResource(R.string.picker_new_type)),
-        selected.takeIf { editor.newType == null }, enabled, "exercise-variation", { "variation-type-${it?.id ?: "new"}" }) { type ->
-        onChange { if (type == null) it.copy(newType = "") else it.copy(type = type, newType = null) }
+    val movements = options.movements(selected.takeIf { editor.newType == null })
+    val current = movements.firstOrNull { editor.newType == null && selected in it }
+    FormDropdownRow(stringResource(R.string.picker_type), movements.map { it to (it.name ?: standard) } + (null to stringResource(R.string.picker_new_type)),
+        current, enabled, "exercise-variation", { "variation-type-${it?.id ?: "new"}" }) { movement ->
+        onChange { when (movement) {
+            null -> it.copy(newType = "")
+            current -> it
+            else -> it.copy(type = options.withMovement(it.form(options), movement).type, newType = null)
+        } }
     }
+    val kind = options.detailOf(selected)?.kind
+    if (kind != null && current != null && current.types.size > 1) FormDropdownRow(stringResource(kind.labelRes()),
+        current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }, current.types.first { it.id == selected.id }, enabled,
+        "exercise-variation-detail", { "variation-detail-${it.id}" }) { type -> onChange { it.copy(type = type) } }
     editor.newType?.let { text ->
         OutlinedTextField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } },
             Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen).testTag("variation-type-name"),

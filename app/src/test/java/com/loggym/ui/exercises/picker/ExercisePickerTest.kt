@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseSearch
 import com.loggym.domain.logic.Execution
+import com.loggym.domain.logic.VariationForm
 import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.*
 import com.loggym.ui.plans.TargetFormError
@@ -40,6 +41,7 @@ class ExercisePickerTest {
     @Test fun `combinacao do catalogo vira variacao nova sem salvar por padrao`() {
         val library = library()
         picker.open(); picker.pick(library.found("rosca martelo"), library)
+        picker.target { it.copy(sets = "") }
         assertNull(picker.confirm(library, PickerRules()))
         assertEquals(TargetFormError.MISSING_SETS, selection.targetError)
         fill()
@@ -145,6 +147,39 @@ class ExercisePickerTest {
         picker.target { it.copy(sets = "2", durationSeconds = "40", restSeconds = "30") }
         assertEquals(ExerciseTarget.Timed(2, 40, Duration.ofSeconds(30), selection.target.let { if (it.unilateral) it.sideRestValue else null }),
             picker.confirm(library, PickerRules())!!.target)
+    }
+
+    @Test fun `a meta ja comeca no padrao de cada registro e voltar ao anterior traz o que havia`() {
+        val library = library()
+        fun valid() = (selection.target.validate() as com.loggym.ui.plans.TargetFormResult.Valid).target
+        picker.open(); picker.pick(library.found("prancha"), library)
+        assertEquals(ExerciseTarget.Timed(3, 30, Duration.ofSeconds(90)), valid())
+        picker.pick(library.found("supra"), library)
+        assertEquals(InputRules.DEFAULT_TARGET, valid())
+        val options = library.options("abdominal")!!
+        fun type(key: String) = picker.change { it.with(options.withType(it.form(options), options.types.first { type -> type.key == key })).aligned(options) }
+        picker.target { it.copy(repMin = "15", repMax = "20") }
+        type("prancha"); assertEquals(30, valid().durationSeconds); assertEquals(TrackingType.TIME, valid().trackingType)
+        type("crunch"); assertEquals(15 to 20, valid().repMin to valid().repMax)
+    }
+
+    @Test fun `pegada e escolhida a parte sem mudar equipamento nem execucao`() {
+        val row = VariationOptions(NativeExercises.basesByKey.getValue("remada"), emptyList())
+        fun type(key: String) = row.types.first { it.key == key }
+        val low = row.movementOf(type("baixa"))
+        assertEquals(listOf("baixa", "baixa_pegada_aberta", "baixa_supinada"), low.types.map { it.key })
+        assertEquals(listOf("Triângulo", "Aberta", "Supinada"), low.types.map { row.detailOf(it)!!.name })
+        assertEquals(1, row.movements().count { it.name == "Baixa" })
+        val single = VariationForm(type("baixa"), Equipment.CABLE, Execution.UNILATERAL)
+        assertEquals(single.copy(type = type("baixa_supinada")), row.withDetail(single, type("baixa_supinada")))
+        assertEquals("As opções são as do movimento, seja qual for a pegada", row.equipments(type("baixa")), row.equipments(type("baixa_supinada")))
+        // Trocar de movimento leva a pegada, quando ela existe nele.
+        assertEquals("curvada_supinada", row.withMovement(single.copy(type = type("baixa_supinada")), row.movementOf(type("curvada"))).type.key)
+        assertEquals("curvada", row.withMovement(single, row.movementOf(type("curvada"))).type.key)
+        assertEquals(listOf("serrote"), row.movementOf(type("serrote")).types.map { it.key }); assertNull(row.detailOf(type("serrote")))
+        // Um tipo criado pela pessoa é um movimento dele mesmo.
+        val own = VariationType(null, "Com toalha")
+        assertEquals(listOf(own), row.movementOf(own).types)
     }
 
     /** Tudo que o catálogo oferece precisa ser alcançável pelas opções comuns, sem "Outro". */

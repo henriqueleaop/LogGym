@@ -124,15 +124,16 @@ class PlanEditorViewModelTest {
     }
 
     @Test
-    fun `configuracao comeca vazia e exige valores validos - RF-49 e RF-143`() = runTest {
+    fun `configuracao comeca no padrao e exige valores validos - RF-49 e RF-143`() = runTest {
         val workout = workoutWithLibraryLoaded("Push")
         val supino = viewModel.library.value.exercises.first { it.name == "Supino reto com barra" }
 
         viewModel.openPickExercise(workout)
         viewModel.picker.choose(supino, viewModel.library.value)
         fun selection() = viewModel.picker.state.value!!.selection!!
-        assertEquals(TargetForm(), selection().target)
+        assertEquals(InputRules.DEFAULT_TARGET, (selection().target.validate() as TargetFormResult.Valid).target)
 
+        viewModel.picker.target { it.copy(sets = "") }
         viewModel.confirmPick()
         assertEquals(TargetFormError.MISSING_SETS, selection().targetError)
     }
@@ -502,6 +503,7 @@ class PlanEditorViewModelTest {
         // Tipo diferente: pede nova meta antes de trocar; cancelar não altera o plano.
         vm.openReplaceExercise(swapped, swapped.exercises[1])
         vm.picker.choose(timed, vm.library.value)
+        vm.picker.target { it.copy(sets = "") }
         vm.confirmPick()
         assertEquals(TargetFormError.MISSING_SETS, vm.picker.state.value!!.selection!!.targetError)
         vm.picker.close()

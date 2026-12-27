@@ -120,4 +120,17 @@ class TargetFormTest {
         assertEquals(0, (form.copy(sideRestSeconds = "").validate() as TargetFormResult.Valid).target.sideRestSeconds)
         assertEquals("0", TargetForm.from(old.copy(sideRestSeconds = 0), unilateral = true).sideRestSeconds)
     }
+
+    @Test
+    fun `toques nunca invertem a faixa nem deixam repeticoes sem valor - UX-FB-43`() {
+        val form = TargetForm("3", "8", "9")
+        assertEquals("10" to "10", form.adjustRepMin(+2).let { it.repMin to it.repMax })
+        assertEquals("6" to "6", form.adjustRepMax(-3).let { it.repMin to it.repMax })
+        assertEquals("0" to "1", TargetForm("3", "0", "1").adjustRepMin(-1).adjustRepMax(-1).let { it.repMin to it.repMax })
+        val fixed = TargetForm("3", "8", "12").withMode(RepetitionMode.FIXED)
+        assertEquals("10", fixed.fixedReps)
+        assertEquals("8" to "12", fixed.withMode(RepetitionMode.RANGE).let { it.repMin to it.repMax })
+        val range = TargetForm("3", repetitionMode = RepetitionMode.FIXED, fixedReps = "5").withMode(RepetitionMode.RANGE)
+        assertEquals("8" to "12", range.repMin to range.repMax)
+    }
 }

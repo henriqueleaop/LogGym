@@ -119,7 +119,7 @@ import com.loggym.ui.components.exerciseDragHandle
 import com.loggym.ui.components.rememberAnimationsDisabled
 import com.loggym.ui.components.rememberHoldProgress
 import com.loggym.ui.components.rememberNeighborSlide
-import com.loggym.ui.components.ExerciseTargetDialog
+import com.loggym.ui.components.ExerciseTargetSheet
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
 import com.loggym.ui.exercises.picker.ExercisePickerHost
@@ -241,7 +241,7 @@ fun PlanEditorScreen(
         ) {
             Text(resources.getString(R.string.ui_a_divisao_e_a_configuracao_dos_exercicios_dela_serao_removidas_o_historico_))
         }
-        is PlanEditorDialog.Target -> ExerciseTargetDialog(
+        is PlanEditorDialog.Target -> ExerciseTargetSheet(
             exerciseName = current.exerciseName,
             form = current.form,
             error = current.error,

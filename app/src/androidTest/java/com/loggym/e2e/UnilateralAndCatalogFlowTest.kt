@@ -251,17 +251,18 @@ class UnilateralAndCatalogFlowTest {
         compose.activityRule.scenario.recreate(); waitTag("variation-equipment-kettlebell")
         compose.onNodeWithTag("variation-equipment-kettlebell").assertIsSelected(); capture("20-variacao-nova")
         // A meta é outra etapa: o gesto de voltar retorna à variação, com a escolha e o que foi digitado.
-        choose("variation-details"); compose.defineTarget(useDefault = false); capture("20b-meta")
-        compose.onNodeWithTag("target-rest").performTextReplacement("75"); compose.hideKeyboard()
+        choose("variation-details"); compose.defineTarget(); capture("20b-meta")
+        compose.typeTarget("target-rest", "75"); compose.hideKeyboard()
         compose.activityRule.scenario.recreate(); waitTag("variation-confirm")
         androidx.test.espresso.Espresso.pressBack(); waitTag("variation-next"); compose.onNodeWithTag("variation-muscles").assertExists()
         compose.onNodeWithTag("variation-equipment-kettlebell").assertIsSelected()
-        compose.defineTarget(useDefault = false); compose.onNodeWithTag("target-rest").assert(hasText("75"))
-        // Sem meta, nada é gravado e a folha rola até o motivo.
+        compose.defineTarget(); compose.onNodeWithTag("target-rest").assert(hasText("75"))
+        compose.typeTarget("target-sets", "")
+        // Sem séries, nada é gravado e a folha rola até o motivo.
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitForNode("Informe a quantidade de séries."); compose.onNodeWithText("Informe a quantidade de séries.").assertIsDisplayed()
         assertEquals(3, items().size)
-        compose.clickNode("Usar padrão (3 × 8–12, 1:30)")
+        compose.hideKeyboard(); choose("target-sets-3")
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 4 }
         val created = items().last().exercise
@@ -284,6 +285,32 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(5, items().size)
     }
 
+
+    /** UX-FB-43: a pegada é uma escolha à parte, e a meta se resolve em toques, sem abrir o teclado. */
+    @Test fun gripIsItsOwnChoiceAndTheTargetTakesOnlyTaps() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        fun tap(tag: String) { compose.awaitTag(tag); compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa supinada"); compose.hideKeyboard()
+        compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type-baixa")
+        // A busca abre o movimento com a pegada já marcada.
+        compose.onNodeWithTag("variation-type-baixa").assertIsSelected(); compose.onNodeWithTag("variation-detail-baixa_supinada").assertIsSelected()
+        capture("23-pegada")
+        tap("variation-equipment-machine"); tap("variation-detail-baixa_pegada_aberta")
+        compose.onNodeWithTag("variation-equipment-machine").performScrollTo().assertIsSelected()
+        tap("variation-type-serrote"); compose.onNodeWithTag("variation-detail-baixa").assertDoesNotExist()
+        tap("variation-type-curvada"); tap("variation-detail-curvada_supinada"); tap("variation-equipment-barbell")
+        status("Remada curvada com barra supinada", "Variação nova")
+        compose.defineTarget(); capture("24-meta")
+        compose.onNodeWithTag("target-sets-3").assertIsSelected(); compose.onNodeWithTag("target-reps-8-12").assertIsSelected()
+        tap("target-sets-4"); tap("target-reps-other"); tap("target-rep-min-less"); tap("target-rep-min-less"); tap("target-rep-max-more")
+        tap("target-rest-120"); capture("25-meta-ajustada")
+        compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val item = items().last()
+        assertEquals(listOf("Remada curvada com barra supinada", "curvada_supinada", Equipment.BARBELL), listOf(item.exercise.name, item.exercise.type.key, item.exercise.equipment))
+        assertEquals(ExerciseTarget.Repetitions(4, 6, 13, java.time.Duration.ofSeconds(120)), item.target)
+    }
 
     /** UX-FB-42: placas, anilhas e lados independentes fazem outra variação, com a observação dela e a do exercício no treino. */
     @Test fun machineDetailsAndNotesFollowTheExerciseIntoTheWorkout() {
@@ -489,8 +516,10 @@ class UnilateralAndCatalogFlowTest {
         androidx.test.espresso.Espresso.pressBack()
 
         compose.clickNode("Serrote editado S18")
+        // 60 s não é uma das opções: o ajuste já vem aberto com ele.
+        compose.awaitTag("target-side-rest")
         val field = compose.onNodeWithTag("target-side-rest").performScrollTo()
-        field.assertTextContains("Entre lados (s)").assertTextContains("60")
+        field.assertTextContains("60")
         capture("12-meta-entre-lados")
         for (bad in listOf("abc", "-1", "1,5", "601")) {
             field.performTextReplacement(bad)
@@ -506,8 +535,8 @@ class UnilateralAndCatalogFlowTest {
         }
         // Bilateral não mostra o campo.
         compose.clickNode("Supino reto com barra")
-        compose.waitForNode("Descanso (s)")
-        assertTrue(compose.onAllNodesWithTag("target-side-rest").fetchSemanticsNodes().isEmpty())
+        compose.awaitTag("target-rest-other")
+        assertTrue(compose.onAllNodesWithTag("target-side-rest-other").fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun pickerOpensTheVariationAndSelectsTheExerciseJustCreated() {

@@ -397,7 +397,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
 
         // 2) Editar Supino reto na mesma divisão (Push): escolhe "Só no plano" -> rascunho fica com 3 séries.
         compose.onNodeWithText("Supino reto").performClick()
-        compose.onNodeWithText("Séries").performTextReplacement("4")
+        compose.awaitTag("target-sets-4"); compose.onNodeWithTag("target-sets-4").performClick()
         saveDialog()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("apply-to-draft-dismiss").fetchSemanticsNodes().isNotEmpty()
@@ -408,7 +408,7 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
 
         // 3) Editar novamente para 5 séries e escolher "Aplicar ao treino" -> rascunho atualiza preservando a série concluída.
         compose.onNodeWithText("Supino reto").performClick()
-        compose.onNodeWithText("Séries").performTextReplacement("5")
+        compose.awaitTag("target-sets-5"); compose.onNodeWithTag("target-sets-5").performClick()
         saveDialog()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("apply-to-draft-confirm").fetchSemanticsNodes().isNotEmpty()

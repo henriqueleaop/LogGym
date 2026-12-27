@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.logic.ExerciseSearch
 import com.loggym.domain.logic.Execution
+import com.loggym.domain.logic.Movement
 import com.loggym.domain.logic.ResolvedVariation
 import com.loggym.domain.logic.VariationForm
 import com.loggym.domain.logic.VariationNames
@@ -42,7 +43,6 @@ import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.*
 import com.loggym.ui.components.*
 import com.loggym.ui.exercises.MuscleFields
-import com.loggym.ui.plans.TargetForm
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 
@@ -167,9 +167,8 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
             backLabel = stringResource(R.string.picker_back_to_variation), onBack = picker::back)
         else LogGymSheetHeader(options.base.name, leaveLabel, picker::leave, enabled = !busy,
             subtitle = rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
-        if (onTarget) TargetStep(selection, Modifier.weight(1f, fill = false), busy, rules, { transform ->
-            picker.change { it.copy(target = transform(it.target), targetError = null) }
-        }, onConfirm)
+        if (onTarget) TargetStep(selection.target, selection.targetError, { transform -> picker.change { it.copy(target = transform(it.target), targetError = null) } },
+            rules.confirmLabel(), "variation-confirm", !busy, Modifier.weight(1f, fill = false), onConfirm)
         else {
             val space = Modifier.weight(1f, fill = false)
             steps.SaveableStateProvider("variation") {
@@ -213,19 +212,6 @@ private fun VariationStep(picker: ExercisePicker, selection: VariationSelection,
 }
 
 @Composable
-private fun ColumnScope.TargetStep(selection: VariationSelection, modifier: Modifier, busy: Boolean, rules: PickerRules,
-    onChange: ((TargetForm) -> TargetForm) -> Unit, onConfirm: () -> Unit) {
-    val scroll = rememberScrollState()
-    var attempts by remember { mutableIntStateOf(0) }
-    // O erro fica no fim dos campos e precisa entrar na área visível.
-    LaunchedEffect(selection.targetError, attempts) { if (selection.targetError != null && attempts > 0) scroll.animateScrollTo(scroll.maxValue) }
-    Column(modifier.verticalScroll(scroll).padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-        TargetFields(selection.target, selection.targetError, onChange)
-    }
-    StepButton(rules.confirmLabel(), "variation-confirm", enabled = !busy && (!selection.target.unilateral || selection.target.sideRestValue != null)) { attempts++; onConfirm() }
-}
-
-@Composable
 private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariation, onChoose: (VariationForm) -> Unit) {
     if (options.saved.isEmpty()) return
     Choice(R.string.picker_your_variations) {
@@ -236,18 +222,19 @@ private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariati
     }
 }
 
-/** Tipos do pai; "Nova" abre o campo para um nome livre ([newType]), e nulo desiste dele. Usado também no cadastro. */
+/** Movimentos do pai; "Nova" abre o campo para um nome livre ([newType]), e nulo desiste dele. */
 @Composable
-internal fun TypeChoice(options: VariationOptions, selected: VariationType, newType: String?, onSelect: (VariationType) -> Unit, onNewType: (String?) -> Unit) = Column {
+private fun TypeChoice(options: VariationOptions, form: VariationForm, newType: String?, onChoose: (VariationForm) -> Unit, onNewType: (String?) -> Unit) = Column {
     ChoiceHeader(R.string.picker_type, if (newType == null) R.string.picker_new_type else R.string.ui_cancelar, "variation-type-new",
         info = stringResource(R.string.picker_type_info)) { onNewType(if (newType == null) "" else null) }
-    val types = (if (newType == null) options.types + selected else options.types).distinctBy { it.id }
-    // Uma parede de opções esconderia o equipamento e a execução: com muitos tipos, um menu com o atual à vista.
-    if (types.size > MAX_TYPE_CHIPS) { if (newType == null) TypeMenu(types, selected, onSelect) }
+    val movements = remember(options, form.type, newType == null) { options.movements(form.type.takeIf { newType == null }) }
+    // Uma parede de opções esconderia o equipamento e a execução: com muitos movimentos, um menu com o atual à vista.
+    if (movements.size > MAX_TYPE_CHIPS) { if (newType == null) TypeMenu(movements, form.type) { onChoose(options.withMovement(form, it)) } }
     else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        types.forEach { type ->
-            ChoiceChip(newType == null && selected.id == type.id, { onSelect(type) },
-                label = { Text(type.name ?: stringResource(R.string.picker_standard_type)) }, modifier = Modifier.testTag("variation-type-${type.id}"))
+        movements.forEach { movement ->
+            val current = newType == null && form.type in movement
+            ChoiceChip(current, { if (!current) onChoose(options.withMovement(form, movement)) },
+                label = { Text(movement.name ?: stringResource(R.string.picker_standard_type)) }, modifier = Modifier.testTag("variation-type-${movement.id}"))
         }
     }
     if (newType != null) OutlinedTextField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) },
@@ -257,8 +244,29 @@ internal fun TypeChoice(options: VariationOptions, selected: VariationType, newT
 
 private const val MAX_TYPE_CHIPS = 12
 
+/** Pegada, posição dos pés e afins: só no movimento que tem mais de uma opção. */
 @Composable
-private fun TypeMenu(types: List<VariationType>, selected: VariationType, onSelect: (VariationType) -> Unit) {
+private fun DetailChoice(options: VariationOptions, form: VariationForm, onChoose: (VariationForm) -> Unit) {
+    val movement = remember(options, form.type) { options.movementOf(form.type) }
+    val kind = options.detailOf(form.type)?.kind
+    if (kind == null || movement.types.size < 2) return
+    Choice(kind.labelRes()) {
+        movement.types.forEach { type ->
+            ChoiceChip(type.id == form.type.id, { onChoose(options.withDetail(form, type)) },
+                label = { Text(options.detailOf(type)?.name ?: type.name.orEmpty()) }, modifier = Modifier.testTag("variation-detail-${type.id}"))
+        }
+    }
+}
+
+internal fun VariationDetailKind.labelRes(): Int = when (this) {
+    VariationDetailKind.GRIP -> R.string.detail_grip
+    VariationDetailKind.FEET -> R.string.detail_feet
+    VariationDetailKind.PULLEY -> R.string.detail_pulley
+    VariationDetailKind.SUPPORT -> R.string.detail_support
+}
+
+@Composable
+private fun TypeMenu(movements: List<Movement>, selected: VariationType, onSelect: (Movement) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val standard = stringResource(R.string.picker_standard_type)
     val title = stringResource(R.string.picker_type)
@@ -266,25 +274,26 @@ private fun TypeMenu(types: List<VariationType>, selected: VariationType, onSele
         OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("variation-type-menu")
             .semantics { role = Role.DropdownList; contentDescription = title }, shape = MaterialTheme.shapes.small,
             contentPadding = PaddingValues(horizontal = LogGymSpacing.medium, vertical = LogGymSpacing.small)) {
-            Text(selected.name ?: standard, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(movements.first { selected in it }.name ?: standard, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
         }
         DropdownMenu(open, { open = false }) {
-            types.forEach { type ->
-                val current = type.id == selected.id
-                DropdownMenuItem({ Text(type.name ?: standard) }, { open = false; if (!current) onSelect(type) },
-                    Modifier.testTag("variation-type-${type.id}").semantics { this.selected = current },
+            movements.forEach { movement ->
+                val current = selected in movement
+                DropdownMenuItem({ Text(movement.name ?: standard) }, { open = false; if (!current) onSelect(movement) },
+                    Modifier.testTag("variation-type-${movement.id}").semantics { this.selected = current },
                     trailingIcon = if (current) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null)
             }
         }
     }
 }
 
-/** Tipo, equipamento e execução; do equipamento aparecem os comuns, com o resto em "Ver todos". */
+/** Movimento, pegada, equipamento e execução; do equipamento aparecem os comuns, com o resto em "Ver todos". */
 @Composable
 private fun VariationFields(selection: VariationSelection, form: VariationForm, options: VariationOptions, trackingType: TrackingType,
     onChange: ((VariationSelection) -> VariationSelection) -> Unit, onChoose: (VariationForm) -> Unit) {
-    TypeChoice(options, form.type, selection.newType, { onChoose(options.withType(form, it)) }) { text -> onChange { it.copy(newType = text) } }
+    TypeChoice(options, form, selection.newType, onChoose) { text -> onChange { it.copy(newType = text) } }
+    if (selection.newType == null) DetailChoice(options, form, onChoose)
     EquipmentChoice(form.equipment, options.equipments(form.type), "variation-equipment", loaded = trackingType == TrackingType.WEIGHT_REPS,
         bilateral = form.execution == Execution.BILATERAL) { equipment ->
         onChange { it.with(options.withEquipment(it.form(options), equipment)).copy(newType = it.newType) }

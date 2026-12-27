@@ -71,7 +71,7 @@ class SessionViewModelTest {
         assertTrue(repository.addedExercises.isEmpty())
 
         vm.openReplaceExercise(first.id)
-        vm.picker.choose(library.exercises[1], library); vm.confirmPick(); runCurrent()
+        vm.picker.choose(library.exercises[1], library); vm.picker.target { it.copy(sets = "") }; vm.confirmPick(); runCurrent()
         assertNotNull(vm.picker.state.value!!.selection!!.targetError)
         assertEquals(1, repository.replaced.size)
         vm.picker.target { it.copy(sets = "2", durationSeconds = "30", repMax = "10") }
@@ -750,6 +750,7 @@ class SessionViewModelTest {
         runCurrent()
         assertEquals("base-12", picker.state.value!!.selection!!.baseKey)
 
+        picker.target { it.copy(sets = "") }
         sessionVm.confirmPick()
         assertEquals(com.loggym.ui.plans.TargetFormError.MISSING_SETS, picker.state.value!!.selection!!.targetError)
         picker.target { it.withDefault() }

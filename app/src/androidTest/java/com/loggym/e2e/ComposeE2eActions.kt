@@ -79,12 +79,19 @@ internal fun ComposeTestRule.clickNode(text: String, timeoutMillis: Long = 15_00
     waitForIdle()
 }
 
-/** Na folha da variação: segue para a etapa da meta e, com [useDefault], aceita o padrão. */
-internal fun ComposeTestRule.defineTarget(useDefault: Boolean = true) {
+/** Na folha da variação: segue para a etapa da meta, que já começa com o padrão marcado. */
+internal fun ComposeTestRule.defineTarget() {
     awaitTag("variation-next")
     onNodeWithTag("variation-next").assertIsEnabled().performClick()
     awaitTag("variation-confirm")
-    if (useDefault) onNodeWithText("Usar padrão", substring = true).performScrollTo().performClick()
+    waitForIdle()
+}
+
+/** Na meta, abre o "Outro" de [preset] e digita [value] em [field]. */
+internal fun ComposeTestRule.typeTarget(preset: String, value: String, field: String = preset) {
+    if (onAllNodesWithTag(field).fetchSemanticsNodes().isEmpty()) onNodeWithTag("$preset-other").performScrollTo().performClick()
+    awaitTag(field)
+    onNodeWithTag(field).performScrollTo().performTextReplacement(value)
     waitForIdle()
 }
 
@@ -101,14 +108,14 @@ internal fun ComposeTestRule.awaitPeriod(tag: String, label: String) =
     waitUntil(10_000) { onAllNodes(hasTestTag(tag) and hasContentDescription("Período: $label")).fetchSemanticsNodes().isNotEmpty() }
 
 /** Na escolha de exercício: busca, abre o pai e adiciona com a meta padrão. [setUp] ajusta a folha da variação antes da meta. */
-internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.addExercise(query: String, base: String, target: String?, setUp: () -> Unit = {}) {
+internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.addExercise(query: String, base: String, withTarget: Boolean = true, setUp: () -> Unit = {}) {
     awaitTag("exercise-picker-search")
     onNodeWithTag("exercise-picker-search").performTextReplacement(query)
     hideKeyboard()
     openBase(base, "exercise-picker-list")
     awaitTag("variation-sheet")
     setUp()
-    if (target != null) { defineTarget(useDefault = false); clickNode(target) }
+    if (withTarget) defineTarget()
     onNodeWithTag("variation-confirm").assertIsEnabled().performClick()
     waitForIdle()
 }

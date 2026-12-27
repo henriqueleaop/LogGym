@@ -92,13 +92,21 @@ data class VariationSelection(
     fun with(form: VariationForm) = copy(typeKey = form.type.key, typeName = form.type.name, newType = null, equipment = form.equipment?.key,
         execution = form.execution)
 
-    /** A meta acompanha o tipo de registro e a execução; o que já foi digitado fica. */
+    /** A meta acompanha o tipo de registro e a execução; o que já foi escolhido fica. Sem meta ainda, começa na padrão. */
     fun aligned(options: VariationOptions): VariationSelection {
         val resolved = options.resolve(form(options))
         val unilateral = resolved.form.execution.isUnilateral
-        val fresh = TargetForm(trackingType = resolved.trackingType, unilateral = unilateral)
-        val keepsSide = target.unilateral == unilateral && target.trackingType == resolved.trackingType
-        return copy(target = target.copy(trackingType = resolved.trackingType, unilateral = unilateral,
+        val fresh = TargetForm.suggested(resolved.trackingType, unilateral)
+        val keepsType = target.trackingType == resolved.trackingType
+        val keepsSide = target.unilateral == unilateral && keepsType
+        val kept = when {
+            target.sets.isBlank() && target == TargetForm(trackingType = target.trackingType, unilateral = target.unilateral) -> fresh
+            keepsType -> target
+            // Repetições e duração são guardadas em campos separados: voltar ao tipo anterior traz o que havia.
+            resolved.trackingType == TrackingType.TIME -> target.copy(durationSeconds = target.durationSeconds.ifBlank { fresh.durationSeconds })
+            else -> if (target.repMax.isBlank() && target.fixedReps.isBlank()) target.copy(repMin = fresh.repMin, repMax = fresh.repMax) else target
+        }
+        return copy(target = kept.copy(trackingType = resolved.trackingType, unilateral = unilateral,
             sideRestSeconds = if (keepsSide) target.sideRestSeconds else fresh.sideRestSeconds), targetError = null,
             muscles = muscles.takeIf { resolved.existing == null })
     }
