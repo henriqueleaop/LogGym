@@ -4,6 +4,7 @@ import com.loggym.domain.model.WeekStart
 
 import com.loggym.FAILED_REQUIREMENT
 import com.loggym.assertRejects
+import com.loggym.data.seed.NativeExercises
 import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
@@ -405,6 +406,22 @@ class BackupEngineTest {
             assertTrue(value, "\"$column\":\"$value\"" in text) }
         assertTrue(engine.restore(old)); assertEquals(before, db.exerciseDao().getAll())
         summary(exported(BackupMode.FULL)); Unit
+    }
+
+    /** UX-FB-50: um arquivo do catálogo v9 confere pela participação daquela época e entra com a revista. */
+    @Test fun catalogV9FileReceivesTheReviewedMuscles() = runBlocking {
+        fixture()
+        val native = NativeExercises.byKey.getValue("agachamento_livre"); val old = native.asOf(9).muscles
+        val id = db.withTransaction { com.loggym.data.repository.VariationStore(db).native(native.key, inLibrary = true) }.id
+        val before = db.exerciseDao().getAll()
+        val encoded = { muscles: MuscleParticipations -> com.loggym.data.local.Converters.encodeFactors(muscles.factors) }
+        assertNotEquals(encoded(old), encoded(native.muscles))
+        val legacy = exported(BackupMode.FULL)
+        engine.file(legacy, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(9)))) }) }
+        assertTrue("\"muscle_groups\":\"${encoded(old)}\"" in engine.file(legacy, "import").readText())
+        exercises.setInLibrary(id, false)
+        assertTrue(engine.restore(legacy)); assertEquals(before, db.exerciseDao().getAll())
+        Unit
     }
 
     /** UX-FB-30: v14 leva pais, tipos e o que está salvo; um v13 dá o mesmo cadastro, com pais próprios para os personalizados. */

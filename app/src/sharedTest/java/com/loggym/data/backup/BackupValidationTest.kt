@@ -317,6 +317,13 @@ class BackupValidationTest {
             }
         }
     }
+    /** UX-FB-50: a participação revista em um arquivo que se diz do catálogo v9 não confere. */
+    @Test fun reviewedMusclesDoNotMatchAnOlderCatalog(): Unit = runBlocking {
+        database.withTransaction {
+            assertRejects<IllegalArgumentException>("Exercício nativo diferente do catálogo") {
+                BackupData.validate(db, header().copy(catalog = BackupFormat.catalogHash(9)), "test", names) }
+        }
+    }
     /** UX-FB-21: num nativo, cada campo só pode diferir do catálogo se estiver marcado como alterado. */
     @Test fun nativeFieldsMayDifferOnlyWhenMarkedAsEdited(): Unit = runBlocking {
         database.withTransaction {

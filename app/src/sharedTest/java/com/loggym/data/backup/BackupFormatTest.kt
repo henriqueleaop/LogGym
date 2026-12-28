@@ -70,7 +70,9 @@ class BackupFormatTest {
         assertEquals("fb2b66d7475714292ff68156acaf79aaabd07a4f751599b0e333d1dee7415a00", BackupFormat.catalogHash(7))
         // Calculado à parte, com o código publicado na 1.0.0, antes de separar as características.
         assertEquals("6a5829227423474aed9aa2e13c884f3599ceb0966d39a2f15a666f9f0b4b0a38", BackupFormat.catalogHash(8))
-        assertEquals((1..9).toList(), (1..9).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
+        // Calculado à parte, com o código da 1.1.0 antes da revisão da participação muscular.
+        assertEquals("b5dd01b1d67c10deccc45a883825442706714bc9a338f4cfeacc7e5cfbb6cb01", BackupFormat.catalogHash(9))
+        assertEquals((1..10).toList(), (1..10).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))
         assertEquals(BackupFormat.catalogHash(1), read(rewriteBackupHeader(legacy.toByteArray()) { it }).catalog)

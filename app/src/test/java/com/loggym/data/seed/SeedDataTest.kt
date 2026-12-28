@@ -138,7 +138,7 @@ class SeedDataTest {
     fun `subgrupos mantem a conta de cada grupo principal`() {
         val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
         fun roots(native: NativeExercise) = native.muscles.groups.map(hierarchy::rootOf).toSet().associateWith { hierarchy.contribution(native.muscles, it) }
-        NativeExercises.all.forEach { native ->
+        NativeExercises.all.map { it.asOf(9) }.forEach { native ->
             assertEquals(native.key, roots(native.asOf(6)), roots(native))
             assertEquals(native.key, hierarchy.rootOf(native.asOf(6).primaryGroup), hierarchy.rootOf(native.primaryGroup))
             // Marca-se o grupo ou os subgrupos dele, nunca os dois.
@@ -146,6 +146,34 @@ class SeedDataTest {
         }
         // Nenhum subgrupo fica sem exercício que o trabalhe.
         assertEquals(emptySet<MuscleGroup>(), MuscleGroup.entries.filter { it.parent != null }.toSet() - NativeExercises.available.flatMap { it.muscles.groups }.toSet())
+    }
+
+    /** UX-FB-50: o que tem evidência direta fica preso aqui; o motivo de cada linha está na decisão. */
+    @Test
+    fun `participacao segue os criterios da revisao por evidencia`() {
+        fun factors(key: String) = NativeExercises.byKey.getValue(key).muscles.let { muscles -> muscles.primary to muscles.factors.mapKeys { (it.key as MuscleGroup).name } }
+        val squat = factors("agachamento_livre")
+        assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 100, "ADDUCTORS" to 50), squat)
+        assertEquals(MuscleGroup.LOWER_BACK to mapOf("LOWER_BACK" to 100, "GLUTE_MAX" to 50, "HAMSTRINGS" to 50, "VASTI" to 50), factors("levantamento_terra"))
+        assertEquals(MuscleGroup.CHEST_MID_LOWER to mapOf("CHEST_MID_LOWER" to 100, "TRICEPS_LATERAL_MEDIAL" to 100, "FRONT_DELTS" to 50), factors("paralelas"))
+        val offered = NativeExercises.available
+        fun of(base: String) = offered.filter { it.catalog.parentKey == base }
+        // Sentada, a panturrilha não faz o gastrocnêmio crescer; em pé, os dois crescem.
+        of("panturrilha").forEach { native ->
+            val seated = "sentada" in native.name
+            assertEquals(native.name, if (seated) null else 100, native.muscles.factors[MuscleGroup.GASTROCNEMIUS]); assertEquals(native.name, 100, native.muscles.factors[MuscleGroup.SOLEUS])
+        }
+        assertTrue(of("elevacao_pelvica").all { it.muscles.factors == mapOf(MuscleGroup.GLUTE_MAX to 100) })
+        assertTrue(of("remada").all { MuscleGroup.TRAPS_MID_LOWER in it.muscles.factors && MuscleGroup.REAR_DELTS in it.muscles.factors })
+        // O mesmo movimento com ou sem carga trabalha os mesmos músculos.
+        listOf("paralelas" to "mergulho_nas_paralelas_com_carga", "prancha" to "prancha_com_anilha").forEach { (free, loaded) -> assertEquals(free, factors(free), factors(loaded)) }
+        // Só 1 e 0,5: não há estudo que sustente valores mais finos.
+        assertEquals(setOf(100, 50), offered.flatMap { it.muscles.factors.values }.toSet())
+        // A revisão muda só a participação, e só do que é oferecido.
+        val changed = NativeExercises.all.filter { it.muscles != it.asOf(9).muscles }
+        assertEquals(154, changed.size); assertTrue(changed.none { it.isRetired })
+        NativeExercises.all.forEach { native -> val old = native.asOf(9)
+            assertEquals(native, old.copy(muscleGroups = native.muscleGroups, fullGroups = native.fullGroups)) }
     }
 
     /** O volume dos treinos já feitos depende do equipamento e da execução: nem a v6 nem a v7 mudam o que cada um conta. */
@@ -296,7 +324,7 @@ class SeedDataTest {
     @Test
     fun `subgrupos somam no grupo o mesmo que a classificacao publicada`() {
         val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
-        NativeExercises.available.filter { it.published != null }.forEach { native ->
+        NativeExercises.available.filter { it.published != null }.map { it.asOf(9) }.forEach { native ->
             val old = native.asOf(4)
             com.loggym.domain.model.MuscleGroup.roots.forEach { root ->
                 assertEquals("${native.name}/$root", old.muscles.factors[root] ?: 0, hierarchy.contribution(native.muscles, root) ?: 0)

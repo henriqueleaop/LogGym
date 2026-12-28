@@ -47,7 +47,10 @@ data class NativeExercise(
     val traits: VariationTraits = VariationTraits.NONE,
     /** Tipo publicado até a v8, quando ele dizia a característica ("Baixa supinada"). */
     val typeBeforeTraits: String? = null,
+    /** UX-FB-50: participação publicada nas v7 a v9, antes da revisão por evidência. */
+    val beforeEvidence: Classification? = null,
 ) {
+    data class Classification(val muscleGroups: Set<MuscleGroup>, val fullGroups: Set<MuscleGroup>)
     data class Published(val name: String, val muscleGroups: Set<MuscleGroup>)
     data class Placement(val baseKey: String, val typeKey: String)
     data class Variation(val equipment: Equipment?, val isUnilateral: Boolean, val isAlternating: Boolean)
@@ -57,7 +60,9 @@ data class NativeExercise(
 
     /** Como o exercício era no catálogo [version]. */
     fun asOf(version: Int): NativeExercise {
-        val grouped = if (version >= PARTS_SINCE || beforeParts == null) this else copy(muscleGroups = beforeParts, fullGroups = emptySet())
+        val classified = if (version >= EVIDENCE_SINCE || beforeEvidence == null) this
+            else copy(muscleGroups = beforeEvidence.muscleGroups, fullGroups = beforeEvidence.fullGroups)
+        val grouped = if (version >= PARTS_SINCE || beforeParts == null) classified else classified.copy(muscleGroups = beforeParts, fullGroups = emptySet())
         val named = if (version >= RENAMED_SINCE || published == null) grouped
             else grouped.copy(name = published.name, muscleGroups = published.muscleGroups, fullGroups = emptySet())
         val varied = if (version >= BASES_SINCE || beforeBases == null) named else named.copy(equipment = beforeBases.equipment,
@@ -84,6 +89,7 @@ data class NativeExercise(
         const val PARTS_SINCE = 7
         const val REGROUPED_SINCE = 8
         const val TRAITS_SINCE = 9
+        const val EVIDENCE_SINCE = 10
     }
 }
 
@@ -103,8 +109,9 @@ object NativeExercises {
      * UX-FB-42: a v7 classifica por subgrupos também braços, pernas, trapézio e abdômen.
      * UX-FB-42: a v8 fica só com exercícios de força, reúne os abdominais em um pai e completa os principais que faltavam.
      * UX-FB-48: a v9 separa do tipo a pegada, o pegador, os pés e a altura da polia; nenhuma variação entra ou sai.
+     * UX-FB-50: a v10 revê a participação muscular por evidência; nada mais muda.
      */
-    const val CATALOG_VERSION = 9
+    const val CATALOG_VERSION = 10
 
     private data class Base(val name: String, val mainGroup: MuscleGroup, val aliases: List<String>, val isRetired: Boolean, val traits: Set<TraitKind>)
 
@@ -142,7 +149,7 @@ object NativeExercises {
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
     val all: List<NativeExercise> = run {
-        rows("exercises.tsv", 24).sortedBy { it[13].toInt() }.map { row ->
+        rows("exercises.tsv", 25).sortedBy { it[13].toInt() }.map { row ->
             val base = baseRows.getValue(row[1])
             val type = if (row[2].isEmpty()) VariationType(row[0], row[3]) else VariationType(row[2], typeNames.getValue(row[1] to row[2]))
             val equipment = row[8].takeIf { it.isNotEmpty() }?.let(Equipment::valueOf)
@@ -170,6 +177,7 @@ object NativeExercises {
                 beforeRegroup = row[20].takeIf { it.isNotEmpty() }?.let { NativeExercise.Placement(it, row[21]) },
                 traits = VariationTraits.decode(row[22]),
                 typeBeforeTraits = row[23].ifEmpty { null },
+                beforeEvidence = row[24].takeIf { it.isNotEmpty() }?.let { NativeExercise.Classification(groups(it), fullGroups(it)) },
             )
         }
     }
