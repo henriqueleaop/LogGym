@@ -67,6 +67,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.0.0 | [Versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md), [Configurações e janelas](decisoes/configuracoes-e-janelas.md) | [Versões do plano e ajustes](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) |
 | 1.0.0 | [Exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md) | [Implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md), [lista](implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) | [Aprovação geral](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) |
 | 1.0.0 | [Subgrupos, máquinas, observações e resumo](decisoes/detalhes-do-exercicio-e-resumo.md) | [Implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) | [Homologação aprovada](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) |
+| Sem versão | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
 
 ## Manutenção
 

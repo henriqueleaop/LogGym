@@ -147,6 +147,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - **Gravação:** `AutoBackupPublisher` grava em pasta (temporário, conferência, promoção e retenção) ou em arquivo único (regravação conferida, com cópia íntegra local para reparo). A revisão registrada é a do arquivo.
 - **Agendamento:** `AutoBackupManager` observa dados e configuração e agenda trabalhos únicos ou periódicos no WorkManager, com reconciliação a cada 6 h. A época invalida trabalhos antigos.
 - **Tipo do arquivo (S21):** `BackupFileFormat` define extensão e MIME. Trocar o tipo aumenta a época e marca uma republicação; em arquivo único, só vale junto com o novo destino.
+- **Destino que não responde (UX-FB-44):** só `FileNotFoundException` ou resposta vazia contam como arquivo ausente e, na nuvem, só depois de 24 h e 3 tentativas. O último problema fica no estado local.
 - **Configuração:** DataStore `auto_backup`, local ao aparelho, fora de exportação, undo e restauração.
 
 ## Testes e integração

@@ -441,3 +441,13 @@ UX-FB-42, pedido pelo Henrique em 26/12/2026, na mesma branch dos exercícios pa
 - **Dados:** Room **v15**, backup público **v15** e catálogo **v8**. Arquivos v2–v14 continuam importáveis; versões anteriores do app não abrem o v15.
 - **Versão:** 1.0.0 (versionCode 16). Integrada pelo [PR #12](https://github.com/henriqueleaop/LogGym/pull/12) em 27/12/2026 (merge `8ed5a40`), com a CI aprovada no commit `20e64b5` e merge autorizado pelo Henrique. [Release v1.0.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.0.0) publicada no mesmo dia, com autorização dele, sobre o merge. Na `main`, a primeira execução da CI falhou em dois testes de unidade por concorrência na preparação do teste (`Dispatchers.Main`); a repetição do job no mesmo commit passou.
 - **Verificação:** [registro de implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md). **Homologação humana:** [aprovação geral do Henrique em 27/12/2026](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md).
+
+## Destino do backup, campos de nome e telas vazias
+
+UX-FB-44 a 47, pedidos pelo Henrique em 28/12/2026 depois de usar a 1.0.0. Branch `fix/UX-FB-44-47-backup-e-telas`.
+
+- **Backup automático:** [o destino continua](decisoes/S19-backup-automatico.md#destino-que-não-responde) quando a nuvem falha, com Reconectar e detalhes do problema.
+- **Telas:** [campo de nome em até 3 linhas, nomes em até 2 nas listas e telas vazias com ação](decisoes/telas-vazias-e-nomes.md).
+- **Testes:** corrigida a concorrência que derrubou a CI na `main` em 27/12/2026.
+- **Dados:** sem mudança no Room (v15), no backup (v15) e no catálogo (v8).
+- **Verificação:** [registro de implementação](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md). Sem push, PR ou release.

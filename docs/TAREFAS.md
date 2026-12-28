@@ -319,3 +319,7 @@ UX-FB-30, implementado na branch `feature/UX-FB-30-exercicios-pai-e-variacoes`, 
 ## Subgrupos, máquinas, observações e resumo do treino
 
 UX-FB-42, pedido pelo Henrique em 26/12/2026 e implementado na branch `feature/UX-FB-30-exercicios-pai-e-variacoes`. [Decisão](decisoes/detalhes-do-exercicio-e-resumo.md), [implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) e [homologação aprovada](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md). Integrado pelo PR #12 na 1.0.0.
+
+## Destino do backup, campos de nome e telas vazias
+
+UX-FB-44 a 47, implementados na branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. Decisões: [backup automático](decisoes/S19-backup-automatico.md#destino-que-não-responde) e [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md). [Implementação](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) e [homologação pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md). Integração não autorizada.

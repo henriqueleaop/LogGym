@@ -33,7 +33,7 @@ Marque cada item com OK, Falhou ou Não testado, e anote o que viu.
 | H14 | Durante um treino com "A cada alteração" ligado, registre séries normalmente | O registro não fica lento nem perde valores |
 | H15 | Ajustes, e depois uma série no treino: altere a carga e toque em Salvar; em seguida, em Concluir série | Ajustes não mostra "Concluir séries automaticamente". Salvar guarda a carga e deixa a série pendente; só Concluir série a conclui |
 
-Novos em 27/12/2026, cobertos pela aprovação geral da 1.0.0 pelo Henrique na mesma data, sem resultado por item. Em H10, desde então, "perdeu o acesso" só aparece se o Android não guardar mais a permissão.
+Novos em 27/12/2026, cobertos pela aprovação geral da 1.0.0 pelo Henrique na mesma data, sem resultado por item. Em H10, desde então, "perdeu o acesso" só aparece se o Android não guardar mais a permissão. Desde 28/12/2026, H10 e H16 seguem o [roteiro do destino do backup](HOMOLOGACAO-BACKUP-E-TELAS.md).
 
 | Passo | Como fazer | Esperado |
 | --- | --- | --- |

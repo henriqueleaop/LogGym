@@ -20,6 +20,25 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
+## Implementados, à espera de homologação
+
+Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. [Homologação](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) pendente.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-44 (Henrique) | O destino do backup automático não se perde quando a nuvem falha; Reconectar e detalhes do problema | [Backup automático](decisoes/S19-backup-automatico.md#destino-que-não-responde) |
+| UX-FB-45 (Henrique) | Campo de nome que quebra linha e deixa editar até o fim | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
+| UX-FB-46 (Henrique) | Telas sem dados com desenho, frase e ação | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#telas-vazias) |
+| UX-FB-47, parte 1 (Henrique) | Nomes em até 2 linhas nas listas e na ficha | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
+
+## Aprovados, a implementar
+
+| ID | Entrega |
+| --- | --- |
+| UX-FB-47, parte 2 (Henrique) | Nome curto com uma linha de detalhes |
+| UX-FB-48 (Henrique) | Características da variação: pegada, abertura, pegador, posição do corpo, pés e altura da polia; folhas próprias para trocar variação e exercício |
+| UX-FB-49 (Henrique) | Tela de Exercícios refeita: busca, filtros e variações. Pedido durante a implementação, em 28/12/2026 |
+
 ## Implementados na 1.0.0
 
 Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, contida na seguinte. [Homologação](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) aprovada.
