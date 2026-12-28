@@ -458,5 +458,6 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-48 | Folhas de troca | [ExercisePickerUi](../app/src/main/java/com/loggym/ui/exercises/picker/ExercisePickerUi.kt) |
 | UX-FB-47, parte 2 | Título curto | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt) |
 | UX-FB-49 | Tela de Exercícios | [LibraryFilter](../app/src/main/java/com/loggym/ui/exercises/LibraryFilter.kt), [ExerciseLibraryViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseLibraryViewModelTest.kt) |
+| UX-FB-50 | Participação muscular do catálogo | [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt) |
 
 [Homologação pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).

@@ -42,5 +42,13 @@ Pedidos do Henrique em 28/12/2026, depois de instalar a 1.1.0: [nomes curtos, co
 - **Testes:** 812 de unidade, sem falhas e com os mesmos 3 ignorados; 376 de tela em 411 dp e 376 em 320×640 dp, sem falhas; lint com 0 erros.
 - **Capturas:** claro com fonte 1× em 411 dp e escuro com 1,3× em 320 dp.
 
+## Participação muscular (UX-FB-50)
+
+[Decisão, critérios e fontes](../decisoes/participacao-muscular.md). Catálogo v10, com 154 das 288 variações revistas.
+
+- **Testes:** 816 de unidade, sem falhas e com os mesmos 3 ignorados; 378 de tela em 411 dp e 378 em 320×640 dp (API 37), sem falhas; lint com 0 erros.
+- **Mutações:** tratar a revisão como parte da v9 derrubou 5 testes; devolver o gastrocnêmio à panturrilha sentada derrubou 1.
+- **Atualização:** por cima do catálogo v9, com 202 treinos e 2.949 séries, só mudou a participação de 12 exercícios em uso.
+
 Aparelho físico, TalkBack e revisão do catálogo por profissional dependem da [homologação](../homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
 

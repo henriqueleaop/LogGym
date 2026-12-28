@@ -134,6 +134,8 @@ Concluir abre a tela de resumo. **Concluir** ou Voltar leva ao Início, e **Ver 
 
 ## Classificação do catálogo
 
+> Registro da v7. Desde 28/12/2026 vale a [participação revista por evidência](participacao-muscular.md).
+
 Só as partes novas, nas variações oferecidas. "(1)" marca a participação inteira; as demais valem 0,5. Falta a revisão por profissional de educação física.
 
 | Exercício pai | Partes | Variações |

@@ -38,6 +38,7 @@ Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anteri
 | UX-FB-47, parte 2 (Henrique) | Nome curto com uma linha de detalhes | [Título curto](decisoes/caracteristicas-da-variacao.md#título-curto-com-detalhes) |
 | UX-FB-48 (Henrique) | Pegada, abertura, pegador, posição do corpo, pés e altura da polia; folhas próprias para trocar variação e exercício | [Características](decisoes/caracteristicas-da-variacao.md#características) |
 | UX-FB-49 (Henrique) | Tela de Exercícios refeita: busca, ordem, filtros e variações comuns. Pedido durante a implementação | [Tela de Exercícios](decisoes/caracteristicas-da-variacao.md#tela-de-exercícios) |
+| UX-FB-50 (Henrique) | Participação muscular do catálogo revista por estudos de treino e biomecânica | [Participação muscular](decisoes/participacao-muscular.md) |
 
 ## Implementados na 1.0.0
 

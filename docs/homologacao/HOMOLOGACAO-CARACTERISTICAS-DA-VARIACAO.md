@@ -23,3 +23,4 @@ Esta versão grava o backup em um formato novo. **Guarde antes uma cópia do bac
 | V13 | Num treino em andamento, toque no "i" de um exercício com observação | O texto aparece e some ao tocar fora |
 | V14 | Em Exercícios, toque em "Ver variações" e abra uma | Variações agrupadas pelo exercício pai. O toque abre os detalhes dela |
 | V15 | TalkBack nas folhas de troca e nos filtros | Lê opção, seleção e situação |
+| V16 | Em Estatísticas, compare glúteos, adutores e panturrilhas com o que via antes; abra os detalhes do Agachamento livre | As séries por músculo seguem a [participação revista](../decisoes/participacao-muscular.md). Um exercício cuja participação você editou não muda |

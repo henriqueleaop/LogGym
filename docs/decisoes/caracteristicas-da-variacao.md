@@ -1,6 +1,6 @@
 # Características da variação e tela de Exercícios
 
-UX-FB-47 (parte 2), 48 e 49, pedidos do Henrique em 28/12/2026. O plano da 47 e da 48 foi aprovado por ele na mesma data; a 49 foi pedida durante a implementação. Muda o Room (v16), o backup (v16) e o catálogo (v9).
+UX-FB-47 (parte 2), 48 e 49, pedidos do Henrique em 28/12/2026. O plano da 47 e da 48 foi aprovado por ele na mesma data; a 49 foi pedida durante a implementação. Muda o Room (v16), o backup (v16) e o catálogo (v9; a [v10](participacao-muscular.md) só revê a participação muscular).
 
 ## Problema
 

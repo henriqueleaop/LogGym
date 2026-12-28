@@ -462,6 +462,7 @@ UX-FB-47 (parte 2), 48 e 49, pedidos pelo Henrique em 28/12/2026. Branch `featur
 - **Nomes:** título curto com os detalhes embaixo. O nome digitado não muda.
 - **Tela de Exercícios:** busca, ordem, filtros, variações agrupadas pelo exercício pai e variações comuns para salvar.
 - **Início e treino:** nomes curtos com a cor do treino no Início, onde fica também a ordem dos treinos; observação do exercício atrás de um ícone no treino.
+- **Músculos:** [participação revista](decisoes/participacao-muscular.md) em 154 das 288 variações, com base em estudos.
 - **Dados:** Room **v16**, backup público **v16** e catálogo **v9**. Arquivos v2–v15 continuam importáveis; versões anteriores do app não abrem o v16.
 - **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar.
 - **Verificação:** [registro de implementação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md). Sem push, PR ou release.
