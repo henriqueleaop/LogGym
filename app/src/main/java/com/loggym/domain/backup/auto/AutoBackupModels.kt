@@ -59,8 +59,13 @@ data class BackupRevision(val catalog: Long, val history: Long, val finished: Lo
 enum class AutoBackupFailure {
     /** O sistema não guarda mais a permissão de gravar no destino. */
     ACCESS_LOST,
-    /** Pasta ou arquivo removido. */
+    /**
+     * Pasta ou arquivo removido. Num serviço de nuvem, só depois de confirmado ([AutoBackupRules.failed]): ele também
+     * responde assim quando a conta ou a rede ainda não estão prontas.
+     */
     DESTINATION_MISSING,
+    /** UX-FB-44: o destino não respondeu ou não encontrou o arquivo agora; continua escolhido e é tentado de novo. */
+    UNAVAILABLE,
     /** Há na pasta um arquivo com o nome escolhido que não foi criado pelo backup automático. */
     NAME_TAKEN,
     /** Há um valor inválido em edição; só no backup manual, que salva o que está na tela. */
@@ -83,6 +88,13 @@ data class PendingPublication(
     /** Ausente em marcas anteriores à S21, cujo temporário era sempre o nome final com `.tmp`. */
     val finalName: String? = null,
 )
+
+/** O que o app fazia quando o destino falhou. */
+enum class AutoBackupStep { ACCESS, REPAIR, PREPARE, WRITE }
+
+/** UX-FB-44: causa da última falha, para diagnóstico. Só tipos de erro: nada de endereço, conta ou nome de arquivo. */
+@Serializable
+data class AutoBackupProblem(val at: Long, val step: AutoBackupStep, val failure: AutoBackupFailure, val error: String, val hadPermission: Boolean, val appVersion: String)
 
 /** Estado local do aparelho: nunca entra em exportação, undo ou restauração. */
 @Serializable
@@ -108,6 +120,11 @@ data class AutoBackupState(
     val confirmRestored: Boolean = false,
     /** O tipo do arquivo mudou: falta gravar com a nova extensão, mesmo sem dados novos e em qualquer frequência. */
     val republish: Boolean = false,
+    /** Desde quando e em quantas tentativas automáticas seguidas o destino está indisponível. */
+    val unavailableSince: Long? = null,
+    val unavailableAttempts: Int = 0,
+    /** Continua depois de resolvida, até a próxima falha ou a troca do destino. */
+    val problem: AutoBackupProblem? = null,
 ) {
     val onHold get() = restoring || confirmRestored
 }

@@ -38,7 +38,7 @@ object AutoBackupRules {
         var next = state.copy(config = config)
         if (moved) next = next.copy(published = null, publishedMode = null, publishing = null, currentDocument = null,
             previousDocuments = emptyList(), failure = null, lastAttemptAt = null, lastSuccessAt = null,
-            confirmRestored = false, republish = false)
+            confirmRestored = false, republish = false, unavailableSince = null, unavailableAttempts = 0, problem = null)
         if (moved || toggled || reformatted) next = next.copy(epoch = state.epoch + 1)
         // Treinos finalizados enquanto o modo não estava valendo não disparam envio ao ligá-lo.
         val starts = config.enabled && config.frequency == AutoBackupFrequency.AFTER_WORKOUT &&
@@ -50,6 +50,31 @@ object AutoBackupRules {
         return next
     }
 
+    /** Indisponível há um dia inteiro, em mais de uma tentativa: deixa de ser um tropeço da rede ou da conta. */
+    fun isUnavailableForLong(state: AutoBackupState): Boolean = state.unavailableSince != null &&
+        state.unavailableAttempts >= CONFIRM_ATTEMPTS && (state.lastAttemptAt ?: 0) - state.unavailableSince >= CONFIRM_MILLIS
+
+    /**
+     * Registra uma falha. Uma nuvem que não encontra o arquivo só é dada como sem ele quando isso persiste; até lá, o destino
+     * está indisponível. [counts] é falso num pedido manual, que pode ter sido feito sem internet.
+     */
+    fun failed(state: AutoBackupState, problem: AutoBackupProblem, counts: Boolean): AutoBackupState {
+        val next = state.copy(problem = problem, lastAttemptAt = problem.at)
+        if (problem.failure != AutoBackupFailure.UNAVAILABLE && problem.failure != AutoBackupFailure.DESTINATION_MISSING) return next.copy(failure = problem.failure)
+        val waiting = if (counts) next.copy(unavailableSince = state.unavailableSince ?: problem.at, unavailableAttempts = state.unavailableAttempts + 1) else next
+        val confirmed = problem.failure == AutoBackupFailure.DESTINATION_MISSING &&
+            (state.config.destination?.remote == false || isUnavailableForLong(waiting))
+        return waiting.copy(failure = if (confirmed) AutoBackupFailure.DESTINATION_MISSING else AutoBackupFailure.UNAVAILABLE)
+    }
+
+    /** O mesmo arquivo, autorizado de novo: nada se perde da configuração, e uma gravação confirma o acesso. */
+    fun reconnected(state: AutoBackupState, destination: AutoBackupDestination, current: BackupRevision): AutoBackupState =
+        reconfigure(state, state.config.copy(destination = destination), current).copy(epoch = state.epoch + 1, failure = null, unavailableSince = null, unavailableAttempts = 0,
+            republish = true, confirmRestored = state.confirmRestored, lastSuccessAt = state.lastSuccessAt)
+
+    const val CONFIRM_MILLIS = 24 * 60 * 60 * 1000L
+    const val CONFIRM_ATTEMPTS = 3
+
     /** Antes de restaurar: suspende e invalida o que estiver em andamento. */
     fun restoreStarted(state: AutoBackupState) = state.copy(epoch = state.epoch + 1, restoring = true)
 
@@ -60,7 +85,7 @@ object AutoBackupRules {
 
 enum class AutoBackupStatus {
     DISABLED, NO_DESTINATION, RUNNING, RESTORE_CONFIRMATION, ACCESS_LOST, DESTINATION_MISSING, NAME_TAKEN,
-    FAILED, WAITING_CONNECTION, WAITING_UNMETERED, WAITING_CHARGER, PENDING, UP_TO_DATE,
+    FAILED, UNAVAILABLE, WAITING_CONNECTION, WAITING_UNMETERED, WAITING_CHARGER, PENDING, UP_TO_DATE,
     /** Ligado, mas nenhum arquivo foi gravado neste destino ainda. */
     NOT_YET,
 }
@@ -72,6 +97,7 @@ object AutoBackupStatusRules {
     fun of(state: AutoBackupState, current: BackupRevision?, running: Boolean, device: DeviceConditions): AutoBackupStatus {
         val config = state.config
         val destination = config.destination
+        val failed = if (state.failure == AutoBackupFailure.UNAVAILABLE) AutoBackupStatus.UNAVAILABLE else AutoBackupStatus.FAILED
         return when {
             running -> AutoBackupStatus.RUNNING
             destination == null -> if (config.enabled) AutoBackupStatus.NO_DESTINATION else AutoBackupStatus.DISABLED
@@ -79,15 +105,15 @@ object AutoBackupStatusRules {
             state.failure == AutoBackupFailure.ACCESS_LOST -> AutoBackupStatus.ACCESS_LOST
             state.failure == AutoBackupFailure.DESTINATION_MISSING -> AutoBackupStatus.DESTINATION_MISSING
             state.failure == AutoBackupFailure.NAME_TAKEN -> AutoBackupStatus.NAME_TAKEN
-            !config.enabled -> if (state.failure != null) AutoBackupStatus.FAILED else AutoBackupStatus.DISABLED
+            !config.enabled -> if (state.failure != null) failed else AutoBackupStatus.DISABLED
             current != null && AutoBackupRules.isPending(state, current) -> when {
                 destination.remote && !device.connected -> AutoBackupStatus.WAITING_CONNECTION
                 destination.remote && config.unmeteredOnly && !device.unmetered -> AutoBackupStatus.WAITING_UNMETERED
                 config.chargingOnly && !device.charging -> AutoBackupStatus.WAITING_CHARGER
-                state.failure != null -> AutoBackupStatus.FAILED
+                state.failure != null -> failed
                 else -> AutoBackupStatus.PENDING
             }
-            state.failure != null -> AutoBackupStatus.FAILED
+            state.failure != null -> failed
             state.lastSuccessAt == null -> AutoBackupStatus.NOT_YET
             else -> AutoBackupStatus.UP_TO_DATE
         }

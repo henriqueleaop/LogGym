@@ -35,6 +35,13 @@ class CreateBackupFile : ActivityResultContract<NewBackupFile, Uri?>() {
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent.takeIf { resultCode == android.app.Activity.RESULT_OK }?.data
 }
 
+/** Um arquivo que já existe, aberto perto de onde estava. Qualquer tipo: cada serviço declara o do `.loggym` de um jeito. */
+class OpenBackupFile : ActivityResultContract<String, Uri?>() {
+    override fun createIntent(context: Context, input: String): Intent = ActivityResultContracts.OpenDocument().createIntent(context, arrayOf("*/*"))
+        .addCategory(Intent.CATEGORY_OPENABLE).putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(input))
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent.takeIf { resultCode == android.app.Activity.RESULT_OK }?.data
+}
+
 @Composable
 internal fun BackupModeChoice(selected: BackupMode, enabled: Boolean, onSelect: (BackupMode) -> Unit) {
     Column(Modifier.selectableGroup()) {

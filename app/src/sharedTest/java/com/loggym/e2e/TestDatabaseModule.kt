@@ -68,6 +68,8 @@ object TestDatabaseModule {
     fun provideDestinationResolver(): DestinationResolver = object : DestinationResolver {
         override suspend fun resolve(kind: DestinationKind, uri: String, format: com.loggym.domain.backup.BackupFileFormat) =
             if (uri == FakeDocumentStore.FOLDER) ResolvedDestination.Usable(AutoBackupDestination(kind, uri, "Backups", "", remote = false)) else ResolvedDestination.Refused
+        override suspend fun reconnect(previous: AutoBackupDestination, uri: String) =
+            if (uri == previous.uri) ResolvedDestination.Usable(previous) else ResolvedDestination.DifferentFile
         override fun release(uri: String) = Unit
     }
 

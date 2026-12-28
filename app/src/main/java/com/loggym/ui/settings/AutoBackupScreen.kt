@@ -1,5 +1,6 @@
 package com.loggym.ui.settings
 
+import com.loggym.ui.components.NameField
 import com.loggym.ui.components.SupportedField
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,10 +24,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.FormGroup
+import com.loggym.ui.components.FormHelp
 import com.loggym.ui.components.FormSwitchRow
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
@@ -59,6 +62,9 @@ fun AutoBackupScreen(onBack: () -> Unit, viewModel: AutoBackupViewModel = hiltVi
     }
 }
 
+/** Falhas que escolher de novo o mesmo destino pode resolver. */
+private val RECONNECTABLE = setOf(AutoBackupFailure.ACCESS_LOST, AutoBackupFailure.DESTINATION_MISSING, AutoBackupFailure.UNAVAILABLE)
+
 private enum class OpenDialog { NONE, DESTINATION, NAME, REPLACE }
 
 @Composable
@@ -78,6 +84,7 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
     val file = rememberLauncherForActivityResult(CreateBackupFile()) {
         viewModel.chooseDestination(DestinationKind.FILE, it?.toString(), enableAfterChoice, requestedFormat)
     }
+    val sameFile = rememberLauncherForActivityResult(OpenBackupFile()) { viewModel.reconnect(it?.toString()) }
     val openFile = { name: String, format: BackupFileFormat ->
         requestedFormat = format
         try { file.launch(NewBackupFile(name + format.extension, format)) } catch (_: ActivityNotFoundException) { pickerMissing = true }
@@ -96,8 +103,20 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
                     Button({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
                     OutlinedButton({ dialog = OpenDialog.REPLACE }, enabled = enabled) { Text(stringResource(R.string.auto_backup_replace)) }
                 }
-                else -> if (destination != null) Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+                else -> if (destination != null) {
+                    val broken = overview.state.failure in RECONNECTABLE
+                    if (broken && destination.kind == DestinationKind.FILE) FormHelp(stringResource(R.string.auto_backup_reconnect_help, destination.name))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                        Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+                        if (broken) OutlinedButton({
+                            enableAfterChoice = false; pickerMissing = false
+                            try { if (destination.kind == DestinationKind.FILE) sameFile.launch(destination.uri) else folder.launch(destination.uri.toUri()) }
+                            catch (_: ActivityNotFoundException) { pickerMissing = true }
+                        }, Modifier.testTag("auto-backup-reconnect"), enabled = enabled) { Text(stringResource(R.string.auto_backup_reconnect)) }
+                    }
+                }
             }
+            overview.state.problem?.let { AutoBackupProblemButton(it) }
         }
     }
 
@@ -258,9 +277,7 @@ private fun NameDialog(current: String, format: BackupFileFormat, onDismiss: () 
         withKeyboard = true,
     ) {
         SupportedField(if (name == null) stringResource(R.string.auto_backup_file_name_error) else null, isError = true) {
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag("auto-backup-name"), singleLine = true, isError = name == null,
-                suffix = { Text(format.extension) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
+            NameField(text, { text = it }, Modifier.testTag("auto-backup-name"), suffix = format.extension, isError = name == null, capitalize = false, onDone = save)
         }
     }
 }

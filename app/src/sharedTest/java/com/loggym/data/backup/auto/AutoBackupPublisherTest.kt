@@ -364,6 +364,43 @@ class AutoBackupPublisherTest {
         assertEquals(PublishOutcome.Failed(AutoBackupFailure.DESTINATION_MISSING), run()); assertTrue(pending())
     }
 
+    /** UX-FB-44: numa nuvem, "não encontrado" só vale depois de um dia e três tentativas automáticas; até lá, o destino continua. */
+    @Test fun aCloudDestinationIsOnlyMissingWhenItStaysMissing() = runBlocking {
+        configure(DestinationKind.FILE) { it.copy(destination = it.destination!!.copy(remote = true)) }; edit()
+        assertEquals(PublishOutcome.Published, run()); edit()
+        val saved = documents.files.toMap(); documents.files.clear()
+        repeat(4) {
+            assertEquals(PublishOutcome.Failed(AutoBackupFailure.DESTINATION_MISSING), run())
+            assertEquals("tentativa $it", AutoBackupFailure.UNAVAILABLE, state.failure); assertTrue(pending()); now = now.plusSeconds(3600)
+        }
+        assertEquals(4, state.unavailableAttempts); assertFalse(AutoBackupRules.isUnavailableForLong(state))
+        now = now.plusSeconds(20 * 3600 + 1); assertEquals(PublishOutcome.Failed(AutoBackupFailure.DESTINATION_MISSING), run())
+        assertEquals(AutoBackupFailure.DESTINATION_MISSING, state.failure); assertTrue("continua tentando", pending())
+        documents.files += saved
+        assertEquals(PublishOutcome.Published, run()); assertNull(state.failure); assertNull(state.unavailableSince); assertEquals(0, state.unavailableAttempts)
+
+        // Pedidos manuais, talvez sem internet, não contam para a confirmação.
+        edit(); documents.files.clear()
+        repeat(3) { publisher.publish(manual = true); now = now.plusSeconds(24 * 3600) }
+        assertEquals(AutoBackupFailure.UNAVAILABLE, state.failure); assertNull(state.unavailableSince)
+        // Um dia inteiro com uma tentativa só também não basta.
+        run(); now = now.plusSeconds(25 * 3600); run(); assertEquals(AutoBackupFailure.UNAVAILABLE, state.failure)
+        run(); assertEquals(AutoBackupFailure.DESTINATION_MISSING, state.failure)
+    }
+
+    @Test fun theLastProblemSaysTheCauseWithoutExposingTheDestination() = runBlocking {
+        configure(DestinationKind.FILE); edit()
+        documents.before = { if (it == "write") throw IOException("falha em $FILE") }
+        assertEquals(PublishOutcome.Failed(AutoBackupFailure.WRITE_FAILED), run())
+        val problem = state.problem!!
+        assertEquals(AutoBackupStep.WRITE, problem.step); assertEquals("IOException", problem.error); assertTrue(problem.hadPermission); assertEquals(now.toEpochMilli(), problem.at)
+        assertFalse("$problem", FILE in problem.toString() || "meu.loggym" in problem.toString())
+        documents.before = {}; documents.granted = false; run()
+        assertEquals(AutoBackupStep.ACCESS to false, state.problem!!.let { it.step to it.hadPermission })
+        documents.granted = true; store.update { it.copy(failure = null) }; assertEquals(PublishOutcome.Published, run())
+        assertNotNull("continua disponível para relatar", state.problem)
+    }
+
     /** Trocar destino, desligar ou restaurar com um trabalho parado em cada operação. */
     @Test fun staleWorkNeverRecordsSuccessNorStartsAnotherFile() = runBlocking {
         val changes = mapOf<String, (AutoBackupState) -> AutoBackupState>(

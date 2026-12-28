@@ -35,10 +35,10 @@ internal fun AutoBackupRow(viewModel: AutoBackupViewModel, enabled: Boolean, onC
     if (ui.failed) { LoadError(viewModel::retry); return }
     FormActionRow(stringResource(R.string.auto_backup_title), enabled && overview != null, onConfigure, Modifier.testTag("auto-backup-configure")) {
         if (overview == null) return@FormActionRow
-        val attention = overview.status in ATTENTION
+        val attention = overview.needsAttention
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
             if (attention) Icon(Icons.Filled.Warning, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
-            Text(stringResource(overview.status.labelRes(overview.state.config.enabled)), style = MaterialTheme.typography.bodySmall,
+            Text(overview.statusLabel(), style = MaterialTheme.typography.bodySmall,
                 color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         overview.state.lastSuccessAt?.let {
@@ -54,7 +54,7 @@ internal val AutoBackupOverview.canWriteNow get() =
 @Composable
 internal fun AutoBackupStatusPanel(overview: AutoBackupOverview, message: AutoBackupMessage?) {
     val status = overview.status
-    val attention = status in ATTENTION
+    val attention = overview.needsAttention
     val color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
         Row(Modifier.fillMaxWidth().testTag("auto-backup-status").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
@@ -66,7 +66,7 @@ internal fun AutoBackupStatusPanel(overview: AutoBackupOverview, message: AutoBa
                 else -> Icon(Icons.Filled.Info, null, tint = color)
             }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(status.labelRes(overview.state.config.enabled)), style = MaterialTheme.typography.bodyLarge,
+                Text(overview.statusLabel(), style = MaterialTheme.typography.bodyLarge,
                     color = if (attention) color else MaterialTheme.colorScheme.onSurface)
                 overview.state.lastSuccessAt?.let {
                     Text(stringResource(R.string.auto_backup_last_success, Instant.ofEpochMilli(it).formatSessionDate()),
@@ -75,7 +75,7 @@ internal fun AutoBackupStatusPanel(overview: AutoBackupOverview, message: AutoBa
             }
         }
         // O estado acima já explica sucesso e falhas do destino; aqui entra só o que ele não diz.
-        message?.labelRes(status)?.let {
+        message?.labelRes(status, attention)?.let {
             Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium,
                 color = if (message == AutoBackupMessage.WRITTEN) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
         }
@@ -84,6 +84,15 @@ internal fun AutoBackupStatusPanel(overview: AutoBackupOverview, message: AutoBa
 
 private val ATTENTION = setOf(AutoBackupStatus.NO_DESTINATION, AutoBackupStatus.RESTORE_CONFIRMATION, AutoBackupStatus.ACCESS_LOST,
     AutoBackupStatus.DESTINATION_MISSING, AutoBackupStatus.NAME_TAKEN, AutoBackupStatus.FAILED)
+
+/** Um destino que não respondeu agora é tentado de novo sozinho; só chama a atenção quando isso dura. */
+private val AutoBackupOverview.needsAttention get() = status in ATTENTION || status == AutoBackupStatus.UNAVAILABLE && AutoBackupRules.isUnavailableForLong(state)
+
+@Composable
+private fun AutoBackupOverview.statusLabel(): String =
+    if (status == AutoBackupStatus.UNAVAILABLE) stringResource(if (state.config.enabled) R.string.auto_backup_status_unavailable else R.string.auto_backup_status_unavailable_manual,
+        state.config.destination?.provider?.ifBlank { null } ?: stringResource(R.string.auto_backup_destination_generic))
+    else stringResource(status.labelRes(state.config.enabled))
 
 @StringRes
 private fun AutoBackupStatus.labelRes(enabled: Boolean): Int = when (this) {
@@ -95,6 +104,7 @@ private fun AutoBackupStatus.labelRes(enabled: Boolean): Int = when (this) {
     AutoBackupStatus.DESTINATION_MISSING -> R.string.auto_backup_status_missing
     AutoBackupStatus.NAME_TAKEN -> R.string.auto_backup_status_name_taken
     AutoBackupStatus.FAILED -> if (enabled) R.string.auto_backup_status_failed else R.string.auto_backup_status_failed_manual
+    AutoBackupStatus.UNAVAILABLE -> R.string.auto_backup_status_failed
     AutoBackupStatus.WAITING_CONNECTION -> R.string.auto_backup_status_connection
     AutoBackupStatus.WAITING_UNMETERED -> R.string.auto_backup_status_unmetered
     AutoBackupStatus.WAITING_CHARGER -> R.string.auto_backup_status_charger
@@ -104,12 +114,16 @@ private fun AutoBackupStatus.labelRes(enabled: Boolean): Int = when (this) {
 }
 
 @StringRes
-private fun AutoBackupMessage.labelRes(status: AutoBackupStatus): Int? = when (this) {
-    AutoBackupMessage.WRITTEN -> R.string.auto_backup_written.takeUnless { status == AutoBackupStatus.UP_TO_DATE || status in ATTENTION }
+private fun AutoBackupMessage.labelRes(status: AutoBackupStatus, attention: Boolean): Int? = when (this) {
+    AutoBackupMessage.WRITTEN -> R.string.auto_backup_written.takeUnless { status == AutoBackupStatus.UP_TO_DATE || attention }
     AutoBackupMessage.INVALID_INPUT -> R.string.auto_backup_invalid_input
     AutoBackupMessage.BUSY -> R.string.auto_backup_busy
-    AutoBackupMessage.NOT_WRITTEN -> R.string.auto_backup_status_failed_manual.takeUnless { status in ATTENTION }
+    AutoBackupMessage.NOT_WRITTEN -> R.string.auto_backup_status_failed_manual.takeUnless { attention }
+    // A situação já diz que o destino não respondeu.
+    AutoBackupMessage.UNAVAILABLE -> null
+    AutoBackupMessage.NOT_FOUND -> R.string.auto_backup_not_found.takeUnless { status == AutoBackupStatus.DESTINATION_MISSING }
     AutoBackupMessage.DESTINATION_REFUSED -> R.string.auto_backup_destination_refused
     AutoBackupMessage.WRONG_EXTENSION -> R.string.auto_backup_wrong_extension
+    AutoBackupMessage.DIFFERENT_FILE -> R.string.auto_backup_different_file
     AutoBackupMessage.SAVE_FAILED -> R.string.operation_failed
 }

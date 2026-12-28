@@ -3,6 +3,7 @@ package com.loggym.data.backup.auto
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
+import android.net.Uri
 import androidx.core.net.toUri
 import com.loggym.data.backup.BackupFormat
 import com.loggym.domain.backup.BackupFileFormat
@@ -24,11 +25,15 @@ sealed interface ResolvedDestination {
     /** Não permite gravar, ler de volta e regravar. */
     data object Refused : ResolvedDestination
     data object WrongExtension : ResolvedDestination
+    /** Ao reconectar: outro arquivo, ou um que não é backup do LogGym. */
+    data object DifferentFile : ResolvedDestination
 }
 
 /** Transforma o que veio do seletor do sistema em um destino comprovadamente utilizável, ou nada. */
 interface DestinationResolver {
     suspend fun resolve(kind: DestinationKind, uri: String, format: BackupFileFormat): ResolvedDestination
+    /** O arquivo único de sempre, escolhido de novo: confere pelo nome e pelo conteúdo, sem gravar nada nele. */
+    suspend fun reconnect(previous: AutoBackupDestination, uri: String): ResolvedDestination
     /** Devolve ao sistema a permissão de um destino que não será mais usado. */
     fun release(uri: String)
 }
@@ -51,13 +56,42 @@ class SafDestinationResolver @Inject constructor(
             if (kind == DestinationKind.FOLDER) probeFolder(uri, format) else if (!alreadyHeld) probeFile(uri)
             val shown = if (kind == DestinationKind.FOLDER)
                 DocumentsContract.buildDocumentUriUsingTree(target, DocumentsContract.getTreeDocumentId(target)) else target
-            ResolvedDestination.Usable(AutoBackupDestination(kind, uri, documents.name(shown)?.takeIf { it.isNotBlank() } ?: "LogGym",
+            ResolvedDestination.Usable(AutoBackupDestination(kind, uri, documents.name(shown)?.takeIf { it.isNotBlank() } ?: UNNAMED,
                 provider(target.authority), target.authority !in LOCAL))
         } catch (error: Exception) {
             if (!alreadyHeld) release(uri)
             if (error is CancellationException) throw error
             ResolvedDestination.Refused
         }
+    }
+
+    override suspend fun reconnect(previous: AutoBackupDestination, uri: String): ResolvedDestination = withContext(Dispatchers.IO) {
+        val target = uri.toUri()
+        val alreadyHeld = documents.hasPermission(uri)
+        try {
+            context.contentResolver.takePersistableUriPermission(target, FLAGS)
+            documents.requireAccess(DestinationKind.FILE, uri)
+            val name = documents.name(target).orEmpty()
+            if (previous.name != UNNAMED && name.isNotBlank() && name != previous.name || !isBackup(target)) {
+                if (!alreadyHeld) release(uri)
+                return@withContext ResolvedDestination.DifferentFile
+            }
+            ResolvedDestination.Usable(previous.copy(uri = uri, name = name.ifBlank { previous.name }, provider = provider(target.authority), remote = target.authority !in LOCAL))
+        } catch (error: Exception) {
+            if (!alreadyHeld) release(uri)
+            if (error is CancellationException) throw error
+            ResolvedDestination.Refused
+        }
+    }
+
+    /** Vazio (nenhum backup gravado ainda) ou com o cabeçalho do LogGym; o resto pode ter ficado pela metade numa gravação interrompida. */
+    private fun isBackup(document: Uri): Boolean = (context.contentResolver.openInputStream(document) ?: throw IOException("O destino não abriu o arquivo")).use { input ->
+        val content = java.io.BufferedInputStream(input).apply { mark(1) }
+        if (content.read() == -1) return true
+        content.reset()
+        var found = false
+        try { BackupFormat.read(content, header = { found = true }, row = {}) } catch (error: IOException) { throw error } catch (_: Exception) { }
+        found
     }
 
     override fun release(uri: String) {
@@ -112,6 +146,8 @@ class SafDestinationResolver @Inject constructor(
 
     private companion object {
         const val FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        /** Nome exibido quando o destino não informa um. */
+        const val UNNAMED = "LogGym"
         val LOCAL = setOf("com.android.externalstorage.documents", "com.android.providers.downloads.documents",
             "com.android.providers.media.documents")
     }

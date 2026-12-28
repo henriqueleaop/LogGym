@@ -45,6 +45,8 @@ class AutoBackupManagerTest {
             usable -> ResolvedDestination.Usable(AutoBackupDestination(kind, uri, "Destino", "", false))
             else -> ResolvedDestination.Refused
         }
+        var reconnected: ResolvedDestination? = null
+        override suspend fun reconnect(previous: AutoBackupDestination, uri: String) = reconnected ?: ResolvedDestination.Usable(previous.copy(uri = uri))
         override fun release(uri: String) { released += uri }
     }
     private val time = TestCoroutineScheduler()
@@ -105,9 +107,46 @@ class AutoBackupManagerTest {
         assertEquals(PublishOutcome.Published, publisher.publish(state.epoch))
     }
 
+    /** UX-FB-44: a 1.0.0 dava o destino como removido na primeira resposta vazia, e a pessoa escolhia outro. */
+    @Test fun aHastilyMissingCloudDestinationIsTriedAgainOnOpening() = runBlocking {
+        enable(AutoBackupFrequency.EVERY_CHANGE); publisher.publish(state.epoch); edit()
+        suspend fun reopened(remote: Boolean, since: Long?): AutoBackupFailure? {
+            store.update { it.copy(failure = AutoBackupFailure.DESTINATION_MISSING, unavailableSince = since,
+                config = it.config.copy(destination = it.config.destination!!.copy(remote = remote))) }
+            manager.reconcile(); return state.failure
+        }
+        assertNull(reopened(remote = true, since = null)); assertTrue(scheduler.published.isNotEmpty())
+        assertEquals("já confirmado", AutoBackupFailure.DESTINATION_MISSING, reopened(remote = true, since = 1))
+        assertEquals("pasta do aparelho", AutoBackupFailure.DESTINATION_MISSING, reopened(remote = false, since = null))
+    }
+
+    @Test fun reconnectingKeepsEveryOptionAndWritesAgain() = runBlocking {
+        documents.files["content://a"] = FakeDocumentStore.Content("meu.txt", ByteArray(0))
+        manager.chooseDestination(DestinationKind.FILE, "content://a", enable = true, BackupFileFormat.TXT)
+        manager.configure { it.copy(frequency = AutoBackupFrequency.EVERY_CHANGE, unmeteredOnly = true) }
+        assertEquals(ManualBackupResult.WRITTEN, manual { manager.backupNow() })
+        store.update { it.copy(failure = AutoBackupFailure.ACCESS_LOST, unavailableSince = 1, unavailableAttempts = 9) }
+        val before = state
+        for (refusal in listOf(ResolvedDestination.DifferentFile to DestinationChoice.DIFFERENT_FILE, ResolvedDestination.Refused to DestinationChoice.REFUSED)) {
+            resolver.reconnected = refusal.first; assertEquals(refusal.second, manager.reconnect("content://a")); assertEquals(before, state)
+        }
+        resolver.reconnected = null
+        for (uri in listOf("content://a", "content://b")) {
+            store.update { before.copy(epoch = it.epoch, config = it.config) }; val epoch = state.epoch
+            assertEquals(DestinationChoice.ADOPTED, manager.reconnect(uri))
+            assertEquals(before.config.copy(destination = before.config.destination!!.copy(uri = uri)), state.config)
+            assertNull(state.failure); assertNull(state.unavailableSince); assertEquals(before.lastSuccessAt, state.lastSuccessAt)
+            assertTrue("uma gravação confirma o acesso", AutoBackupRules.isPending(state, revisions.current())); assertEquals(epoch + 1, state.epoch)
+        }
+        assertEquals(listOf("content://a"), resolver.released)
+        // Dados restaurados continuam esperando a autorização da pessoa.
+        store.update { it.copy(confirmRestored = true) }; manager.reconnect("content://c"); assertTrue(state.confirmRestored)
+        enable(AutoBackupFrequency.EVERY_CHANGE); assertEquals("só para arquivo único", DestinationChoice.REFUSED, manager.reconnect("content://a"))
+    }
+
     @Test fun aRefusedWriteIsTriedAgainWithoutThePerson() = runBlocking {
         enable(AutoBackupFrequency.EVERY_CHANGE)
-        documents.before = { if (it == "access") throw DestinationException(AutoBackupFailure.WRITE_FAILED) }
+        documents.before = { if (it == "access") throw DestinationException(AutoBackupFailure.UNAVAILABLE) }
         assertEquals(WorkDecision.RETRY, manager.runScheduled(state.epoch)); assertTrue(AutoBackupRules.canRunAlone(state))
         documents.before = {}
         assertEquals(WorkDecision.DONE, manager.runScheduled(state.epoch)); assertNull(state.failure)
