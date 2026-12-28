@@ -39,6 +39,7 @@ Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anteri
 | UX-FB-48 (Henrique) | Pegada, abertura, pegador, posição do corpo, pés e altura da polia; folhas próprias para trocar variação e exercício | [Características](decisoes/caracteristicas-da-variacao.md#características) |
 | UX-FB-49 (Henrique) | Tela de Exercícios refeita: busca, ordem, filtros e variações comuns. Pedido durante a implementação | [Tela de Exercícios](decisoes/caracteristicas-da-variacao.md#tela-de-exercícios) |
 | UX-FB-50 (Henrique) | Participação muscular do catálogo revista por estudos de treino e biomecânica | [Participação muscular](decisoes/participacao-muscular.md) |
+| UX-FB-51 (Henrique) | Folha de troca nas linhas do cadastro, com a participação à vista e editável; filtros da lista de exercícios em uma linha | [Participação na troca](decisoes/caracteristicas-da-variacao.md#participação-na-troca), [Tela de Exercícios](decisoes/caracteristicas-da-variacao.md#tela-de-exercícios) |
 
 ## Implementados na 1.0.0
 

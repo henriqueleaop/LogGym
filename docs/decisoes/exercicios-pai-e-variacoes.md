@@ -32,7 +32,7 @@ O registro do Rhuan previa pais mais estreitos (Supino reto, Supino inclinado) e
 1. A lista mostra só pais. A busca usa também o nome e os apelidos das variações: "rosca martelo" traz Rosca com Martelo já escolhido.
 2. Uma folha reúne variações salvas, tipo, equipamento, execução, participação e situação; a meta é a [segunda etapa](detalhes-do-exercicio-e-resumo.md#folha-em-duas-etapas), desde 27/12/2026. Nada é gravado até confirmar.
 3. "Criar outra" aceita um tipo com nome livre.
-4. A participação só é editável na folha quando a variação é nova. Mudar uma existente alteraria as estatísticas dela e fica na biblioteca.
+4. A participação só é editável na folha quando a variação é nova. *Substituído em 28/12/2026: [também vale para uma existente](caracteristicas-da-variacao.md#participação-na-troca).*
 5. **Trocar variação** abre a folha no pai atual. Valem as regras da troca de exercício: mesma meta no mesmo tipo de registro, e séries concluídas ficam na variação original.
 6. No histórico, a escolha é a mesma, sem a meta.
 

@@ -1,6 +1,6 @@
 # Características da variação e tela de Exercícios
 
-UX-FB-47 (parte 2), 48 e 49, pedidos do Henrique em 28/12/2026. O plano da 47 e da 48 foi aprovado por ele na mesma data; a 49 foi pedida durante a implementação. Muda o Room (v16), o backup (v16) e o catálogo (v9; a [v10](participacao-muscular.md) só revê a participação muscular).
+UX-FB-47 (parte 2), 48 e 49, pedidos do Henrique em 28/12/2026. O plano da 47 e da 48 foi aprovado por ele na mesma data; a 49 foi pedida durante a implementação. Muda o Room (v16), o backup (v16) e o catálogo (v9; as [v10 e v11](participacao-muscular.md) só reveem a participação muscular).
 
 ## Problema
 
@@ -19,7 +19,7 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 
 - Todas são **opcionais** e no máximo uma de cada. As pertinentes ficam à vista; **Mais características** libera as outras.
 - **Cada combinação é uma variação**, com histórico, recordes e evolução próprios.
-- **Não informado é diferente de qualquer opção.** O app não supõe "pronada". Tocar na opção marcada volta a não informado.
+- **Não informado é diferente de qualquer opção.** O app não supõe "pronada". "Não informado" é a primeira opção de cada linha.
 - **Completar uma variação já treinada mantém o histórico nela.** Em Editar exercício, a Cavalinho com apoio pode virar "Aberta · Pronada", e a semipronada nasce como outra. Se a combinação já existir, o app avisa e não junta as duas.
 - A participação muscular sugerida vem da variação mais parecida e pode ser editada. O app não deduz músculo pela pegada.
 
@@ -27,10 +27,21 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 
 | Folha | Conteúdo |
 | --- | --- |
-| Trocar variação | A atual marcada; as já feitas do mesmo exercício, com a última carga; e **Ajustar**, com as características preenchidas pela atual |
+| Trocar variação | A atual marcada; as já feitas do mesmo exercício, com a última carga; **Como é feito**, com as opções preenchidas pela atual; e a participação muscular |
 | Trocar exercício | Busca e, abaixo, exercícios do mesmo músculo principal, com os já treinados primeiro. O exercício atual não aparece |
 
-O nome e a situação ("Já treinada" ou "Variação nova") ficam fixos acima do botão. Não dá para trocar uma variação por ela mesma. As regras da troca não mudam: a meta segue no mesmo tipo de registro, e séries concluídas ficam na variação original.
+O nome e a situação ("Já treinada" ou "Variação nova") ficam fixos acima do botão. Não dá para trocar uma variação por ela mesma; nela, só a participação pode mudar. As regras da troca não mudam: a meta segue no mesmo tipo de registro, e séries concluídas ficam na variação original.
+
+### Participação na troca
+
+UX-FB-51, pedido do Henrique em 28/12/2026, ao homologar a 1.1.0: "melhore a parte de participação muscular na troca de variação".
+
+- **Mesmas linhas do cadastro.** Tipo, equipamento, características e execução usam as linhas de Editar exercício, cada uma com o valor atual. Antes eram grupos de caixinhas, com as mesmas informações repetidas no alto e no rodapé.
+- **Participação sempre à vista**, músculo por músculo, com o principal primeiro. Ao mudar uma opção, a linha que ficou diferente mostra o valor da variação que sai ("Antes: 1").
+- **Editar vale para qualquer variação**, nova ou existente. Numa existente, a folha avisa que a mudança vale para todos os treinos dela, inclusive os já feitos.
+- **Na atual, dá para mudar só a participação:** o botão vira **Salvar participação**. O exercício, a meta e as séries do treino em andamento não mudam.
+- Um exercício do catálogo continua sendo do catálogo, só com a participação da pessoa, que as atualizações não desfazem.
+- O que foi digitado para uma variação não passa para outra já existente.
 
 ## Título curto com detalhes
 
@@ -46,10 +57,10 @@ O nome e a situação ("Já treinada" ou "Variação nova") ficam fixos acima do
 ## Tela de Exercícios
 
 - **Busca:** campo com botão de limpar. Entende características e nomes usados na academia, como semipronado, triângulo, peito apoiado e polia baixa.
-- **Ordem:** nome, treinados recentemente ou mais treinados.
-- **Filtros:** músculo, equipamento, já treinados, salvos e criados por mim. Eles se somam, mostram quantos exercícios restaram e saem juntos em **Limpar filtros**, que mantém a ordem.
+- **Ordem:** nome, treinados recentemente ou mais treinados, à direita da contagem.
+- **Filtros:** uma linha com três campos: **Músculo**, **Equipamento** e **Mostrar**. O subgrupo só aparece depois do músculo. Em Mostrar ficam a lista por variação e os recortes já treinados, com variação salva e criados por mim. Eles se somam, e cada um sai no próprio "X". Substitui as duas fileiras de caixinhas da primeira versão, a pedido do Henrique em 28/12/2026 (UX-FB-51). A escolha de exercício e as Estatísticas usam os mesmos campos.
 - **Dentro de um exercício:** variações por treino mais recente, com a última carga, e **Variações comuns**, que podem ser salvas sem passar por um treino.
-- **Ver variações:** lista as variações da pessoa agrupadas pelo exercício pai, que fica no topo enquanto elas passam. Os filtros valem para cada variação, e um pai sem nenhuma não aparece. O toque abre os detalhes da variação. Pedido do Henrique em 28/12/2026.
+- **Variações**, em **Mostrar:** lista as variações da pessoa agrupadas pelo exercício pai, que fica no topo enquanto elas passam. Os filtros valem para cada variação, e um pai sem nenhuma não aparece. O toque abre os detalhes da variação. Pedido do Henrique em 28/12/2026.
 - A última carga é a melhor série do treino concluído mais recente. O treino em andamento não conta.
 
 ## Ajustes depois do primeiro uso

@@ -139,7 +139,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | Sem versão definida | v13 | v13 | Versões do plano, os sete dias de início da semana e ordem dos treinos; arquivos anteriores começam com uma versão do plano ativo |
 | Sem versão definida | v14 | v14 | Exercícios pai e variações, catálogo v6; o arquivo leva só os exercícios gravados |
 | Sem versão definida | v15 | v15 | Observação do exercício pai (`exercise_base_notes`), detalhes da máquina e catálogo v8, com mais subgrupos e só exercícios de força |
-| 1.1.0 | v16 | v16 | Características da variação (`exercises.traits`) e catálogo v10, com a [participação muscular revista](decisoes/participacao-muscular.md) |
+| 1.1.0 | v16 | v16 | Características da variação (`exercises.traits`) e catálogo v11, com a [participação muscular revista](decisoes/participacao-muscular.md) |
 
 - [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→16, sem fallback destrutivo.
 - [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v16 e importa v2–v16 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; exercícios de v2–v13 por `ExerciseBaseConversion`, a mesma regra da 13→14; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.

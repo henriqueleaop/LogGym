@@ -50,5 +50,21 @@ Pedidos do Henrique em 28/12/2026, depois de instalar a 1.1.0: [nomes curtos, co
 - **Mutações:** tratar a revisão como parte da v9 derrubou 5 testes; devolver o gastrocnêmio à panturrilha sentada derrubou 1.
 - **Atualização:** por cima do catálogo v9, com 202 treinos e 2.949 séries, só mudou a participação de 12 exercícios em uso.
 
+### Correção da revisão (catálogo v11)
+
+O Henrique apontou erros na v10: reto femoral no leg press e remada aberta com mais dorsais que parte superior das costas. A v11 corrigiu 72 variações: leg press, afundos, remadas, barra fixa, terra, extensão lombar, tríceps testa e roscas. Na massa de dados dele, seis exercícios mudaram, e as demais tabelas ficaram iguais.
+
+## Participação na troca e filtros em uma linha (UX-FB-51)
+
+[Folha de troca](../decisoes/caracteristicas-da-variacao.md#participação-na-troca) e [tela de Exercícios](../decisoes/caracteristicas-da-variacao.md#tela-de-exercícios). Sem mudança no Room nem no formato do backup.
+
+- **Mesmas linhas:** `VariationRows` passa a servir o cadastro e a escolha; as caixinhas antigas saíram.
+- **Participação:** `ParticipationGroup` mostra e edita. `ExerciseChoice.Existing` leva a participação nova, e `VariationStore` a grava na mesma transação da troca. Num nativo, os campos ficam marcados como alterados, então a sincronização do catálogo não os desfaz.
+- **Na própria variação**, o treino em andamento e o histórico mantêm o mesmo item, com as mesmas séries.
+- **Filtros:** `MuscleGroupFilters` é usado na lista, na escolha de exercício e nas Estatísticas.
+- **Testes JVM e lint:** 819 casos, 0 falhas, 0 erros e 3 ignorados; lint com 0 erros e 28 avisos.
+- **Testes de tela (320 e 411 dp):** na execução completa, 378 de 380 passaram em cada tamanho. As duas falhas eram expectativas antigas dos testes: esperar a contagem no alto da lista já rolada, o rótulo "Halteres", hoje "Dois halteres", e o texto do rodapé de uma variação que já está no treino. Corrigidas, as duas classes passaram inteiras (24 de 24) nos dois tamanhos. A suíte completa não foi repetida depois disso; no app, só saíram um texto e imports sem uso.
+- **Mutações:** quatro, todas detectadas e desfeitas: tratar a v11 como parte da v10, não marcar a participação do nativo, levar o que foi digitado para outra variação e recriar o item ao mudar só a participação.
+
 Aparelho físico, TalkBack e revisão do catálogo por profissional dependem da [homologação](../homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
 
