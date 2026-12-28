@@ -117,7 +117,7 @@ private fun ExerciseRow(row: ExerciseStanding, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag("standing-${row.exerciseId}")
         .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
         Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-            Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            com.loggym.ui.components.ExerciseNameText(row.name, Modifier.weight(1f))
             Text(recordValue(row.bestMark, row.bestDurationSeconds), style = MaterialTheme.typography.titleMedium)
         }
         val since = row.sessionsSinceRecord

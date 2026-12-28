@@ -65,6 +65,6 @@ fun NameDialog(title: String, label: String, name: String, showBlankError: Boole
     withKeyboard = true,
 ) {
     SupportedField(if (showBlankError) stringResource(R.string.ui_informe_um_nome) else null, isError = true) {
-        OutlinedTextField(name, onNameChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, isError = showBlankError)
+        NameField(name, onNameChange, label = label, isError = showBlankError, onDone = onConfirm)
     }
 }

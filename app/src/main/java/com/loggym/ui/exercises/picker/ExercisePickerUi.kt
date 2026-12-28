@@ -243,8 +243,7 @@ private fun TypeChoice(options: VariationOptions, form: VariationForm, newType: 
         }
     }
     if (newType != null) SupportedField(stringResource(R.string.picker_new_type_hint)) {
-        OutlinedTextField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) }, Modifier.fillMaxWidth().testTag("variation-type-name"),
-            label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true)
+        NameField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) }, Modifier.testTag("variation-type-name"), label = stringResource(R.string.picker_new_type_name))
     }
 }
 

@@ -131,8 +131,8 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
             confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::saveBaseName, enabled = !busy) },
             dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog) }, withKeyboard = true) {
             SupportedField(current.error?.let { stringResource(if (it == ExerciseDialog.RenameBase.Error.BLANK) R.string.ui_informe_um_nome else R.string.base_name_taken) }, isError = true) {
-                OutlinedTextField(current.name, viewModel::onBaseNameChange, Modifier.fillMaxWidth().testTag("base-name"), label = { Text(stringResource(R.string.ui_nome)) },
-                    singleLine = true, isError = current.error != null)
+                NameField(current.name, viewModel::onBaseNameChange, Modifier.testTag("base-name"), label = stringResource(R.string.ui_nome),
+                    isError = current.error != null, onDone = { if (!busy) viewModel.saveBaseName() })
             }
         }
         null -> Unit
@@ -145,7 +145,7 @@ private fun ExerciseRow(exercise: Exercise, lastTrained: Instant?, enabled: Bool
     val resources = LocalResources.current
     ListItem(
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-        headlineContent = { Text(exercise.name) },
+        headlineContent = { ExerciseNameText(exercise.name, style = MaterialTheme.typography.bodyLarge) },
         supportingContent = {
             Column {
                 ExerciseSubtitle(exercise)

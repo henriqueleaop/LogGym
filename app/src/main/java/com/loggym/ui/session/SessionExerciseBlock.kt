@@ -188,9 +188,8 @@ internal fun SessionExerciseBlock(
                             tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(exercise.name, Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
-                            fontWeight = FontWeight.Medium)
+                        com.loggym.ui.components.ExerciseNameText(exercise.name, Modifier.semantics { heading() },
+                            MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium))
                         Text(
                             resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
                                 formatRest(exercise.target.rest.seconds)),

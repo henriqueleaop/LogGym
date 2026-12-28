@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.ui.components.NameField
 import com.loggym.ui.util.sortedByLabel
 import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.platform.testTag
@@ -84,7 +85,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
     library: ExerciseLibrary = ExerciseLibrary(), conflict: Exercise? = null, onBase: (ExerciseSearch.BaseMatch?) -> Unit = {}) {
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
         if (isNative) FormHelp(stringResource(R.string.exercise_native_hint))
-        NameField(editor, onChange)
+        ExerciseNameField(editor, onChange)
         FormGroup(stringResource(R.string.exercise_section_setup)) {
             BaseFields(editor, library, isNative, conflict, onChange, onBase)
             FormDropdownRow(stringResource(R.string.exercise_tracking),
@@ -111,7 +112,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
 }
 
 @Composable
-private fun NameField(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+private fun ExerciseNameField(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
     val error = when (editor.error) {
         EditorError.BLANK_NAME -> R.string.ui_informe_um_nome
         EditorError.DUPLICATE_NAME -> R.string.ui_ja_existe_um_exercicio_com_esse_nome
@@ -120,8 +121,8 @@ private fun NameField(editor: ExerciseEditorState, onChange: ((ExerciseEditorSta
         else -> null
     }
     SupportedField(error?.let { stringResource(it) }, isError = true) {
-        OutlinedTextField(editor.name, { value -> onChange { it.copy(name = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_nome)) },
-            placeholder = { Text(stringResource(R.string.exercise_name_example)) }, singleLine = true, isError = error != null)
+        NameField(editor.name, { value -> onChange { it.copy(name = value) } }, label = stringResource(R.string.ui_nome),
+            placeholder = stringResource(R.string.exercise_name_example), isError = error != null)
     }
 }
 
@@ -162,8 +163,8 @@ private fun VariationField(options: VariationOptions, editor: ExerciseEditorStat
         "exercise-variation-detail", { "variation-detail-${it.id}" }) { type -> onChange { it.copy(type = type) } }
     editor.newType?.let { text ->
         SupportedField(stringResource(R.string.picker_new_type_hint), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)) {
-            OutlinedTextField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } }, Modifier.fillMaxWidth().testTag("variation-type-name"),
-                label = { Text(stringResource(R.string.picker_new_type_name)) }, singleLine = true)
+            NameField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } }, Modifier.testTag("variation-type-name"),
+                label = stringResource(R.string.picker_new_type_name))
         }
     }
 }
