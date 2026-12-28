@@ -16,9 +16,7 @@ import com.loggym.domain.model.ExerciseTraining
 import com.loggym.domain.model.LastSet
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.CustomMuscleGroupId
-import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleParticipations
-import com.loggym.domain.model.NativeField
 import com.loggym.domain.model.VariationType
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
@@ -198,17 +196,6 @@ class ExerciseRepositoryImpl @Inject constructor(
         muscleGroups = draft.muscles.factors, primaryGroup = draft.muscles.primary, isUnilateral = draft.isUnilateral,
         isAlternating = draft.isAlternating, equipment = draft.equipment, traits = draft.traits ?: traits,
         userNote = if (draft.note == null) userNote else draft.note.userNote())
-
-    private fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
-        if (before.name != after.name) add(NativeField.NAME)
-        if (before.description != after.description) add(NativeField.DESCRIPTION)
-        if (before.equipment != after.equipment) add(NativeField.EQUIPMENT)
-        if (before.isUnilateral != after.isUnilateral || before.isAlternating != after.isAlternating) add(NativeField.EXECUTION)
-        if (before.traits != after.traits) add(NativeField.TRAITS)
-        if (before.muscles != after.muscles) add(NativeField.MUSCLES)
-        // Mudar só um fator não tira a variação do filtro da família.
-        if (before.muscles.groups != after.muscles.groups || before.muscles.primary != after.muscles.primary) add(NativeField.CLASSIFICATION)
-    }
 
     override suspend fun updateUserNote(exerciseId: Long, note: String?) = coordinator.write {
         exerciseDao.updateUserNote(exerciseId, note.userNote())

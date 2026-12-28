@@ -9,6 +9,7 @@ import com.loggym.data.local.fixedClock
 import com.loggym.data.local.inMemoryDatabase
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.model.*
+import com.loggym.domain.logic.SetValues
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.SaveExerciseResult
 import kotlinx.coroutines.flow.first
@@ -77,6 +78,36 @@ class VariationRepositoryTest {
         plans.addExerciseToWorkout(workout, ExerciseChoice.New(draft.copy(muscles = custom)), target)
         assertEquals(custom, rows().single().muscles)
         assertEquals(native.combination, rows().single().combination)
+        // Continua o nativo, só com a participação da pessoa.
+        assertEquals("rosca_martelo", rows().single().nativeKey)
+        assertEquals(setOf(NativeField.MUSCLES, NativeField.CLASSIFICATION), rows().single().overrides)
+    }
+
+    /** UX-FB-51: a participação muda na troca, junto com ela, e o catálogo não a desfaz. */
+    @Test fun `participacao de uma existente muda na escolha e continua depois de atualizar o catalogo`() = runTest {
+        val session = startSession()
+        val native = com.loggym.data.seed.NativeExercises.byKey.getValue("rosca_martelo")
+        val draft = VariationDraft(native.catalog.parentKey, native.catalog.type, native.equipment, native.isUnilateral, native.isAlternating, native.trackingType, native.muscles)
+        val item = sessions.addExerciseToSession(session, ExerciseChoice.New(draft), target)!!
+        val before = sessions.observeDraft().first()!!.added().single()
+        sessions.saveSetAndSetCompleted(before.sets.first().id, SetValues(14.0, 9), true)
+        val row = rows().single()
+        // Na própria variação, o treino em andamento não perde nada: mesmo item, mesmas séries.
+        assertEquals(item, sessions.replaceSessionExercise(session, item, ExerciseChoice.Existing(row.id, muscles = custom), target))
+        val after = sessions.observeDraft().first()!!.added().single()
+        assertEquals(before.sets.map { it.id }, after.sets.map { it.id }); assertTrue(after.sets.first().isCompleted); assertEquals(14.0, after.sets.first().weightKg)
+        NativeCatalogSync.sync(database.openHelper.writableDatabase)
+        assertEquals(custom, rows().single().muscles); assertEquals(row.name to row.nativeKey, rows().single().let { it.name to it.nativeKey })
+        // Um grupo que não existe não entra, e nada muda.
+        val missing = MuscleParticipations.of(CustomMuscleGroupId.new())
+        assertRejects<IllegalArgumentException>("Grupo muscular indisponível") {
+            sessions.replaceSessionExercise(session, item, ExerciseChoice.Existing(row.id, muscles = missing), target) }
+        assertEquals(custom, rows().single().muscles)
+        // No histórico, corrigir só a participação também mantém o item.
+        sessions.finishSession(session)
+        assertTrue(sessions.replaceCompletedExercise(item, ExerciseChoice.Existing(row.id, muscles = native.muscles)))
+        assertEquals(native.muscles, rows().single().muscles)
+        assertEquals(1, sessions.observeSession(session).first()!!.added().size)
     }
 
     @Test fun `equipamento, execucao e tipo diferentes tem historicos separados`() = runTest {

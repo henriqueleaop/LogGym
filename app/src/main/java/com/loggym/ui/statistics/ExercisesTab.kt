@@ -22,13 +22,12 @@ import com.loggym.domain.logic.PlanStatus
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.ui.components.ChoiceDialog
 import com.loggym.ui.components.ClearMissingGroup
+import com.loggym.ui.components.MuscleGroupFilters
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.ClearableFilterChip
-import com.loggym.ui.components.LocalMuscleGroups
 import com.loggym.ui.components.SortMenu
 import com.loggym.ui.components.label
 import com.loggym.ui.components.optionLabel
-import com.loggym.ui.components.rememberMuscleGroupOptions
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import com.loggym.ui.util.recordValue
@@ -74,28 +73,19 @@ private fun ExerciseFilters(state: StatisticsUiState, onGroup: (MuscleGroupId?) 
     val selected = state.group
     val used = state.exerciseGroups
     ClearMissingGroup(selected) { onGroup(null) }
-    val hierarchy = LocalMuscleGroups.current.hierarchy
-    val options = rememberMuscleGroupOptions(used)
-    val root = selected?.let(hierarchy::rootOf)
-    val subgroups = options.firstOrNull { it.group == root }?.subgroups.orEmpty().filter { it in used || it == selected }
     val plan = state.planFilter
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val close = { open = null }
-    val groupTitle = stringResource(R.string.exercises_filter_group)
-    val subgroupTitle = stringResource(R.string.exercises_filter_subgroup)
     val planTitle = stringResource(R.string.exercises_filter_plan)
     val workoutTitle = stringResource(R.string.history_filter_workout)
     @Composable fun chip(name: String, title: String, value: String?, onClear: () -> Unit) =
         ClearableFilterChip("statistics-$name", title, value, stringResource(R.string.filter_clear, title), { open = name }, onClear)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        chip("group", groupTitle, root?.label()) { onGroup(null) }
-        if (root != null && subgroups.isNotEmpty()) chip("subgroup", subgroupTitle, selected.takeIf { it != root }?.label()) { onGroup(root) }
+        MuscleGroupFilters("statistics", selected, used, onGroup)
         if (state.planOptions.isNotEmpty()) chip("plan", planTitle, plan?.label()) { onPlan(null) }
         if (plan != null) chip("workout", workoutTitle, state.workoutFilter?.name?.ifEmpty { stringResource(R.string.exercises_workout_unnamed) }) { onWorkout(null) }
     }
     when (open) {
-        "group" -> ChoiceDialog(groupTitle, options.map { it.group }.filter { it in used }.map { it to it.optionLabel() }, root, close) { close(); onGroup(it) }
-        "subgroup" -> ChoiceDialog(subgroupTitle, subgroups.map { it to it.optionLabel() }, selected.takeIf { it != root }, close) { close(); onGroup(it ?: root) }
         "plan" -> ChoiceDialog(planTitle, state.planOptions.map { it.key to it.optionLabel() }, plan?.key, close) { close(); onPlan(it) }
         "workout" -> ChoiceDialog(workoutTitle, plan?.workouts.orEmpty().map { it.key to it.name.ifEmpty { stringResource(R.string.exercises_workout_unnamed) } },
             state.workoutFilter?.key, close) { close(); onWorkout(it) }

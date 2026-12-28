@@ -1,6 +1,5 @@
 package com.loggym.ui.exercises.picker
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import com.loggym.ui.util.sortedByEquipment
 import androidx.compose.foundation.layout.*
@@ -9,7 +8,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,52 +35,6 @@ internal val equipmentGroups: List<Pair<Int, List<Equipment>>> = listOf(
 
 @Composable
 private fun Iterable<Equipment>.alphabetical(): List<Equipment> = LocalResources.current.let { resources -> sortedByEquipment { resources.getString(it.labelRes()) } }
-
-/** Título de um grupo de opções, com a ação dele na mesma linha: o que é ação nunca se mistura com o que é escolha. Sem largura para os dois, a ação desce. */
-@Composable
-internal fun ChoiceHeader(title: Int, action: Int? = null, actionTag: String = "", info: String? = null, actionIcon: ImageVector? = null, onAction: () -> Unit = {}) =
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(title), Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-            if (info != null) InfoTip(stringResource(title), info)
-        }
-        if (action != null) TextButton(onAction, Modifier.testTag(actionTag), contentPadding = PaddingValues(horizontal = 8.dp)) {
-            if (actionIcon != null) { Icon(actionIcon, contentDescription = null, Modifier.size(18.dp)); Spacer(Modifier.width(LogGymSpacing.extraSmall)) }
-            Text(stringResource(action))
-        }
-    }
-
-/**
- * Equipamentos sugeridos em [common], mais o escolhido, e a lista completa em "Ver todos". Uma máquina abre os detalhes dela.
- */
-@Composable
-internal fun EquipmentChoice(selected: Equipment?, common: List<Equipment?>, tag: String, loaded: Boolean, bilateral: Boolean,
-    onSelect: (Equipment?) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val family = selected?.family
-    // Quem foi escolhido em "Ver todos" continua à mão depois de desmarcado.
-    val shown = remember(common) { LinkedHashSet(common) }.apply { if (family != null) add(family) }.toList()
-    Column {
-        ChoiceHeader(R.string.equipment_title, R.string.equipment_all, "$tag-all", info = when (selected.takeIf { loaded }) {
-            Equipment.DUMBBELLS -> stringResource(R.string.equipment_dumbbells_hint)
-            Equipment.CABLES -> stringResource(R.string.equipment_cables_hint)
-            else -> null
-        }) { choosing = true }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // "Não informado" não é um equipamento: fica no fim.
-            (shown.filterNotNull().alphabetical() + shown.filter { it == null }).forEach { option ->
-                ChoiceChip(option == family, { if (option != family) onSelect(option) },
-                    label = { Text(stringResource(option?.labelRes() ?: R.string.picker_no_equipment)) }, modifier = Modifier.testTag("$tag-${option?.key ?: "none"}"))
-            }
-        }
-        // Num exercício de tempo não há carga a detalhar; o que já foi informado continua visível.
-        if (selected != null && selected.isMachine && (loaded || selected != Equipment.MACHINE)) MachineDetails(selected, tag, bilateral, onSelect)
-    }
-    if (choosing) EquipmentDialog(family, tag, allowsNone = null in common, onDismiss = { choosing = false }) { option ->
-        choosing = false
-        if (option != family) onSelect(option)
-    }
-}
 
 /** Chave com a explicação no "i", para a linha ter só o nome. */
 @Composable
@@ -136,6 +88,3 @@ internal fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Bool
             }
         }
     }
-
-@Composable
-internal fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -197,10 +197,10 @@ class StatisticsTabsFlowTest {
         compose.pressBackWhenWindowFocused()
         // A mesma linha continua à vista, com o grupo e a ordem escolhidos.
         compose.awaitTag(last); compose.onNodeWithTag(last).assertIsDisplayed()
-        scrollTo("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Grupo muscular: Quadríceps"))
+        scrollTo("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Músculo: Quadríceps"))
         scrollTo("statistics-order"); compose.onNodeWithTag("statistics-order").assert(hasContentDescription("Ordenar por: Há mais tempo sem recorde"))
         compose.activityRule.scenario.recreate()
-        compose.awaitTag("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Grupo muscular: Quadríceps"))
+        compose.awaitTag("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Músculo: Quadríceps"))
     }
 
     @Test fun musclesAreSortedAndFollowTheChosenDates() {
@@ -393,7 +393,7 @@ class StatisticsTabsFlowTest {
         choose("statistics-group", "Costas"); compose.waitForNode("Nenhum exercício feito com estes filtros."); capture("72-vazio")
         scrollTo("statistics-group"); compose.onNodeWithTag("statistics-group-clear").performClick(); awaitRows(press to true, row to false)
         compose.onNodeWithTag("history-filter-dialog").assertDoesNotExist()
-        compose.onNodeWithTag("statistics-group").assert(hasText("Grupo muscular"))
+        compose.onNodeWithTag("statistics-group").assert(hasText("Músculo"))
         compose.onNodeWithTag("statistics-workout-clear").performClick(); awaitRows(row to true, curl to false)
         // O Push do plano inativo não se mistura com o do ativo.
         choose("statistics-plan", "Plano antigo"); awaitRows(curl to true, press to false)

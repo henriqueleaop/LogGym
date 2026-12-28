@@ -1,59 +1,8 @@
 package com.loggym.ui.exercises.picker
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import com.loggym.R
-import com.loggym.domain.logic.VariationForm
-import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationTrait
-import com.loggym.domain.model.VariationTraits
-import com.loggym.ui.components.ChoiceChip
-
-/** UX-FB-48: as características que combinam com o exercício ficam à vista; as outras, em "Mais características". */
-@Composable
-internal fun TraitChoice(options: VariationOptions, form: VariationForm, onChange: (VariationTraits) -> Unit) {
-    val main = options.mainTraitKinds(form)
-    val more = options.traitKinds(form) - main.toSet()
-    var open by rememberSaveable(options.base.key) { mutableStateOf(false) }
-    // A explicação é a mesma para todas: fica só na primeira.
-    main.forEachIndexed { i, kind -> TraitOptions(options, form, kind, hasInfo = i == 0, onChange) }
-    if (more.isEmpty()) return
-    val state = stringResource(if (open) R.string.family_expanded else R.string.family_collapsed)
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.testTag("variation-traits-more"),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.trait_more), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    if (open) more.forEachIndexed { i, kind -> TraitOptions(options, form, kind, hasInfo = i == 0 && main.isEmpty(), onChange) }
-}
-
-/** Tocar na opção marcada a desmarca: a característica volta a não informada. */
-@Composable
-private fun TraitOptions(options: VariationOptions, form: VariationForm, kind: TraitKind, hasInfo: Boolean, onChange: (VariationTraits) -> Unit) = Column {
-    ChoiceHeader(kind.labelRes(), info = if (hasInfo) stringResource(R.string.trait_info) else null)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.traitOptions(form, kind).forEach { trait ->
-            val selected = trait in form.traits
-            ChoiceChip(selected, { onChange(form.traits.with(kind, trait.takeUnless { selected })) }, label = { Text(stringResource(trait.labelRes())) },
-                modifier = Modifier.testTag("variation-trait-${trait.code}"))
-        }
-    }
-}
 
 internal fun TraitKind.labelRes(): Int = when (this) {
     TraitKind.WIDTH -> R.string.trait_kind_width

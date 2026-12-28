@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.ExerciseTarget
-import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionStatus
@@ -314,6 +313,8 @@ class PlanEditorViewModel @Inject constructor(
             picker.close()
             val exercise = planRepository.observePlan(planId).first()?.workouts?.flatMap { it.exercises }
                 ?.firstOrNull { it.id == itemId }?.exercise ?: return@launch
+            // Mudou só a participação da atual: o treino em andamento já a segue.
+            if (exercise.id == replaced?.exercise?.id) return@launch
             val draft = activeDraftForWorkout(workout.id) ?: return@launch
             _dialog.value = if (replaced == null) additionPrompt(draft, workout.name, exercise.id, exercise.name, target)
                 else replacementPrompt(draft, workout.name, replaced.exercise, exercise, target)

@@ -86,9 +86,9 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
 
 fun ExerciseRepository.observeLibrary(): Flow<ExerciseLibrary> = combine(observeBases(), observeAll(), observeTraining(), ::ExerciseLibrary)
 
-/** Participação digitada para uma variação nova, na forma que pode ser guardada. */
+/** Participação digitada, na forma que pode ser guardada. [exerciseId] é a variação a que ela pertence; nulo, uma nova. */
 @Serializable
-data class EditedMuscles(val factors: Map<String, String>, val primary: String?, val chosen: List<String>) {
+data class EditedMuscles(val factors: Map<String, String>, val primary: String?, val chosen: List<String>, val exerciseId: Long? = null) {
     fun toEditor() = ExerciseEditorState(null, factors = factors.entries.mapNotNull { (key, text) -> MuscleGroupId.parse(key)?.let { it to text } }.toMap(),
         primaryGroup = primary?.let(MuscleGroupId::parse), chosen = chosen.mapNotNull(MuscleGroupId::parse).toSet())
 
@@ -141,7 +141,8 @@ data class VariationSelection(
         }
         return copy(target = kept.copy(trackingType = resolved.trackingType, unilateral = unilateral,
             sideRestSeconds = if (keepsSide) target.sideRestSeconds else fresh.sideRestSeconds), targetError = null,
-            muscles = muscles.takeIf { resolved.existing == null })
+            // Escolher outra variação gravada mostra a participação dela, e não a que foi digitada para a anterior.
+            muscles = muscles?.takeIf { it.exerciseId == resolved.existing?.id })
     }
 }
 
@@ -171,12 +172,17 @@ enum class PickProblem { BLANK_TYPE, INVALID_MUSCLES, CURRENT, ALREADY_THERE, OT
 /** Escolha confirmada; [target] nulo mantém a meta atual. */
 data class PickedExercise(val choice: ExerciseChoice, val target: ExerciseTarget?)
 
+/** Participação digitada, quando é válida e difere da que a variação tem ou receberia. */
+internal fun VariationSelection.newMuscles(resolved: ResolvedVariation): MuscleParticipations? =
+    muscles?.toEditor()?.takeUnless { it.hasInvalidFactor }?.toMuscles()?.takeIf { it != resolved.muscles }
+
 internal fun VariationSelection.problem(resolved: ResolvedVariation, rules: PickerRules): PickProblem? = when {
     newType != null && newType.isBlank() -> PickProblem.BLANK_TYPE
-    resolved.existing != null && resolved.existing.id == rules.replacedExerciseId -> PickProblem.CURRENT
+    muscles?.toEditor()?.hasInvalidFactor == true -> PickProblem.INVALID_MUSCLES
+    // Na própria atual ainda dá para mudar só a participação.
+    resolved.existing != null && resolved.existing.id == rules.replacedExerciseId -> PickProblem.CURRENT.takeIf { newMuscles(resolved) == null }
     resolved.existing != null && resolved.existing.id in rules.excluded -> PickProblem.ALREADY_THERE
     rules.requiredType != null && resolved.trackingType != rules.requiredType -> PickProblem.OTHER_TRACKING
-    resolved.existing == null && muscles?.toEditor()?.hasInvalidFactor == true -> PickProblem.INVALID_MUSCLES
     else -> null
 }
 
@@ -254,7 +260,7 @@ class ExercisePicker(private val saved: SavedStateHandle) {
             is TargetFormResult.Invalid -> { change { it.copy(targetError = result.error) }; return null }
             is TargetFormResult.Valid -> result.target
         }
-        return PickedExercise(resolved.choice(selection.baseKey, selection.muscles?.toEditor()?.toMuscles(), selection.save, selection.note), target)
+        return PickedExercise(resolved.choice(selection.baseKey, selection.newMuscles(resolved), selection.save, selection.note), target)
     }
 
     private fun update(transform: (ExercisePickerState) -> ExercisePickerState) { flow.value?.let { set(transform(it)) } }

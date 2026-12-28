@@ -4,11 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,10 +14,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,12 +24,26 @@ import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.ExerciseTraining
+import com.loggym.domain.model.MuscleGroupId
+import com.loggym.ui.components.ChoiceDialog
+import com.loggym.ui.components.ChoiceRow
+import com.loggym.ui.components.ClearMissingGroup
+import com.loggym.ui.components.ClearableFilterChip
+import com.loggym.ui.components.DialogAction
+import com.loggym.ui.components.FilterRow
+import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.components.MuscleGroupFilters
+import com.loggym.ui.components.SortMenu
+import com.loggym.ui.util.sortedByLabel
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
 import com.loggym.ui.components.EmptyArt
 import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.ExerciseNameText
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
-import com.loggym.ui.components.MuscleGroupFilterRow
 import com.loggym.ui.components.label
 import com.loggym.ui.components.labelRes
 import com.loggym.ui.exercises.picker.BaseRow
@@ -53,9 +61,8 @@ internal fun ExerciseLibraryContent(viewModel: ExerciseLibraryViewModel, listSta
     val empty = if (grouped) state.groups.isEmpty() else state.matches.isEmpty()
     Column(modifier) {
         SearchField(state.query, viewModel::onQueryChange, R.string.library_search, "exercise-library-search", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        MuscleGroupFilterRow(state.groupFilter, viewModel::onGroupFilterChange, state.usedGroups, PaddingValues(horizontal = 16.dp))
-        LibraryFilterRow(state, viewModel::onFilterChange)
-        HorizontalDivider()
+        ClearMissingGroup(state.groupFilter) { viewModel.onGroupFilterChange(null) }
+        LibraryFilters(state, viewModel::onGroupFilterChange, viewModel::onFilterChange)
         if (state.isLoading) LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen))
         if (state.failed) Box(Modifier.padding(horizontal = LogGymSpacing.screen)) { LoadError(viewModel::retry) }
         if (!state.isLoading && !state.failed && empty)
@@ -67,13 +74,15 @@ internal fun ExerciseLibraryContent(viewModel: ExerciseLibraryViewModel, listSta
         if (!state.isLoading) ResetScroll(listState, Triple(state.query, state.groupFilter, state.filter))
         LazyColumn(Modifier.fillMaxSize().testTag("exercise-library-list"), state = listState, contentPadding = PaddingValues(bottom = 96.dp)) {
             if (!empty) item(key = "count") {
-                Row(Modifier.fillMaxWidth().padding(start = LogGymSpacing.screen, end = LogGymSpacing.small).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(Modifier.fillMaxWidth().padding(start = LogGymSpacing.screen, end = LogGymSpacing.small).heightIn(min = 48.dp), Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically) {
                     val total = state.groups.sumOf { it.variations.size }
                     val bases = if (grouped) state.groups.size else state.matches.size
                     val count = pluralStringResource(R.plurals.library_count, bases, bases)
-                    Text(if (grouped) pluralStringResource(R.plurals.library_variation_count, total, total, count) else count, Modifier.weight(1f).testTag("library-count")
+                    Text(if (grouped) pluralStringResource(R.plurals.library_variation_count, total, total, count) else count, Modifier.testTag("library-count")
                         .semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (state.isFiltered) TextButton(viewModel::clearFilters, Modifier.testTag("library-clear")) { Text(stringResource(R.string.library_clear)) }
+                    // Com texto, a ordem é a da busca.
+                    if (state.query.isBlank()) SortMenu(LibrarySort.entries.map { it to stringResource(it.labelRes()) }, state.filter.sort, "library-sort") { viewModel.onFilterChange(state.filter.copy(sort = it)) }
                 }
             }
             if (!grouped) items(state.matches, key = { it.base.key }) { match -> BaseRow(match, state.library, Modifier.clickable { onOpenBase(match.base.key, null) }) }
@@ -110,47 +119,45 @@ private fun VariationRow(exercise: Exercise, training: ExerciseTraining?, onOpen
     modifier = Modifier.clickable(onClick = onOpen).padding(start = LogGymSpacing.small).testTag("variation-row-${exercise.id}"),
 )
 
-/** Ordem e recortes numa linha só, que rola de lado; o que está em uso fica marcado. */
+/** Músculo, equipamento e o que a lista mostra: três campos que só dizem mais quando estão em uso. */
 @Composable
-private fun LibraryFilterRow(state: ExerciseLibraryUiState, onChange: (LibraryFilter) -> Unit) {
+private fun LibraryFilters(state: ExerciseLibraryUiState, onGroup: (MuscleGroupId?) -> Unit, onChange: (LibraryFilter) -> Unit) {
     val filter = state.filter
-    LazyRow(Modifier.testTag("library-filters"), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        item(key = "by-variation") {
-            FilterChip(filter.byVariation, { onChange(filter.copy(byVariation = !filter.byVariation)) }, label = { Text(stringResource(R.string.library_by_variation)) },
-                modifier = Modifier.testTag("library-by-variation"))
-        }
-        // Com texto, a ordem é a da busca.
-        if (state.query.isBlank()) item(key = "sort") {
-            val name = stringResource(filter.sort.labelRes())
-            MenuChip(name, selected = filter.sort != LibrarySort.NAME, stringResource(R.string.sort_by, name), "library-sort", LibrarySort.entries, filter.sort,
-                { it.name.lowercase() }, { stringResource(it.labelRes()) }) { onChange(filter.copy(sort = it)) }
-        }
-        item(key = "equipment") {
-            val title = stringResource(R.string.library_equipment)
-            val name = filter.equipment?.let { stringResource(it.labelRes()) }
-            MenuChip(name ?: title, selected = name != null, listOfNotNull(title, name).joinToString(": "), "library-equipment",
-                listOf<Equipment?>(null) + Equipment.families.filter { it in state.usedEquipments || it == filter.equipment }, filter.equipment,
-                { it?.key ?: "all" }, { stringResource(it?.labelRes() ?: R.string.library_all_equipment) }) { onChange(filter.copy(equipment = it)) }
-        }
-        items(LibraryUse.entries, key = { it.name }) { use ->
-            FilterChip(use in filter.uses, { onChange(filter.toggled(use)) }, label = { Text(stringResource(use.labelRes())) }, modifier = Modifier.testTag("library-use-${use.name.lowercase()}"))
-        }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val close = { open = null }
+    val equipmentTitle = stringResource(R.string.library_equipment)
+    val showTitle = stringResource(R.string.library_show)
+    val shown = listOfNotNull(R.string.library_view_variations.takeIf { filter.byVariation }) + LibraryUse.entries.filter { it in filter.uses }.map { it.labelRes() }
+    val first = shown.firstOrNull()?.let { stringResource(it) }
+    FilterRow(Modifier.testTag("library-filters")) {
+        MuscleGroupFilters("library", state.groupFilter, state.usedGroups, onGroup)
+        ClearableFilterChip("library-equipment", equipmentTitle, filter.equipment?.let { stringResource(it.labelRes()) }, stringResource(R.string.filter_clear, equipmentTitle),
+            { open = "equipment" }, { onChange(filter.copy(equipment = null)) })
+        ClearableFilterChip("library-show", showTitle, if (first == null || shown.size == 1) first else stringResource(R.string.library_show_more, first, shown.size - 1),
+            stringResource(R.string.filter_clear, showTitle), { open = "show" }, { onChange(filter.copy(byVariation = false, uses = emptySet())) })
+    }
+    when (open) {
+        "equipment" -> ChoiceDialog(equipmentTitle, Equipment.families.filter { it in state.usedEquipments || it == filter.equipment }.map { it to stringResource(it.labelRes()) }.sortedByLabel { it.second },
+            filter.equipment, close) { close(); onChange(filter.copy(equipment = it)) }
+        "show" -> ShowDialog(filter, onChange, close)
     }
 }
 
-/** Opção de um menu, com o valor atual à vista na própria caixinha. */
+/** Como ver a lista e quais entram nela. Cada toque já vale; a janela só fecha. */
 @Composable
-private fun <T> MenuChip(label: String, selected: Boolean, description: String, tag: String, options: List<T>, current: T, key: (T) -> String,
-    text: @Composable (T) -> String, onSelect: (T) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        FilterChip(selected, { open = true }, label = { Text(label, Modifier.semantics { contentDescription = description }) },
-            trailingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }, modifier = Modifier.testTag(tag))
-        DropdownMenu(open, { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem({ Text(text(option)) }, { open = false; onSelect(option) }, Modifier.testTag("$tag-${key(option)}").semantics { this.selected = option == current },
-                    trailingIcon = if (option == current) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null)
-            }
+private fun ShowDialog(filter: LibraryFilter, onChange: (LibraryFilter) -> Unit, onDismiss: () -> Unit) = LogGymDialog(onDismiss, stringResource(R.string.library_show), spacing = 0.dp,
+    confirmButton = { DialogAction(stringResource(R.string.exercise_muscles_done), onDismiss, Modifier.testTag("library-show-done")) }) {
+    Column(Modifier.selectableGroup()) {
+        ChoiceRow(stringResource(R.string.library_view_exercises), !filter.byVariation, Modifier.testTag("library-by-exercise")) { onChange(filter.copy(byVariation = false)) }
+        ChoiceRow(stringResource(R.string.library_view_variations), filter.byVariation, Modifier.testTag("library-by-variation")) { onChange(filter.copy(byVariation = true)) }
+    }
+    Text(stringResource(R.string.library_only), Modifier.padding(top = LogGymSpacing.medium, bottom = LogGymSpacing.extraSmall).semantics { heading() },
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    LibraryUse.entries.forEach { use ->
+        Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).toggleable(use in filter.uses, role = Role.Checkbox) { onChange(filter.toggled(use)) }
+            .testTag("library-use-${use.name.lowercase()}"), Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
+            Checkbox(use in filter.uses, onCheckedChange = null)
+            Text(stringResource(use.labelRes()), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

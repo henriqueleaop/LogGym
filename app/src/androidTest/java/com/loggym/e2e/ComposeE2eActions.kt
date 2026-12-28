@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -139,7 +138,20 @@ internal fun ComposeTestRule.openBase(name: String, list: String = "exercise-lib
 internal fun ComposeTestRule.assertVariation(title: String, details: String?, situation: String) {
     val node = onNode(hasTestTag("variation-status-block") and hasText(title) and hasText(situation))
     runCatching { node.performScrollTo() }; node.assertIsDisplayed()
-    details?.let { node.assert(hasText(it)) }
+    // Cada característica está na linha dela, e não repetida no resumo.
+    details?.split(" · ")?.forEach { part -> onNode(hasText(part) and hasAnyAncestor(hasTestTag("variation-sheet")) and hasClickAction() and !hasTestTag("variation-status-block") and
+        SemanticsMatcher("linha da variação") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("variation-") == true }).assertExists() }
+}
+
+/** Escolhe uma opção de um campo de filtro. */
+internal fun ComposeTestRule.pickFilter(tag: String, label: String) {
+    awaitTag(tag)
+    runCatching { onNodeWithTag(tag).performScrollTo() }; onNodeWithTag(tag).performClick()
+    awaitTag("history-filter-dialog")
+    val option = hasText(label) and hasAnyAncestor(hasTestTag("history-filter-dialog"))
+    onNode(hasScrollToNodeAction() and hasAnyAncestor(hasTestTag("history-filter-dialog"))).performScrollToNode(hasText(label))
+    onNode(option).performClick()
+    waitUntil(10_000) { onAllNodesWithTag("history-filter-dialog").fetchSemanticsNodes().isEmpty() }
 }
 
 internal fun nativeChoice(name: String): ExerciseChoice = NativeExercises.available.single { it.name == name }.let {

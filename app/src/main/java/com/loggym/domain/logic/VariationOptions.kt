@@ -44,9 +44,9 @@ data class ResolvedVariation(
     val muscles: MuscleParticipations,
     val description: String?,
 ) {
-    /** Existente: vale o cadastro dela. Nova: [edited] substitui a participação sugerida e [note] é a observação dela. */
+    /** [edited] substitui a participação, da existente ou da sugerida para uma nova; [note] é a observação de uma nova. */
     fun choice(baseKey: String, edited: MuscleParticipations?, saveToLibrary: Boolean, note: String? = null): ExerciseChoice =
-        if (existing != null) ExerciseChoice.Existing(existing.id, saveToLibrary)
+        if (existing != null) ExerciseChoice.Existing(existing.id, saveToLibrary, edited?.takeIf { it != existing.muscles })
         else ExerciseChoice.New(VariationDraft(baseKey, form.type, form.equipment, form.execution.isUnilateral, form.execution.isAlternating,
             trackingType, edited ?: muscles, description, note, form.traits), saveToLibrary)
 }

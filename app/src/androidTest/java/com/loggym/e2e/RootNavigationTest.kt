@@ -1,5 +1,6 @@
 package com.loggym.e2e
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -79,8 +80,7 @@ class RootNavigationTest {
         compose.waitUntil(10000) { compose.onAllNodesWithTag("root-navigation").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("tab-plans").assertIsSelected()
         compose.onNodeWithTag("plans-subtab-exercises").assertIsSelected()
-        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasTestTag("muscle-filter-chest"))
-        compose.onNodeWithTag("muscle-filter-chest").performClick()
+        compose.pickFilter("library-group", "Peito")
         subtab("plans"); subtab("exercises")
         compose.onNode(hasSetTextAction()).assertTextContains("supino")
         assertChestSelected()
@@ -104,7 +104,7 @@ class RootNavigationTest {
     @Test fun libraryScrollSurvivesTabSwitchAndActivityRecreation() {
         tab("plans"); subtab("exercises")
         fun loaded() = compose.waitUntil(10000) {
-            compose.onAllNodes(hasTestTag("muscle-filter-row")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(SemanticsMatcher("exercício da lista") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("base-") == true }).fetchSemanticsNodes().isNotEmpty()
         }
         fun position() = compose.onNodeWithTag("exercise-library-list").fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
@@ -224,8 +224,8 @@ class RootNavigationTest {
     }
 
     private fun assertChestSelected() {
-        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasTestTag("muscle-filter-chest"))
-        compose.onNodeWithTag("muscle-filter-chest").assertIsSelected()
+        compose.awaitTag("library-group-clear")
+        compose.onNodeWithTag("library-group").assertIsSelected().assertContentDescriptionEquals("Músculo: Peito")
     }
 
     private fun click(text: String) {

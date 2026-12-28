@@ -199,14 +199,12 @@ class ExerciseMusclesFlowTest {
 
         library()
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(PULLDOWN); compose.hideKeyboard()
-        compose.onNodeWithTag("muscle-filter-row").performScrollToNode(hasTestTag("muscle-filter-back"))
-        compose.onNodeWithTag("muscle-filter-back").performClick()
-        compose.awaitTag("muscle-subfilter-row"); capture("17-filtro-subgrupos")
-        compose.onNodeWithTag("muscle-subfilter-row").performScrollToNode(hasTestTag("muscle-filter-lats"))
-        compose.onNodeWithTag("muscle-filter-lats").performClick().assertIsSelected()
+        // O subgrupo só aparece depois do grupo.
+        compose.onNodeWithTag("library-subgroup").assertDoesNotExist()
+        compose.pickFilter("library-group", "Costas"); compose.awaitTag("library-subgroup"); capture("17-filtro-subgrupos")
+        compose.pickFilter("library-subgroup", "Dorsais"); compose.onNodeWithTag("library-subgroup").assertIsSelected()
         compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag(PULLDOWN_BASE))
-        compose.onNodeWithTag("muscle-subfilter-row").performScrollToNode(hasTestTag("muscle-filter-upper_back"))
-        compose.onNodeWithTag("muscle-filter-upper_back").performClick().assertIsSelected()
+        compose.pickFilter("library-subgroup", "Parte superior das costas"); compose.onNodeWithTag("library-subgroup").assertIsSelected()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(PULLDOWN_BASE).fetchSemanticsNodes().isEmpty() }
     }
 

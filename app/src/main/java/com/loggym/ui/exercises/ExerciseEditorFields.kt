@@ -1,7 +1,6 @@
 package com.loggym.ui.exercises
 
 import com.loggym.ui.components.NameField
-import com.loggym.ui.util.sortedByLabel
 import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
@@ -34,10 +33,10 @@ import com.loggym.ui.components.FormHelp
 import com.loggym.ui.components.FormValueRow
 import com.loggym.ui.components.InfoTip
 import com.loggym.ui.components.MuscleGroupOption
-import com.loggym.ui.components.labelRes
-import com.loggym.ui.exercises.picker.EquipmentDialog
-import com.loggym.ui.exercises.picker.MachineDetails
-import com.loggym.ui.exercises.picker.labelRes
+import com.loggym.ui.exercises.picker.EquipmentRow
+import com.loggym.ui.exercises.picker.ExecutionRow
+import com.loggym.ui.exercises.picker.TraitRows
+import com.loggym.ui.exercises.picker.TypeRows
 import com.loggym.ui.theme.LogGymSpacing
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalFocusManager
@@ -92,12 +91,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
                 TrackingType.entries.map { it to stringResource(if (it == TrackingType.TIME) R.string.ui_tempo_segundos else R.string.ui_carga_e_repeticoes) },
                 editor.trackingType, enabled = editor.editingId == null, "exercise-tracking", { "exercise-tracking-${it.key}" },
                 stringResource(R.string.exercise_tracking_help)) { type -> onChange { it.copy(trackingType = type) } }
-            FormDropdownRow(stringResource(R.string.exercise_execution), Execution.entries.map { it to stringResource(it.labelRes()) }, editor.execution, enabled = true,
-                "exercise-execution", { "exercise-${it.name.lowercase()}" }, when (editor.execution) {
-                    Execution.BILATERAL -> null
-                    Execution.UNILATERAL -> stringResource(R.string.exercise_unilateral_hint)
-                    Execution.ALTERNATING -> stringResource(R.string.exercise_alternating_hint)
-                }) { execution -> onChange { it.copy(isUnilateral = execution.isUnilateral, isAlternating = execution.isAlternating) } }
+            ExecutionRow(editor.execution, "exercise") { execution -> onChange { it.copy(isUnilateral = execution.isUnilateral, isAlternating = execution.isAlternating) } }
             EquipmentField(editor, library) { equipment -> onChange { it.copy(equipment = equipment, traits = it.traits.fitting(equipment)) } }
             TraitFields(editor, library, onChange)
         }
@@ -143,33 +137,13 @@ private fun BaseFields(editor: ExerciseEditorState, library: ExerciseLibrary, is
     if (choosing) BaseChoiceDialog(library, onPick = { choosing = false; onBase(it) }, onDismiss = { choosing = false })
 }
 
-/** Os tipos do pai e, no fim, "Nova", que abre o nome livre abaixo da linha. */
 @Composable
-private fun VariationField(options: VariationOptions, editor: ExerciseEditorState, enabled: Boolean, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
-    val selected = editor.form(options).type
-    val standard = stringResource(R.string.picker_standard_type)
-    val movements = options.movements(selected.takeIf { editor.newType == null })
-    val current = movements.firstOrNull { editor.newType == null && selected in it }
-    FormDropdownRow(stringResource(R.string.picker_type), movements.map { it to (it.name ?: standard) } + (null to stringResource(R.string.picker_new_type)),
-        current, enabled, "exercise-variation", { "variation-type-${it?.id ?: "new"}" }, isAction = { it == null }) { movement ->
-        onChange { when (movement) {
-            null -> it.copy(newType = "")
-            current -> it
-            // Só uma variação nova acompanha o que é comum no tipo; numa existente, muda apenas o que a pessoa tocou.
-            else -> options.withMovement(it.form(options), movement).let { next ->
-                it.copy(type = next.type, traits = if (it.editingId == null) next.traits else it.traits, newType = null) }
-        } }
-    }
-    if (current != null && current.types.size > 1) FormDropdownRow(stringResource(R.string.detail_support),
-        current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }.sortedByLabel { it.second }, current.types.first { it.id == selected.id }, enabled,
-        "exercise-variation-detail", { "variation-detail-${it.id}" }) { type -> onChange { it.copy(type = type) } }
-    editor.newType?.let { text ->
-        SupportedField(stringResource(R.string.picker_new_type_hint), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)) {
-            NameField(text, { value -> onChange { it.copy(newType = value.take(VariationType.MAX_LENGTH)) } }, Modifier.testTag("variation-type-name"),
-                label = stringResource(R.string.picker_new_type_name))
-        }
-    }
-}
+private fun VariationField(options: VariationOptions, editor: ExerciseEditorState, enabled: Boolean, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) =
+    TypeRows(options, editor.form(options).type, editor.newType, enabled, "exercise-variation", onNewType = { text -> onChange { it.copy(newType = text) } },
+        // Só uma variação nova acompanha o que é comum no tipo; numa existente, muda apenas o que a pessoa tocou.
+        onMovement = { movement -> onChange { options.withMovement(it.form(options), movement).let { next ->
+            it.copy(type = next.type, traits = if (it.editingId == null) next.traits else it.traits, newType = null) } } },
+        onDetail = { type -> onChange { it.copy(type = type) } })
 
 /** UX-FB-48: opcionais. Completar uma variação já treinada mantém o histórico nela. */
 @Composable
@@ -177,42 +151,16 @@ private fun TraitFields(editor: ExerciseEditorState, library: ExerciseLibrary, o
     val options = remember(library, editor.baseKey) { editor.baseKey?.let(library::options) }
     val form = editor.form(options)
     val kinds = options?.traitKinds(form) ?: TraitKind.entries.filter { it.fits(editor.equipment) }
-    val main = options?.mainTraitKinds(form) ?: kinds.filter { editor.traits[it] != null }
-    var all by rememberSaveable { mutableStateOf(false) }
-    val none = stringResource(R.string.trait_none)
-    (if (all) kinds else main).forEach { kind ->
-        FormDropdownRow(stringResource(kind.labelRes()), listOf<Pair<VariationTrait?, String>>(null to none) +
-            (options?.traitOptions(form, kind) ?: kind.options).map { it to stringResource(it.labelRes()) },
-            editor.traits[kind], enabled = true, "exercise-trait-${kind.key}", { "variation-trait-${it?.code ?: "none"}" }) { trait ->
-            onChange { it.copy(traits = it.traits.with(kind, trait)) } }
-    }
-    if (!all && kinds.size > main.size) FormActionRow(stringResource(R.string.trait_more), enabled = true, { all = true }, Modifier.testTag("exercise-traits-more"), icon = Icons.Filled.Add)
+    TraitRows(editor.traits, kinds, options?.mainTraitKinds(form) ?: kinds.filter { editor.traits[it] != null }, "exercise",
+        { options?.traitOptions(form, it) ?: it.options }) { traits -> onChange { it.copy(traits = traits) } }
 }
 
 /** Opcional: "Não informado" é a primeira opção da lista. */
 @Composable
 private fun EquipmentField(editor: ExerciseEditorState, library: ExerciseLibrary, onSelect: (Equipment?) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val selected = editor.equipment
-    val family = selected?.family
-    val loaded = editor.trackingType == TrackingType.WEIGHT_REPS
     val common = remember(library, editor.baseKey, editor.type) { editor.baseKey?.let(library::options)?.equipments(editor.type)?.filterNotNull() }
-    FormValueRow(stringResource(R.string.equipment_title), stringResource(family?.labelRes() ?: R.string.picker_no_equipment), enabled = true, "exercise-equipment",
-        when (selected.takeIf { loaded }) {
-            Equipment.DUMBBELLS -> stringResource(R.string.equipment_dumbbells_hint)
-            Equipment.CABLES -> stringResource(R.string.equipment_cables_hint)
-            else -> null
-        }) { choosing = true }
-    // Num exercício de tempo não há carga a detalhar; o que já foi informado continua visível.
-    if (selected != null && selected.isMachine && (loaded || selected != Equipment.MACHINE))
-        Box(Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, bottom = LogGymSpacing.small)) {
-            MachineDetails(selected, "exercise-equipment", editor.execution == Execution.BILATERAL, onSelect)
-        }
-    if (choosing) EquipmentDialog(family, "exercise-equipment", allowsNone = true, suggested = common?.takeIf { it.isNotEmpty() } ?: usualEquipments,
-        onDismiss = { choosing = false }) { option ->
-        choosing = false
-        if (option != family) onSelect(option)
-    }
+    EquipmentRow(editor.equipment, common?.takeIf { it.isNotEmpty() } ?: usualEquipments, allowsNone = true, loaded = editor.trackingType == TrackingType.WEIGHT_REPS,
+        bilateral = editor.execution == Execution.BILATERAL, "exercise", onSelect)
 }
 
 /** Descrição e observação, opcionais: vazias, são só uma linha cada. */
@@ -257,11 +205,14 @@ private fun BaseChoiceDialog(library: ExerciseLibrary, onPick: (ExerciseSearch.B
  */
 @Composable
 internal fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit,
-    onManageGroups: (() -> Unit)?) {
+    onManageGroups: (() -> Unit)?, title: String = stringResource(R.string.ui_grupos_musculares), action: (@Composable () -> Unit)? = null,
+    footer: @Composable ColumnScope.() -> Unit = {}) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val options = rememberMuscleGroupOptions(editor.factors.keys)
-    val title = stringResource(R.string.ui_grupos_musculares)
-    FormGroup(title, action = if (editor.factors.isEmpty()) null else ({ InfoTip(title, stringResource(R.string.exercise_factors_hint)) })) {
+    FormGroup(title, action = {
+        if (editor.factors.isNotEmpty()) InfoTip(title, stringResource(R.string.exercise_factors_hint))
+        action?.invoke()
+    }) {
         Column(Modifier.selectableGroup()) {
             options.flatMap { listOf(it.group) + it.subgroups }.filter { it in editor.factors }.forEach { group -> MuscleRow(group, editor, onChange) }
         }
@@ -269,6 +220,7 @@ internal fun MuscleFields(editor: ExerciseEditorState, onChange: ((ExerciseEdito
         FormActionRow(stringResource(R.string.exercise_muscles_choose), enabled = true, { choosing = true }, Modifier.testTag("exercise-muscles-choose")) {
             if (editor.factors.isEmpty()) FormHelp(stringResource(R.string.exercise_muscles_empty))
         }
+        footer()
     }
     if (choosing) MuscleDialog(editor, options, onChange, onManageGroups) { choosing = false }
 }

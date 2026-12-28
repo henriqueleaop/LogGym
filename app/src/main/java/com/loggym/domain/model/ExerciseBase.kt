@@ -115,6 +115,7 @@ sealed interface ExerciseChoice {
     /** Verdadeiro salva a variação na biblioteca; falso não muda o que já está salvo. */
     val saveToLibrary: Boolean
 
-    data class Existing(val exerciseId: Long, override val saveToLibrary: Boolean = false) : ExerciseChoice
+    /** Com [muscles], a participação da variação muda junto, em todos os treinos dela. */
+    data class Existing(val exerciseId: Long, override val saveToLibrary: Boolean = false, val muscles: MuscleParticipations? = null) : ExerciseChoice
     data class New(val draft: VariationDraft, override val saveToLibrary: Boolean = false) : ExerciseChoice
 }

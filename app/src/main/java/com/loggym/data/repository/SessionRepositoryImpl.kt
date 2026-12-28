@@ -469,6 +469,8 @@ class SessionRepositoryImpl @Inject constructor(
                 val item = current.firstOrNull { it.exercise.id == sessionExerciseId } ?: return@withTransaction null
                 val exercise = variations.resolve(choice) ?: return@withTransaction null
                 require(exercise.trackingType == target.trackingType)
+                // Só o cadastro da variação mudou: o que já foi preenchido continua como está.
+                if (exercise.id == item.exercise.exerciseId) return@withTransaction sessionExerciseId
                 // Série com um lado confirmado fica no original: nada executado se perde.
                 val (completed, pending) = item.sets.partition { it.isCompleted || it.confirmedSide != null }
                 // A anotação acompanha o lugar do exercício só quando o original sai do treino.
@@ -816,6 +818,7 @@ class SessionRepositoryImpl @Inject constructor(
             val exercise = variations.resolve(choice) ?: return@withTransaction false
             // Só uma variação que já existia pode ter outro tipo aqui; nesse caso nada foi criado.
             if (exercise.trackingType != current.trackingType) return@withTransaction false
+            if (exercise.id == current.exerciseId) return@withTransaction true
             sessionDao.updateCompletedExerciseIdentity(sessionExerciseId, exercise.id, exercise.name, exercise.muscleGroups,
                 exercise.primaryGroup, exercise.isUnilateral, exercise.isAlternating, exercise.equipment) > 0
         }

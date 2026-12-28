@@ -2,7 +2,6 @@ package com.loggym.ui.exercises.picker
 
 import androidx.lifecycle.SavedStateHandle
 import com.loggym.data.seed.NativeExercises
-import com.loggym.domain.logic.ExerciseSearch
 import com.loggym.domain.logic.Execution
 import com.loggym.domain.logic.VariationForm
 import com.loggym.domain.logic.VariationOptions
@@ -61,7 +60,7 @@ class ExercisePickerTest {
         picker.open(); picker.pick(library.found("rosca"), library)
         val form = options.withEquipment(options.withType(selection.form(options), mine.type), Equipment.KETTLEBELL).copy(execution = Execution.BILATERAL)
         picker.change { it.with(form).copy(save = true, muscles = EditedMuscles.from(MuscleParticipations.of(MuscleGroup.CHEST))).aligned(options) }
-        assertNull("A participação de uma existente não muda aqui", selection.muscles)
+        assertNull("O que foi digitado para outra variação não passa para esta", selection.muscles)
         fill()
         assertEquals(ExerciseChoice.Existing(9, saveToLibrary = true), picker.confirm(library, PickerRules())!!.choice)
         // Outro equipamento é outra variação.
@@ -101,6 +100,27 @@ class ExercisePickerTest {
         // No histórico só vale o mesmo tipo de registro.
         assertNull(picker.confirm(library, PickerRules("x", 3, requiredType = TrackingType.TIME, withTarget = false)))
         picker.back(); assertNull(picker.state.value)
+    }
+
+    @Test fun `na atual da para mudar so a participacao e outra gravada comeca com a dela`() {
+        val current = own(3, "direta", Equipment.BARBELL); val other = own(4, "direta", Equipment.EZ_BAR)
+        val library = library(current, other)
+        val options = library.options(curl.key)!!
+        val rules = PickerRules("Minha 3", 3, keepTargetFor = TrackingType.WEIGHT_REPS, excluded = setOf(3))
+        fun edited(muscles: MuscleParticipations) = EditedMuscles.from(muscles).copy(exerciseId = 3)
+        fun problem() = selection.problem(options.resolve(selection.form(options)), rules)
+        picker.openVariation(current, library, replacingId = 30)
+        picker.change { it.copy(muscles = edited(current.muscles)).aligned(options) }
+        assertEquals("Abrir a edição sem mudar nada não é uma troca", PickProblem.CURRENT, problem())
+        picker.change { it.copy(muscles = it.muscles!!.copy(factors = it.muscles.factors.mapValues { "9" })) }
+        assertEquals(PickProblem.INVALID_MUSCLES, problem()); assertNull(picker.confirm(library, rules))
+        val muscles = MuscleParticipations.of(MuscleGroup.BICEPS, MuscleGroup.CHEST)
+        picker.change { it.copy(muscles = edited(muscles)).aligned(options) }
+        assertNull(problem())
+        val picked = picker.confirm(library, rules)!!
+        assertEquals(ExerciseChoice.Existing(3, muscles = muscles), picked.choice); assertNull(picked.target)
+        picker.change { it.with(VariationOptions.formOf(other)).aligned(options) }
+        assertNull(selection.muscles); assertEquals(ExerciseChoice.Existing(4), picker.confirm(library, rules)!!.choice)
     }
 
     @Test fun `a meta e uma segunda etapa que volta para a variacao sem perder nada`() {
