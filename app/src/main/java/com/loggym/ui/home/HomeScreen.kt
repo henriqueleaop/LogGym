@@ -58,6 +58,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
@@ -87,7 +89,8 @@ import com.loggym.domain.model.summary
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
-import com.loggym.ui.components.titleLine
+import com.loggym.ui.components.cardTitles
+import com.loggym.ui.components.recordedCardTitles
 import com.loggym.ui.components.LogGymHomeTitle
 import com.loggym.ui.components.SortMenu
 import com.loggym.ui.navigation.RootNavigationLock
@@ -253,6 +256,7 @@ private fun DraftCard(
     val done = draft.completedSetCount
     val total = done + draft.pendingSetCount
     val sortedExercises = remember(draft.exercises) { draft.exercises.sortedBy { it.position } }
+    val titles = recordedCardTitles(sortedExercises)
     var expanded by rememberSaveable(draft.id) { mutableStateOf(false) }
     val hiddenCount = (sortedExercises.size - DRAFT_PREVIEW_LIMIT).coerceAtLeast(0)
     val visibleExercises = if (expanded || hiddenCount == 0) sortedExercises else sortedExercises.take(DRAFT_PREVIEW_LIMIT)
@@ -278,12 +282,7 @@ private fun DraftCard(
                 fontWeight = FontWeight.SemiBold,
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = draft.workoutName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() },
-                )
+                WorkoutTitle(draft.workoutName, draft.workoutColor, "home-draft-color")
                 if (draft.planName.isNotBlank() && draft.planName != activePlanName) {
                     Text(
                         text = draft.planName,
@@ -301,7 +300,7 @@ private fun DraftCard(
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                             )
                         }
-                        DraftExerciseSummaryRow(exercise = exercise)
+                        DraftExerciseSummaryRow(exercise = exercise, title = titles[index])
                     }
                     if (hiddenCount > 0) {
                         TextButton(
@@ -433,7 +432,7 @@ private fun DraftCard(
 }
 
 @Composable
-private fun DraftExerciseSummaryRow(exercise: SessionExercise) {
+private fun DraftExerciseSummaryRow(exercise: SessionExercise, title: String) {
     val resources = LocalResources.current
     val done = exercise.completedSetCount
     val total = exercise.sets.size
@@ -469,7 +468,7 @@ private fun DraftExerciseSummaryRow(exercise: SessionExercise) {
                 )
             }
             Text(
-                text = exercise.titleLine(),
+                text = title,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (isCompleted) FontWeight.Medium else FontWeight.Normal,
                 color = if (isCompleted) successColor else MaterialTheme.colorScheme.onPrimaryContainer,
@@ -548,6 +547,7 @@ private fun WorkoutCard(
 ) {
     val resources = LocalResources.current
     val sortedExercises = remember(workout.exercises) { workout.exercises.sortedBy { it.position } }
+    val titles = cardTitles(sortedExercises.map { it.exercise })
     val totalSets = remember(sortedExercises) { sortedExercises.sumOf { it.target.targetSets } }
     var expanded by rememberSaveable(workout.id) { mutableStateOf(false) }
     val hiddenCount = (sortedExercises.size - WORKOUT_PREVIEW_LIMIT).coerceAtLeast(0)
@@ -582,12 +582,7 @@ private fun WorkoutCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(
-                        text = workout.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    WorkoutTitle(workout.name, workout.color, "home-workout-color-${workout.id}")
                     if (sortedExercises.isNotEmpty()) {
                         val exercisesLabel = resources.getQuantityString(
                             R.plurals.exercise_count,
@@ -643,7 +638,7 @@ private fun WorkoutCard(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                             )
                         }
-                        WorkoutExercisePreviewRow(item = item)
+                        WorkoutExercisePreviewRow(item = item, title = titles[index])
                     }
                     if (hiddenCount > 0) {
                         TextButton(
@@ -713,8 +708,20 @@ private fun WorkoutCard(
     }
 }
 
+/** Nome do treino com a cor dele, a mesma do plano, do calendário e do mapa. A bolinha acompanha a primeira linha do nome. */
 @Composable
-private fun WorkoutExercisePreviewRow(item: WorkoutExercise) {
+private fun WorkoutTitle(name: String, color: Int?, colorTag: String) {
+    val style = MaterialTheme.typography.titleLarge
+    Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+        if (color != null) Box(Modifier.height(with(LocalDensity.current) { style.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(12.dp).testTag(colorTag).background(com.loggym.ui.theme.WorkoutPalette.color(color), CircleShape))
+        }
+        Text(name, Modifier.semantics { heading() }, style = style, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun WorkoutExercisePreviewRow(item: WorkoutExercise, title: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -724,12 +731,13 @@ private fun WorkoutExercisePreviewRow(item: WorkoutExercise) {
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
     ) {
         Text(
-            text = item.exercise.titleLine(),
+            text = title,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            // Quem ouve recebe o nome completo.
+            modifier = Modifier.weight(1f).semantics { contentDescription = item.exercise.name },
         )
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,

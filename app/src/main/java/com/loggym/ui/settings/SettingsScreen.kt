@@ -23,8 +23,6 @@ import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.WeekStart
-import com.loggym.domain.model.WorkoutOrder
-import com.loggym.ui.home.label
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.OperationError
 
@@ -52,9 +50,6 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
             state.settings?.let { settings ->
                 // Do que mais se ajusta ao que quase nunca se usa; o que apaga dados fica por último e isolado.
                 FormGroup(stringResource(R.string.settings_training)) {
-                    FormDropdownRow(stringResource(R.string.settings_workout_order), WorkoutOrder.entries.map { it to stringResource(it.label()) },
-                        settings.workoutOrder, !blocked, "settings-order", { "settings-order-${it.name}" }, stringResource(R.string.settings_workout_order_help),
-                        onSelect = viewModel::setWorkoutOrder)
                     FormSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
                         !blocked, "settings-prefill", viewModel::setPrefill)
                     FormSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,

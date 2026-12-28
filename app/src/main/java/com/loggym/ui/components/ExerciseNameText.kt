@@ -47,12 +47,20 @@ internal fun ExerciseTitle(exercise: SessionExercise, modifier: Modifier = Modif
     TitleAndDetails(title, details, modifier, style, isHeading)
 }
 
-/** Em uma linha só, para os cartões do Início: "Supino inclinado · Dois halteres". */
+/**
+ * Nomes dos cartões do Início, na ordem recebida: só o título. Os detalhes entram apenas quando dois exercícios do mesmo
+ * cartão ficariam com o mesmo nome.
+ */
 @Composable
-internal fun SessionExercise.titleLine(): String = titleAndDetails().toList().filter { it.isNotEmpty() }.joinToString(" · ")
+internal fun cardTitles(exercises: List<Exercise>): List<String> = withoutRepeats(exercises.map { it.title to it.variationLabel() })
 
 @Composable
-internal fun Exercise.titleLine(): String = listOf(title, variationLabel()).filter { it.isNotEmpty() }.joinToString(" · ")
+internal fun recordedCardTitles(exercises: List<SessionExercise>): List<String> = withoutRepeats(exercises.map { it.titleAndDetails() })
+
+internal fun withoutRepeats(names: List<Pair<String, String>>): List<String> {
+    val repeated = names.groupingBy { it.first }.eachCount()
+    return names.map { (title, details) -> if (repeated.getValue(title) > 1 && details.isNotEmpty()) "$title · $details" else title }
+}
 
 @Composable
 private fun SessionExercise.titleAndDetails(): Pair<String, String> {

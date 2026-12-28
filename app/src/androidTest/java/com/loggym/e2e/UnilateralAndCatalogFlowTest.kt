@@ -366,6 +366,15 @@ class UnilateralAndCatalogFlowTest {
     /** UX-FB-49: filtrar, limpar e salvar uma combinação comum sem passar por um treino. */
     @Test fun libraryFiltersAndSavesACommonVariation() {
         library()
+        // Por variação: o pai como título e, embaixo dele, as da pessoa. O toque abre os detalhes da variação.
+        compose.onNodeWithTag("library-by-variation").performClick(); compose.waitForNode("3 variações em 3 exercícios")
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("group-supino"))
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("variation-row-$bench"))
+        // Em tela pequena, a linha pode estar embaixo do botão flutuante; a lista rola além dele.
+        compose.onNodeWithTag("exercise-library-list").performTouchInput { swipeUp() }; compose.waitForIdle(); capture("27-por-variacao")
+        compose.onNodeWithTag("variation-row-$bench").assert(hasText("Reto · Pronada · Barra")).performClick(); waitTag("exercise-details")
+        compose.clickNode("Fechar"); compose.pressBackWhenWindowFocused(); waitTag("exercise-library-list")
+        compose.onNodeWithTag("library-by-variation").assertIsSelected().performClick(); waitTag("base-abdominal")
         compose.onNodeWithTag("library-filters").performScrollToNode(hasTestTag("library-use-mine"))
         compose.onNodeWithTag("library-use-mine").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-remada").fetchSemanticsNodes().isEmpty() }
@@ -414,7 +423,11 @@ class UnilateralAndCatalogFlowTest {
         androidx.test.espresso.Espresso.pressBack(); startWorkout()
         val row = draft().exercises.single { it.exerciseId == added.id }.id
         compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-standing-note-$row")) }.isSuccess }
-        compose.onNodeWithTag("exercise-standing-note-$row").assert(hasContentDescription("pés no alto · furo 3", substring = true)); capture("24-observacao-no-treino")
+        // A observação não ocupa o treino: um toque no ícone mostra e outro esconde.
+        assertTrue(compose.onAllNodesWithText("pés no alto · furo 3").fetchSemanticsNodes().isEmpty()); capture("24-treino-sem-observacao")
+        val tip = compose.onNodeWithContentDescription("Ver observação de ${added.name}")
+        tip.performClick(); waitTag("tooltip"); compose.onNodeWithText("pés no alto · furo 3").assertIsDisplayed(); capture("24b-observacao-no-treino")
+        androidx.test.espresso.Espresso.pressBack(); compose.waitUntil(10_000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
     }
 
     /** UX-FB-33: a mesma busca na biblioteca, no plano e no treino, sem tradução literal e com o exato primeiro. */

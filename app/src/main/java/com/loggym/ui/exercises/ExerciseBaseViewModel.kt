@@ -51,7 +51,7 @@ sealed interface ExerciseDialog {
 @HiltViewModel
 class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, private val repository: ExerciseRepository,
     persistence: PersistenceCoordinator = PersistenceCoordinator()) : ViewModel() {
-    /** Argumento da rota tipada `ExerciseBaseRoute(baseKey)`. */
+    /** Argumento da rota tipada `ExerciseBaseRoute(baseKey, exerciseId)`. */
     val baseKey: String = checkNotNull(savedState["baseKey"])
     private val operations = UiOperation(viewModelScope, persistence)
     val busy = operations.busy
@@ -71,7 +71,8 @@ class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, pr
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseBaseUiState())
     fun retry() { refresh.update { it + 1 } }
 
-    private val _dialog = MutableStateFlow<ExerciseDialog?>(null)
+    /** Vinda da lista por variação, a tela já abre nos detalhes da que foi tocada, uma vez só. */
+    private val _dialog = MutableStateFlow<ExerciseDialog?>(savedState.remove<Long>("exerciseId")?.let(ExerciseDialog::Details))
     val dialog: StateFlow<ExerciseDialog?> = _dialog.asStateFlow()
     /** Fechar a observação de uma variação volta aos detalhes dela. */
     fun dismissDialog() { _dialog.update { current -> (current as? ExerciseDialog.Note)?.exerciseId?.let(ExerciseDialog::Details) } }

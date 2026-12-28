@@ -497,8 +497,6 @@
     <string name="week_start_friday">Sexta-feira</string>
     <string name="week_start_saturday">Sábado</string>
     <string name="settings_training">Treino</string>
-    <string name="settings_workout_order">Ordem dos treinos</string>
-    <string name="settings_workout_order_help">Muda só a tela inicial, não o plano.</string>
     <string name="workout_order_plan">Ordem do plano</string>
     <string name="workout_order_done_last">Concluídos por último</string>
     <string name="workout_order_queue">Há mais tempo sem treinar</string>
@@ -623,7 +621,6 @@
     <string name="exercise_discard_keep">Continuar editando</string>
     <string name="plan_exercise_open_target">editar meta de %1$s</string>
     <string name="replace_exercise_menu">Trocar exercício</string>
-    <string name="replace_exercise_title">Trocar %1$s</string>
     <string name="session_exercise_replaced">Exercício trocado neste treino.</string>
     <string name="session_exercise_replaced_kept">As séries concluídas ficaram no exercício anterior; o novo entrou logo abaixo.</string>
     <string name="plan_apply_to_draft_replace">%1$s foi trocado por %2$s na divisão %3$s. Deseja trocar também no treino atual?</string>
@@ -1213,6 +1210,15 @@
         <item quantity="one">%1$d exercício</item>
         <item quantity="other">%1$d exercícios</item>
     </plurals>
+    <plurals name="library_variation_count">
+        <item quantity="one">%1$d variação em %2$s</item>
+        <item quantity="many">%1$d variações em %2$s</item>
+        <item quantity="other">%1$d variações em %2$s</item>
+    </plurals>
+    <string name="library_by_variation">Ver variações</string>
+    <string name="library_no_variations">Você ainda não tem variações. Elas aparecem aqui quando você salva uma ou a usa em um plano ou treino.</string>
+    <string name="library_outside">Fora da biblioteca</string>
+    <string name="session_standing_note">Ver observação de %1$s</string>
     <string name="library_sort_name">A–Z</string>
     <string name="library_sort_recent">Treinados há menos tempo</string>
     <string name="library_sort_most">Mais treinados</string>

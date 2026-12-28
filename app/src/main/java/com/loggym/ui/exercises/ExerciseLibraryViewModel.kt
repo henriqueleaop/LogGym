@@ -29,6 +29,8 @@ data class ExerciseLibraryUiState(
     val filter: LibraryFilter = LibraryFilter(),
     /** Famílias de equipamento com algum exercício. */
     val usedEquipments: Set<Equipment> = emptySet(),
+    /** Preenchido só na visão por variação. */
+    val groups: List<VariationGroup> = emptyList(),
 ) {
     val isFiltered: Boolean get() = query.isNotBlank() || groupFilter != null || filter.isActive
 }
@@ -53,7 +55,9 @@ class ExerciseLibraryViewModel @Inject constructor(repository: ExerciseRepositor
     val uiState: StateFlow<ExerciseLibraryUiState> = combine(source, query, groupFilter,
         muscleGroups.observeCustom().map(::MuscleHierarchy).catch { emit(MuscleHierarchy.NATIVE) }, filter) { source, query, key, hierarchy, filter ->
         val group = key?.let(MuscleGroupId::parse)
-        source.copy(query = query, groupFilter = group, filter = filter, matches = filter.apply(source.library, query, group, hierarchy))
+        val matches = filter.apply(source.library, query, group, hierarchy)
+        source.copy(query = query, groupFilter = group, filter = filter, matches = matches,
+            groups = if (filter.byVariation) filter.groups(source.library, matches, query, group, hierarchy) else emptyList())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseLibraryUiState())
     fun retry() { refresh.update { it + 1 } }
 
@@ -61,8 +65,8 @@ class ExerciseLibraryViewModel @Inject constructor(repository: ExerciseRepositor
     fun onGroupFilterChange(group: MuscleGroupId?) { savedState["library-group"] = group?.key }
     fun onFilterChange(filter: LibraryFilter) { savedState[FILTER] = Json.encodeToString(filter) }
 
-    /** Tira busca e filtros; a ordem escolhida continua. */
-    fun clearFilters() { onQueryChange(""); onGroupFilterChange(null); onFilterChange(LibraryFilter(sort = uiState.value.filter.sort)) }
+    /** Tira busca e filtros; a ordem e o jeito de ver continuam. */
+    fun clearFilters() { onQueryChange(""); onGroupFilterChange(null); onFilterChange(uiState.value.filter.copy(uses = emptySet(), equipment = null)) }
 
     private companion object { const val FILTER = "library-filter" }
 }

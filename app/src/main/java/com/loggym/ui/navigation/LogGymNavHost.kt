@@ -164,9 +164,9 @@ fun LogGymNavHost(
                         navController.navigate(ExerciseEditorRoute())
                     }
                 },
-                onOpenBase = { key ->
+                onOpenBase = { key, exerciseId ->
                     if (navController.currentBackStackEntry == entry && entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                        navController.navigate(ExerciseBaseRoute(key)) { launchSingleTop = true }
+                        navController.navigate(ExerciseBaseRoute(key, exerciseId)) { launchSingleTop = true }
                     }
                 },
                 onManageGroups = { navController.navigate(MuscleGroupsRoute) { launchSingleTop = true } },

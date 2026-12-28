@@ -80,7 +80,7 @@ internal enum class PlansSection { PLANS, EXERCISES }
 fun PlansScreen(
     onOpenPlan: (Long) -> Unit,
     onCreateExercise: () -> Unit = {},
-    onOpenBase: (String) -> Unit = {},
+    onOpenBase: (String, Long?) -> Unit = { _, _ -> },
     onManageGroups: () -> Unit = {},
     openPlansSignal: Int = 0,
     viewModel: PlansViewModel = hiltViewModel(),

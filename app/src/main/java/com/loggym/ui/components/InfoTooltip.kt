@@ -49,12 +49,13 @@ fun TapTooltip(text: String, modifier: Modifier = Modifier, content: @Composable
 
 /** Ícone "i" que explica [subject]: contorno quando fechado, cheio enquanto a explicação está aberta. */
 @Composable
-fun InfoTip(subject: String, text: String, modifier: Modifier = Modifier) = TapTooltip(text, modifier) { open, toggle ->
+fun InfoTip(subject: String, text: String, modifier: Modifier = Modifier, emphasized: Boolean = false,
+    openLabel: String = stringResource(R.string.info_open, subject)) = TapTooltip(text, modifier) { open, toggle ->
     // O desenho é pequeno para caber ao lado do título; o Compose amplia a área de toque até 48 dp.
     Box(Modifier.size(28.dp).clickable(remember { MutableInteractionSource() }, ripple(bounded = false, radius = 20.dp), role = Role.Button, onClick = toggle)
         .testTag("info-$subject"), contentAlignment = Alignment.Center) {
         Icon(if (open) Icons.Filled.Info else Icons.Outlined.Info,
-            stringResource(if (open) R.string.info_close else R.string.info_open, subject), Modifier.size(18.dp),
-            tint = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (open) stringResource(R.string.info_close, subject) else openLabel, Modifier.size(18.dp),
+            tint = if (open || emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

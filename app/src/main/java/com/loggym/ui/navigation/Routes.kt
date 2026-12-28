@@ -55,7 +55,7 @@ data object AutoBackupRoute
 data class ExerciseEditorRoute(val exerciseId: Long? = null, val baseKey: String? = null)
 
 @Serializable
-data class ExerciseBaseRoute(val baseKey: String)
+data class ExerciseBaseRoute(val baseKey: String, val exerciseId: Long? = null)
 
 @Serializable
 data object MuscleGroupsRoute

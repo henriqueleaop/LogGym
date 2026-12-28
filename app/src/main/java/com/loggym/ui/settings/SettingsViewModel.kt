@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.WeekStart
-import com.loggym.domain.model.WorkoutOrder
 import com.loggym.domain.model.UserSettings
 import com.loggym.domain.repository.SessionRepository
 import com.loggym.domain.repository.UserPreferencesRepository
@@ -55,6 +54,5 @@ class SettingsViewModel @Inject constructor(private val preferences: UserPrefere
     fun setTheme(mode: ThemeMode) = operations.launch { preferences.setThemeMode(mode) }
     fun setPrefill(enabled: Boolean) = operations.launch { preferences.setPrefillEnabled(enabled) }
     fun setWeekStart(weekStart: WeekStart) = operations.launch { preferences.setWeekStart(weekStart) }
-    fun setWorkoutOrder(order: WorkoutOrder) = operations.launch { preferences.setWorkoutOrder(order) }
     fun setRestSound(enabled: Boolean) = operations.launch { preferences.setRestSoundEnabled(enabled) }
 }

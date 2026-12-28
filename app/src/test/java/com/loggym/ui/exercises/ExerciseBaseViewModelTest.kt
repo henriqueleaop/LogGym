@@ -49,6 +49,13 @@ class ExerciseBaseViewModelTest {
         viewModel.dismissDialog(); assertNull(viewModel.dialog.value)
     }
 
+    /** Pela lista por variação, a tela abre nos detalhes da tocada; depois de fechada, não reabre sozinha. */
+    @Test fun `variacao tocada na lista ja abre nos detalhes`() {
+        val state = SavedStateHandle(mapOf("baseKey" to "supino", "exerciseId" to 7L)); val repository = ExerciseRepositoryImpl(database, database.exerciseDao())
+        assertEquals(ExerciseDialog.Details(7), ExerciseBaseViewModel(state, repository).dialog.value)
+        assertNull(ExerciseBaseViewModel(state, repository).dialog.value)
+    }
+
     /** UX-FB-49: salvar uma combinação comum guarda o nativo, igual ao catálogo, e ela sai das sugestões. */
     @Test fun `variacao comum salva vira a nativa e sai da lista`() = runTest {
         database.close(); database = inMemoryDatabase(full = false)

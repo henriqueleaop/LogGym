@@ -39,7 +39,7 @@ class WorkoutOrderFlowTest {
         compose.clickNode("Pular"); compose.awaitTag("home-order")
     }
 
-    @Test fun orderChangesOnlyTheHomeAndIsSharedWithSettings() {
+    @Test fun orderChangesOnlyTheHomeAndIsChosenThere() {
         val (push, pull, arms) = ids
         awaitOrder(push, pull, arms); compose.onNodeWithTag("home-workout-done-$push", useUnmergedTree = true).assertDoesNotExist()
         choose("DONE_LAST"); awaitOrder(pull, arms, push)
@@ -47,11 +47,13 @@ class WorkoutOrderFlowTest {
         compose.onNodeWithTag("home-workout-done-$push", useUnmergedTree = true).assertExists()
         compose.activityRule.scenario.recreate(); compose.awaitTag("home-list"); awaitOrder(pull, arms, push)
 
-        compose.onNodeWithTag("tab-settings").performClick(); compose.awaitTag("settings-order")
-        compose.onNodeWithTag("settings-order").performScrollTo().assert(hasText("Concluídos por último")).performClick()
-        compose.awaitTag("settings-order-NAME"); compose.onNodeWithTag("settings-order-NAME").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("settings-order") and hasText("Alfabética")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("tab-home").performClick(); compose.awaitTag("home-list"); awaitOrder(arms, pull, push)
+        compose.onNodeWithTag("tab-settings").performClick(); compose.awaitTag("settings-prefill")
+        compose.onNodeWithText("Ordem dos treinos").assertDoesNotExist()
+        compose.onNodeWithTag("tab-home").performClick(); compose.awaitTag("home-list"); awaitOrder(pull, arms, push)
+        choose("NAME"); awaitOrder(arms, pull, push)
+        // O cartão traz a cor do treino e só o nome curto do exercício; quem ouve recebe o nome completo.
+        compose.onNodeWithTag("home-workout-color-$push", useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("Supino reto") and hasContentDescription("Supino reto com barra") and hasAnyAncestor(hasTestTag("home-workout-$push"))).assertExists()
         assertEquals("o plano não muda", ids, runBlocking { plans.observeActivePlan().first()!!.workouts.map { it.id } })
         choose("QUEUE"); awaitOrder(pull, arms, push)
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("home-workout-$push"))

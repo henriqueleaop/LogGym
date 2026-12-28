@@ -85,13 +85,28 @@ class ExerciseLibraryViewModelTest {
         assertTrue(names(LibraryFilter(uses = setOf(LibraryUse.TRAINED, LibraryUse.MINE))).isEmpty())
         val band = names(LibraryFilter(equipment = com.loggym.domain.model.Equipment.BAND))
         assertTrue("Zancudo" in band && band.size < all.size)
-        val last = LibraryFilter(LibrarySort.RECENT, setOf(LibraryUse.TRAINED)); names(last)
+        // Agrupado, cada recorte vale para a própria variação, e um pai sem nenhuma que sirva some.
+        suspend fun groups(filter: LibraryFilter, query: String = ""): List<Pair<String, List<String>>> {
+            viewModel.onQueryChange(query); viewModel.onFilterChange(filter)
+            return viewModel.uiState.awaitFirst { !it.isLoading && it.filter == filter && it.query == query }.groups.map { (base, own) -> base.name to own.map { it.name } }
+        }
+        val inclined = com.loggym.data.seed.NativeExercises.byKey.getValue("supino_inclinado_halteres")
+        repository.createCustom(ExerciseDraft(inclined.name, inclined.muscles, equipment = inclined.equipment, baseKey = "supino", type = inclined.catalog.type, traits = inclined.traits))
+        val grouped = LibraryFilter(byVariation = true)
+        viewModel.uiState.awaitFirst { state -> state.library.exercises.size == 4 }
+        assertEquals(listOf("Puxada" to listOf("Puxada frontal"), "Supino" to listOf("Supino reto com barra", inclined.name), "Zancudo" to listOf("Zancudo")), groups(grouped))
+        assertEquals(listOf("Puxada" to listOf("Puxada frontal"), "Supino" to listOf("Supino reto com barra")), groups(grouped.copy(uses = setOf(LibraryUse.TRAINED))))
+        assertEquals(listOf("Supino" to listOf(inclined.name)), groups(grouped.copy(equipment = inclined.equipment!!.family)))
+        assertEquals(listOf("Supino" to listOf("Supino reto com barra", inclined.name)), groups(grouped, "supino"))
+        assertEquals(listOf("Supino" to listOf(inclined.name)), groups(grouped, "supino inclinado"))
+        assertTrue(groups(grouped, "stiff").isEmpty()); groups(LibraryFilter())
+        val last = LibraryFilter(LibrarySort.RECENT, setOf(LibraryUse.TRAINED), byVariation = true); names(last)
         val restored = ExerciseLibraryViewModel(repository, SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }), com.loggym.FakeMuscleGroups())
         assertEquals(last, restored.uiState.awaitFirst { !it.isLoading }.filter)
         viewModel.onQueryChange("supino"); viewModel.uiState.awaitFirst { !it.isLoading && it.query == "supino" }
         viewModel.clearFilters()
         assertEquals(all.size, viewModel.uiState.awaitFirst { !it.isLoading && !it.isFiltered && it.query.isEmpty() }.matches.size)
-        assertEquals(LibraryFilter(LibrarySort.RECENT), viewModel.uiState.value.filter)
+        assertEquals(LibraryFilter(LibrarySort.RECENT, byVariation = true), viewModel.uiState.value.filter)
     }
 
     /** O filtro por subgrupo não depende de a pessoa já ter salvo alguma variação. */
