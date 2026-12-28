@@ -7,6 +7,7 @@ import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.VariationTrait
 import com.loggym.domain.model.VariationTraits
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -154,7 +155,7 @@ class SeedDataTest {
         fun factors(key: String) = NativeExercises.byKey.getValue(key).muscles.let { muscles -> muscles.primary to muscles.factors.mapKeys { (it.key as MuscleGroup).name } }
         val squat = factors("agachamento_livre")
         assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 100, "ADDUCTORS" to 50), squat)
-        assertEquals(MuscleGroup.LOWER_BACK to mapOf("LOWER_BACK" to 100, "GLUTE_MAX" to 50, "HAMSTRINGS" to 50, "VASTI" to 50), factors("levantamento_terra"))
+        assertEquals(MuscleGroup.LOWER_BACK to mapOf("LOWER_BACK" to 100, "GLUTE_MAX" to 100, "HAMSTRINGS" to 50, "VASTI" to 50), factors("levantamento_terra"))
         assertEquals(MuscleGroup.CHEST_MID_LOWER to mapOf("CHEST_MID_LOWER" to 100, "TRICEPS_LATERAL_MEDIAL" to 100, "FRONT_DELTS" to 50), factors("paralelas"))
         val offered = NativeExercises.available
         fun of(base: String) = offered.filter { it.catalog.parentKey == base }
@@ -165,13 +166,27 @@ class SeedDataTest {
         }
         assertTrue(of("elevacao_pelvica").all { it.muscles.factors == mapOf(MuscleGroup.GLUTE_MAX to 100) })
         assertTrue(of("remada").all { MuscleGroup.TRAPS_MID_LOWER in it.muscles.factors && MuscleGroup.REAR_DELTS in it.muscles.factors })
+        // O reto femoral quase não cresce quando quadril e joelho estendem juntos: só conta onde o quadril fica parado.
+        listOf("leg_press", "agachamento_bulgaro", "afundo_e_passada", "subida_no_banco").flatMap(::of).forEach { assertNull(it.name, it.muscles.factors[MuscleGroup.RECTUS_FEMORIS]) }
+        assertTrue(of("extensao_de_joelhos").all { it.muscles.factors[MuscleGroup.RECTUS_FEMORIS] == 100 })
+        assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 50, "ADDUCTORS" to 50), factors("leg_press"))
+        // Cotovelo aberto leva o trabalho do dorsal para o meio das costas; junto ao corpo, o contrário.
+        fun row(key: String) = factors(key).second.let { listOf(it["LATS"], it["UPPER_BACK"], it["TRAPS_MID_LOWER"]) }
+        listOf("remada_sentada_na_maquina_com_pegada_aberta", "remada_baixa_com_pegada_aberta_na_polia", "remada_cavalinho_com_apoio_de_peito").forEach { assertEquals(it, listOf(50, 100, 100), row(it)) }
+        listOf("remada_curvada", "remada_sentada_na_maquina").forEach { assertEquals(it, listOf(100, 100, 50), row(it)) }
+        listOf("remada_baixa", "remada_unilateral", "remada_sentada_na_maquina_com_pegada_neutra").forEach { assertEquals(it, listOf(100, 50, 50), row(it)) }
+        of("remada").filter { com.loggym.domain.model.VariationTrait.WIDE in it.traits }.forEach { assertEquals(it.name, 50, it.muscles.factors[MuscleGroup.LATS]) }
+        // Nenhum estudo separa as cabeças do bíceps por tipo de rosca: ou as duas valem 1, ou as duas 0,5.
+        of("rosca_de_biceps").forEach { assertEquals(it.name, it.muscles.factors[MuscleGroup.BICEPS_LONG], it.muscles.factors[MuscleGroup.BICEPS_SHORT]) }
         // O mesmo movimento com ou sem carga trabalha os mesmos músculos.
         listOf("paralelas" to "mergulho_nas_paralelas_com_carga", "prancha" to "prancha_com_anilha").forEach { (free, loaded) -> assertEquals(free, factors(free), factors(loaded)) }
         // Só 1 e 0,5: não há estudo que sustente valores mais finos.
         assertEquals(setOf(100, 50), offered.flatMap { it.muscles.factors.values }.toSet())
         // A revisão muda só a participação, e só do que é oferecido.
         val changed = NativeExercises.all.filter { it.muscles != it.asOf(9).muscles }
-        assertEquals(154, changed.size); assertTrue(changed.none { it.isRetired })
+        val corrected = NativeExercises.all.filter { it.muscles != it.asOf(10).muscles }
+        assertEquals(72, corrected.size); assertTrue(corrected.none { it.isRetired })
+        assertEquals(163, changed.size); assertTrue(changed.none { it.isRetired })
         NativeExercises.all.forEach { native -> val old = native.asOf(9)
             assertEquals(native, old.copy(muscleGroups = native.muscleGroups, fullGroups = native.fullGroups)) }
     }

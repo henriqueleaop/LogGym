@@ -193,11 +193,11 @@ class NativeCatalogSyncTest {
     }
 
     /** Nome repetido invalidaria o backup: o nome novo do catálogo espera o outro exercício liberá-lo. */
-    /** UX-FB-50: quem usa o catálogo v9 recebe a participação revista; a que a pessoa editou fica. */
+    /** UX-FB-50: quem usa o catálogo v9 ou v10 recebe a participação revista; a que a pessoa editou fica. */
     @Test fun `participacao revista chega ao nativo sem tocar na editada`() = runTest {
-        val squat = idOf("agachamento_livre"); val calf = idOf("panturrilha_sentado")
-        listOf("agachamento_livre", "panturrilha_sentado").forEach { key ->
-            val old = com.loggym.data.seed.NativeExercises.byKey.getValue(key).asOf(9).muscles
+        val squat = idOf("agachamento_livre"); val calf = idOf("panturrilha_sentado"); val press = idOf("leg_press")
+        listOf("agachamento_livre" to 9, "panturrilha_sentado" to 9, "leg_press" to 10).forEach { (key, version) ->
+            val old = com.loggym.data.seed.NativeExercises.byKey.getValue(key).asOf(version).muscles
             db.execSQL("UPDATE exercises SET muscle_groups = ?, primary_group = ? WHERE native_key = ?", arrayOf<Any?>(Converters.encodeFactors(old.factors), old.primary!!.key, key))
         }
         db.execSQL("UPDATE exercises SET overrides = 'muscles' WHERE id = $calf")
@@ -206,6 +206,7 @@ class NativeCatalogSyncTest {
         NativeCatalogSync.sync(db)
 
         assertEquals(com.loggym.data.seed.NativeExercises.byKey.getValue("agachamento_livre").muscles.factors, database.exerciseDao().getById(squat)!!.muscleGroups)
+        assertEquals(com.loggym.data.seed.NativeExercises.byKey.getValue("leg_press").muscles.factors, database.exerciseDao().getById(press)!!.muscleGroups)
         assertEquals(kept, database.exerciseDao().getById(calf))
     }
 

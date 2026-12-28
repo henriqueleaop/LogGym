@@ -408,16 +408,19 @@ class BackupEngineTest {
         summary(exported(BackupMode.FULL)); Unit
     }
 
-    /** UX-FB-50: um arquivo do catálogo v9 confere pela participação daquela época e entra com a revista. */
-    @Test fun catalogV9FileReceivesTheReviewedMuscles() = runBlocking {
+    /** UX-FB-50: um arquivo do catálogo v9 ou v10 confere pela participação daquela época e entra com a revista. */
+    @Test fun catalogV9FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(9)
+    @Test fun catalogV10FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(10)
+
+    private fun olderCatalogReceivesTheReviewedMuscles(version: Int) = runBlocking {
         fixture()
-        val native = NativeExercises.byKey.getValue("agachamento_livre"); val old = native.asOf(9).muscles
+        val native = NativeExercises.byKey.getValue("levantamento_terra"); val old = native.asOf(version).muscles
         val id = db.withTransaction { com.loggym.data.repository.VariationStore(db).native(native.key, inLibrary = true) }.id
         val before = db.exerciseDao().getAll()
         val encoded = { muscles: MuscleParticipations -> com.loggym.data.local.Converters.encodeFactors(muscles.factors) }
         assertNotEquals(encoded(old), encoded(native.muscles))
         val legacy = exported(BackupMode.FULL)
-        engine.file(legacy, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(9)))) }) }
+        engine.file(legacy, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(version)))) }) }
         assertTrue("\"muscle_groups\":\"${encoded(old)}\"" in engine.file(legacy, "import").readText())
         exercises.setInLibrary(id, false)
         assertTrue(engine.restore(legacy)); assertEquals(before, db.exerciseDao().getAll())
