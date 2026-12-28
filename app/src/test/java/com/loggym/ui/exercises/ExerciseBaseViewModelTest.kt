@@ -49,6 +49,19 @@ class ExerciseBaseViewModelTest {
         viewModel.dismissDialog(); assertNull(viewModel.dialog.value)
     }
 
+    /** UX-FB-49: salvar uma combinação comum guarda o nativo, igual ao catálogo, e ela sai das sugestões. */
+    @Test fun `variacao comum salva vira a nativa e sai da lista`() = runTest {
+        database.close(); database = inMemoryDatabase(full = false)
+        viewModel = ExerciseBaseViewModel(SavedStateHandle(mapOf("baseKey" to "remada")), ExerciseRepositoryImpl(database, database.exerciseDao()))
+        val before = viewModel.uiState.awaitFirst { !it.isLoading }
+        val variation = before.common.first { it.nativeKey == "remada_baixa_supinada_na_polia" }
+        viewModel.saveCommon(variation)
+        val after = viewModel.uiState.awaitFirst { it.saved.isNotEmpty() }
+        assertEquals(before.common - variation, after.common)
+        val row = database.exerciseDao().getById(after.saved.single().id)!!
+        assertEquals(listOf(variation.nativeKey, false, emptySet<Any>(), true), listOf(row.nativeKey, row.isCustom, row.overrides, row.inLibrary))
+    }
+
     @Test fun `observacao do pai respeita o limite e fecha a janela`() = runTest {
         viewModel.uiState.awaitFirst { !it.isLoading }
         viewModel.openBaseNote(); viewModel.onNoteChange("x".repeat(InputRules.USER_NOTE_MAX_LENGTH + 5)); viewModel.saveNote()

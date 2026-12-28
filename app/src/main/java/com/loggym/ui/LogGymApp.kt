@@ -105,7 +105,8 @@ fun LogGymApp(
                         }
                     }
                     val groups by hiltViewModel<MuscleGroupCatalogViewModel>().catalog.collectAsStateWithLifecycle()
-                    CompositionLocalProvider(com.loggym.ui.components.LocalMuscleGroups provides groups) { LogGymNavHost(
+                    val exercises by hiltViewModel<com.loggym.ui.exercises.ExerciseTitlesViewModel>().exercises.collectAsStateWithLifecycle()
+                    CompositionLocalProvider(com.loggym.ui.components.LocalMuscleGroups provides groups, com.loggym.ui.components.LocalExercises provides exercises) { LogGymNavHost(
                         startDestination = if (generation > 0) HomeRoute else destination,
                         navController = controller,
                         navigationEnabled = phase == PersistencePhase.READY,

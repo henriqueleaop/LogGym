@@ -210,6 +210,40 @@ class VariationRepositoryTest {
         exercises.update(trained.id, edit(trained, VariationTrait.NARROW)); assertEquals(SaveExerciseResult.Saved(other.id), exercises.update(other.id, edit(other)))
         assertEquals(SaveExerciseResult.DuplicateVariation(other.id, other.name), exercises.restoreNative(trained.id))
     }
+    /** UX-FB-47: o título curto vale para o que o catálogo ou o app escreveu, nunca para o que a pessoa digitou. */
+    @Test fun `titulo curto so substitui nome do app`() = runTest {
+        suspend fun create(draft: ExerciseDraft) = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId.let { id -> exercises.observeAll().first().single { it.id == id } }
+        val workout = workout()
+        plans.addExerciseToWorkout(workout, ExerciseChoice.New(curl(), saveToLibrary = true), target)
+        val suggested = exercises.observeAll().first().single { it.name == "Rosca martelo com kettlebell" }
+        assertEquals("Rosca martelo", suggested.title)
+        val native = com.loggym.data.seed.NativeExercises.byKey.getValue("supino_reto")
+        val bench = create(ExerciseDraft(native.name, native.muscles, native.description, equipment = native.equipment, baseKey = "supino", type = native.catalog.type, traits = native.traits))
+        assertEquals("Supino reto", bench.title)
+        assertEquals(SaveExerciseResult.Saved(bench.id), exercises.update(bench.id, ExerciseDraft("Supino da academia nova", bench.muscles, bench.description, equipment = bench.equipment)))
+        assertEquals("Supino da academia nova", exercises.observeAll().first().single { it.id == bench.id }.title)
+        // Um pai próprio e o nome numerado por já existir outro igual aparecem inteiros.
+        assertEquals("Rosca concentrada do João", create(ExerciseDraft("Rosca concentrada do João", custom)).title)
+        assertNull(create(ExerciseDraft("Rosca martelo com elástico (2)", custom, equipment = Equipment.BAND, baseKey = "rosca_de_biceps", type = hammer)).shortTitle)
+    }
+
+    /** UX-FB-48: o atual não entra, o já treinado vem antes e um subgrupo do mesmo músculo também serve. */
+    @Test fun `alternativas comecam pelo que ja foi treinado para o mesmo musculo`() = runTest {
+        fun native(key: String) = com.loggym.data.seed.NativeExercises.byKey.getValue(key).let { ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, muscles = it.muscles, traits = it.traits), true) }
+        val session = startSession()
+        val fly = com.loggym.data.seed.NativeExercises.available.first { it.catalog.parentKey == "crucifixo" && !it.isUnilateral && !it.isAlternating }
+        listOf(fly.key, "puxada_frontal", "supino_inclinado_halteres").forEach { sessions.addExerciseToSession(session, native(it), target) }
+        sessions.observeDraft().first()!!.exercises.forEach { sessions.saveSetAndSetCompleted(it.sets.first().id, com.loggym.domain.logic.SetValues(20.0, 10), true) }
+        sessions.finishSession(session)
+        val library = com.loggym.ui.exercises.picker.ExerciseLibrary(exercises.observeBases().first(), exercises.observeAll().first(), exercises.observeTraining().first())
+        val bench = library.exercises.single { it.name == "Supino reto com barra" }
+        val found = library.alternativesTo(bench.id, MuscleHierarchy.NATIVE)!!
+        assertEquals(listOf(fly.name), found.trained.map { it.name })
+        assertTrue(found.sameMuscle.any { it.key == "crucifixo" } && found.others.any { it.key == "puxada_vertical" })
+        assertTrue((found.sameMuscle + found.others).none { it.key == "supino" })
+        assertTrue(library.alternativesTo(bench.id, MuscleHierarchy.NATIVE, excluded = setOf(found.trained.single().id))!!.trained.isEmpty())
+        assertTrue(library.alternativesTo(bench.id, MuscleHierarchy.NATIVE, type = TrackingType.TIME)!!.trained.isEmpty())
+    }
     private suspend fun Exercise.nativeKey() = dao.getById(id)?.nativeKey
 
     @Test fun `historico corrigido aceita variacao nova e recusa outro tipo de registro sem criar nada`() = runTest {

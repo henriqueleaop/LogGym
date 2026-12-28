@@ -464,7 +464,7 @@ private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewpo
 @Composable
 private fun ExerciseRowText(item: WorkoutExercise, modifier: Modifier, blocked: String? = null) {
     Column(modifier) {
-        com.loggym.ui.components.ExerciseNameText(item.exercise.name, Modifier.semantics { heading() })
+        com.loggym.ui.components.ExerciseTitle(item.exercise, isHeading = true)
         Text(
             blocked ?: "${item.target.summary(item.exercise.isPerSide)} · ${restLabel(item.target.rest.seconds)}",
             style = MaterialTheme.typography.bodyMedium,

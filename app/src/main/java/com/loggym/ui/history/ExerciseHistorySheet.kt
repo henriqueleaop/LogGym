@@ -89,7 +89,7 @@ private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, on
             }
             entry.occurrences.forEachIndexed { index, occurrence ->
                 item(key = "occurrence-${occurrence.id}") {
-                    com.loggym.ui.components.ExerciseNameText(occurrence.name)
+                    com.loggym.ui.components.ExerciseTitle(occurrence)
                     if (entry.occurrences.size > 1) Text(stringResource(R.string.exercise_history_occurrence, index + 1))
                     Text(stringResource(R.string.session_prescription, occurrence.target.summary(occurrence.isPerSide), com.loggym.ui.util.formatRest(occurrence.target.rest.seconds)))
                 }

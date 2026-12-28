@@ -8,6 +8,7 @@ import com.loggym.domain.model.ExerciseCatalogInfo
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.VariationTrait
 import java.text.Collator
 import java.util.Locale
 
@@ -61,14 +62,15 @@ object ExerciseSearch {
 
     private val traits = listOf(
         Trait("halter dumbbell", "halter", equipment = setOf(Equipment.DUMBBELL, Equipment.DUMBBELLS)),
-        Trait("barra barbell", "barra", "barra_w", "barra_reta", equipment = setOf(Equipment.BARBELL, Equipment.EZ_BAR)),
+        Trait("barra barbell", "barra", "barra_w", "barra_reta", equipment = setOf(Equipment.BARBELL, Equipment.EZ_BAR),
+            also = { VariationTrait.STRAIGHT_BAR in it.traits || VariationTrait.V_BAR in it.traits }),
         Trait("polia cabo cable pulley", "polia", equipment = setOf(Equipment.CABLE, Equipment.CABLES)),
         Trait("maquina machine aparelho", "maquina", equipment = Equipment.entries.filterTo(HashSet()) { it.isMachine }),
         Trait("smith", "smith", equipment = setOf(Equipment.SMITH)),
         Trait("kettlebell", "kettlebell", equipment = setOf(Equipment.KETTLEBELL)),
         Trait("elastico band banded borracha", "elastico", "miniband", equipment = setOf(Equipment.BAND)),
         Trait("anilha plate", "anilha", equipment = setOf(Equipment.PLATE)),
-        Trait("corda rope", "corda"),
+        Trait("corda rope", "corda", also = { VariationTrait.ROPE in it.traits }),
         Trait("caneleira tornozeleira ankle", "caneleira", "tornozeleira", equipment = setOf(Equipment.ANKLE_WEIGHT)),
         Trait("pesocorporal bodyweight", "peso_corporal", equipment = setOf(Equipment.BODYWEIGHT)),
         Trait("landmine", "landmine"),
@@ -76,18 +78,28 @@ object ExerciseSearch {
         Trait("scott preacher", "banco_scott"),
         Trait("unilateral singlearm onearm singleleg oneleg", also = { it.isUnilateral }),
         Trait("alternado alternating", "alternado", also = { it.isAlternating }),
-        Trait("inclinado incline", "inclinado"),
+        Trait("inclinado incline", "inclinado", also = { VariationTrait.INCLINED in it.traits }),
         Trait("declinado decline", "declinado"),
-        Trait("sentado seated", "sentado"),
-        Trait("empe pe standing", "em_pe"),
-        Trait("deitado lying", "deitado"),
+        Trait("sentado seated", "sentado", also = { VariationTrait.SEATED in it.traits }),
+        Trait("empe pe standing", "em_pe", also = { VariationTrait.STANDING in it.traits }),
+        Trait("deitado lying", "deitado", also = { VariationTrait.LYING in it.traits }),
         Trait("ajoelhado kneeling", "ajoelhado"),
         Trait("curvado bent", "curvado"),
-        Trait("supinado underhand", "pegada_supinada"),
-        Trait("pronado overhand", "pegada_pronada"),
-        Trait("neutro neutral", "pegada_neutra"),
-        Trait("aberto wide", "pegada_aberta"),
-        Trait("fechado close narrow", "pegada_fechada"),
+        Trait("supinado underhand", "pegada_supinada", also = { VariationTrait.SUPINATED in it.traits }),
+        Trait("pronado overhand", "pegada_pronada", also = { VariationTrait.PRONATED in it.traits }),
+        Trait("neutro neutral", "pegada_neutra", also = { VariationTrait.NEUTRAL in it.traits }),
+        Trait("aberto wide", "pegada_aberta", also = { VariationTrait.WIDE in it.traits }),
+        Trait("fechado close narrow", "pegada_fechada", also = { VariationTrait.NARROW in it.traits }),
+        Trait("semipronado", also = { VariationTrait.SEMI_PRONATED in it.traits }),
+        Trait("semissupinado semisupinado", also = { VariationTrait.SEMI_SUPINATED in it.traits }),
+        Trait("triangulo", also = { VariationTrait.TRIANGLE in it.traits }),
+        Trait("v", also = { VariationTrait.V_BAR in it.traits }),
+        Trait("argola", also = { VariationTrait.RING in it.traits }),
+        Trait("apoiado apoio", also = { VariationTrait.CHEST_SUPPORTED in it.traits }),
+        Trait("alto", also = { VariationTrait.PULLEY_HIGH in it.traits || VariationTrait.FEET_HIGH in it.traits }),
+        Trait("medio", also = { VariationTrait.PULLEY_MID in it.traits || VariationTrait.MEDIUM in it.traits }),
+        Trait("baixo", also = { VariationTrait.PULLEY_LOW in it.traits || VariationTrait.FEET_LOW in it.traits }),
+        Trait("afastado", also = { VariationTrait.FEET_APART in it.traits }),
         Trait("isometrico isometric", "isometrico"),
     )
 

@@ -6,19 +6,28 @@ import androidx.room.Query
 import com.loggym.data.local.entity.CustomExerciseBaseEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.LastSet
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExerciseDao {
-    /** UX-FB-30: último treino concluído de cada variação, só com séries feitas. */
+    /** UX-FB-48: séries feitas no último treino concluído de cada variação e em quantos treinos ela já entrou. */
     @Query("""
-        SELECT se.exercise_id AS exerciseId, MAX(s.started_at) AS startedAt FROM sessions s
-        INNER JOIN session_exercises se ON se.session_id = s.id
-        WHERE s.status = 'COMPLETED' AND se.exercise_id IS NOT NULL
-            AND EXISTS (SELECT 1 FROM session_sets ss WHERE ss.session_exercise_id = se.id AND ss.is_completed = 1)
-        GROUP BY se.exercise_id
+        WITH trained AS (
+            SELECT se.exercise_id AS exerciseId, MAX(s.started_at) AS startedAt, COUNT(DISTINCT s.id) AS workouts FROM sessions s
+            INNER JOIN session_exercises se ON se.session_id = s.id
+            WHERE s.status = 'COMPLETED' AND se.exercise_id IS NOT NULL
+                AND EXISTS (SELECT 1 FROM session_sets ss WHERE ss.session_exercise_id = se.id AND ss.is_completed = 1)
+            GROUP BY se.exercise_id
+        )
+        SELECT t.exerciseId, t.startedAt, t.workouts, ss.weight_kg AS weightKg, ss.reps, ss.duration_seconds AS durationSeconds,
+            ss.weight_kg_right AS weightKgRight, ss.reps_right AS repsRight, ss.duration_seconds_right AS durationSecondsRight
+        FROM trained t
+        INNER JOIN sessions s ON s.started_at = t.startedAt AND s.status = 'COMPLETED'
+        INNER JOIN session_exercises se ON se.session_id = s.id AND se.exercise_id = t.exerciseId
+        INNER JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.is_completed = 1
     """)
-    fun observeLastTrained(): Flow<List<LastTrainedRow>>
+    fun observeTraining(): Flow<List<TrainedSetRow>>
 
     @Query("SELECT * FROM exercises ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<ExerciseEntity>>
@@ -132,4 +141,9 @@ interface ExerciseDao {
     suspend fun countPlanUsages(exerciseId: Long): Int
 }
 
-data class LastTrainedRow(val exerciseId: Long, val startedAt: java.time.Instant)
+/** Uma série feita no último treino da variação. */
+data class TrainedSetRow(val exerciseId: Long, val startedAt: java.time.Instant, val workouts: Int, val weightKg: Double?, val reps: Int?, val durationSeconds: Int?,
+    val weightKgRight: Double?, val repsRight: Int?, val durationSecondsRight: Int?) {
+    /** Um valor por lado, quando a série foi dividida. */
+    fun marks(): List<LastSet> = listOf(LastSet(weightKg, reps, durationSeconds), LastSet(weightKgRight, repsRight, durationSecondsRight)).filter { it != LastSet() }
+}

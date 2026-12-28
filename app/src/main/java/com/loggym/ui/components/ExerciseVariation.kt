@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource
 import com.loggym.R
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.VariationTraits
+import com.loggym.ui.exercises.picker.detailRes
 
 @StringRes
 internal fun Equipment.labelRes(): Int = when (this) {
@@ -29,13 +31,16 @@ internal fun Equipment.labelRes(): Int = when (this) {
     Equipment.BODYWEIGHT -> R.string.equipment_bodyweight
 }
 
-/** "Dois halteres · Alternada"; vazio quando não há nada a destacar (bilateral sem equipamento informado). */
+/** "Aberta · Semipronada · Dois halteres · Alternada"; vazio quando não há nada a destacar (bilateral sem equipamento informado). */
 @Composable
-internal fun Exercise.variationLabel(): String = listOfNotNull(
+internal fun Exercise.variationLabel(): String = variationLabel(traits, equipment, isUnilateral, isAlternating)
+
+@Composable
+internal fun variationLabel(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): String = (traits.all.map { stringResource(it.detailRes()) } + listOfNotNull(
     equipment?.let { stringResource(it.labelRes()) },
     when {
         isUnilateral -> stringResource(R.string.exercise_unilateral_badge)
         isAlternating -> stringResource(R.string.exercise_alternating)
         else -> null
     },
-).joinToString(" · ")
+)).joinToString(" · ")

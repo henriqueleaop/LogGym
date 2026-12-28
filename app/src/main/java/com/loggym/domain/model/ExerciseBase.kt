@@ -1,5 +1,7 @@
 package com.loggym.domain.model
 
+import com.loggym.domain.logic.VariationNames
+
 import com.loggym.domain.logic.ExerciseNames
 import java.util.UUID
 
@@ -70,6 +72,9 @@ data class ExerciseBase(
     /** Pelo id do tipo; só os do catálogo. */
     val typeInfo: Map<String, VariationTypeInfo> = emptyMap(),
 ) {
+    /** Nome curto de uma variação deste tipo. */
+    fun titleOf(type: VariationType): String = typeInfo[type.key]?.title ?: VariationNames.title(name, type.name)
+
     fun commonOf(type: VariationType): List<CatalogVariation> = common.filter { it.type.id == type.id }
 }
 

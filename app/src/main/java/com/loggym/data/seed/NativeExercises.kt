@@ -1,5 +1,7 @@
 package com.loggym.data.seed
 
+import com.loggym.data.local.entity.ExerciseEntity
+import com.loggym.domain.model.VariationDraft
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.ExerciseCatalogInfo
 import com.loggym.domain.model.MuscleGroup
@@ -203,6 +205,19 @@ object NativeExercises {
     /** O que cada tipo da v8 que dizia a característica virou na v9 (Remada › Baixa supinada virou Remada › Baixa, com pegada supinada). */
     val traitsOfOldTypes: Map<NativeExercise.Placement, Pair<String, VariationTraits>> = all.filter { it.typeBeforeTraits != null }
         .associate { NativeExercise.Placement(it.catalog.parentKey, it.typeBeforeTraits!!) to (it.catalog.type.key!! to it.traits) }
+
+    /**
+     * UX-FB-47: nome curto de um nativo que mantém o nome do catálogo ou de uma variação de pai do catálogo com o nome que o app
+     * sugeriu. O que a pessoa escreveu, inclusive o nome de um pai próprio, aparece como está.
+     */
+    fun shortTitle(row: ExerciseEntity): String? {
+        val native = row.nativeKey?.let(byKey::get)
+        if (native != null) return native.catalog.title.takeIf { row.name == native.name }
+        val base = basesByKey[row.baseKey] ?: return null
+        val typeName = row.variationName ?: row.variationKey?.let { typeName(row.baseKey, it) }
+        val draft = VariationDraft(row.baseKey, VariationType(row.variationKey, typeName), row.equipment, row.isUnilateral, row.isAlternating, traits = row.traits)
+        return if (row.name != VariationNames.suggest(base.name, draft)) null else base.titleOf(draft.type)
+    }
 
     /** Nome do tipo gravado pela chave, inclusive no pai em que ele estava até a v7; nulo quando não existe neste pai. */
     fun typeName(baseKey: String, typeKey: String): String? = typeNames[baseKey to typeKey]

@@ -34,7 +34,12 @@ data class Exercise(
     val inLibrary: Boolean = true,
     /** UX-FB-48: pegada, posição e afins que a pessoa ou o catálogo informou. */
     val traits: VariationTraits = VariationTraits.NONE,
+    /** UX-FB-47: nome curto quando [name] é o do catálogo ou o sugerido pelo app; nulo para o que a pessoa escreveu. */
+    val shortTitle: String? = null,
 ) {
+    /** Título das listas e fichas; o que falta do nome completo vai na linha de detalhes. */
+    val title: String get() = shortTitle ?: name
+
     val muscleGroups: Set<MuscleGroupId> get() = muscles.groups
     val mainGroup: MuscleGroupId? get() = muscles.primary
 

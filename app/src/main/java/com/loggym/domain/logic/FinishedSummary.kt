@@ -20,6 +20,8 @@ data class ExerciseEvolution(
     val seconds: Int? = null,
     val previousMark: SetMark? = null,
     val previousSeconds: Int? = null,
+    /** Nulo quando o exercício de origem não existe mais. */
+    val exerciseId: Long? = null,
 ) {
     /** A carga decide; com a mesma carga, as repetições. */
     val trend: Trend? = when {
@@ -68,9 +70,9 @@ object FinishedSummaries {
             .filter { it.exerciseId != null && !it.isPartial && it.startedAt.isBefore(session.startedAt) }.groupBy(::key)
         return here.map { (key, rows) ->
             val previous = before[key].orEmpty().let { all -> all.maxByOrNull { it.startedAt }?.let { last -> all.filter { it.sessionId == last.sessionId } } }.orEmpty()
-            if (rows.first().trackingType == TrackingType.TIME) ExerciseEvolution(rows.first().name, seconds = ExerciseRecords.longest(rows),
+            if (rows.first().trackingType == TrackingType.TIME) ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, seconds = ExerciseRecords.longest(rows),
                 previousSeconds = ExerciseRecords.longest(previous))
-            else ExerciseEvolution(rows.first().name, mark = ExerciseRecords.best(rows), previousMark = ExerciseRecords.best(previous))
+            else ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, mark = ExerciseRecords.best(rows), previousMark = ExerciseRecords.best(previous))
         }
     }
 }

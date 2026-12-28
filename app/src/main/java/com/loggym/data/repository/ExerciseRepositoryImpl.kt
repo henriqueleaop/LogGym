@@ -12,6 +12,8 @@ import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.CustomExerciseBaseKey
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseTraining
+import com.loggym.domain.model.LastSet
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.InputRules
@@ -52,8 +54,9 @@ class ExerciseRepositoryImpl @Inject constructor(
         }
     }.distinctUntilChanged()
 
-    override fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> =
-        exerciseDao.observeLastTrained().map { rows -> rows.associate { it.exerciseId to it.startedAt } }.distinctUntilChanged()
+    override fun observeTraining(): Flow<Map<Long, ExerciseTraining>> = exerciseDao.observeTraining().map { rows ->
+        rows.groupBy { it.exerciseId }.mapValues { (_, sets) -> ExerciseTraining(sets.first().startedAt, sets.first().workouts, sets.flatMap { it.marks() }.maxWithOrNull(LastSet.HEAVIEST)) }
+    }.distinctUntilChanged()
 
     override suspend fun renameBase(baseKey: String, name: String): Boolean = coordinator.write { database.withTransaction {
         val clean = ExerciseNames.clean(name)

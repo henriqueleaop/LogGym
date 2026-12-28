@@ -25,7 +25,7 @@ import java.util.Locale
 
 /** Pais, variações gravadas e quando cada uma foi treinada pela última vez. */
 data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exercises: List<Exercise> = emptyList(),
-    val lastTrained: Map<Long, Instant> = emptyMap()) {
+    val training: Map<Long, ExerciseTraining> = emptyMap()) {
     private val byBase by lazy { exercises.groupBy { it.baseKey } }
     fun variationsOf(baseKey: String): List<Exercise> = byBase[baseKey].orEmpty()
     fun base(key: String): ExerciseBase? = bases.firstOrNull { it.key == key }
@@ -34,6 +34,37 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
     /** Observação do exercício pai e a da variação, nesta ordem. */
     fun standingNote(exerciseId: Long?): String? = exercises.firstOrNull { it.id == exerciseId }
         ?.let { listOfNotNull(base(it.baseKey)?.note, it.userNote).joinToString(" · ").ifEmpty { null } }
+
+    fun lastTrainedIn(baseKey: String): Instant? = variationsOf(baseKey).mapNotNull { training[it.id]?.last }.maxOrNull()
+
+    /** Vezes em que alguma variação do pai entrou em um treino concluído. */
+    fun workoutsOf(baseKey: String): Int = variationsOf(baseKey).sumOf { training[it.id]?.workouts ?: 0 }
+
+    /** Famílias de equipamento das combinações comuns e das variações gravadas. */
+    fun equipmentsOf(base: ExerciseBase): Set<Equipment> =
+        (base.common.map { it.equipment } + variationsOf(base.key).map { it.equipment }).mapNotNullTo(LinkedHashSet()) { it?.family }
+
+    /** Variações em que [select] é verdadeiro, das treinadas há menos tempo às nunca treinadas; o resto segue a ordem alfabética. */
+    fun byLastTrained(select: (Exercise) -> Boolean): List<Exercise> =
+        exercises.filter(select).sortedWith(compareByDescending<Exercise, Instant?>(nullsFirst()) { training[it.id]?.last }.thenBy { it.name })
+
+    /**
+     * UX-FB-48: o que pode entrar no lugar de [exerciseId]: antes, o que já foi treinado para o mesmo músculo principal; depois,
+     * os outros exercícios dele e, por fim, os demais. O exercício atual não entra: para ele existe "Trocar variação".
+     */
+    fun alternativesTo(exerciseId: Long, hierarchy: MuscleHierarchy, excluded: Set<Long> = emptySet(), type: TrackingType? = null): Alternatives? {
+        val current = exercises.firstOrNull { it.id == exerciseId } ?: return null
+        val exact = current.mainGroup ?: return null
+        // Um peito superior também serve no lugar de outro peito: o subgrupo só decide quem vem antes.
+        val group = hierarchy.rootOf(exact)
+        fun MuscleGroupId?.isSame() = this != null && hierarchy.rootOf(this) == group
+        val trained = byLastTrained { it.id in training && it.mainGroup.isSame() && it.baseKey != current.baseKey && it.id !in excluded && (type == null || it.trackingType == type) }.sortedBy { it.mainGroup != exact }
+        val (same, others) = search("", null, hierarchy, type).map { it.base }.filter { it.key != current.baseKey }
+            .partition { base -> base.mainGroup.isSame() || variationsOf(base.key).any { it.mainGroup.isSame() } }
+        return Alternatives(group, trained, same, others)
+    }
+
+    data class Alternatives(val group: MuscleGroupId, val trained: List<Exercise>, val sameMuscle: List<ExerciseBase>, val others: List<ExerciseBase>)
 
     /** Grupos usados para filtrar um pai: o dele, os das variações gravadas e o principal de cada variação comum do catálogo. */
     fun groupsOf(base: ExerciseBase): Set<MuscleGroupId> =
@@ -53,7 +84,7 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
         }
 }
 
-fun ExerciseRepository.observeLibrary(): Flow<ExerciseLibrary> = combine(observeBases(), observeAll(), observeLastTrained(), ::ExerciseLibrary)
+fun ExerciseRepository.observeLibrary(): Flow<ExerciseLibrary> = combine(observeBases(), observeAll(), observeTraining(), ::ExerciseLibrary)
 
 /** Participação digitada para uma variação nova, na forma que pode ser guardada. */
 @Serializable

@@ -34,7 +34,7 @@ class HistoryViewModelTest {
             error("Não utilizado") } as com.loggym.domain.repository.ExerciseRepository) {
         override fun observeAll() = flowOf(content.exercises)
         override fun observeBases() = flowOf(content.bases)
-        override fun observeLastTrained() = flowOf(emptyMap<Long, Instant>())
+        override fun observeTraining() = flowOf(emptyMap<Long, com.loggym.domain.model.ExerciseTraining>())
     }
     private val zone = ZoneId.of("America/Sao_Paulo")
     /** 18/12/2026 12:00 em São Paulo. */

@@ -1,6 +1,7 @@
 package com.loggym.domain.repository
 
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseTraining
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.VariationType
 import com.loggym.domain.model.MuscleParticipations
@@ -59,8 +60,8 @@ interface ExerciseRepository {
     /** UX-FB-30: todos os exercícios pai, nativos e criados pelo usuário, com as combinações comuns do catálogo. */
     fun observeBases(): Flow<List<ExerciseBase>> = kotlinx.coroutines.flow.flowOf(emptyList())
 
-    /** Último treino concluído de cada variação com ao menos uma série feita. */
-    fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+    /** Variações com ao menos uma série feita em treino concluído. */
+    fun observeTraining(): Flow<Map<Long, ExerciseTraining>> = kotlinx.coroutines.flow.flowOf(emptyMap())
 
     /** Falso se o nome estiver vazio ou em uso por outro pai. */
     suspend fun renameBase(baseKey: String, name: String): Boolean = false

@@ -1,6 +1,13 @@
 package com.loggym.ui.exercises.picker
 
 import androidx.compose.material.icons.filled.Add
+import com.loggym.ui.util.historySetValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.filled.Clear
 import com.loggym.ui.util.sortedByLabel
 import com.loggym.ui.components.SupportedField
 import androidx.compose.foundation.clickable
@@ -66,7 +73,7 @@ internal fun ExercisePickerHost(picker: ExercisePicker, state: ExercisePickerSta
         return
     }
     val options = remember(library, base) { VariationOptions(base, library.variationsOf(base.key)) }
-    VariationSheet(picker, selection, options, library, rules, busy, onConfirm)
+    VariationSheet(picker, selection, state.direct, options, library, rules, busy, onConfirm)
 }
 
 @Composable
@@ -81,27 +88,84 @@ private fun BaseListDialog(picker: ExercisePicker, state: ExercisePickerState, l
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { (index, offset) -> picker.rememberPosition(index, offset) }
     }
-    LogGymDialog(
-        onDismissRequest = picker::close,
-        title = rules.replacedName?.let { stringResource(R.string.replace_exercise_title, it) } ?: stringResource(R.string.ui_adicionar_exercicio),
-        confirmButton = {},
-        dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), picker::close) },
-        scrollable = false,
-    ) {
-        OutlinedTextField(state.query, picker::onQuery, Modifier.fillMaxWidth().testTag("exercise-picker-search"),
-            placeholder = { Text(stringResource(R.string.ui_buscar_exercicio)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) }, singleLine = true)
-        MuscleGroupFilterRow(group, picker::onGroup, used, PaddingValues())
-        if (failed) LoadError(onRetry)
-        else if (matches.isEmpty() && library.bases.isNotEmpty()) Text(stringResource(R.string.ui_nenhum_exercicio_encontrado))
-        if (onCreate != null) TextButton(onClick = onCreate) { Text(stringResource(R.string.create_exercise)) }
-        LazyColumn(Modifier.heightIn(max = 360.dp).testTag("exercise-picker-list"), state = listState) {
-            items(matches, key = { it.base.key }) { match ->
-                BaseRow(match, library, Modifier.clickable { picker.pick(match, library, rules.excluded) })
+    val alternatives = remember(library, rules, hierarchy) { rules.replacedExerciseId?.let { library.alternativesTo(it, hierarchy, rules.excluded, rules.requiredType) } }
+        .takeIf { state.query.isBlank() && group == null }
+    val creating: LazyListScope.() -> Unit = {
+        if (onCreate != null) item(key = "create") {
+            TextButton(onClick = onCreate, Modifier.padding(horizontal = LogGymSpacing.small)) { Text(stringResource(R.string.create_exercise)) }
+        }
+    }
+    LogGymSheet(picker::close, Modifier.testTag("exercise-picker")) {
+        LogGymSheetHeader(stringResource(if (rules.replacedName == null) R.string.ui_adicionar_exercicio else R.string.replace_exercise_menu), stringResource(R.string.ui_fechar), picker::close,
+            subtitle = rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
+        SearchField(state.query, picker::onQuery, R.string.ui_buscar_exercicio, "exercise-picker-search",
+            Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small))
+        MuscleGroupFilterRow(group, picker::onGroup, used, PaddingValues(horizontal = LogGymSpacing.screen))
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("exercise-picker-list"), state = listState, contentPadding = PaddingValues(bottom = LogGymSpacing.screen)) {
+            fun choices(bases: List<ExerciseSearch.BaseMatch>) = items(bases, key = { it.base.key }) { match ->
+                BaseRow(match, library, Modifier.clickable(role = Role.Button) { picker.pick(match, library, rules.excluded) })
+            }
+            if (failed) item(key = "failed") { Box(Modifier.padding(LogGymSpacing.screen)) { LoadError(onRetry) } }
+            else if (alternatives != null) {
+                if (alternatives.trained.isNotEmpty()) {
+                    item(key = "trained-title") { ListTitle(stringResource(R.string.picker_trained_same_muscle, alternatives.group.label())) }
+                    items(alternatives.trained, key = { it.id }) { exercise ->
+                        TrainedRow(exercise, library, Modifier.clickable(role = Role.Button) {
+                            library.base(exercise.baseKey)?.let { picker.pick(ExerciseSearch.BaseMatch(it, exercise.combination), library, rules.excluded) } })
+                    }
+                }
+                if (alternatives.sameMuscle.isNotEmpty()) {
+                    item(key = "same-title") { ListTitle(stringResource(R.string.picker_same_muscle, alternatives.group.label())) }
+                    choices(alternatives.sameMuscle.map { ExerciseSearch.BaseMatch(it) })
+                }
+                creating()
+                if (alternatives.others.isNotEmpty()) {
+                    item(key = "others-title") { ListTitle(stringResource(R.string.picker_other_exercises)) }
+                    choices(alternatives.others.map { ExerciseSearch.BaseMatch(it) })
+                }
+            } else {
+                if (matches.isEmpty() && library.bases.isNotEmpty()) item(key = "empty") {
+                    EmptyState(stringResource(R.string.ui_nenhum_exercicio_encontrado), Modifier.padding(horizontal = LogGymSpacing.screen), EmptyArt.SEARCH)
+                }
+                creating()
+                choices(matches)
             }
         }
     }
 }
+
+@Composable
+internal fun ListTitle(text: String, modifier: Modifier = Modifier) = Text(text, modifier.fillMaxWidth()
+    .padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.medium, bottom = LogGymSpacing.extraSmall).semantics { heading() },
+    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+
+/** Busca com um toque para limpar. */
+@Composable
+internal fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: Int, tag: String, modifier: Modifier = Modifier) =
+    OutlinedTextField(query, onQuery, modifier.fillMaxWidth().testTag(tag), placeholder = { Text(stringResource(placeholder)) }, singleLine = true,
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) null else ({ IconButton({ onQuery("") }, Modifier.testTag("$tag-clear")) { Icon(Icons.Filled.Clear, stringResource(R.string.search_clear)) } }))
+
+/** Variação já treinada: o que ela é e a melhor série da última vez. */
+@Composable
+internal fun TrainedRow(exercise: Exercise, library: ExerciseLibrary, modifier: Modifier = Modifier) = ListItem(
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    headlineContent = { ExerciseTitle(exercise, style = MaterialTheme.typography.bodyLarge) },
+    supportingContent = { Text(library.training[exercise.id].label(exercise)) },
+    modifier = modifier.testTag("trained-${exercise.id}"),
+)
+
+/** "60 kg × 10 em 16/12/2026", só a data quando a série não tem valores, ou "Ainda sem treinos". */
+@Composable
+internal fun ExerciseTraining?.label(exercise: Exercise): String = when {
+    this == null -> stringResource(R.string.picker_never_trained)
+    best == null -> stringResource(R.string.picker_trained, last.formatDay())
+    else -> stringResource(R.string.training_last, best.label(exercise), last.formatDay())
+}
+
+@Composable
+internal fun LastSet.label(exercise: Exercise): String = historySetValue(weightKg, reps, durationSeconds, exercise.trackingType).let {
+    if (exercise.isUnilateral) stringResource(R.string.training_per_side, it) else it }
 
 /** Nova busca ou filtro volta ao topo; abrir de novo mantém a posição. */
 @Composable
@@ -118,7 +182,9 @@ internal fun BaseRow(match: ExerciseSearch.BaseMatch, library: ExerciseLibrary, 
     val saved = own.count { it.inLibrary }
     val found = variation?.let { key -> remember(base, own, key) { VariationOptions(base, own).find(key) } }?.label()
     val group = (base.mainGroup ?: own.firstOrNull()?.mainGroup)?.label()
-    val details = listOfNotNull(group, if (saved > 0) pluralStringResource(R.plurals.base_saved_variations, saved, saved) else null).joinToString(" · ")
+    val last = own.mapNotNull { library.training[it.id]?.last }.maxOrNull()
+    val details = listOfNotNull(group, if (saved > 0) pluralStringResource(R.plurals.base_saved_variations, saved, saved) else null,
+        last?.let { stringResource(R.string.base_trained_on, it.formatDay()) }).joinToString(" · ")
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(base.name) },
@@ -134,8 +200,11 @@ internal fun BaseRow(match: ExerciseSearch.BaseMatch, library: ExerciseLibrary, 
 
 /** "Baixa · Aberta · Supinada · Polia · Unilateral". */
 @Composable
-internal fun VariationForm.label(): String = (listOfNotNull(type.name) + traits.all.map { stringResource(it.detailRes()) } + listOfNotNull(equipment?.let { stringResource(it.labelRes()) },
-    if (execution == Execution.BILATERAL) null else stringResource(execution.labelRes()))).joinToString(" · ")
+internal fun VariationForm.label(): String = listOfNotNull(type.name, details().ifEmpty { null }).joinToString(" · ")
+
+/** O que diferencia a variação além do tipo. */
+@Composable
+internal fun VariationForm.details(): String = variationLabel(traits, equipment, execution.isUnilateral, execution.isAlternating)
 
 /** Numa lista de variações do mesmo pai; sem nada que a diferencie, vale o nome. */
 @Composable
@@ -152,7 +221,7 @@ internal fun Execution.labelRes(): Int = when (this) {
  * explicação fica no "i" do assunto, e o que quase nunca muda fica em "Mais detalhes".
  */
 @Composable
-private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection, options: VariationOptions, library: ExerciseLibrary,
+private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection, direct: Boolean, options: VariationOptions, library: ExerciseLibrary,
     rules: PickerRules, busy: Boolean, onConfirm: () -> Unit) {
     val form = selection.form(options)
     val resolved = remember(options, form) { options.resolve(form) }
@@ -168,14 +237,21 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
     LogGymSheet({ if (!busy) picker.leave() }, Modifier.testTag("variation-sheet"), onBack = if (onTarget) ({ if (!busy) picker.back() }) else null) {
         if (onTarget) LogGymSheetHeader(stringResource(R.string.picker_target), leaveLabel, picker::leave, enabled = !busy, subtitle = name,
             backLabel = stringResource(R.string.picker_back_to_variation), onBack = picker::back)
-        else LogGymSheetHeader(options.base.name, leaveLabel, picker::leave, enabled = !busy,
-            subtitle = rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
+        else LogGymSheetHeader(if (direct) stringResource(R.string.replace_variation_menu) else options.base.name, leaveLabel, picker::leave, enabled = !busy,
+            subtitle = if (direct) options.base.name else rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
         if (onTarget) TargetStep(selection.target, selection.targetError, { transform -> picker.change { it.copy(target = transform(it.target), targetError = null) } },
             rules.confirmLabel(), "variation-confirm", !busy, Modifier.weight(1f, fill = false), onConfirm)
         else {
             val space = Modifier.weight(1f, fill = false)
+            // Com letra grande, o resumo fixo tomaria o lugar das opções: nesse caso ele rola junto.
+            val pinned = LocalConfiguration.current.let { it.screenHeightDp / it.fontScale } >= PINNED_STATUS_HEIGHT
+            val status: @Composable () -> Unit = { VariationStatus(resolved, options, library, problem) }
             steps.SaveableStateProvider("variation") {
-                VariationStep(picker, selection, form, resolved, options, library, problem, name, keepsTarget = rules.withTarget && !asksTarget, space)
+                VariationStep(picker, selection, form, resolved, options, library, rules, keepsTarget = rules.withTarget && !asksTarget, status.takeUnless { pinned }, space)
+            }
+            if (pinned) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.small)) { status() }
             }
         }
         if (!onTarget) StepButton(if (asksTarget) R.string.picker_next else rules.confirmLabel(), if (asksTarget) "variation-next" else "variation-confirm",
@@ -190,39 +266,64 @@ private fun StepButton(label: Int, tag: String, enabled: Boolean, onClick: () ->
     Button(onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)
         .heightIn(min = 48.dp).testTag(tag)) { Text(stringResource(label)) }
 
+/** Abaixo desta altura útil, em dp de texto, o resumo da escolha rola com o conteúdo. */
+private const val PINNED_STATUS_HEIGHT = 520f
+
 @Composable
 private fun VariationStep(picker: ExercisePicker, selection: VariationSelection, form: VariationForm, resolved: ResolvedVariation, options: VariationOptions,
-    library: ExerciseLibrary, problem: PickProblem?, name: String, keepsTarget: Boolean, modifier: Modifier) {
+    library: ExerciseLibrary, rules: PickerRules, keepsTarget: Boolean, status: (@Composable () -> Unit)?, modifier: Modifier) {
     fun choose(next: VariationForm) = picker.change { it.with(next).aligned(options) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         ExerciseNoteText(options.base.note, Modifier.testTag("variation-base-note"))
+        KnownVariations(options, resolved, library, rules, ::choose)
         var showForm by rememberSaveable(options.base.key) { mutableStateOf(!options.isSingle) }
         if (showForm) {
-            SavedVariations(options, resolved, ::choose)
+            if (rules.replacedExerciseId != null || options.own.isNotEmpty()) Text(stringResource(R.string.picker_adjust), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             VariationFields(selection, form, options, resolved.trackingType, { transform -> picker.change { transform(it).aligned(options) } }, ::choose)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-        VariationStatus(resolved.existing, name, library, problem)
-        if (keepsTarget) Hint(stringResource(R.string.picker_target_kept))
-        if (!showForm) TextButton(onClick = { showForm = true }, contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.testTag("variation-other")) {
+        } else TextButton(onClick = { showForm = true }, contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.testTag("variation-other")) {
             Text(stringResource(R.string.picker_other_variation))
         }
+        if (keepsTarget) Hint(stringResource(R.string.picker_target_kept))
         Column {
             if (resolved.existing?.inLibrary != true) SaveSwitch(selection.save) { save -> picker.change { it.copy(save = save) } }
             VariationDetails(selection, resolved, { muscles -> picker.change { it.copy(muscles = muscles) } }) { note -> picker.change { it.copy(note = note) } }
         }
+        status?.invoke()
     }
 }
 
+private const val KNOWN_VARIATIONS = 4
+
+/** A atual no topo e, depois, as já treinadas ou salvas do mesmo exercício, com a última carga. Tocar preenche o ajuste. */
 @Composable
-private fun SavedVariations(options: VariationOptions, resolved: ResolvedVariation, onChoose: (VariationForm) -> Unit) {
-    if (options.saved.isEmpty()) return
-    Choice(R.string.picker_your_variations) {
-        options.saved.forEach { exercise ->
-            ChoiceChip(resolved.existing?.id == exercise.id, { onChoose(VariationOptions.formOf(exercise)) },
-                label = { Text(exercise.labelInBase()) }, modifier = Modifier.testTag("saved-variation-${exercise.id}"))
+private fun KnownVariations(options: VariationOptions, resolved: ResolvedVariation, library: ExerciseLibrary, rules: PickerRules, onChoose: (VariationForm) -> Unit) {
+    val known = remember(options, library, rules.replacedExerciseId) {
+        library.byLastTrained { it.baseKey == options.base.key && (it.inLibrary || it.id in library.training || it.id == rules.replacedExerciseId) }
+            .sortedBy { it.id != rules.replacedExerciseId }
+    }
+    if (known.isEmpty()) return
+    var all by rememberSaveable(options.base.key) { mutableStateOf(false) }
+    Column(Modifier.selectableGroup()) {
+        Text(stringResource(R.string.picker_your_variations), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        known.take(if (all) known.size else KNOWN_VARIATIONS).forEach { exercise ->
+            val selected = resolved.existing?.id == exercise.id
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(selected, role = Role.RadioButton) { onChoose(VariationOptions.formOf(exercise)) }
+                .testTag("saved-variation-${exercise.id}").padding(vertical = LogGymSpacing.extraSmall), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+                RadioButton(selected, onClick = null)
+                Column(Modifier.weight(1f)) {
+                    Text(exercise.labelInBase(), style = MaterialTheme.typography.bodyLarge)
+                    val training = library.training[exercise.id].label(exercise)
+                    Text(if (exercise.id == rules.replacedExerciseId) stringResource(R.string.picker_current_row, training) else training,
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (!all && known.size > KNOWN_VARIATIONS) TextButton({ all = true }, Modifier.testTag("saved-variations-all"), contentPadding = PaddingValues(vertical = 8.dp)) {
+            Text(stringResource(R.string.picker_all_variations, known.size))
         }
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** Movimentos do pai; "Nova" abre o campo para um nome livre ([newType]), e nulo desiste dele. */
@@ -307,20 +408,26 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
     }
 }
 
-/** O que será adicionado e, em uma linha, se já foi treinado. */
+/** O que será adicionado e se tem histórico: sempre à vista, porque muda a cada opção tocada. */
 @Composable
-private fun VariationStatus(existing: Exercise?, name: String, library: ExerciseLibrary, problem: PickProblem?) {
-    val last = existing?.let { library.lastTrained[it.id] }
-    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-        Text(name, Modifier.testTag("variation-name"), style = MaterialTheme.typography.titleMedium)
+private fun VariationStatus(resolved: ResolvedVariation, options: VariationOptions, library: ExerciseLibrary, problem: PickProblem?) {
+    val existing = resolved.existing
+    val title = existing?.title ?: resolved.catalog?.info?.title ?: options.base.titleOf(resolved.form.type)
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Text(title, Modifier.testTag("variation-name"), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val details = resolved.form.details()
+        if (details.isNotEmpty()) Text(details, Modifier.testTag("variation-summary"), style = MaterialTheme.typography.bodyMedium)
+        val training = existing?.let { library.training[it.id] }
         Text(when {
-            last != null -> stringResource(R.string.picker_trained, last.formatDay())
+            training != null -> stringResource(R.string.picker_already_trained, training.label(existing))
             existing != null -> stringResource(R.string.picker_never_trained)
             else -> stringResource(R.string.picker_new_variation)
         }, Modifier.testTag("variation-status"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        problem?.message()?.let { Text(stringResource(it), Modifier.testTag("variation-problem"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        problem?.message()?.let { Text(stringResource(it), Modifier.testTag("variation-problem"), style = MaterialTheme.typography.bodyMedium,
+            // Abrir na atual não é um erro, só ainda não há troca a fazer.
+            color = if (it == R.string.picker_current) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error) }
+        ExerciseNoteText(existing?.userNote, Modifier.testTag("variation-note-saved"))
     }
-    ExerciseNoteText(existing?.userNote, Modifier.testTag("variation-note-saved"))
 }
 
 @Composable

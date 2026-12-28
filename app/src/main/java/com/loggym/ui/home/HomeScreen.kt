@@ -87,6 +87,7 @@ import com.loggym.domain.model.summary
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.LogGymCardDefaults
+import com.loggym.ui.components.titleLine
 import com.loggym.ui.components.LogGymHomeTitle
 import com.loggym.ui.components.SortMenu
 import com.loggym.ui.navigation.RootNavigationLock
@@ -468,7 +469,7 @@ private fun DraftExerciseSummaryRow(exercise: SessionExercise) {
                 )
             }
             Text(
-                text = exercise.name,
+                text = exercise.titleLine(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (isCompleted) FontWeight.Medium else FontWeight.Normal,
                 color = if (isCompleted) successColor else MaterialTheme.colorScheme.onPrimaryContainer,
@@ -723,7 +724,7 @@ private fun WorkoutExercisePreviewRow(item: WorkoutExercise) {
         horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
     ) {
         Text(
-            text = item.exercise.name,
+            text = item.exercise.titleLine(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,

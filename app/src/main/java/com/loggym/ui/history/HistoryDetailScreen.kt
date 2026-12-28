@@ -229,7 +229,7 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
     OutlinedCard(modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors()) {
         Column(Modifier.padding(LogGymSpacing.medium), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                com.loggym.ui.components.ExerciseNameText(exercise.name, Modifier.weight(1f).semantics { heading() })
+                com.loggym.ui.components.ExerciseTitle(exercise, Modifier.weight(1f), isHeading = true)
                 com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onEditNote,
                     modifier = Modifier.testTag("history-notebook-${exercise.id}"))
                 if (editing) Box {
