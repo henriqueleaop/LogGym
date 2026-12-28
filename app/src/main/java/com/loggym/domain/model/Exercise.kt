@@ -32,6 +32,8 @@ data class Exercise(
     val type: VariationType = VariationType.SINGLE,
     /** Salva entre as variações do pai. */
     val inLibrary: Boolean = true,
+    /** UX-FB-48: pegada, posição e afins que a pessoa ou o catálogo informou. */
+    val traits: VariationTraits = VariationTraits.NONE,
 ) {
     val muscleGroups: Set<MuscleGroupId> get() = muscles.groups
     val mainGroup: MuscleGroupId? get() = muscles.primary
@@ -39,7 +41,7 @@ data class Exercise(
     /** Grupo único usado para navegar: o da família nos nativos, até o usuário mudar os grupos; senão, o principal. */
     val browseGroup: MuscleGroupId? get() = if (catalog == null || NativeField.CLASSIFICATION in overrides) mainGroup else catalog.mainGroup
 
-    val combination: VariationKey get() = VariationKey(baseKey, type.id, equipment, isUnilateral, isAlternating)
+    val combination: VariationKey get() = VariationKey(baseKey, type.id, equipment, isUnilateral, isAlternating, traits)
 
     val isEditedNative: Boolean get() = !isCustom && overrides.isNotEmpty()
 
@@ -60,6 +62,8 @@ enum class NativeField(val key: String) {
     MUSCLES("muscles"),
     /** Os grupos ou o principal mudaram: a variação passa a ser filtrada pelo novo principal, não pelo da família. */
     CLASSIFICATION("classification"),
+    /** UX-FB-48: pegada, posição do corpo, pegador, pés e altura da polia. */
+    TRAITS("traits"),
 }
 
 /** Família (exercício pai), sinônimos e marcações de uma variação nativa. */
@@ -74,6 +78,8 @@ data class ExerciseCatalogInfo(
     /** Ordem de publicação: os primeiros são os mais comuns. */
     val order: Int = 0,
     val type: VariationType = VariationType.SINGLE,
+    /** Nome curto do tipo; o que o diferencia dentro dele fica na linha de detalhes. */
+    val title: String = parentName,
 ) {
     /** Já normalizados para a busca. */
     val aliasPhrases: List<ExerciseSearch.Phrase> by lazy { aliases.map(ExerciseSearch::Phrase) }

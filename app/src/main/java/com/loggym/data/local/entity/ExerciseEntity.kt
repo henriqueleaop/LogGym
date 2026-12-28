@@ -9,6 +9,7 @@ import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.NativeField
 import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.VariationTraits
 import com.loggym.domain.model.VariationType
 
 @Entity(
@@ -47,8 +48,10 @@ data class ExerciseEntity(
     @ColumnInfo(name = "variation_name") val variationName: String? = null,
     /** Salva entre as variações do pai. Fora dela, continua valendo no plano, no treino e no histórico. */
     @ColumnInfo(name = "in_library", defaultValue = "0") val inLibrary: Boolean = false,
+    /** UX-FB-48: `grip=semi_pronated,width=wide`; vazio é não informado. Faz parte da identidade da variação. */
+    @ColumnInfo(defaultValue = "''") val traits: VariationTraits = VariationTraits.NONE,
 ) {
-    val combination: VariationKey get() = VariationKey(baseKey, VariationType(variationKey, variationName).id, equipment, isUnilateral, isAlternating)
+    val combination: VariationKey get() = VariationKey(baseKey, VariationType(variationKey, variationName).id, equipment, isUnilateral, isAlternating, traits)
 
     val muscles: MuscleParticipations get() = MuscleParticipations.resolve(muscleGroups, primaryGroup)
 }

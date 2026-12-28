@@ -1,5 +1,8 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.VariationTraits
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
@@ -21,12 +24,12 @@ enum class Execution(val isUnilateral: Boolean, val isAlternating: Boolean) {
     }
 }
 
-/** UX-FB-30: tipo, equipamento e execução de uma variação dentro do pai. */
-data class VariationForm(val type: VariationType, val equipment: Equipment?, val execution: Execution) {
-    fun key(baseKey: String) = VariationKey(baseKey, type.id, equipment, execution.isUnilateral, execution.isAlternating)
+/** UX-FB-30 e UX-FB-48: tipo, equipamento, execução e características de uma variação dentro do pai. */
+data class VariationForm(val type: VariationType, val equipment: Equipment?, val execution: Execution, val traits: VariationTraits = VariationTraits.NONE) {
+    fun key(baseKey: String) = VariationKey(baseKey, type.id, equipment, execution.isUnilateral, execution.isAlternating, traits)
 }
 
-/** Um movimento e as opções dele ("Baixa": triângulo, aberta, supinada). Sem opções, é um tipo só. */
+/** Um movimento e os apoios dele ("Elevação de pernas": solo, banco, barra fixa). Sem opções, é um tipo só. */
 data class Movement(val name: String?, val types: List<VariationType>) {
     val id: String get() = types.first().id
     operator fun contains(type: VariationType) = types.any { it.id == type.id }
@@ -45,7 +48,7 @@ data class ResolvedVariation(
     fun choice(baseKey: String, edited: MuscleParticipations?, saveToLibrary: Boolean, note: String? = null): ExerciseChoice =
         if (existing != null) ExerciseChoice.Existing(existing.id, saveToLibrary)
         else ExerciseChoice.New(VariationDraft(baseKey, form.type, form.equipment, form.execution.isUnilateral, form.execution.isAlternating,
-            trackingType, edited ?: muscles, description, note), saveToLibrary)
+            trackingType, edited ?: muscles, description, note, form.traits), saveToLibrary)
 }
 
 /**
@@ -56,7 +59,7 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
     private data class Known(val form: VariationForm, val trackingType: TrackingType, val muscles: MuscleParticipations)
 
     private val known: List<Known> =
-        base.common.map { Known(VariationForm(it.type, it.equipment, Execution.of(it.isUnilateral, it.isAlternating)), it.trackingType, it.muscles) } +
+        base.common.map { Known(formOf(it), it.trackingType, it.muscles) } +
             own.map { Known(formOf(it), it.trackingType, it.muscles) }
 
     /** Na ordem do catálogo, com os tipos criados pelo usuário no fim. */
@@ -71,12 +74,24 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
 
     fun movementOf(type: VariationType): Movement = movements(type).first { type in it }
 
-    /** Trocar de movimento mantém a mesma pegada quando ela existe nele. */
+    /** Características que o tipo não diz e que existem neste equipamento. As já informadas aparecem sempre. */
+    fun traitKinds(form: VariationForm): List<TraitKind> = TraitKind.entries.filter { kind ->
+        form.traits[kind] != null || kind.fits(form.equipment) && kind !in base.typeInfo[form.type.id]?.impliedKinds.orEmpty()
+    }
+
+    /** Parte de [traitKinds] que fica à vista; o resto é "Mais características". */
+    fun mainTraitKinds(form: VariationForm): List<TraitKind> = traitKinds(form).filter { it in base.traitKinds || form.traits[it] != null }
+
+    /** Sem as opções que são outro tipo do mesmo exercício. */
+    fun traitOptions(form: VariationForm, kind: TraitKind): List<VariationTrait> =
+        kind.options.filter { it in form.traits || it !in base.typeInfo[form.type.id]?.otherTypes.orEmpty() }
+
+    /** Trocar de movimento mantém o mesmo apoio quando ele existe nele. */
     fun withMovement(form: VariationForm, movement: Movement): VariationForm = detailOf(form.type)?.name.let { current ->
         withType(form, movement.types.firstOrNull { current != null && detailOf(it)?.name == current } ?: movement.types.first())
     }
 
-    /** Trocar só a pegada não mexe no equipamento nem na execução. */
+    /** Trocar só o apoio não mexe no equipamento nem na execução. */
     fun withDetail(form: VariationForm, type: VariationType): VariationForm = form.copy(type = type)
 
     /** Uma forma só: não há o que escolher. */
@@ -84,7 +99,7 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
 
     val saved: List<Exercise> = own.filter { it.inLibrary }
 
-    /** Comuns para o movimento, seja qual for a pegada; num tipo novo, as do pai inteiro. As máquinas são uma opção só: os detalhes vêm depois. */
+    /** Comuns para o movimento, seja qual for o apoio; num tipo novo, as do pai inteiro. As máquinas são uma opção só: os detalhes vêm depois. */
     fun equipments(type: VariationType): List<Equipment?> = ofMovement(type).map { it.form.equipment?.family }.distinct()
 
     fun executions(type: VariationType, equipment: Equipment?): List<Execution> =
@@ -108,27 +123,44 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
     fun firstUnused(): VariationForm? = known.firstOrNull { (form) -> own.none { it.combination == form.key(base.key) } }?.form ?: initial()
 
     /** Trocar de tipo mantém equipamento e execução quando são comuns nele; senão, assume a primeira combinação comum. */
-    fun withType(form: VariationForm, type: VariationType): VariationForm = nearest(form.copy(type = type))
+    fun withType(form: VariationForm, type: VariationType): VariationForm = nearest(form, type)
 
     fun withEquipment(form: VariationForm, equipment: Equipment?): VariationForm = form.copy(equipment = equipment).let { next ->
         val common = executions(next.type, equipment)
-        if (next.execution in common || equipment?.family !in equipments(next.type)) next else next.copy(execution = common.first())
+        val kept = if (next.execution in common || equipment?.family !in equipments(next.type)) next else next.copy(execution = common.first())
+        val options = ofType(form.type).filter { it.form.type.id == form.type.id && it.form.equipment?.family == equipment?.family }
+        if (equipment?.family == form.equipment?.family) kept.copy(traits = form.traits.fitting(equipment)) else kept.copy(traits = traitsAmong(form, options.filter { it.form.execution == kept.execution }.ifEmpty { options }, equipment))
     }
 
-    private fun nearest(form: VariationForm): VariationForm {
+    /**
+     * Uma combinação conhecida leva às características da mais parecida no destino, como a Francesa na polia, que é com corda.
+     * O que a pessoa montou por conta própria continua, menos o que não existe no equipamento novo.
+     */
+    private fun traitsAmong(from: VariationForm, options: List<Known>, equipment: Equipment?): VariationTraits {
+        val isKnown = from.traits.isEmpty || known.any { it.form.key(base.key) == from.key(base.key) }
+        val best = if (isKnown) options.maxByOrNull { it.form.traits.likeness(from.traits) } else null
+        return best?.form?.traits ?: from.traits.fitting(equipment)
+    }
+
+    private fun nearest(from: VariationForm, type: VariationType): VariationForm {
+        val form = from.copy(type = type)
         val options = ofType(form.type)
         val sameFamily = options.filter { it.form.equipment?.family == form.equipment?.family }
-        val best = sameFamily.firstOrNull { it.form.execution == form.execution } ?: sameFamily.firstOrNull() ?: options.firstOrNull() ?: return form
+        val pool = sameFamily.ifEmpty { options.filter { it.form.equipment?.family == options.firstOrNull()?.form?.equipment?.family } }
+        val best = pool.firstOrNull { it.form.execution == form.execution } ?: pool.firstOrNull() ?: return form
+        val equipment = if (sameFamily.isEmpty()) best.form.equipment else form.equipment
+        val isOffered = options.any { it.form.type.id == type.id }
+        val traits = if (isOffered) traitsAmong(from, pool.filter { it.form.execution == best.form.execution }, equipment) else from.traits.fitting(equipment)
         // Os detalhes informados da máquina continuam enquanto for uma máquina.
-        return form.copy(equipment = if (sameFamily.isEmpty()) best.form.equipment else form.equipment, execution = best.form.execution)
+        return form.copy(equipment = equipment, execution = best.form.execution, traits = traits)
     }
 
     fun resolve(form: VariationForm): ResolvedVariation {
         val key = form.key(base.key)
         val existing = own.firstOrNull { it.combination == key }
-        val catalog = base.common.firstOrNull { VariationForm(it.type, it.equipment, Execution.of(it.isUnilateral, it.isAlternating)).key(base.key) == key }
-        val like = known.filter { it.form.type.id == form.type.id }.ifEmpty { ofMovement(form.type) }.let { all -> all.firstOrNull { it.form.equipment == form.equipment }
-            ?: all.firstOrNull { it.form.equipment?.family == form.equipment?.family } ?: all.firstOrNull() }
+        val catalog = base.common.firstOrNull { formOf(it).key(base.key) == key }
+        val like = known.filter { it.form.type.id == form.type.id }.ifEmpty { ofMovement(form.type) }.let { all -> all.filter { it.form.equipment == form.equipment }
+            .ifEmpty { all.filter { it.form.equipment?.family == form.equipment?.family } }.ifEmpty { all }.maxByOrNull { it.form.traits.likeness(form.traits) } }
         return ResolvedVariation(form, existing, catalog,
             trackingType = existing?.trackingType ?: catalog?.trackingType ?: like?.trackingType ?: TrackingType.WEIGHT_REPS,
             muscles = existing?.muscles ?: catalog?.muscles ?: like?.muscles ?: MuscleParticipations.NONE,
@@ -141,6 +173,7 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
     private fun ofType(type: VariationType): List<Known> = known.filter { it.form.type.id == type.id }.ifEmpty { known }
 
     companion object {
-        fun formOf(exercise: Exercise) = VariationForm(exercise.type, exercise.equipment, Execution.of(exercise.isUnilateral, exercise.isAlternating))
+        fun formOf(exercise: Exercise) = VariationForm(exercise.type, exercise.equipment, Execution.of(exercise.isUnilateral, exercise.isAlternating), exercise.traits)
+        fun formOf(variation: CatalogVariation) = VariationForm(variation.type, variation.equipment, Execution.of(variation.isUnilateral, variation.isAlternating), variation.traits)
     }
 }

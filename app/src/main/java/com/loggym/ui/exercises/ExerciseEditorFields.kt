@@ -98,7 +98,8 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
                     Execution.UNILATERAL -> stringResource(R.string.exercise_unilateral_hint)
                     Execution.ALTERNATING -> stringResource(R.string.exercise_alternating_hint)
                 }) { execution -> onChange { it.copy(isUnilateral = execution.isUnilateral, isAlternating = execution.isAlternating) } }
-            EquipmentField(editor, library) { equipment -> onChange { it.copy(equipment = equipment) } }
+            EquipmentField(editor, library) { equipment -> onChange { it.copy(equipment = equipment, traits = it.traits.fitting(equipment)) } }
+            TraitFields(editor, library, onChange)
         }
         MuscleFields(editor, onChange, onManageGroups)
         NoteFields(editor, onChange)
@@ -154,11 +155,12 @@ private fun VariationField(options: VariationOptions, editor: ExerciseEditorStat
         onChange { when (movement) {
             null -> it.copy(newType = "")
             current -> it
-            else -> it.copy(type = options.withMovement(it.form(options), movement).type, newType = null)
+            // Só uma variação nova acompanha o que é comum no tipo; numa existente, muda apenas o que a pessoa tocou.
+            else -> options.withMovement(it.form(options), movement).let { next ->
+                it.copy(type = next.type, traits = if (it.editingId == null) next.traits else it.traits, newType = null) }
         } }
     }
-    val kind = options.detailOf(selected)?.kind
-    if (kind != null && current != null && current.types.size > 1) FormDropdownRow(stringResource(kind.labelRes()),
+    if (current != null && current.types.size > 1) FormDropdownRow(stringResource(R.string.detail_support),
         current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }.sortedByLabel { it.second }, current.types.first { it.id == selected.id }, enabled,
         "exercise-variation-detail", { "variation-detail-${it.id}" }) { type -> onChange { it.copy(type = type) } }
     editor.newType?.let { text ->
@@ -167,6 +169,24 @@ private fun VariationField(options: VariationOptions, editor: ExerciseEditorStat
                 label = stringResource(R.string.picker_new_type_name))
         }
     }
+}
+
+/** UX-FB-48: opcionais. Completar uma variação já treinada mantém o histórico nela. */
+@Composable
+private fun TraitFields(editor: ExerciseEditorState, library: ExerciseLibrary, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+    val options = remember(library, editor.baseKey) { editor.baseKey?.let(library::options) }
+    val form = editor.form(options)
+    val kinds = options?.traitKinds(form) ?: TraitKind.entries.filter { it.fits(editor.equipment) }
+    val main = options?.mainTraitKinds(form) ?: kinds.filter { editor.traits[it] != null }
+    var all by rememberSaveable { mutableStateOf(false) }
+    val none = stringResource(R.string.trait_none)
+    (if (all) kinds else main).forEach { kind ->
+        FormDropdownRow(stringResource(kind.labelRes()), listOf<Pair<VariationTrait?, String>>(null to none) +
+            (options?.traitOptions(form, kind) ?: kind.options).map { it to stringResource(it.labelRes()) },
+            editor.traits[kind], enabled = true, "exercise-trait-${kind.key}", { "variation-trait-${it?.code ?: "none"}" }) { trait ->
+            onChange { it.copy(traits = it.traits.with(kind, trait)) } }
+    }
+    if (!all && kinds.size > main.size) FormActionRow(stringResource(R.string.trait_more), enabled = true, { all = true }, Modifier.testTag("exercise-traits-more"), icon = Icons.Filled.Add)
 }
 
 /** Opcional: "Não informado" é a primeira opção da lista. */

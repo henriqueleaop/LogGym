@@ -109,6 +109,7 @@ internal object BackupData {
         if (row.table == "exercise_base_notes") row.values.getValue("note").jsonPrimitive.content.let {
             require(it.isNotEmpty() && it == it.trim() && it.length <= InputRules.USER_NOTE_MAX_LENGTH) { "Observação de exercício pai inválida" }
         }
+        row.values["traits"]?.jsonPrimitive?.content?.let { require(VariationTraits.parse(it) != null) { "Características de variação inválidas" } }
         row.values["variation_name"]?.takeIf { it != JsonNull }?.jsonPrimitive?.content?.let {
             require(it.isNotEmpty() && it == ExerciseNames.clean(it)) { "Nome de variação inválido" }
         }
@@ -136,6 +137,7 @@ internal object BackupData {
             if (header.version < BackupFormat.RGB_COLORS_SINCE) com.loggym.data.local.LegacyWorkoutColorConversion.convert(db)
             if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) com.loggym.data.local.LegacyMuscleGroupConversion.convert(db)
             if (header.version < BackupFormat.BASES_SINCE) com.loggym.data.local.ExerciseBaseConversion.convert(db)
+            if (header.version < BackupFormat.TRAITS_SINCE) com.loggym.data.local.ExerciseBaseConversion.separateTraits(db)
         }
     /** UX-FB-40: um arquivo sem versões começa o registro com o plano ativo dele, na data em que foi gravado. */
     fun startPlanVersions(db: SupportSQLiteDatabase, header: BackupHeader) {
@@ -201,7 +203,8 @@ internal object BackupData {
             val base=c.text("base_key"); val typeKey=c.optionalText("variation_key"); val typeName=c.optionalText("variation_name")
             require(base in NativeExercises.basesByKey || base in customBases) { "Exercício pai desconhecido" }
             require(typeKey==null || typeName==null && NativeExercises.typeName(base,typeKey)!=null) { "Tipo de variação desconhecido" }
-            val combination=VariationKey(base,VariationType(typeKey,typeName).id,Equipment.fromKey(c.optionalText("equipment")),c.number("is_unilateral")==1L,c.number("is_alternating")==1L)
+            val combination=VariationKey(base,VariationType(typeKey,typeName).id,Equipment.fromKey(c.optionalText("equipment")),c.number("is_unilateral")==1L,c.number("is_alternating")==1L,
+                VariationTraits.decode(c.text("traits")))
             // Um arquivo antigo só deixa de repetir combinações depois de receber os equipamentos do catálogo vigente.
             require(combinations.add(combination) || header.version < BackupFormat.BASES_SINCE) { "Variação repetida" }
             if(c.number("is_custom") == 0L) {
@@ -216,6 +219,7 @@ internal object BackupData {
                 require(c.text("tracking_type")==native.trackingType.key &&
                     (NativeField.NAME in edited || c.text("name")==native.name || ExerciseNames.comparisonKey(native.name) in exerciseNames) &&
                     (NativeField.DESCRIPTION in edited || c.optionalText("description")==native.description) &&
+                    (NativeField.TRAITS in edited || c.text("traits")==native.traits.encode()) &&
                     (NativeField.MUSCLES in edited || if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) factors.keys==native.muscleGroups
                         else factors==native.muscles.factors && c.optionalText("primary_group")==native.primaryGroup.key)) { "Exercício nativo diferente do catálogo" }
             } else require(c.optionalText("native_key")==null)

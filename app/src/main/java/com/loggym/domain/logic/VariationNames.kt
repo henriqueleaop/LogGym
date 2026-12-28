@@ -1,7 +1,10 @@
 package com.loggym.domain.logic
 
 import com.loggym.domain.model.Equipment
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationDraft
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.VariationTraits
 
 /**
  * UX-FB-30: nome sugerido para uma combinação que o catálogo não descreve ("Rosca martelo alternada com kettlebell").
@@ -9,19 +12,72 @@ import com.loggym.domain.model.VariationDraft
  */
 object VariationNames {
     fun suggest(baseName: String, draft: VariationDraft): String {
-        val type = draft.type.name.orEmpty().replaceFirstChar { it.lowercase() }
+        val feminine = isFeminine(baseName)
         val execution = when {
             draft.isUnilateral -> "unilateral"
-            draft.isAlternating -> if (isFeminine(baseName)) "alternada" else "alternado"
+            draft.isAlternating -> if (feminine) "alternada" else "alternado"
             else -> ""
         }
-        // "Tradicional" só diferencia as opções na tela; no nome é ruído.
-        return ExerciseNames.clean(listOf(baseName, type.takeUnless { it == "tradicional" }.orEmpty(), execution, equipment(draft.equipment)).joinToString(" "))
+        return ExerciseNames.clean(listOf(title(baseName, draft.type.name), execution, traits(draft.traits, feminine), equipment(draft.equipment, draft.traits)).joinToString(" "))
+    }
+
+    /** Nome sem características, equipamento nem execução. "Tradicional" só diferencia as opções na tela; no nome é ruído. */
+    fun title(baseName: String, typeName: String?): String = ExerciseNames.clean(
+        "$baseName " + typeName.orEmpty().replaceFirstChar { it.lowercase() }.takeUnless { it == "tradicional" }.orEmpty())
+
+    /** Verdadeiro para o que [suggest] e [unique] deram, e não para o que a pessoa escreveu. */
+    fun isSuggested(name: String, baseName: String, draft: VariationDraft): Boolean = suggest(baseName, draft).let { suggested ->
+        name == suggested || name.startsWith("$suggested (") && name.removePrefix("$suggested (").removeSuffix(")").toIntOrNull() != null
     }
 
     /** [name] ou "Nome (2)", "Nome (3)"… quando já existe outro igual. */
     fun unique(name: String, isTaken: (String) -> Boolean): String =
         if (!isTaken(name)) name else generateSequence(2) { it + 1 }.map { "$name ($it)" }.first { !isTaken(it) }
+
+    private fun traits(traits: VariationTraits, feminine: Boolean): String {
+        val grip = listOfNotNull(traits[TraitKind.WIDTH], traits[TraitKind.GRIP]).joinToString(" e ") { word(it, feminine) }
+        return listOfNotNull(traits[TraitKind.POSITION]?.let { word(it, feminine) }, grip.ifEmpty { null }?.let { "com pegada $it" },
+            traits[TraitKind.HANDLE]?.let { "com " + word(it, feminine) }, traits[TraitKind.FEET]?.let { "com pés " + word(it, feminine) }).joinToString(" ")
+    }
+
+    private fun word(trait: VariationTrait, feminine: Boolean): String = when (trait) {
+        VariationTrait.NARROW -> "fechada"
+        VariationTrait.MEDIUM -> "média"
+        VariationTrait.WIDE -> "aberta"
+        VariationTrait.PRONATED -> "pronada"
+        VariationTrait.SEMI_PRONATED -> "semipronada"
+        VariationTrait.NEUTRAL -> "neutra"
+        VariationTrait.SEMI_SUPINATED -> "semissupinada"
+        VariationTrait.SUPINATED -> "supinada"
+        VariationTrait.STRAIGHT_BAR -> "barra reta"
+        VariationTrait.V_BAR -> "barra V"
+        VariationTrait.ROPE -> "corda"
+        VariationTrait.TRIANGLE -> "triângulo"
+        VariationTrait.RING -> "argola"
+        VariationTrait.STANDING -> "em pé"
+        VariationTrait.SEATED -> if (feminine) "sentada" else "sentado"
+        VariationTrait.LYING -> if (feminine) "deitada" else "deitado"
+        VariationTrait.INCLINED -> if (feminine) "inclinada" else "inclinado"
+        VariationTrait.CHEST_SUPPORTED -> "com peito apoiado"
+        VariationTrait.FEET_CENTERED -> "centralizados"
+        VariationTrait.FEET_HIGH -> "altos"
+        VariationTrait.FEET_LOW -> "baixos"
+        VariationTrait.FEET_APART -> "afastados"
+        VariationTrait.FEET_CLOSE -> "próximos"
+        VariationTrait.PULLEY_HIGH -> "alta"
+        VariationTrait.PULLEY_MID -> "média"
+        VariationTrait.PULLEY_LOW -> "baixa"
+    }
+
+    private fun equipment(equipment: Equipment?, traits: VariationTraits): String {
+        val height = traits[TraitKind.PULLEY]?.let { word(it, feminine = true) }
+        return when {
+            height == null -> equipment(equipment)
+            equipment == Equipment.CABLES -> "em duas polias ${height}s"
+            equipment == Equipment.CABLE -> "na polia $height"
+            else -> (equipment(equipment) + " com polia $height").trim()
+        }
+    }
 
     private fun equipment(equipment: Equipment?): String = when (equipment) {
         null, Equipment.BODYWEIGHT -> ""

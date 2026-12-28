@@ -34,6 +34,8 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
         (header["floors"] as? JsonObject)?.let { header = JsonObject(header + ("floors" to JsonObject(it - "exercise_base_notes"))); lines[0] = JsonObject(first + ("data" to header)).toString() }
         lines.removeAll { it.contains("\"recordType\":\"exercise_base_notes\"") }
     }
+    val withoutTraits = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.TRAITS_SINCE } == true
+    if (withoutTraits) for (i in 1 until lines.size - 1) lines[i] = withoutTraits(lines[i])
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -66,8 +68,20 @@ private val PLAN_VERSION_TABLES = setOf("plan_versions", "plan_version_exercises
 private fun withoutBases(line: String): String {
     val row = BackupFormat.json.parseToJsonElement(line).jsonObject
     val data = row.getValue("data").jsonObject
-    val old = data - setOf("base_key", "variation_key", "variation_name", "in_library")
+    val old = data - setOf("base_key", "variation_key", "variation_name", "in_library", "traits")
     return if (old.size == data.size) line else JsonObject(row + ("data" to JsonObject(old))).toString()
+}
+
+/** Antes da v16 a pegada vinha dentro do tipo; o que não cabia em um tipo da época não existia. */
+private fun withoutTraits(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    if (row["recordType"]?.jsonPrimitive?.content != "exercises") return line
+    val data = row.getValue("data").jsonObject
+    val traits = data["traits"]?.jsonPrimitive?.content ?: return line
+    val base = data["base_key"]?.jsonPrimitive?.contentOrNull; val type = data["variation_key"]?.jsonPrimitive?.contentOrNull
+    val old = com.loggym.data.seed.NativeExercises.traitsOfOldTypes.entries.firstOrNull { (place, now) -> place.baseKey == base && now.first == type && now.second.encode() == traits }?.key?.typeKey
+    check(traits.isEmpty() || old != null || base == null || data["is_custom"]?.jsonPrimitive?.int == 0) { "Características não cabem em arquivo anterior à v16: $traits" }
+    return JsonObject(row + ("data" to JsonObject(data - "traits" + (if (old == null) emptyMap() else mapOf("variation_key" to JsonPrimitive(old)))))).toString()
 }
 
 /** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */

@@ -119,7 +119,8 @@ class ExerciseRepositoryImpl @Inject constructor(
         if (isNameTaken(native.name, exceptId = exerciseId)) return@writing SaveExerciseResult.DuplicateName
         val restored = existing.copy(name = native.name, description = native.description, muscleGroups = native.muscles.factors,
             primaryGroup = native.muscles.primary, equipment = native.equipment, isUnilateral = native.isUnilateral,
-            isAlternating = native.isAlternating, overrides = emptySet(), variationKey = native.catalog.type.key, variationName = null)
+            isAlternating = native.isAlternating, overrides = emptySet(), variationKey = native.catalog.type.key, variationName = null,
+            traits = native.traits)
         duplicateOf(restored) ?: save(existing, restored, cleared)
     }
 
@@ -192,7 +193,7 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     private fun ExerciseEntity.withDraft(draft: ExerciseDraft, name: String) = copy(name = name, description = draft.description.cleanOrNull(),
         muscleGroups = draft.muscles.factors, primaryGroup = draft.muscles.primary, isUnilateral = draft.isUnilateral,
-        isAlternating = draft.isAlternating, equipment = draft.equipment,
+        isAlternating = draft.isAlternating, equipment = draft.equipment, traits = draft.traits ?: traits,
         userNote = if (draft.note == null) userNote else draft.note.userNote())
 
     private fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
@@ -200,6 +201,7 @@ class ExerciseRepositoryImpl @Inject constructor(
         if (before.description != after.description) add(NativeField.DESCRIPTION)
         if (before.equipment != after.equipment) add(NativeField.EQUIPMENT)
         if (before.isUnilateral != after.isUnilateral || before.isAlternating != after.isAlternating) add(NativeField.EXECUTION)
+        if (before.traits != after.traits) add(NativeField.TRAITS)
         if (before.muscles != after.muscles) add(NativeField.MUSCLES)
         // Mudar só um fator não tira a variação do filtro da família.
         if (before.muscles.groups != after.muscles.groups || before.muscles.primary != after.muscles.primary) add(NativeField.CLASSIFICATION)

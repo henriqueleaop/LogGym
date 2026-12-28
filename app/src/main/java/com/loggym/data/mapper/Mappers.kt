@@ -40,6 +40,7 @@ fun ExerciseEntity.toDomain() = Exercise(
     type = com.loggym.domain.model.VariationType(variationKey, variationName
         ?: variationKey?.let { com.loggym.data.seed.NativeExercises.typeName(baseKey, it) }),
     inLibrary = inLibrary,
+    traits = traits,
 )
 
 fun PlanEntity.toSummary() = PlanSummary(id = id, name = name, isActive = isActive)

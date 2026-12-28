@@ -47,7 +47,7 @@ class VariationRepositoryTest {
     private suspend fun startSession(): Long {
         val workout = workout()
         val bench = com.loggym.data.seed.NativeExercises.byKey.getValue("supino_reto")
-        plans.addExerciseToWorkout(workout, ExerciseChoice.New(VariationDraft("supino", bench.catalog.type, bench.equipment, muscles = bench.muscles)), target)
+        plans.addExerciseToWorkout(workout, ExerciseChoice.New(VariationDraft("supino", bench.catalog.type, bench.equipment, muscles = bench.muscles, traits = bench.traits)), target)
         sessions.startSession(workout)
         return sessions.observeDraft().first()!!.id
     }
@@ -165,13 +165,52 @@ class VariationRepositoryTest {
 
     @Test fun `cadastro de combinacao do catalogo continua nativo com o que mudou marcado`() = runTest {
         val native = com.loggym.data.seed.NativeExercises.byKey.getValue("supino_reto")
-        val draft = ExerciseDraft("Supino da casa", native.muscles, native.description, equipment = native.equipment, baseKey = "supino", type = native.catalog.type)
+        val draft = ExerciseDraft("Supino da casa", native.muscles, native.description, equipment = native.equipment, baseKey = "supino", type = native.catalog.type, traits = native.traits)
         val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
         assertEquals(listOf("supino_reto", false, setOf(NativeField.NAME), true), dao.getById(id)!!.let { listOf(it.nativeKey, it.isCustom, it.overrides, it.inLibrary) })
         // Num nativo, pai e tipo são sempre os do catálogo.
         exercises.update(id, draft.copy(baseKey = "remada", type = VariationType(null, "X")))
         assertEquals("supino" to "reto", dao.getById(id)!!.let { it.baseKey to it.variationKey })
     }
+
+    /** UX-FB-48: o cavalinho já treinado ganha a pegada e continua com o histórico; a outra pegada nasce separada. */
+    @Test fun `completar a pegada mantem o historico e a outra pegada e outra variacao`() = runTest {
+        val native = com.loggym.data.seed.NativeExercises.byKey.getValue("remada_cavalinho_com_apoio_de_peito")
+        fun row(vararg traits: VariationTrait) = VariationDraft("remada", native.catalog.type, Equipment.MACHINE, muscles = native.muscles, traits = VariationTraits.of(*traits))
+        fun edit(exercise: Exercise, vararg traits: VariationTrait) = ExerciseDraft(exercise.name, exercise.muscles, exercise.description, equipment = exercise.equipment,
+            traits = VariationTraits.of(*traits))
+        val session = startSession()
+        sessions.addExerciseToSession(session, ExerciseChoice.New(row(), saveToLibrary = true), target)
+        val trained = exercises.observeAll().first().single { it.nativeKey() == native.key }
+        assertTrue("não informado não vira pronada", trained.traits.isEmpty)
+
+        assertEquals(SaveExerciseResult.Saved(trained.id), exercises.update(trained.id, edit(trained, VariationTrait.WIDE, VariationTrait.PRONATED)))
+        val completed = dao.getById(trained.id)!!
+        assertEquals(setOf(NativeField.TRAITS) to native.name, completed.overrides to completed.name)
+        assertEquals(trained.id, sessions.observeDraft().first()!!.added().single().exerciseId)
+        // O catálogo não desfaz o que a pessoa informou.
+        NativeCatalogSync.sync(database.openHelper.writableDatabase)
+        assertEquals(completed, dao.getById(trained.id))
+
+        sessions.addExerciseToSession(session, ExerciseChoice.New(row(VariationTrait.WIDE, VariationTrait.PRONATED)), target)
+        sessions.addExerciseToSession(session, ExerciseChoice.New(row(VariationTrait.WIDE, VariationTrait.SEMI_PRONATED)), target)
+        val ids = sessions.observeDraft().first()!!.added().map { it.exerciseId }
+        assertEquals("a mesma combinação é a mesma variação", listOf(trained.id, trained.id), ids.take(2))
+        assertNotEquals(trained.id, ids[2])
+        val other = exercises.observeAll().first().single { it.id == ids[2] }
+        assertEquals("Remada cavalinho com apoio com pegada aberta e semipronada na máquina", other.name)
+        // Repetir a combinação de outra é avisado, e nada é unido.
+        assertEquals(SaveExerciseResult.DuplicateVariation(trained.id, native.name), exercises.update(other.id, edit(other, VariationTrait.WIDE, VariationTrait.PRONATED)))
+        assertEquals(other, exercises.observeAll().first().single { it.id == other.id })
+        // Um cadastro que não fala de características não as apaga; "Restaurar" volta ao original.
+        exercises.update(trained.id, edit(trained).copy(traits = null, description = "minha")); assertEquals(completed.traits, dao.getById(trained.id)!!.traits)
+        assertEquals(SaveExerciseResult.Saved(trained.id), exercises.restoreNative(trained.id))
+        assertEquals(VariationTraits.NONE to emptySet<NativeField>(), dao.getById(trained.id)!!.let { it.traits to it.overrides })
+        // Com a original ocupada por outra, restaurar avisa.
+        exercises.update(trained.id, edit(trained, VariationTrait.NARROW)); assertEquals(SaveExerciseResult.Saved(other.id), exercises.update(other.id, edit(other)))
+        assertEquals(SaveExerciseResult.DuplicateVariation(other.id, other.name), exercises.restoreNative(trained.id))
+    }
+    private suspend fun Exercise.nativeKey() = dao.getById(id)?.nativeKey
 
     @Test fun `historico corrigido aceita variacao nova e recusa outro tipo de registro sem criar nada`() = runTest {
         val session = startSession()

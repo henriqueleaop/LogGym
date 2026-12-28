@@ -132,10 +132,10 @@ internal fun BaseRow(match: ExerciseSearch.BaseMatch, library: ExerciseLibrary, 
     )
 }
 
-/** "Martelo · Dois halteres · Alternada". */
+/** "Baixa · Aberta · Supinada · Polia · Unilateral". */
 @Composable
-internal fun VariationForm.label(): String = listOfNotNull(type.name, equipment?.let { stringResource(it.labelRes()) },
-    if (execution == Execution.BILATERAL) null else stringResource(execution.labelRes())).joinToString(" · ")
+internal fun VariationForm.label(): String = (listOfNotNull(type.name) + traits.all.map { stringResource(it.detailRes()) } + listOfNotNull(equipment?.let { stringResource(it.labelRes()) },
+    if (execution == Execution.BILATERAL) null else stringResource(execution.labelRes()))).joinToString(" · ")
 
 /** Numa lista de variações do mesmo pai; sem nada que a diferencie, vale o nome. */
 @Composable
@@ -161,7 +161,7 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
     // Um impedimento da variação é explicado na primeira etapa.
     val onTarget = selection.onTarget && asksTarget && problem == null
     val name = resolved.existing?.name ?: resolved.catalog?.name ?: VariationNames.suggest(options.base.name, VariationDraft("", resolved.form.type,
-        resolved.form.equipment, resolved.form.execution.isUnilateral, resolved.form.execution.isAlternating))
+        resolved.form.equipment, resolved.form.execution.isUnilateral, resolved.form.execution.isAlternating, traits = resolved.form.traits))
     // A rolagem e o que foi aberto na primeira etapa continuam lá ao voltar da meta.
     val steps = rememberSaveableStateHolder()
     val leaveLabel = stringResource(if (rules.replacedName == null) R.string.picker_back else R.string.ui_fechar)
@@ -249,25 +249,17 @@ private fun TypeChoice(options: VariationOptions, form: VariationForm, newType: 
 
 private const val MAX_TYPE_CHIPS = 12
 
-/** Pegada, posição dos pés e afins: só no movimento que tem mais de uma opção. */
+/** Onde o movimento é feito: só no que tem mais de uma opção. */
 @Composable
 private fun DetailChoice(options: VariationOptions, form: VariationForm, onChoose: (VariationForm) -> Unit) {
     val movement = remember(options, form.type) { options.movementOf(form.type) }
-    val kind = options.detailOf(form.type)?.kind
-    if (kind == null || movement.types.size < 2) return
-    Choice(kind.labelRes()) {
+    if (movement.types.size < 2) return
+    Choice(R.string.detail_support) {
         movement.types.sortedByLabel { options.detailOf(it)?.name ?: it.name.orEmpty() }.forEach { type ->
             ChoiceChip(type.id == form.type.id, { onChoose(options.withDetail(form, type)) },
                 label = { Text(options.detailOf(type)?.name ?: type.name.orEmpty()) }, modifier = Modifier.testTag("variation-detail-${type.id}"))
         }
     }
-}
-
-internal fun VariationDetailKind.labelRes(): Int = when (this) {
-    VariationDetailKind.GRIP -> R.string.detail_grip
-    VariationDetailKind.FEET -> R.string.detail_feet
-    VariationDetailKind.PULLEY -> R.string.detail_pulley
-    VariationDetailKind.SUPPORT -> R.string.detail_support
 }
 
 @Composable
@@ -296,7 +288,7 @@ private fun TypeMenu(movements: List<Movement>, selected: VariationType, onNew: 
     }
 }
 
-/** Movimento, pegada, equipamento e execução; do equipamento aparecem os comuns, com o resto em "Ver todos". */
+/** Movimento, equipamento, características e execução; do equipamento aparecem os comuns, com o resto em "Ver todos". */
 @Composable
 private fun VariationFields(selection: VariationSelection, form: VariationForm, options: VariationOptions, trackingType: TrackingType,
     onChange: ((VariationSelection) -> VariationSelection) -> Unit, onChoose: (VariationForm) -> Unit) {
@@ -306,6 +298,7 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
         bilateral = form.execution == Execution.BILATERAL) { equipment ->
         onChange { it.with(options.withEquipment(it.form(options), equipment)).copy(newType = it.newType) }
     }
+    TraitChoice(options, form) { traits -> onChange { it.copy(traits = traits.encode()) } }
     Choice(R.string.exercise_execution) {
         Execution.entries.forEach { execution ->
             ChoiceChip(execution == form.execution, { onChange { it.copy(execution = execution) } }, label = { Text(stringResource(execution.labelRes())) },

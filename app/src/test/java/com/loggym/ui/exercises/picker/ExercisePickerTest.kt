@@ -163,23 +163,55 @@ class ExercisePickerTest {
         type("crunch"); assertEquals(15 to 20, valid().repMin to valid().repMax)
     }
 
-    @Test fun `pegada e escolhida a parte sem mudar equipamento nem execucao`() {
+    @Test fun `pegada e abertura se combinam e cada combinacao e outra variacao`() {
+        val row = NativeExercises.basesByKey.getValue("remada")
+        val type = row.types.first { it.key == "cavalinho_com_apoio" }
+        fun own(id: Long, vararg traits: VariationTrait) = Exercise(id, "Cavalinho $id", MuscleParticipations.of(MuscleGroup.BACK), null, null, true, equipment = Equipment.MACHINE,
+            baseKey = row.key, type = type, traits = VariationTraits.of(*traits))
+        val options = VariationOptions(row, listOf(own(1, VariationTrait.WIDE, VariationTrait.PRONATED), own(2, VariationTrait.WIDE, VariationTrait.SEMI_PRONATED)))
+        val plain = VariationForm(type, Equipment.MACHINE, Execution.BILATERAL)
+        fun existing(vararg traits: VariationTrait) = options.resolve(plain.copy(traits = VariationTraits.of(*traits))).existing?.id
+        assertEquals(listOf(1L, 2L), listOf(existing(VariationTrait.PRONATED, VariationTrait.WIDE), existing(VariationTrait.WIDE, VariationTrait.SEMI_PRONATED)))
+        assertNull(existing(VariationTrait.WIDE)); assertNull("Não informado não é pronada", existing())
+        assertEquals("remada_cavalinho_com_apoio_de_peito", options.resolve(plain).catalog!!.nativeKey)
+        // As que combinam com o exercício ficam à vista; a posição o tipo já diz, e pegador só existe em polia e máquina.
+        assertEquals(listOf(TraitKind.WIDTH, TraitKind.GRIP, TraitKind.HANDLE), options.mainTraitKinds(plain))
+        assertEquals(listOf(TraitKind.FEET), options.traitKinds(plain) - options.mainTraitKinds(plain).toSet())
+        assertFalse(TraitKind.HANDLE in options.traitKinds(plain.copy(equipment = Equipment.BARBELL)))
+        assertTrue(TraitKind.PULLEY in options.traitKinds(plain.copy(equipment = Equipment.CABLE)))
+        // Uma rosca direta com pegada neutra seria a martelo.
+        val curls = VariationOptions(curl, emptyList())
+        val direct = VariationForm(curl.types.first { it.key == "direta" }, Equipment.CABLE, Execution.BILATERAL)
+        assertEquals(listOf(VariationTrait.SEMI_PRONATED, VariationTrait.SEMI_SUPINATED, VariationTrait.SUPINATED), curls.traitOptions(direct, TraitKind.GRIP))
+    }
+
+    @Test fun `trocar tipo ou equipamento acompanha o catalogo mas nao desfaz o que a pessoa montou`() {
         val row = VariationOptions(NativeExercises.basesByKey.getValue("remada"), emptyList())
         fun type(key: String) = row.types.first { it.key == key }
-        val low = row.movementOf(type("baixa"))
-        assertEquals(listOf("baixa", "baixa_pegada_aberta", "baixa_supinada"), low.types.map { it.key })
-        assertEquals(listOf("Triângulo", "Aberta", "Supinada"), low.types.map { row.detailOf(it)!!.name })
-        assertEquals(1, row.movements().count { it.name == "Baixa" })
-        val single = VariationForm(type("baixa"), Equipment.CABLE, Execution.UNILATERAL)
-        assertEquals(single.copy(type = type("baixa_supinada")), row.withDetail(single, type("baixa_supinada")))
-        assertEquals("As opções são as do movimento, seja qual for a pegada", row.equipments(type("baixa")), row.equipments(type("baixa_supinada")))
-        // Trocar de movimento leva a pegada, quando ela existe nele.
-        assertEquals("curvada_supinada", row.withMovement(single.copy(type = type("baixa_supinada")), row.movementOf(type("curvada"))).type.key)
-        assertEquals("curvada", row.withMovement(single, row.movementOf(type("curvada"))).type.key)
-        assertEquals(listOf("serrote"), row.movementOf(type("serrote")).types.map { it.key }); assertNull(row.detailOf(type("serrote")))
-        // Um tipo criado pela pessoa é um movimento dele mesmo.
-        val own = VariationType(null, "Com toalha")
-        assertEquals(listOf(own), row.movementOf(own).types)
+        val low = VariationForm(type("baixa"), Equipment.CABLE, Execution.BILATERAL, VariationTraits.of(VariationTrait.SUPINATED))
+        assertEquals(VariationTraits.of(VariationTrait.SUPINATED), row.withType(low, type("curvada")).traits)
+        val mine = low.copy(traits = VariationTraits.of(VariationTrait.SEMI_PRONATED, VariationTrait.WIDE, VariationTrait.PULLEY_LOW))
+        assertEquals(mine.traits, row.withType(mine, type("serrote")).traits.let { if (row.withType(mine, type("serrote")).equipment == Equipment.CABLE) it else it.with(TraitKind.PULLEY, VariationTrait.PULLEY_LOW) })
+        // Sem polia não há altura dela.
+        assertEquals(VariationTraits.of(VariationTrait.SEMI_PRONATED, VariationTrait.WIDE), row.withEquipment(mine, Equipment.MACHINE).traits)
+        // A francesa na polia do catálogo é com corda; com halter, nada é informado.
+        val triceps = VariationOptions(NativeExercises.basesByKey.getValue("extensao_de_triceps"), emptyList())
+        val french = triceps.withType(VariationForm(VariationType.SINGLE, Equipment.DUMBBELL, Execution.BILATERAL), triceps.types.first { it.key == "frances" })
+        assertTrue(french.traits.isEmpty)
+        assertEquals("triceps_frances_com_corda_na_polia", triceps.resolve(triceps.withEquipment(french, Equipment.CABLE)).catalog!!.nativeKey)
+        // A participação vem da mais parecida, sem deduzir músculo pela pegada.
+        val pull = VariationOptions(NativeExercises.basesByKey.getValue("puxada_vertical"), emptyList())
+        val under = pull.base.common.first { it.nativeKey == "puxada_frontal_supinada" }
+        assertEquals(under.muscles, pull.resolve(VariationForm(under.type, under.equipment, Execution.BILATERAL, under.traits.with(TraitKind.WIDTH, VariationTrait.WIDE))).muscles)
+    }
+
+    @Test fun `caracteristicas vao na escolha e sobrevivem ao processo`() {
+        val library = library()
+        picker.open(); picker.pick(library.found("remada cavalinho com apoio"), library); fill()
+        val traits = VariationTraits.of(VariationTrait.WIDE, VariationTrait.SEMI_PRONATED)
+        picker.change { it.copy(traits = traits.encode()) }
+        assertEquals(selection, ExercisePicker(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })).state.value!!.selection)
+        assertEquals(traits, (picker.confirm(library, PickerRules())!!.choice as ExerciseChoice.New).draft.traits)
     }
 
     /** Tudo que o catálogo oferece precisa ser alcançável pelas opções comuns, sem "Outro". */
@@ -215,12 +247,13 @@ class ExercisePickerTest {
 
     @Test fun `detalhes da maquina criam outra variacao e seguem a troca de tipo`() {
         val legPress = NativeExercises.basesByKey.getValue("leg_press")
-        val type = legPress.common.first { it.equipment == Equipment.MACHINE }.type
+        val native = legPress.common.first { it.equipment == Equipment.MACHINE }
+        val type = native.type
         fun own(id: Long, equipment: Equipment) = Exercise(id, "Leg $id", MuscleParticipations.of(MuscleGroup.QUADS), null, null, true, equipment = equipment,
-            baseKey = legPress.key, type = type)
+            baseKey = legPress.key, type = type, traits = native.traits)
         val options = VariationOptions(legPress, listOf(own(1, Equipment.MACHINE), own(2, Equipment.MACHINE_PLATES)))
         assertEquals(1, options.equipments(type).count { it?.isMachine == true })
-        val plain = com.loggym.domain.logic.VariationForm(type, Equipment.MACHINE, Execution.BILATERAL)
+        val plain = com.loggym.domain.logic.VariationForm(type, Equipment.MACHINE, Execution.BILATERAL, native.traits)
         assertEquals(1L, options.resolve(plain).existing!!.id)
         assertEquals(2L, options.resolve(plain.copy(equipment = Equipment.MACHINE_PLATES)).existing!!.id)
         // Uma máquina ainda sem histórico herda a participação da máquina, e não de outro equipamento.

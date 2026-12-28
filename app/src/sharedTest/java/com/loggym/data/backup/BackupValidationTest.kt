@@ -66,21 +66,33 @@ class BackupValidationTest {
             fun variation(id: Int, vararg changes: Pair<String, Any?>) = changes.fold(row("exercises", "id" to id, "name" to "Variação $id", "muscle_groups" to "",
                 "description" to null, "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0,
                 "equipment" to "barbell", "is_alternating" to 0, "primary_group" to null, "prefill_override" to null, "overrides" to "", "base_key" to key,
-                "variation_key" to null, "variation_name" to "Pegada larga", "in_library" to 1).copy(version = BackupFormat.VERSION)) { row, change -> row.with(change) }
+                "variation_key" to null, "variation_name" to "Pegada larga", "in_library" to 1, "traits" to "").copy(version = BackupFormat.VERSION)) { row, change -> row.with(change) }
             fun validate() = BackupData.validate(db, header(), "test", names)
             isolated {
                 BackupData.insert(db, base); BackupData.insert(db, variation(5000))
                 BackupData.insert(db, variation(5001, "equipment" to "smith")); BackupData.insert(db, variation(5002, "is_unilateral" to 1))
                 BackupData.insert(db, variation(5003, "variation_name" to "Outra")); BackupData.insert(db, variation(5004, "variation_name" to null))
+                BackupData.insert(db, variation(5006, "traits" to "grip=semi_pronated,width=wide")); BackupData.insert(db, variation(5007, "traits" to "width=wide"))
                 BackupData.insert(db, variation(5005, "base_key" to "supino", "variation_name" to null, "variation_key" to "reto", "equipment" to "kettlebell"))
                 validate()
             }
-            listOf(variation(5001) to "Variação repetida", variation(5001, "variation_name" to "PEGADA LARGA") to "Variação repetida",
+            for (text in listOf("grip=torta", "width=wide,grip=pronated", "grip=pronated,grip=neutral", "grip")) isolated {
+                BackupData.insert(db, base)
+                assertRejects<IllegalArgumentException>("Características de variação inválidas") { BackupData.insert(db, variation(5000, "traits" to text)) }
+            }
+            isolated {
+                BackupData.insert(db, base); BackupData.insert(db, variation(5000, "traits" to "width=wide")); BackupData.insert(db, variation(5001, "traits" to "width=wide"))
+                assertRejects<IllegalArgumentException>("Variação repetida") { validate() }
+            }
+            listOf(variation(5001) to "Variação repetida",
+                // O tipo que trazia a pegada só existe em arquivos anteriores à v16.
+                variation(5001, "base_key" to "remada", "variation_name" to null, "variation_key" to "baixa_supinada") to "Tipo de variação desconhecido",
+                variation(5001, "variation_name" to "PEGADA LARGA") to "Variação repetida",
                 variation(5001, "base_key" to "base:00000000-0000-4000-8000-000000000002") to "Exercício pai desconhecido",
                 variation(5001, "base_key" to "") to "Exercício pai desconhecido",
                 variation(5001, "base_key" to "supino", "variation_name" to null, "variation_key" to "martelo") to "Tipo de variação desconhecido",
                 variation(5001, "base_key" to "supino", "variation_key" to "reto") to "Tipo de variação desconhecido",
-                variation(5001, "base_key" to "supino", "variation_name" to null, "variation_key" to "reto") to "Variação repetida").forEach { (row, reason) -> isolated {
+                variation(5001, "base_key" to "supino", "variation_name" to null, "variation_key" to "reto", "traits" to "grip=pronated") to "Variação repetida").forEach { (row, reason) -> isolated {
                 BackupData.insert(db, base); BackupData.insert(db, variation(5000)); BackupData.insert(db, row)
                 assertRejects<IllegalArgumentException>(reason) { validate() }
             } }
@@ -256,7 +268,7 @@ class BackupValidationTest {
             val group = BackupRow("custom_muscle_groups", JsonObject(mapOf("id" to json(1), "key" to json(key), "name" to json("Lombar"), "is_archived" to json(0), "parent_key" to json(null))))
             val exercise = row("exercises", "id" to 5000, "name" to "Personalizado", "muscle_groups" to "back=100,$key=50", "description" to null,
                 "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0, "equipment" to null,
-                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "", "base_key" to "supino", "variation_key" to null, "variation_name" to "Meu tipo", "in_library" to 1).copy(version = BackupFormat.VERSION)
+                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "", "base_key" to "supino", "variation_key" to null, "variation_name" to "Meu tipo", "in_library" to 1, "traits" to "").copy(version = BackupFormat.VERSION)
             isolated { BackupData.insert(db, group); BackupData.insert(db, exercise); BackupData.validate(db, header(), "test", names) }
             val factors = "Participação muscular inválida"; val primary = "Grupo principal fora dos grupos do exercício"
             listOf("muscle_groups" to "back,biceps" to factors, "muscle_groups" to "back=101" to factors, "muscle_groups" to "back=-1" to factors,

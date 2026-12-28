@@ -9,6 +9,7 @@ import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.loggym.data.mapper.toDomain
 import com.loggym.data.local.*
 import com.loggym.data.preferences.DataStoreDraftTimerStore
 import com.loggym.data.preferences.DataStoreUserPreferencesRepository
@@ -398,7 +399,7 @@ class BackupEngineTest {
         exercises.createCustom(ExerciseDraft("Abdominal com toalha", MuscleParticipations.of(MuscleGroup.ABS), baseKey = "abdominal", type = VariationType(null, "Toalha")))
         val before = db.exerciseDao().getAll()
         val old = exported(BackupMode.FULL)
-        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(7)))) }) }
+        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(15)) + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(7)))) }) }
         val text = engine.file(old, "import").readText()
         listOf("base_key" to "prancha", "base_key" to "rotacao_de_tronco", "variation_key" to "na_polia", "base_key" to "esteira").forEach { (column, value) ->
             assertTrue(value, "\"$column\":\"$value\"" in text) }
@@ -438,6 +439,50 @@ class BackupEngineTest {
         val customs = rows.filter { it.isCustom }
         assertTrue(customs.size >= 3 && customs.all { it.inLibrary && it.baseKey == com.loggym.domain.model.CustomExerciseBaseKey.ofExercise(it.id) })
         assertEquals(customs.map { it.baseKey }.toSet(), db.exerciseDao().getCustomBases().map { it.key }.toSet())
+        summary(exported(BackupMode.FULL)); Unit
+    }
+
+    /**
+     * UX-FB-48: v16 leva as características, com e sem histórico, e desfaz uma restauração interrompida. Um v15, em que a pegada
+     * vinha no tipo, dá o mesmo cadastro, com o histórico em cada variação.
+     */
+    @Test fun v16KeepsTraitsAndV15TypesBecomeTypeAndTraits() = runBlocking {
+        fixture()
+        val muscles = MuscleParticipations.of(MuscleGroup.BACK)
+        fun row(type: String, equipment: Equipment, vararg traits: VariationTrait) = ExerciseChoice.New(VariationDraft("remada", VariationType(type, null), equipment,
+            muscles = muscles, traits = VariationTraits.of(*traits)), saveToLibrary = true)
+        val draft = sessions.observeDraft().first()!!
+        // O que um v15 também sabia dizer: um nativo, e uma variação da pessoa com um tipo que trazia a pegada.
+        val native = db.withTransaction { com.loggym.data.repository.VariationStore(db).native("remada_baixa_supinada_na_polia", inLibrary = true) }
+        assertEquals("grip=supinated", native.traits.encode())
+        sessions.addExerciseToSession(draft.id, row("baixa", Equipment.MACHINE, VariationTrait.SUPINATED), InputRules.DEFAULT_TARGET)
+        sessions.addExerciseToSession(draft.id, row("baixa", Equipment.MACHINE, VariationTrait.TRIANGLE), InputRules.DEFAULT_TARGET)
+        suspend fun state() = listOf(db.exerciseDao().getAll(), db.exerciseDao().getCustomBases(), sessions.observeDraft().first(), sessions.observeHistory().first())
+        val simple = state(); val v15 = exported(BackupMode.FULL); val v15Light = exported(BackupMode.WITHOUT_HISTORY)
+        for (token in listOf(v15, v15Light)) engine.file(token, "import").let { f ->
+            f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(15)) + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(8)))) })
+            val text = f.readText(); assertFalse("\"traits\"" in text); assertEquals(2, text.split("\"variation_key\":\"baixa_supinada\"").size - 1)
+        }
+
+        // O que só a v16 diz: duas características, um nativo completado pela pessoa e nenhuma informada.
+        sessions.addExerciseToSession(draft.id, row("cavalinho_com_apoio", Equipment.MACHINE, VariationTrait.WIDE, VariationTrait.SEMI_PRONATED), InputRules.DEFAULT_TARGET)
+        sessions.addExerciseToSession(draft.id, row("cavalinho_com_apoio", Equipment.MACHINE_PLATES), InputRules.DEFAULT_TARGET)
+        val chest = db.withTransaction { com.loggym.data.repository.VariationStore(db).native("remada_cavalinho_com_apoio_de_peito", inLibrary = true) }.toDomain()
+        assertTrue(exercises.update(chest.id, ExerciseDraft(chest.name, chest.muscles, chest.description, equipment = chest.equipment, traits = VariationTraits.of(VariationTrait.PRONATED))) is SaveExerciseResult.Saved)
+        val before = state()
+        val full = exported(BackupMode.FULL); val light = exported(BackupMode.WITHOUT_HISTORY); val interrupted = exported(BackupMode.FULL)
+        assertTrue("\"traits\":\"grip=semi_pronated,width=wide\"" in engine.file(full, "import").readText())
+        exercises.restoreNative(chest.id); exercises.setInLibrary(native.id, false)
+        val changed = state(); assertNotEquals(before, changed)
+        engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
+        assertFalse(engine.restore(interrupted)); assertEquals("desfeita sem perder nada", changed, state())
+        engine.checkpoint = {}
+        assertTrue(engine.restore(full)); assertEquals(before, state())
+        assertTrue(engine.restore(light)); assertEquals(before[0], db.exerciseDao().getAll())
+        assertTrue(sessions.observeHistory().first().isEmpty())
+
+        assertTrue(engine.restore(v15)); assertEquals(simple, state())
+        assertTrue(engine.restore(v15Light)); assertEquals(simple[0], db.exerciseDao().getAll())
         summary(exported(BackupMode.FULL)); Unit
     }
 

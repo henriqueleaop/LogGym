@@ -4,6 +4,8 @@ import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.VariationTraits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,23 +58,60 @@ class SeedDataTest {
         assertTrue(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.none { NativeExercises.byKey.getValue(it.nativeKey).isRetired })
     }
 
-    /** UX-FB-43: a pegada só faz sentido como escolha entre duas ou mais, sem nomes repetidos. */
+    /** UX-FB-43: o apoio só faz sentido como escolha entre dois ou mais, sem nomes repetidos. */
     @Test
-    fun `cada movimento com pegada tem opcoes distintas e um so assunto`() {
+    fun `cada movimento com apoio tem opcoes distintas`() {
+        assertEquals(setOf("abdominal"), NativeExercises.bases.filter { it.details.isNotEmpty() }.map { it.key }.toSet())
         NativeExercises.bases.forEach { base ->
             assertTrue(base.key, base.details.keys.all { NativeExercises.typeName(base.key, it) != null })
             base.details.entries.groupBy { it.value.movement }.forEach { (movement, options) ->
                 assertTrue("${base.name} $movement", options.size > 1)
                 assertEquals("${base.name} $movement", options.size, options.map { it.value.name }.toSet().size)
-                assertEquals("${base.name} $movement", 1, options.map { it.value.kind }.toSet().size)
-                assertEquals("${base.name} $movement", 1, options.flatMap { (type) -> base.common.filter { it.type.id == type }.map { it.trackingType } }.toSet().size.coerceAtLeast(1))
             }
             assertTrue(base.key, base.types.none { it.id !in base.details && base.details.values.any { d -> d.movement == it.name } })
         }
-        // "Tradicional" não diz qual é a pegada.
-        assertTrue(NativeExercises.bases.none { base -> base.details.values.any { it.name == "Tradicional" } })
-        assertEquals(setOf("Pronada", "Aberta", "Triângulo", "Supinada", "Neutra"),
-            NativeExercises.basesByKey.getValue("puxada_vertical").details.values.map { it.name }.toSet())
+    }
+
+    /** UX-FB-48: um tipo da v8 que dizia a pegada tem um só destino, e nenhum destino junta dois tipos. */
+    @Test
+    fun `caracteristicas saem do tipo sem unir variacoes nem mudar chaves publicadas`() {
+        val moved = NativeExercises.traitsOfOldTypes
+        assertEquals(42, moved.size)
+        assertEquals(moved.size, moved.entries.map { Triple(it.key.baseKey, it.value.first, it.value.second) }.toSet().size)
+        assertEquals("baixa" to VariationTraits.of(VariationTrait.SUPINATED), moved[NativeExercise.Placement("remada", "baixa_supinada")])
+        NativeExercises.all.filter { it.typeBeforeTraits != null }.forEach { native ->
+            assertEquals(native.key, native.catalog.type.key to native.traits, moved[NativeExercise.Placement(native.catalog.parentKey, native.typeBeforeTraits!!)])
+            assertEquals(native.key, native.typeBeforeTraits, native.asOf(8).catalog.type.key)
+            assertEquals("Mudou de pai e de tipo: a conversão não saberia em que ordem", null, native.beforeRegroup)
+        }
+        // O pai e o tipo de quem não dizia característica continuam os mesmos.
+        assertTrue(NativeExercises.all.filter { it.typeBeforeTraits == null }.all { it.asOf(8).catalog == it.catalog })
+        // Uma opção que a tela esconde ou que o equipamento não tem nunca está no catálogo.
+        NativeExercises.available.forEach { native ->
+            val info = NativeExercises.basesByKey.getValue(native.catalog.parentKey).typeInfo.getValue(native.catalog.type.key!!)
+            assertTrue(native.key, native.traits.all.none { it.kind in info.impliedKinds || it in info.otherTypes || !it.kind.fits(native.equipment) })
+        }
+    }
+
+    /** UX-FB-47: título curto e detalhes juntos identificam a variação; nada do nome completo se perde. */
+    @Test
+    fun `titulo curto e unico por tipo e cabe em duas linhas`() {
+        // Contra as retiradas, que ainda podem estar em uso, basta que o título e os detalhes juntos difiram.
+        assertEquals(NativeExercises.all.size, NativeExercises.all.map { it.combination.copy(baseKey = "", typeId = ExerciseNames.comparisonKey(it.catalog.title)) }.toSet().size)
+        val titles = NativeExercises.available.groupBy { ExerciseNames.comparisonKey(it.catalog.title) }
+        titles.forEach { (title, natives) -> assertEquals(title, 1, natives.map { it.catalog.parentKey to it.catalog.type.key }.toSet().size) }
+        val longest = NativeExercises.available.maxBy { it.catalog.title.length }.catalog.title
+        assertTrue(longest, longest.length <= 45)
+        fun title(key: String) = NativeExercises.byKey.getValue(key).catalog.title
+        assertEquals(listOf("Remada cavalinho com apoio de peito", "Puxada frontal", "Barra fixa", "Tríceps na polia", "Leg press 45°"),
+            listOf("remada_cavalinho_com_apoio_de_peito", "puxada_frontal_supinada", "barra_fixa", "triceps_corda", "leg_press").map(::title))
+        // Pegada, pegador ou altura no nome completo aparecem na linha de detalhes ou no próprio título.
+        val hints = mapOf("supinad" to VariationTrait.SUPINATED, "neutra" to VariationTrait.NEUTRAL, "pegada aberta" to VariationTrait.WIDE, "pegada fechada" to VariationTrait.NARROW,
+            "corda" to VariationTrait.ROPE, "barra V" to VariationTrait.V_BAR, "triângulo" to VariationTrait.TRIANGLE, "polia alta" to VariationTrait.PULLEY_HIGH,
+            "polia média" to VariationTrait.PULLEY_MID, "polia baixa" to VariationTrait.PULLEY_LOW)
+        NativeExercises.available.forEach { native -> hints.forEach { (words, trait) ->
+            if (words in native.name) assertTrue("${native.name}: $words", trait in native.traits || words in native.catalog.title)
+        } }
     }
 
     /** UX-FB-30: a combinação identifica a variação; tudo o que é oferecido precisa ser alcançável pelos seletores. */

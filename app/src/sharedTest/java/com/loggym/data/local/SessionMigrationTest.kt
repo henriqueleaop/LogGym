@@ -48,7 +48,7 @@ class SessionMigrationTest {
                     "VALUES ($id,'COMPLETED',1,'Plano',$source,$workout,1000,2000,$color)")
             }
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16).build()
         try {
             val workouts = db.planDao().getWorkoutWithExercises(1)!!.workout.color to (2L..4L).map { db.planDao().getWorkoutWithExercises(it)!!.workout.color }
             assertEquals(LegacyWorkoutColors.light[5], workouts.first)
@@ -77,7 +77,7 @@ class SessionMigrationTest {
         fun columns(db: SupportSQLiteDatabase, sql: String) = db.query(sql).use { c ->
             buildList { while (c.moveToNext()) add(List(c.columnCount) { if (c.isNull(it)) null else c.getString(it) }) }
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16).build()
         try {
             val sql = db.openHelper.writableDatabase
             assertEquals(listOf(listOf("back=100,biceps=50", "back"), listOf("biceps=50,forearms=100", "forearms"), listOf("chest=100,triceps=50", "chest"),
@@ -103,7 +103,7 @@ class SessionMigrationTest {
                 execSQL("INSERT INTO workouts (id,plan_id,name,position,color) VALUES (1,1,'A',0,1), (2,1,'B',1,1), (3,2,'C',0,1)")
                 execSQL("INSERT INTO workout_exercises (id,workout_id,exercise_id,position,target_sets,rep_min,rep_max,rest_seconds) VALUES (1,1,1,0,4,8,12,90), (2,2,1,0,3,8,12,90), (3,2,2,1,2,8,12,90), (4,3,2,0,9,8,12,90)")
             }
-            val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15).build()
+            val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16).build()
             try {
                 val versions = db.planVersionDao().observeRows().first().toPlanVersions()
                 assertEquals(if (active) listOf("Ativo" to listOf(1L to 7, 2L to 2)) else emptyList<Any>(),
@@ -129,7 +129,7 @@ class SessionMigrationTest {
             execSQL("INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,primary_group,position,target_sets,rep_min,rep_max,rest_seconds,equipment) VALUES (1,1,2,'Supino antigo','chest=100','chest',0,3,8,12,90,'dumbbells'), (2,1,5,'Meu supino','chest=100','chest',1,3,8,12,90,'barbell')")
             execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed) VALUES (1,1,0,20,10,1), (2,2,0,30,8,1)")
         }
-        fun open(callback: Boolean) = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_13_14, MIGRATION_14_15)
+        fun open(callback: Boolean) = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
             .apply { if (callback) addCallback(NativeExerciseSeedCallback()) }.build()
         try {
             val bare = open(callback = false)
@@ -163,7 +163,7 @@ class SessionMigrationTest {
                 (1,'Leg press','quads=100','quads',0,'leg_press','machine','','banco 4','leg_press',NULL,1), (2,'Meu','biceps=100','biceps',1,NULL,'machine','',NULL,'base:a','Em pé',1)""")
             execSQL("INSERT INTO custom_exercise_bases (id,`key`,name) VALUES (1,'base:a','Meu pai')")
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_14_15).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_14_15, MIGRATION_15_16).build()
         try {
             val rows = db.exerciseDao().getAll().associateBy { it.id }
             assertEquals(listOf("banco 4", null), listOf(1L, 2L).map { rows.getValue(it).userNote })
@@ -174,6 +174,51 @@ class SessionMigrationTest {
             db.exerciseDao().insertBaseNote(com.loggym.data.local.entity.ExerciseBaseNoteEntity(baseKey = "leg_press", note = "n"))
             assertEquals("n", db.exerciseDao().getBaseNote("leg_press"))
         } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    /**
+     * UX-FB-48: o tipo que dizia a pegada vira tipo e característica, no nativo e no que a pessoa criou. Ids, nomes, plano e
+     * histórico ficam, nada é unido, e o que já era só "Baixa" recebe o que o catálogo dizia dele, nunca uma pegada inventada.
+     */
+    @Test fun migration15To16SeparatesTraitsWithoutMergingAnything() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "variation-traits-migration-test.db"
+        createOld(context, name, 15) {
+            execSQL("""INSERT INTO exercises (id,name,muscle_groups,primary_group,description,is_custom,native_key,equipment,is_unilateral,overrides,base_key,variation_key,variation_name,in_library) VALUES
+                (1,'Remada baixa na polia','back=100','back','d',0,'remada_baixa','cable',0,'','remada','baixa',NULL,1), (2,'Minha baixa supinada','back=100','back',NULL,1,NULL,'machine',0,'','remada','baixa_supinada',NULL,1),
+                (3,'Minha baixa','back=100','back',NULL,1,NULL,'machine',0,'','remada','baixa',NULL,1), (4,'Cavalinho','back=100','back',NULL,1,NULL,'machine',0,'','remada','cavalinho_com_apoio',NULL,1),
+                (5,'Barra','back=100','back',NULL,1,NULL,'band',0,'','barra_fixa','supinada',NULL,1), (6,'Livre','back=100','back',NULL,1,NULL,'cable',0,'','remada',NULL,'Supinada',1),
+                (7,'Puxada editada','back=100','back','d',0,'puxada_frontal_supinada','machine',0,'name,equipment','puxada_vertical','supinada',NULL,1)""")
+            execSQL("INSERT INTO plans (id,name,is_active,created_at) VALUES (1,'Plano',0,1000)")
+            execSQL("INSERT INTO workouts (id,plan_id,name,position,color) VALUES (1,1,'A',0,1)")
+            execSQL("INSERT INTO workout_exercises (id,workout_id,exercise_id,position,target_sets,rep_min,rep_max,rest_seconds) VALUES (1,1,2,0,3,8,12,90), (2,1,3,1,3,8,12,90)")
+            execSQL("INSERT INTO sessions (id,status,plan_name,workout_name,started_at,finished_at,is_partial,workout_color) VALUES (1,'COMPLETED','P','A',1000,2000,0,1)")
+            execSQL("INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,primary_group,position,target_sets,rep_min,rep_max,rest_seconds,equipment) VALUES (1,1,2,'Minha baixa supinada','back=100','back',0,3,8,12,90,'machine'), (2,1,3,'Minha baixa','back=100','back',1,3,8,12,90,'machine')")
+            execSQL("INSERT INTO session_sets (id,session_exercise_id,position,weight_kg,reps,is_completed) VALUES (1,1,0,20,10,1), (2,2,0,30,8,1)")
+        }
+        fun open(callback: Boolean) = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_15_16)
+            .apply { if (callback) addCallback(NativeExerciseSeedCallback()) }.build()
+        try {
+            val bare = open(callback = false)
+            val rows = bare.exerciseDao().getAll().associateBy { it.id }
+            assertEquals(mapOf(1L to ("baixa" to "handle=triangle"), 2L to ("baixa" to "grip=supinated"), 3L to ("baixa" to "handle=triangle"), 4L to ("cavalinho_com_apoio" to ""),
+                5L to ("tradicional" to "grip=supinated"), 6L to (null to ""), 7L to ("frontal" to "grip=supinated")), rows.mapValues { it.value.variationKey to it.value.traits.encode() })
+            assertEquals("Supinada", rows.getValue(6).variationName)
+            assertEquals(7, rows.values.map { it.combination }.toSet().size)
+            assertEquals(listOf("Minha baixa supinada", "Minha baixa"), listOf(2L, 3L).map { rows.getValue(it).name })
+            val before = SessionRepositoryImpl(bare, bare.sessionDao(), bare.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences()).observeSession(1).first()!!
+            assertEquals(listOf(2L, 3L), before.exercises.map { it.exerciseId })
+            assertEquals(listOf(2L, 3L), bare.planDao().getWorkoutWithExercises(1)!!.exercises.map { it.exercise.id })
+            bare.close()
+            // Abrir o app alinha o catálogo, sem refazer a conversão nem mexer no que a pessoa criou ou editou.
+            repeat(2) {
+                val db = open(callback = true)
+                assertEquals(rows.mapValues { (_, row) -> Triple(row.combination, row.name, row.overrides) }, db.exerciseDao().getAll().associate { it.id to Triple(it.combination, it.name, it.overrides) })
+                assertEquals(before, SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences()).observeSession(1).first())
+                db.openHelper.writableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+                db.close()
+            }
+        } finally { context.deleteDatabase(name) }
     }
 
     /** Cria a base no esquema [version] exportado e grava [seed] sem migrações. */
@@ -222,7 +267,7 @@ class SessionMigrationTest {
                 // A v10 já gravava a cor em RGB.
                 if (version >= 10) for ((table, column) in listOf("workouts" to "color", "sessions" to "workout_color")) execSQL("UPDATE $table SET $column = ${0x3F51B5}")
         }
-        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15).addCallback(BackupRevisionCallback()).build()
+        val db = Room.databaseBuilder(context, LogGymDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16).addCallback(BackupRevisionCallback()).build()
         try {
             val repository = SessionRepositoryImpl(db, db.sessionDao(), db.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences())
             val draft = repository.observeDraft().first()!!

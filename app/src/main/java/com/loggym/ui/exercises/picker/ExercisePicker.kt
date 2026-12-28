@@ -77,6 +77,8 @@ data class VariationSelection(
     val newType: String? = null,
     val equipment: String? = null,
     val execution: Execution = Execution.BILATERAL,
+    /** Na forma gravada ([VariationTraits.encode]). */
+    val traits: String = "",
     val muscles: EditedMuscles? = null,
     val save: Boolean = false,
     /** Observação de uma variação nova. */
@@ -87,10 +89,10 @@ data class VariationSelection(
     val onTarget: Boolean = false,
 ) {
     fun form(options: VariationOptions) = VariationForm(newType?.let(options::typeNamed) ?: VariationType(typeKey, typeName),
-        Equipment.fromKey(equipment), execution)
+        Equipment.fromKey(equipment), execution, VariationTraits.decode(traits))
 
     fun with(form: VariationForm) = copy(typeKey = form.type.key, typeName = form.type.name, newType = null, equipment = form.equipment?.key,
-        execution = form.execution)
+        execution = form.execution, traits = form.traits.encode())
 
     /** A meta acompanha o tipo de registro e a execução; o que já foi escolhido fica. Sem meta ainda, começa na padrão. */
     fun aligned(options: VariationOptions): VariationSelection {

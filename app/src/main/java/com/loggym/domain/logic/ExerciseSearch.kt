@@ -129,14 +129,14 @@ object ExerciseSearch {
             val itself = Exercise(0, base.name, MuscleParticipations.NONE, null, null, isCustom = base.isCustom,
                 catalog = ExerciseCatalogInfo(base.key, base.name, MuscleGroup.CHEST, emptySet(), base.aliases))
             listOf(itself to BaseMatch(base)) + own[base.key].orEmpty().map { it to BaseMatch(base, it.combination) } +
-                base.common.map { it.toExercise(base.key) to BaseMatch(base, VariationKey(base.key, it.type.id, it.equipment, it.isUnilateral, it.isAlternating)) }
+                base.common.map { it.toExercise(base.key) to BaseMatch(base, VariationKey(base.key, it.type.id, it.equipment, it.isUnilateral, it.isAlternating, it.traits)) }
         }.mapIndexed { i, (exercise, match) -> matches += match; exercise.copy(id = i.toLong()) }
         return search(candidates, query).map { matches[it.id.toInt()] }.groupBy { it.base.key }.values
             .map { found -> found.firstOrNull { it.variation == null } ?: found.first() }
     }
 
     private fun CatalogVariation.toExercise(baseKey: String) = Exercise(0, name, muscles, null, null, isCustom = false, trackingType = trackingType,
-        isUnilateral = isUnilateral, equipment = equipment, isAlternating = isAlternating, catalog = info, baseKey = baseKey, type = type)
+        isUnilateral = isUnilateral, equipment = equipment, isAlternating = isAlternating, catalog = info, baseKey = baseKey, type = type, traits = traits)
 
     /** "em pé" é uma palavra só: sem isso, o "em" se perderia entre as de ligação. */
     private val standing = Regex("\\bem pe\\b")

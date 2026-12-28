@@ -57,9 +57,10 @@ object BackupFormat {
      * deixam de ser gravados e exigidos.
      * UX-FB-42: v15 acrescenta a observação do exercício pai, os detalhes de máquina no equipamento e os subgrupos de braços,
      * pernas, trapézio e abdômen.
+     * UX-FB-48: v16 acrescenta as características de cada variação; até a v15, parte delas vinha dentro do tipo.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 15
+    const val VERSION = 16
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
     const val WEEK_START_SINCE = 11
@@ -68,6 +69,7 @@ object BackupFormat {
     const val WORKOUT_ORDER_SINCE = 13
     const val BASES_SINCE = 14
     const val BASE_NOTES_SINCE = 15
+    const val TRAITS_SINCE = 16
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
@@ -102,7 +104,8 @@ object BackupFormat {
                 val equipment = if (version == 3 && it.equipment == Equipment.CABLES) Equipment.CABLE else it.equipment
                 "$base|${it.trackingType.key}|${it.isUnilateral}|${it.isAlternating}|${equipment?.key}|${it.primaryGroup.key}" + (if (version >= 5) "|${it.isRetired}" else "") +
                     (if (version >= 6) "|${it.catalog.parentKey}|${it.catalog.type.key}" else "") +
-                    (if (version >= 7) "|${Converters.encodeFactors(it.muscles.factors)}" else "")
+                    (if (version >= 7) "|${Converters.encodeFactors(it.muscles.factors)}" else "") +
+                    (if (version >= 9) "|${it.traits.encode()}" else "")
             }
         }
     }.toByteArray(Charsets.UTF_8))

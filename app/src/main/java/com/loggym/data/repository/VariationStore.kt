@@ -55,7 +55,7 @@ internal class VariationStore(private val database: LogGymDatabase) {
         name = uniqueName(native.name), muscleGroups = native.muscles.factors, description = native.description, isCustom = false,
         nativeKey = native.key, trackingType = native.trackingType, isUnilateral = native.isUnilateral, equipment = native.equipment,
         isAlternating = native.isAlternating, primaryGroup = native.primaryGroup, baseKey = native.catalog.parentKey,
-        variationKey = native.catalog.type.key, inLibrary = inLibrary, userNote = note))
+        variationKey = native.catalog.type.key, inLibrary = inLibrary, userNote = note, traits = native.traits))
 
     suspend fun baseName(key: String): String? = NativeExercises.basesByKey[key]?.name ?: exercises.getCustomBase(key)?.name
 
@@ -76,7 +76,7 @@ internal class VariationStore(private val database: LogGymDatabase) {
             description = draft.description?.trim()?.ifEmpty { null }, isCustom = true, nativeKey = null, trackingType = draft.trackingType,
             isUnilateral = draft.isUnilateral, equipment = draft.equipment, isAlternating = draft.isAlternating,
             primaryGroup = draft.muscles.primary, baseKey = draft.baseKey, variationKey = type.key,
-            variationName = type.name.takeIf { type.key == null }, inLibrary = inLibrary, userNote = note))
+            variationName = type.name.takeIf { type.key == null }, inLibrary = inLibrary, userNote = note, traits = draft.traits))
     }
 
     private suspend fun save(exercise: ExerciseEntity) = exercise.copy(id = exercises.insert(exercise))
