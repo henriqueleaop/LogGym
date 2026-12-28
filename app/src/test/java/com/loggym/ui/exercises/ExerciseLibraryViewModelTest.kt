@@ -88,9 +88,9 @@ class ExerciseLibraryViewModelTest {
         val last = LibraryFilter(LibrarySort.RECENT, setOf(LibraryUse.TRAINED)); names(last)
         val restored = ExerciseLibraryViewModel(repository, SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }), com.loggym.FakeMuscleGroups())
         assertEquals(last, restored.uiState.awaitFirst { !it.isLoading }.filter)
-        viewModel.onQueryChange("supino"); viewModel.uiState.awaitFirst { it.query == "supino" }
+        viewModel.onQueryChange("supino"); viewModel.uiState.awaitFirst { !it.isLoading && it.query == "supino" }
         viewModel.clearFilters()
-        assertEquals(all.size, viewModel.uiState.awaitFirst { !it.isFiltered && it.query.isEmpty() }.matches.size)
+        assertEquals(all.size, viewModel.uiState.awaitFirst { !it.isLoading && !it.isFiltered && it.query.isEmpty() }.matches.size)
         assertEquals(LibraryFilter(LibrarySort.RECENT), viewModel.uiState.value.filter)
     }
 
