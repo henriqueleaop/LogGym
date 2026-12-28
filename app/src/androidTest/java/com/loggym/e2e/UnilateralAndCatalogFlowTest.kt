@@ -234,13 +234,13 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("variation-type-menu").assert(hasText("Prancha lateral")).assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
         waitTag("variation-type-prancha_lateral"); compose.onNodeWithTag("variation-type-prancha_lateral").assertIsSelected()
         compose.onNodeWithTag("variation-type-crunch").performScrollTo().performClick(); waitTag("variation-equipment-cable")
-        compose.onNodeWithTag("variation-equipment-cable").performScrollTo().performClick(); status("Abdominal na polia", "Variação nova")
+        compose.onNodeWithTag("variation-equipment-cable").performScrollTo().performClick(); status("Abdominal supra", "Polia", NEW)
         compose.onNodeWithTag("variation-type-menu").performScrollTo().performClick(); waitTag("variation-type-prancha")
-        compose.onNodeWithTag("variation-type-prancha").performScrollTo().performClick(); status("Prancha", "Variação nova")
+        compose.onNodeWithTag("variation-type-prancha").performScrollTo().performClick(); status("Prancha", null, NEW)
         // "Nova" é a última opção do menu, e Cancelar volta às existentes.
         compose.onNodeWithTag("variation-type-menu").performScrollTo().performClick(); waitTag("variation-type-new")
         compose.onNodeWithTag("variation-type-new").performScrollTo().performClick(); waitTag("variation-type-name")
-        compose.onNodeWithTag("variation-type-new").performScrollTo().performClick(); waitTag("variation-type-menu"); status("Prancha", "Variação nova")
+        compose.onNodeWithTag("variation-type-new").performScrollTo().performClick(); waitTag("variation-type-menu"); status("Prancha", null, NEW)
         compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 4 }
         assertEquals(listOf("Prancha", "abdominal", TrackingType.TIME), items().last().exercise.let { listOf(it.name, it.baseKey, it.trackingType) })
@@ -259,7 +259,7 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("variation-equipment-kettlebell").assertDoesNotExist()
         choose("variation-equipment-all"); waitTag("variation-equipment-option-kettlebell"); capture("19b-todos-os-equipamentos")
         choose("variation-equipment-option-kettlebell")
-        status("Rosca martelo com kettlebell", "Variação nova")
+        status("Rosca martelo", "Kettlebell", NEW)
         compose.onNodeWithTag("variation-save").performScrollTo().assertIsOff()
         // Rotação: a escolha continua na folha.
         compose.activityRule.scenario.recreate(); waitTag("variation-equipment-kettlebell")
@@ -295,12 +295,12 @@ class UnilateralAndCatalogFlowTest {
         picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("saved-variation-${saved.id}"); capture("21-suas-variacoes")
         assertTrue(compose.onAllNodesWithTag("saved-variation-${created.id}").fetchSemanticsNodes().isEmpty())
         choose("saved-variation-${saved.id}")
-        status("Rosca martelo com halteres", "Ainda sem treinos")
+        status("Rosca martelo", "Dois halteres", "Ainda sem treinos")
         assertEquals(5, items().size)
     }
 
 
-    /** UX-FB-43: a pegada é uma escolha à parte, e a meta se resolve em toques, sem abrir o teclado. */
+    /** UX-FB-43 e UX-FB-48: a pegada é uma escolha à parte, e a meta se resolve em toques, sem abrir o teclado. */
     @Test fun gripIsItsOwnChoiceAndTheTargetTakesOnlyTaps() {
         fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
         fun tap(tag: String) { compose.awaitTag(tag); compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
@@ -308,14 +308,15 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa supinada"); compose.hideKeyboard()
         compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type-baixa")
         // A busca abre o movimento com a pegada já marcada.
-        compose.onNodeWithTag("variation-type-baixa").assertIsSelected(); compose.onNodeWithTag("variation-detail-baixa_supinada").assertIsSelected()
+        compose.onNodeWithTag("variation-type-baixa").assertIsSelected(); compose.onNodeWithTag("variation-trait-grip=supinated").assertIsSelected()
         capture("23-pegada")
-        tap("variation-type-serrote"); compose.onNodeWithTag("variation-detail-baixa").assertDoesNotExist()
-        // Trocar a pegada não mexe no equipamento, mesmo que o catálogo só a traga com outro.
-        tap("variation-type-curvada"); tap("variation-equipment-smith"); tap("variation-detail-curvada_supinada")
-        compose.onNodeWithTag("variation-equipment-smith").performScrollTo().assertIsSelected()
-        tap("variation-equipment-barbell")
-        status("Remada curvada com barra supinada", "Variação nova")
+        // O equipamento decide o que aparece: sem polia, não há altura dela.
+        tap("variation-traits-more"); compose.onNodeWithTag("variation-trait-pulley=low").assertExists()
+        tap("variation-type-curvada"); tap("variation-equipment-barbell"); compose.onNodeWithTag("variation-trait-pulley=low").assertDoesNotExist()
+        for (trait in listOf("grip=supinated", "width=wide")) if (!isSelected("variation-trait-$trait")) tap("variation-trait-$trait")
+        status("Remada curvada", "Aberta · Supinada · Barra", NEW)
+        // Tocar na marcada volta a não informado.
+        tap("variation-trait-width=wide"); status("Remada curvada", "Supinada · Barra", NEW)
         compose.defineTarget(); capture("24-meta")
         compose.onNodeWithTag("target-sets-3").assertIsSelected(); compose.onNodeWithTag("target-reps-8-12").assertIsSelected()
         tap("target-sets-4"); tap("target-reps-other"); tap("target-rep-min-less"); tap("target-rep-min-less"); tap("target-rep-max-more")
@@ -323,8 +324,59 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) { items().size == 4 }
         val item = items().last()
-        assertEquals(listOf("Remada curvada com barra supinada", "curvada_supinada", Equipment.BARBELL), listOf(item.exercise.name, item.exercise.type.key, item.exercise.equipment))
+        assertEquals(listOf("Remada curvada com barra supinada", "curvada", "grip=supinated", Equipment.BARBELL),
+            listOf(item.exercise.name, item.exercise.type.key, item.exercise.traits.encode(), item.exercise.equipment))
         assertEquals(ExerciseTarget.Repetitions(4, 6, 13, java.time.Duration.ofSeconds(120)), item.target)
+        // No plano, o título curto e, embaixo, o que o diferencia.
+        compose.waitForNode("Remada curvada"); compose.waitForNode("Supinada · Barra")
+    }
+
+    /**
+     * UX-FB-48: a remada cavalinho com apoio aberta e pronada e a semipronada são variações diferentes. Trocar abre na atual, mostra a
+     * última carga e não deixa trocar por ela mesma.
+     */
+    @Test fun gripAndWidthSplitTheSupportedRowIntoTwoVariations() {
+        fun tap(tag: String) { compose.awaitTag(tag); compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
+        val (workout, pronated) = runBlocking {
+            val workout = plans.observePlan(planId).first()!!.workouts.single().id
+            val native = com.loggym.data.seed.NativeExercises.byKey.getValue("remada_cavalinho_com_apoio_de_peito")
+            plans.addExerciseToWorkout(workout, ExerciseChoice.New(VariationDraft("remada", native.catalog.type, Equipment.MACHINE_PLATES, muscles = native.muscles,
+                traits = VariationTraits.of(VariationTrait.WIDE, VariationTrait.PRONATED)), saveToLibrary = true), ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(90)))
+            val item = plans.observePlan(planId).first()!!.workouts.single().exercises.last()
+            sessions.startSession(workout)
+            draft().exercises.last().sets.first().let { sessions.saveSetAndSetCompleted(it.id, SetValues(40.0, 10), true) }
+            sessions.finishSession(draft().id); item to item.exercise.id
+        }
+        tab("plans"); compose.clickNode("Plano S18"); waitTag("plan-exercise-menu-${workout.id}")
+        compose.waitForNode("Aberta · Pronada · Máquina de anilhas")
+        compose.onNodeWithTag("plan-exercise-menu-${workout.id}").performScrollTo().performClick(); compose.clickNode("Trocar variação")
+        waitTag("saved-variation-$pronated"); capture("26-trocar-variacao")
+        compose.onNodeWithTag("saved-variation-$pronated").assertIsSelected().assert(hasText("Atual · 40 kg × 10", substring = true))
+        compose.onNodeWithTag("variation-confirm").assertIsNotEnabled()
+        tap("variation-trait-grip=semi_pronated"); status("Remada cavalinho com apoio de peito", "Aberta · Semipronada · Máquina de anilhas", NEW)
+        compose.onNodeWithTag("variation-confirm").assertIsEnabled().performClick()
+        fun current() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.last().exercise }
+        compose.waitUntil(10_000) { current().id != pronated }
+        assertEquals("grip=semi_pronated,width=wide", current().traits.encode())
+        // O treino já feito continua na pronada.
+        assertEquals(listOf(pronated), runBlocking { sessions.observeSession(sessions.observeHistory().first().single().id).first()!!.exercises.map { it.exerciseId }.takeLast(1) })
+        compose.waitForNode("Aberta · Semipronada · Máquina de anilhas")
+    }
+
+    /** UX-FB-49: filtrar, limpar e salvar uma combinação comum sem passar por um treino. */
+    @Test fun libraryFiltersAndSavesACommonVariation() {
+        library()
+        compose.onNodeWithTag("library-filters").performScrollToNode(hasTestTag("library-use-mine"))
+        compose.onNodeWithTag("library-use-mine").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-remada").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("library-count").assert(hasText("2 exercícios"))
+        compose.onNodeWithTag("library-clear").performClick()
+        compose.onNodeWithTag("exercise-library-search").performTextReplacement("remada supinada polia"); compose.hideKeyboard()
+        compose.openBase("Remada"); waitTag("base-common")
+        compose.onNodeWithTag("exercise-base-list").performScrollToNode(hasTestTag("common-remada_baixa_supinada_na_polia"))
+        compose.onNodeWithContentDescription("Salvar Baixa · Supinada · Polia").performClick()
+        compose.waitUntil(10_000) { runBlocking { exercises.observeAll().first().any { it.name == "Remada baixa supinada na polia" && it.inLibrary } } }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("common-remada_baixa_supinada_na_polia").fetchSemanticsNodes().isEmpty() }
     }
 
     /** UX-FB-42: placas, anilhas e lados independentes fazem outra variação, com a observação dela e a do exercício no treino. */
@@ -382,8 +434,8 @@ class UnilateralAndCatalogFlowTest {
         tab("plans"); compose.onNodeWithTag("plans-subtab-plans").performClick()
         compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
         type("inseto"); compose.waitForNode("Nenhum exercício encontrado.")
-        type("puxada alta neutra"); compose.waitForNode("Puxada"); compose.onNode(hasTestTag("base-puxada_vertical") and hasText("Pegada neutra", substring = true)).assertExists(); capture("17-busca-no-plano")
-        compose.clickNode("Cancelar"); androidx.test.espresso.Espresso.pressBack()
+        type("puxada alta neutra"); compose.waitForNode("Puxada"); compose.onNode(hasTestTag("base-puxada_vertical") and hasText("Neutra", substring = true)).assertExists(); capture("17-busca-no-plano")
+        androidx.test.espresso.Espresso.pressBack(); compose.waitUntil(5_000) { compose.onAllNodesWithTag("exercise-picker-list").fetchSemanticsNodes().isEmpty() }; androidx.test.espresso.Espresso.pressBack()
 
         startWorkout()
         compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
@@ -554,7 +606,7 @@ class UnilateralAndCatalogFlowTest {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises[0].target.sideRestSeconds } == 0
         }
         // Bilateral não mostra o campo.
-        compose.clickNode("Supino reto com barra")
+        compose.clickNode("Supino reto")
         compose.awaitTag("target-rest-other")
         assertTrue(compose.onAllNodesWithTag("target-side-rest-other").fetchSemanticsNodes().isEmpty())
     }
@@ -571,7 +623,7 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithText("Nome").performTextInput("Criado pelo seletor S18")
         compose.clickNode("Salvar")
         waitTag("variation-next")
-        status("Criado pelo seletor S18", "Ainda sem treinos")
+        status("Criado pelo seletor S18", null, "Ainda sem treinos")
         compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
         compose.waitUntil(10_000) {
             runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises.last().exercise.name } == "Criado pelo seletor S18"
@@ -601,7 +653,8 @@ class UnilateralAndCatalogFlowTest {
     private fun toggle(tag: String) {
         compose.onNodeWithTag(tag).performScrollTo().performTouchInput { click(androidx.compose.ui.geometry.Offset(width - 40f, height / 2f)) }.assertIsOn()
     }
-    private fun status(name: String, situation: String) { compose.onNode(hasText(name) and hasText(situation)).performScrollTo().assertIsDisplayed() }
+    private fun status(title: String, details: String?, situation: String) = compose.assertVariation(title, details, situation)
+    private fun isSelected(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Selected) { false }
     private fun startWorkout() {
         tab("home"); compose.clickNode("Iniciar")
         compose.waitUntil(10_000) { runBlocking { sessions.observeDraft().first() } != null }
@@ -629,4 +682,6 @@ class UnilateralAndCatalogFlowTest {
             assertTrue(requireNotNull(instrumentation.uiAutomation.takeScreenshot()).compress(Bitmap.CompressFormat.PNG, 100, it))
         }
     }
+
+    private companion object { const val NEW = "Variação nova, com histórico próprio" }
 }

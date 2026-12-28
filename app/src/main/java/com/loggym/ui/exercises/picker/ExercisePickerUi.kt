@@ -413,7 +413,7 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
 private fun VariationStatus(resolved: ResolvedVariation, options: VariationOptions, library: ExerciseLibrary, problem: PickProblem?) {
     val existing = resolved.existing
     val title = existing?.title ?: resolved.catalog?.info?.title ?: options.base.titleOf(resolved.form.type)
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+    Column(Modifier.fillMaxWidth().testTag("variation-status-block").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         Text(title, Modifier.testTag("variation-name"), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val details = resolved.form.details()
         if (details.isNotEmpty()) Text(details, Modifier.testTag("variation-summary"), style = MaterialTheme.typography.bodyMedium)

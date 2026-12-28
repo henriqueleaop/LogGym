@@ -7,6 +7,11 @@ import android.view.KeyEvent
 import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -130,8 +135,15 @@ internal fun ComposeTestRule.openBase(name: String, list: String = "exercise-lib
 }
 
 /** Uma variação do catálogo, como a escolha guiada a entrega; o app só a grava quando ela é usada ou salva. */
+/** O resumo da variação fica fixo acima do botão ou, com pouca altura, no fim da folha. */
+internal fun ComposeTestRule.assertVariation(title: String, details: String?, situation: String) {
+    val node = onNode(hasTestTag("variation-status-block") and hasText(title) and hasText(situation))
+    runCatching { node.performScrollTo() }; node.assertIsDisplayed()
+    details?.let { node.assert(hasText(it)) }
+}
+
 internal fun nativeChoice(name: String): ExerciseChoice = NativeExercises.available.single { it.name == name }.let {
-    ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, it.isUnilateral, it.isAlternating, it.trackingType, it.muscles), saveToLibrary = true)
+    ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, it.isUnilateral, it.isAlternating, it.trackingType, it.muscles, traits = it.traits), saveToLibrary = true)
 }
 
 /** Na lista do Histórico, rola até o treino e o abre: em tela pequena ele fica abaixo do calendário e da legenda. */

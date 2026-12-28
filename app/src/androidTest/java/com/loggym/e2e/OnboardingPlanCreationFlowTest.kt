@@ -85,7 +85,7 @@ class OnboardingPlanCreationFlowTest {
         assertEquals(free.sorted(), free)
         click("Cancelar")
         click("Salvar")
-        click("Stiff com barra")
+        click("Stiff · Barra")
         waitFor("Exercício nativo")
         waitFor("Minha observação")
         waitFor("Editar exercício")
@@ -115,7 +115,7 @@ class OnboardingPlanCreationFlowTest {
         waitFor("Treino A")
         click("Adicionar exercício")
         composeRule.addExercise("agachamento livre", "Agachamento") {
-            composeRule.onNode(hasText("Agachamento livre") and hasText("Variação nova")).performScrollTo().assertIsDisplayed()
+            composeRule.assertVariation("Agachamento livre", null, "Variação nova, com histórico próprio")
         }
         waitFor("3 × 8–12 · 1:30")
 
