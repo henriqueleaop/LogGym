@@ -449,3 +449,14 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-47, parte 1 | Nomes em até 2 linhas | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), conferido por captura |
 
 [Homologação pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md).
+
+## Características da variação e tela de Exercícios
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-48 | Características, identidade e conversão | [VariationTraits](../app/src/main/java/com/loggym/domain/model/VariationTraits.kt), [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| UX-FB-48 | Folhas de troca | [ExercisePickerUi](../app/src/main/java/com/loggym/ui/exercises/picker/ExercisePickerUi.kt) |
+| UX-FB-47, parte 2 | Título curto | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt) |
+| UX-FB-49 | Tela de Exercícios | [LibraryFilter](../app/src/main/java/com/loggym/ui/exercises/LibraryFilter.kt), [ExerciseLibraryViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseLibraryViewModelTest.kt) |
+
+[Homologação pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).

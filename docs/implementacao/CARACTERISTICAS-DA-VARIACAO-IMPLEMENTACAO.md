@@ -1,0 +1,37 @@
+# Implementação: características da variação e tela de Exercícios
+
+Registro de 28/12/2026. UX-FB-47 (parte 2), 48 e 49, na branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir de `fix/UX-FB-44-47-backup-e-telas`. Decisão: [características da variação](../decisoes/caracteristicas-da-variacao.md).
+
+## Alterações
+
+- **Modelo:** `VariationTraits`, no domínio, com forma única de gravação. `VariationKey`, `VariationOptions` e `VariationNames` passam a considerá-la.
+- **Dados:** migração 15→16, `NativeExercises.separateTraits` para o que já existia, `NativeField` novo e backup v16.
+- **Título curto:** `Exercise.title`, calculado ao ler o banco. `ExerciseTitle` e `titleLine`, em `ui/components`, são usados por todas as telas.
+- **Folhas de troca:** `ExerciseLibrary.alternativesTo` escolhe as alternativas, e `ExerciseDao.observeTraining` traz último treino, melhor série e quantidade de treinos.
+- **Tela de Exercícios:** `LibraryFilter` guarda ordem e filtros, que sobrevivem à rotação e ao processo encerrado.
+
+## Verificação automática
+
+Windows 11, em 28/12/2026.
+
+| Verificação | Resultado |
+| --- | --- |
+| `assembleDebug`, `lintDebug`, `assembleDebugAndroidTest` | Sucesso. Lint com 0 erros e 28 avisos |
+| `testDebugUnitTest` | 810 testes, 0 falhas, 0 erros e 3 ignorados (geradores de massa de teste, que só rodam por comando próprio) |
+| Suíte instrumentada | 376 testes em 411 dp e 376 em 320×640 dp, sem falhas |
+| Mutações: identidade com características, conversão na migração, título curto de nome digitado, soma dos filtros e exercício atual entre as alternativas | As cinco foram detectadas e desfeitas |
+
+- Um teste novo da tela de Exercícios falhou uma vez porque aceitava o estado de carregamento. A espera foi corrigida; a classe passou cinco vezes seguidas com a suíte inteira rodando ao lado.
+- Emuladores com API 37, sem janela. A CI usa API 35 e não rodou nesta branch.
+
+## Dados reais e atualização
+
+- **Atualização da 1.0.0:** com 202 treinos e 2.949 séries, a versão nova foi instalada por cima. Todos os valores das tabelas ficaram iguais; só a coluna nova foi acrescentada.
+- **Backup:** seis arquivos (v12, v13, v14 e v15, entre eles os do Henrique) foram importados pela versão antiga e pela nova. Exercícios, treinos, séries, volumes e planos foram iguais nas duas. Exportar e importar no v16 também preservou tudo, com e sem histórico.
+
+## Verificação no emulador
+
+Folhas de troca, cadastro, plano e tela de Exercícios revisados por captura: claro com fonte 1× em 411 dp, escuro com 1,5× em 411 dp e escuro com 1,3× em 320 dp.
+
+Aparelho físico, TalkBack e revisão do catálogo por profissional dependem da [homologação](../homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
+

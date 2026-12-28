@@ -1,0 +1,20 @@
+# Homologação: características da variação e tela de Exercícios
+
+Situação: **pendente**. Roteiro de 28/12/2026 para o Henrique. Regras em [características da variação](../decisoes/caracteristicas-da-variacao.md).
+
+Esta versão grava o backup em um formato novo. **Guarde antes uma cópia do backup atual**: a 1.0.0 não abre arquivos gravados por ela.
+
+| # | Passo | Esperado |
+| --- | --- | --- |
+| V01 | Instale por cima da versão atual e confira planos, histórico e recordes | Tudo igual. Os nomes aparecem curtos, com os detalhes embaixo |
+| V02 | Edite a Remada cavalinho com apoio e informe aberta e pronada | O histórico continua nela |
+| V03 | No plano, use Trocar variação nesse exercício e marque semipronada | Aparece "Variação nova", e ela fica com histórico próprio |
+| V04 | Abra Trocar variação de novo | A atual vem marcada, com a última carga, e o botão não troca por ela mesma |
+| V05 | Use Trocar exercício em um treino em andamento | Primeiro os já treinados do mesmo músculo. Séries concluídas ficam no exercício original |
+| V06 | Edite uma variação para uma combinação que já existe | O app avisa e não junta as duas |
+| V07 | Na tela de Exercícios, busque "remada semipronado" e "puxada triângulo" | Encontra o exercício e já marca a opção na folha |
+| V08 | Combine ordem, equipamento e "Já treinados", depois limpe os filtros | A contagem acompanha. Limpar mantém a ordem |
+| V09 | Abra um exercício e salve uma das Variações comuns | Ela passa para Variações salvas |
+| V10 | Renomeie um exercício e veja plano, treino e histórico | O nome digitado aparece inteiro. O treino antigo mantém o nome gravado |
+| V11 | Exporte um backup, importe-o e importe também um arquivo antigo | Os mesmos treinos, planos e variações |
+| V12 | TalkBack nas folhas de troca e nos filtros | Lê opção, seleção e situação |

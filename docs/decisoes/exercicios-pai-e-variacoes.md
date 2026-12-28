@@ -54,6 +54,8 @@ Pedido do Henrique em 27/12/2026: limpar mais a base, conferir os principais exe
 
 ### Pegada separada da variação
 
+Desde 28/12/2026, a pegada é gravada à parte: valem as [características da variação](caracteristicas-da-variacao.md).
+
 Pedido do Henrique em 27/12/2026. "Baixa", "Baixa pegada aberta" e "Baixa supinada" eram três botões entre as variações da Remada. Agora a variação é **Baixa**, e a pegada aparece logo abaixo.
 
 | Escolha | Onde aparece |

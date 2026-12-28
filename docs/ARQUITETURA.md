@@ -62,7 +62,13 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - Um único plano ativo e um único rascunho são garantidos pelos repositórios dentro das transações.
 - `sessions.status` vale `DRAFT` ou `COMPLETED`. Finalizar remove séries não concluídas e exercícios sem séries e atualiza o status atomicamente. Descartar remove o rascunho.
 - Desde a S15, sessões concluídas permitem editar horários, editar/adicionar/remover séries, alternar o registro parcial e excluir o treino. A S16 acrescentou anotação por exercício no patch 0.6.1. A S17 acrescentou incluir, trocar e reordenar exercícios e desfazer a exclusão, com a cópia só em memória. As operações respeitam os filtros por status e o coordenador. [Decisão S15](decisoes/S15-historico.md).
-- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v8 oferece 35 exercícios pai com 288 variações comuns, lidos de arquivos TSV. Uma variação só ocupa linha em `exercises` quando é usada ou salva ([regra](decisoes/exercicios-pai-e-variacoes.md)). NativeCatalogSync alinha os nativos a ele na criação, abertura e restauração do banco, de forma idempotente, menos nos campos alterados pelo usuário (`exercises.overrides`, S21) e em um nome já usado por outro exercício.
+- Templates criam cópias locais de planos, com referência a `native_key` estável. O catálogo nativo v9 oferece 35 exercícios pai com 288 variações comuns, lidos de arquivos TSV. Uma variação só ocupa linha em `exercises` quando é usada ou salva ([regra](decisoes/exercicios-pai-e-variacoes.md)). NativeCatalogSync alinha os nativos a ele na criação, abertura e restauração do banco, de forma idempotente, menos nos campos alterados pelo usuário (`exercises.overrides`, S21) e em um nome já usado por outro exercício.
+
+### Características da variação
+
+- `VariationTraits` guarda o que se combina com o tipo: abertura, pegada, pegador, posição, pés e altura da polia. Faz parte da identidade da variação, e o ausente é "não informado". [Decisão](decisoes/caracteristicas-da-variacao.md).
+- `Exercise.title` é o título curto do que o app nomeou, calculado ao ler o banco; o nome digitado e o nome gravado no histórico não mudam.
+- `NativeExercises.separateTraits` converte os tipos antigos, com a mesma regra na migração, na sincronização e na importação.
 
 ### Treino planejado e busca
 
@@ -133,9 +139,10 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | Sem versão definida | v13 | v13 | Versões do plano, os sete dias de início da semana e ordem dos treinos; arquivos anteriores começam com uma versão do plano ativo |
 | Sem versão definida | v14 | v14 | Exercícios pai e variações, catálogo v6; o arquivo leva só os exercícios gravados |
 | Sem versão definida | v15 | v15 | Observação do exercício pai (`exercise_base_notes`), detalhes da máquina e catálogo v8, com mais subgrupos e só exercícios de força |
+| Sem versão definida | v16 | v16 | Características da variação (`exercises.traits`) e catálogo v9 |
 
-- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→14, sem fallback destrutivo.
-- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v15 e importa v2–v15 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; exercícios de v2–v13 por `ExerciseBaseConversion`, a mesma regra da 13→14; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
+- [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→16, sem fallback destrutivo.
+- [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v16 e importa v2–v16 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; exercícios de v2–v13 por `ExerciseBaseConversion`, a mesma regra da 13→14; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
 - Backup completo inclui histórico e rascunho. Backup sem histórico omite todas as sessões. Restaurar substitui integralmente os dados após validação, resumo e confirmação.
 - O arquivo JSONL é legível, sem criptografia. SHA-256 detecta corrupção; limites de 64 MiB por arquivo, 1 MiB por registro e 500 mil registros.
 - O [protocolo S5](decisoes/S5-backup.md) continua sendo a base de coordenação: participantes e flush aguardável, geração, staging, journal e undo durável. Room e DataStore são armazenamentos distintos; respeitar o protocolo nas operações que coordenam os dois.

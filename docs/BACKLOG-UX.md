@@ -31,13 +31,13 @@ Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/
 | UX-FB-46 (Henrique) | Telas sem dados com desenho, frase e ação | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#telas-vazias) |
 | UX-FB-47, parte 1 (Henrique) | Nomes em até 2 linhas nas listas e na ficha | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
 
-## Aprovados, a implementar
+Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anterior. [Homologação](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) pendente.
 
-| ID | Entrega |
-| --- | --- |
-| UX-FB-47, parte 2 (Henrique) | Nome curto com uma linha de detalhes |
-| UX-FB-48 (Henrique) | Características da variação: pegada, abertura, pegador, posição do corpo, pés e altura da polia; folhas próprias para trocar variação e exercício |
-| UX-FB-49 (Henrique) | Tela de Exercícios refeita: busca, filtros e variações. Pedido durante a implementação, em 28/12/2026 |
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-47, parte 2 (Henrique) | Nome curto com uma linha de detalhes | [Título curto](decisoes/caracteristicas-da-variacao.md#título-curto-com-detalhes) |
+| UX-FB-48 (Henrique) | Pegada, abertura, pegador, posição do corpo, pés e altura da polia; folhas próprias para trocar variação e exercício | [Características](decisoes/caracteristicas-da-variacao.md#características) |
+| UX-FB-49 (Henrique) | Tela de Exercícios refeita: busca, ordem, filtros e variações comuns. Pedido durante a implementação | [Tela de Exercícios](decisoes/caracteristicas-da-variacao.md#tela-de-exercícios) |
 
 ## Implementados na 1.0.0
 
