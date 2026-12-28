@@ -107,12 +107,15 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
                     val broken = overview.state.failure in RECONNECTABLE
                     if (broken && destination.kind == DestinationKind.FILE) FormHelp(stringResource(R.string.auto_backup_reconnect_help, destination.name))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                        Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
-                        if (broken) OutlinedButton({
+                        // Sem acesso ao destino, reconectar é o que resolve; o resto fica em segundo plano.
+                        if (broken) Button({
                             enableAfterChoice = false; pickerMissing = false
                             try { if (destination.kind == DestinationKind.FILE) sameFile.launch(destination.uri) else folder.launch(destination.uri.toUri()) }
                             catch (_: ActivityNotFoundException) { pickerMissing = true }
                         }, Modifier.testTag("auto-backup-reconnect"), enabled = enabled) { Text(stringResource(R.string.auto_backup_reconnect)) }
+                        val now: @Composable RowScope.() -> Unit = { Text(stringResource(R.string.auto_backup_now)) }
+                        if (broken) OutlinedButton(viewModel::backupNow, enabled = enabled && overview.canWriteNow, content = now)
+                        else Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow, content = now)
                     }
                 }
             }
