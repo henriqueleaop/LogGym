@@ -37,12 +37,6 @@ fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyState(message: String, modifier: Modifier = Modifier) {
-    Text(message, style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(vertical = LogGymSpacing.screen))
-}
-
-@Composable
 fun SectionHeading(title: String) {
     Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
 }

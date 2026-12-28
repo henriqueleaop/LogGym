@@ -18,7 +18,9 @@ import com.loggym.R
 import com.loggym.domain.logic.ExerciseStanding
 import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.model.MuscleGroupId
-import com.loggym.ui.components.EmptyState
+import com.loggym.ui.components.EmptyAction
+import com.loggym.ui.components.EmptyArt
+import com.loggym.ui.components.EmptyScreen
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.theme.LogGymSpacing
@@ -38,6 +40,7 @@ fun StatisticsScreen(
     onOpenMuscle: (MuscleGroupId, StatisticsPeriod, Long?) -> Unit = { _, _, _ -> },
     onOpenExercise: (ExerciseStanding) -> Unit = {},
     onOpenSession: (Long) -> Unit = {},
+    onGoHome: () -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -50,7 +53,10 @@ fun StatisticsScreen(
             TopAppBar(title = { Text(stringResource(R.string.statistics_title), Modifier.semantics { heading() }) })
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // UX-FB-46: sem nenhum treino, abas vazias só levariam a mais telas sem nada.
+        if (!state.isLoading && !state.failed && state.overview == null) EmptyScreen(EmptyArt.STATISTICS, stringResource(R.string.statistics_empty_title),
+            stringResource(R.string.statistics_empty), Modifier.padding(padding), EmptyAction(stringResource(R.string.empty_go_home), onClick = onGoHome))
+        else Column(Modifier.fillMaxSize().padding(padding)) {
             // Rolável: com fonte grande os quatro nomes não cabem em telas estreitas.
             PrimaryScrollableTabRow(state.tab.ordinal, edgePadding = LogGymSpacing.small, minTabWidth = 72.dp,
                 containerColor = androidx.compose.ui.graphics.Color.Transparent) {
@@ -66,7 +72,6 @@ fun StatisticsScreen(
                     verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
                     when {
                         state.failed -> item(key = "error") { LoadError(viewModel::retry, stringResource(R.string.statistics_load_error)) }
-                        state.overview == null -> item(key = "empty") { EmptyState(stringResource(R.string.statistics_empty)) }
                         else -> when (state.tab) {
                             StatisticsTab.GENERAL -> generalItems(state, onOpenDay, viewModel::selectTab)
                             StatisticsTab.MUSCLES -> muscleItems(state, muscleOrder, viewModel::selectMusclePeriod, viewModel::selectVersion,

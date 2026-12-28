@@ -1,5 +1,6 @@
 package com.loggym.ui.history
 
+import com.loggym.ui.components.EmptyArt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,7 +38,7 @@ internal fun ExerciseRecordsPane(state: ExerciseHistoryUiState, type: TrackingTy
             state.stats == null && state.failed -> { HistoryError(onRetry); return@Column }
         }
         val standing = remember(state.performed) { ExerciseRecords.standings(state.performed).firstOrNull()?.takeIf { it.sessionCount > 0 } }
-        if (standing == null) { EmptyState(stringResource(R.string.records_empty)); return@Column }
+        if (standing == null) { EmptyState(stringResource(R.string.records_empty), art = EmptyArt.STATISTICS); return@Column }
         val records = remember(state.performed) { ExerciseRecords.all(state.performed).asReversed() }
         val loads = remember(state.performed) { ExerciseRecords.bestByLoad(state.performed) }
         val volume = state.progress.filter { it.volumeKg != null }.maxByOrNull { it.volumeKg!! }

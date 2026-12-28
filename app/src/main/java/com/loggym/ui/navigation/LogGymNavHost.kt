@@ -190,7 +190,7 @@ fun LogGymNavHost(
                 if (!locked && navController.currentBackStackEntry == entry) {
                     navController.navigate(HistoryDetailRoute(id))
                 }
-            })
+            }, onGoHome = { select(TopLevelDestination.HOME) })
         } }
         composable<StatisticsMuscleRoute> { entry ->
             com.loggym.ui.statistics.StatisticsMuscleScreen(onBack = navigateBack, onOpenHistory = { range ->
@@ -322,6 +322,7 @@ fun LogGymNavHost(
                 onFeedbackConsumed = { entry.savedStateHandle[KEY_HISTORY_FEEDBACK] = null },
                 openDate = entry.savedStateHandle.getStateFlow<String?>(KEY_HISTORY_DATE, null).collectAsState().value,
                 onOpenDateConsumed = { entry.savedStateHandle[KEY_HISTORY_DATE] = null },
+                onGoHome = { select(TopLevelDestination.HOME) },
             )
         } }
         composable<HistoryDetailRoute> { entry ->

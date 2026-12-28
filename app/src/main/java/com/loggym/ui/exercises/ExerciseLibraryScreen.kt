@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.ui.components.EmptyArt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,7 +46,7 @@ internal fun ExerciseLibraryContent(viewModel: ExerciseLibraryViewModel, listSta
         if (state.isLoading) LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen))
         if (state.failed) Box(Modifier.padding(horizontal = LogGymSpacing.screen)) { LoadError(viewModel::retry) }
         if (!state.isLoading && !state.failed && state.matches.isEmpty())
-            EmptyState(stringResource(R.string.ui_nenhum_exercicio_encontrado), Modifier.padding(horizontal = LogGymSpacing.screen))
+            EmptyState(stringResource(R.string.ui_nenhum_exercicio_encontrado), Modifier.padding(horizontal = LogGymSpacing.screen), EmptyArt.SEARCH)
         // Busca ou filtro novos mostram o começo do resultado; abrir a tela de novo mantém a posição.
         if (!state.isLoading) ResetScroll(listState, state.query to state.groupFilter)
         LazyColumn(Modifier.fillMaxSize().testTag("exercise-library-list"), state = listState, contentPadding = PaddingValues(bottom = 96.dp)) {

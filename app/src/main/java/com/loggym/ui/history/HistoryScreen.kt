@@ -1,5 +1,8 @@
 package com.loggym.ui.history
 
+import com.loggym.ui.components.EmptyScreen
+import com.loggym.ui.components.EmptyArt
+import com.loggym.ui.components.EmptyAction
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -59,6 +62,7 @@ fun HistoryScreen(
     onOpenDateConsumed: () -> Unit = {},
     /** Presente quando a tela foi aberta por outra, e não pela aba. */
     onBack: (() -> Unit)? = null,
+    onGoHome: (() -> Unit)? = null,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,7 +101,9 @@ fun HistoryScreen(
         topBar = { HistoryTopBar(stringResource(R.string.history_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(
+        if (!state.isLoading && !state.failed && state.sessions.isEmpty()) EmptyScreen(EmptyArt.HISTORY, stringResource(R.string.history_empty_title), stringResource(R.string.history_empty),
+            Modifier.padding(padding), onGoHome?.let { EmptyAction(stringResource(R.string.empty_go_home), onClick = it) })
+        else LazyColumn(
             Modifier.fillMaxSize().padding(padding).testTag("history-list"),
             contentPadding = PaddingValues(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
@@ -105,14 +111,13 @@ fun HistoryScreen(
             when {
                 state.isLoading -> item(key = "loading") { LoadingState() }
                 state.failed -> item(key = "error") { HistoryError(viewModel::retry) }
-                state.sessions.isEmpty() -> item(key = "empty") { EmptyState(stringResource(R.string.history_empty)) }
                 else -> {
                     item(key = "filters") { HistoryFilterBar(state, viewModel::setFilter, viewModel::clearFilter) }
                     val filtered = state.filtered
                     if (filtered != null) {
                         item(key = "filter-summary") { HistoryFilterSummary(state.filter, filtered) }
                         if (filtered.rows.isEmpty()) item(key = "filter-empty") {
-                            EmptyState(stringResource(R.string.history_filter_empty), Modifier.padding(top = 0.dp))
+                            EmptyState(stringResource(R.string.history_filter_empty), art = EmptyArt.SEARCH)
                         } else filtered.rows.groupBy { java.time.YearMonth.from(TrainingDays.dayOf(it.session.startedAt, ZoneId.systemDefault())) }.forEach { (month, rows) ->
                             // O resultado pode cruzar meses, e cada linha mostra só o dia.
                             item(key = "filtered-month-$month") {
@@ -144,8 +149,8 @@ fun HistoryScreen(
                         HistorySectionHeader(state, viewModel::clearDate)
                     }
                     if (state.visible.isEmpty()) item(key = "month-empty") {
-                        Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
-                            EmptyState(stringResource(R.string.history_month_empty), Modifier.padding(top = 0.dp))
+                        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(LogGymSpacing.extraSmall), Alignment.CenterHorizontally) {
+                            EmptyState(stringResource(R.string.history_month_empty))
                             val latest = state.latestMonth
                             if (latest != null && latest != state.month) {
                                 TextButton(onClick = { viewModel.showMonth(latest) }, modifier = Modifier.testTag("history-go-latest")) {
