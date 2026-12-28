@@ -33,5 +33,14 @@ Windows 11, em 28/12/2026.
 
 Folhas de troca, cadastro, plano e tela de Exercícios revisados por captura: claro com fonte 1× em 411 dp, escuro com 1,5× em 411 dp e escuro com 1,3× em 320 dp.
 
+## Ajustes da homologação
+
+Pedidos do Henrique em 28/12/2026, depois de instalar a 1.1.0: [nomes curtos, cor do treino e ordem só no Início, observação atrás de um ícone no treino e variações agrupadas pelo exercício pai](../decisoes/caracteristicas-da-variacao.md#ajustes-depois-do-primeiro-uso).
+
+- `cardTitles` e `recordedCardTitles` montam os nomes do Início; `LibraryFilter.groups` monta a lista agrupada; `ExerciseBaseRoute` pode levar a variação cujos detalhes abrem.
+- Sem mudança no Room, no backup nem no catálogo. A preferência da ordem dos treinos continua a mesma.
+- **Testes:** 812 de unidade, sem falhas e com os mesmos 3 ignorados; 376 de tela em 411 dp e 376 em 320×640 dp, sem falhas; lint com 0 erros.
+- **Capturas:** claro com fonte 1× em 411 dp e escuro com 1,3× em 320 dp.
+
 Aparelho físico, TalkBack e revisão do catálogo por profissional dependem da [homologação](../homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
 

@@ -5,7 +5,7 @@ UX-FB-41, pedido do Henrique em 25/12/2026. Muda só a exibição: posições, d
 | Tema | Regra |
 | --- | --- |
 | Opções | Ordem do plano (padrão), Concluídos por último, Há mais tempo sem treinar e Alfabética |
-| Onde escolher | No cabeçalho do plano, na tela inicial, e em Configurações, no grupo Treino. É a mesma escolha |
+| Onde escolher | No cabeçalho do plano, na tela inicial. Saiu de Configurações em 28/12/2026, a pedido do Henrique |
 | Concluído | A divisão teve um treino completo nesta semana. Escolha do Henrique |
 | Aparência no Início | Só um ícone de ordenação, desde 26/12/2026, a pedido do Henrique. O menu marca a opção atual, e o leitor de tela a anuncia |
 | Há mais tempo sem treinar | Uma fila, pedida pelo Henrique em 27/12/2026. Não considera a semana: concluir um treino leva a divisão ao fim, e a primeira é a que está há mais tempo sem treino completo |

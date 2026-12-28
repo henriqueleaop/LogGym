@@ -40,6 +40,7 @@ O nome e a situação ("Já treinada" ou "Variação nova") ficam fixos acima do
 - Vale para nomes do catálogo e para os sugeridos pelo app. **Nome digitado pela pessoa aparece como foi escrito.**
 - Duas variações do catálogo nunca ficam com título e detalhes iguais; um teste garante isso.
 - O nome gravado no histórico não é alterado. Se o exercício de origem mudou de nome ou não existe mais, aparece o nome gravado.
+- **Início:** só o título, sem os detalhes, a pedido do Henrique em 28/12/2026. Eles entram apenas quando dois exercícios do mesmo cartão ficariam com o mesmo nome.
 - Diálogos, notificações e o leitor de tela continuam com o nome completo.
 
 ## Tela de Exercícios
@@ -48,7 +49,16 @@ O nome e a situação ("Já treinada" ou "Variação nova") ficam fixos acima do
 - **Ordem:** nome, treinados recentemente ou mais treinados.
 - **Filtros:** músculo, equipamento, já treinados, salvos e criados por mim. Eles se somam, mostram quantos exercícios restaram e saem juntos em **Limpar filtros**, que mantém a ordem.
 - **Dentro de um exercício:** variações por treino mais recente, com a última carga, e **Variações comuns**, que podem ser salvas sem passar por um treino.
+- **Ver variações:** lista as variações da pessoa agrupadas pelo exercício pai, que fica no topo enquanto elas passam. Os filtros valem para cada variação, e um pai sem nenhuma não aparece. O toque abre os detalhes da variação. Pedido do Henrique em 28/12/2026.
 - A última carga é a melhor série do treino concluído mais recente. O treino em andamento não conta.
+
+## Ajustes depois do primeiro uso
+
+Pedidos do Henrique em 28/12/2026, ao homologar a 1.1.0, além dos dois acima.
+
+- **Observação no treino:** a do exercício e a da variação ficam atrás de um ícone "i" ao lado da meta. O texto não ocupa mais o cabeçalho.
+- **Cor do treino:** uma bolinha antes do nome nos cartões do Início, a mesma cor do plano, do calendário e do mapa.
+- **Ordem dos treinos:** [só no Início](ordem-dos-treinos.md), e não mais em Configurações.
 
 ## Dados
 

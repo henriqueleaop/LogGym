@@ -19,4 +19,7 @@ Esta versão grava o backup em um formato novo. **Guarde antes uma cópia do bac
 | V09 | Abra um exercício e salve uma das Variações comuns | Ela passa para Variações salvas |
 | V10 | Renomeie um exercício e veja plano, treino e histórico | O nome digitado aparece inteiro. O treino antigo mantém o nome gravado |
 | V11 | Exporte um backup, importe-o e importe também um arquivo antigo | Os mesmos treinos, planos e variações |
-| V12 | TalkBack nas folhas de troca e nos filtros | Lê opção, seleção e situação |
+| V12 | Abra o Início | Só nomes curtos, com a bolinha da cor em cada treino. A ordem se escolhe ali, e não aparece mais em Configurações |
+| V13 | Num treino em andamento, toque no "i" de um exercício com observação | O texto aparece e some ao tocar fora |
+| V14 | Em Exercícios, toque em "Ver variações" e abra uma | Variações agrupadas pelo exercício pai. O toque abre os detalhes dela |
+| V15 | TalkBack nas folhas de troca e nos filtros | Lê opção, seleção e situação |
