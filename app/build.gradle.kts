@@ -46,8 +46,8 @@ android {
         applicationId = "com.loggym"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.0.0"
+        versionCode = 17
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "com.loggym.HiltTestRunner"
     }

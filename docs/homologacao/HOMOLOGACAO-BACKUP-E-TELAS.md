@@ -1,6 +1,6 @@
 # Homologação: destino do backup, campos de nome e telas vazias
 
-Situação: **pendente**. Roteiro de 28/12/2026 para o Henrique. Regras em [backup automático](../decisoes/S19-backup-automatico.md#destino-que-não-responde) e [telas vazias e nomes](../decisoes/telas-vazias-e-nomes.md).
+Situação: **pendente**. Roteiro de 28/12/2026 para o Henrique, a fazer na 1.1.0. Regras em [backup automático](../decisoes/S19-backup-automatico.md#destino-que-não-responde) e [telas vazias e nomes](../decisoes/telas-vazias-e-nomes.md).
 
 Se o aviso do backup ainda estiver no celular, tire uma captura **antes** de escolher o destino de novo.
 

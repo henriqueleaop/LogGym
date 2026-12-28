@@ -450,6 +450,7 @@ UX-FB-44 a 47, pedidos pelo Henrique em 28/12/2026 depois de usar a 1.0.0. Branc
 - **Telas:** [campo de nome em até 3 linhas, nomes em até 2 nas listas e telas vazias com ação](decisoes/telas-vazias-e-nomes.md).
 - **Testes:** corrigida a concorrência que derrubou a CI na `main` em 27/12/2026.
 - **Dados:** sem mudança no Room (v15), no backup (v15) e no catálogo (v8).
+- **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar.
 - **Verificação:** [registro de implementação](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md). Sem push, PR ou release.
 
 ## Características da variação e tela de Exercícios
@@ -461,4 +462,5 @@ UX-FB-47 (parte 2), 48 e 49, pedidos pelo Henrique em 28/12/2026. Branch `featur
 - **Nomes:** título curto com os detalhes embaixo. O nome digitado não muda.
 - **Tela de Exercícios:** busca, ordem, filtros e variações comuns para salvar.
 - **Dados:** Room **v16**, backup público **v16** e catálogo **v9**. Arquivos v2–v15 continuam importáveis; versões anteriores do app não abrem o v16.
+- **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar.
 - **Verificação:** [registro de implementação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md). **Homologação humana:** [pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md). Sem push, PR ou release.

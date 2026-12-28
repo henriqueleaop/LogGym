@@ -2,6 +2,8 @@
 
 Situação: **pendente**. Roteiro de 28/12/2026 para o Henrique. Regras em [características da variação](../decisoes/caracteristicas-da-variacao.md).
 
+A 1.1.0 também traz a entrega anterior: faça junto o [roteiro do backup e das telas](HOMOLOGACAO-BACKUP-E-TELAS.md).
+
 Esta versão grava o backup em um formato novo. **Guarde antes uma cópia do backup atual**: a 1.0.0 não abre arquivos gravados por ela.
 
 | # | Passo | Esperado |
