@@ -1,5 +1,6 @@
 package com.loggym.ui.history
 
+import com.loggym.ui.components.EmptyArt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -126,7 +127,7 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
                 FilterChip(item == load, { chosenLoad = item }, label = { Text("${WeightFormat.format(item)} kg") })
             }
         }
-        if (series.isEmpty()) { EmptyState(stringResource(if (state.entries.isEmpty() && !state.failed) R.string.exercise_history_empty else R.string.progress_empty)); return@Column }
+        if (series.isEmpty()) { EmptyState(stringResource(if (state.entries.isEmpty() && !state.failed) R.string.exercise_history_empty else R.string.progress_empty), art = EmptyArt.STATISTICS); return@Column }
         val latest = series.last()
         Column {
             Text(metric.format(latest.value), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("progress-value"))

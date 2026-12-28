@@ -8,10 +8,10 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 1.0.0 / versionCode 16 no código |
+| Aplicativo | 1.1.0 / versionCode 17 no código, ainda não publicada |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
-| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0, com migrações sequenciais de 1 a 15 |
-| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; catálogo nativo v5 na 0.10.0 e v8 na 1.0.0; backup automático (S19) |
+| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0; v16 na 1.1.0, com migrações sequenciais de 1 a 16 |
+| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; exportação v16 e importação v2–v16 na 1.1.0; catálogo nativo v5 na 0.10.0, v8 na 1.0.0 e v11 na 1.1.0; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório e a mais recente é a [1.0.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.0.0), de 27/12/2026 |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
@@ -67,6 +67,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.0.0 | [Versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md), [Configurações e janelas](decisoes/configuracoes-e-janelas.md) | [Versões do plano e ajustes](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) |
 | 1.0.0 | [Exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md) | [Implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md), [lista](implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) | [Aprovação geral](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) |
 | 1.0.0 | [Subgrupos, máquinas, observações e resumo](decisoes/detalhes-do-exercicio-e-resumo.md) | [Implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) | [Homologação aprovada](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) |
+| 1.1.0 | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
+| 1.1.0 | [Características da variação](decisoes/caracteristicas-da-variacao.md), [participação muscular](decisoes/participacao-muscular.md) | [Características da variação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) |
 
 ## Manutenção
 

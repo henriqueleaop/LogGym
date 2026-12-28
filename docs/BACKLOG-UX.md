@@ -20,6 +20,27 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
+## Implementados, à espera de homologação
+
+Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. [Homologação](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) pendente.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-44 (Henrique) | O destino do backup automático não se perde quando a nuvem falha; Reconectar e detalhes do problema | [Backup automático](decisoes/S19-backup-automatico.md#destino-que-não-responde) |
+| UX-FB-45 (Henrique) | Campo de nome que quebra linha e deixa editar até o fim | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
+| UX-FB-46 (Henrique) | Telas sem dados com desenho, frase e ação | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#telas-vazias) |
+| UX-FB-47, parte 1 (Henrique) | Nomes em até 2 linhas nas listas e na ficha | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
+
+Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anterior. [Homologação](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) pendente.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-47, parte 2 (Henrique) | Nome curto com uma linha de detalhes | [Título curto](decisoes/caracteristicas-da-variacao.md#título-curto-com-detalhes) |
+| UX-FB-48 (Henrique) | Pegada, abertura, pegador, posição do corpo, pés e altura da polia; folhas próprias para trocar variação e exercício | [Características](decisoes/caracteristicas-da-variacao.md#características) |
+| UX-FB-49 (Henrique) | Tela de Exercícios refeita: busca, ordem, filtros e variações comuns. Pedido durante a implementação | [Tela de Exercícios](decisoes/caracteristicas-da-variacao.md#tela-de-exercícios) |
+| UX-FB-50 (Henrique) | Participação muscular do catálogo revista por estudos de treino e biomecânica | [Participação muscular](decisoes/participacao-muscular.md) |
+| UX-FB-51 (Henrique) | Folha de troca nas linhas do cadastro, com a participação à vista e editável; filtros da lista de exercícios em uma linha | [Participação na troca](decisoes/caracteristicas-da-variacao.md#participação-na-troca), [Tela de Exercícios](decisoes/caracteristicas-da-variacao.md#tela-de-exercícios) |
+
 ## Implementados na 1.0.0
 
 Branch `feature/UX-FB-37-40-ajustes-e-versoes-do-plano`, contida na seguinte. [Homologação](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) aprovada.

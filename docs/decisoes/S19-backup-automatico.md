@@ -61,6 +61,7 @@ O backup automático grava uma cópia `.loggym` em um destino escolhido pela pes
 - **Trabalhos antigos:** cada trabalho leva uma época. Trocar destino, ligar, desligar ou restaurar aumenta a época na mesma gravação da configuração. A época é conferida antes de capturar, abrir o destino, promover o arquivo e registrar sucesso; um trabalho antigo para sem gravar nem alterar o estado. Uma regravação já iniciada é terminada, porque pará-la no meio deixaria o arquivo inutilizável, mas não é registrada como sucesso.
 - Restrição de rede só vale para destino remoto. Falha temporária usa a espera crescente do WorkManager. Acesso revogado e nome ocupado param e esperam a pessoa.
 - **Acesso revogado** (correção de 27/12/2026, aprovada pelo Henrique): só quando o Android não guarda mais a permissão do destino. Uma recusa do serviço com a permissão guardada, como a do Drive sem a conta disponível, é falha temporária. Quem já estava parado por essa recusa volta a gravar ao abrir o app.
+- **Destino que não responde** (correção de 28/12/2026): ver a [seção própria](#destino-que-não-responde).
 
 ### Gravação segura
 
@@ -120,3 +121,20 @@ Pedido do Rhuan em 20/12/2026, depois da entrega do backup automático: avaliar 
 ## Verificação
 
 Resultados, matriz B01–B17 e mutações no [registro de implementação](../implementacao/S19-IMPLEMENTACAO.md). O roteiro do teste no celular, com o Drive e a consulta pelo GPT, está na [homologação](../homologacao/HOMOLOGACAO-S19.md).
+
+## Destino que não responde
+
+UX-FB-44, de 28/12/2026, com plano aprovado pelo Henrique. Substitui o tratamento de "destino não encontrado" para serviços na nuvem.
+
+| Situação | O que o app faz |
+| --- | --- |
+| O serviço não responde, responde vazio ou dá erro | Diz que ele não respondeu, mantém o destino e tenta de novo sozinho |
+| O arquivo não aparece por 24 h, em pelo menos 3 tentativas automáticas | "O destino não foi encontrado", com **Reconectar** |
+| O Android não guarda mais a permissão | "O LogGym perdeu o acesso ao destino", com **Reconectar** |
+
+- No armazenamento do aparelho não há espera: a falta do arquivo é avisada na hora.
+- **Reconectar** abre o seletor para escolher **o mesmo** arquivo ou pasta. O app não escreve durante a conferência, recusa um arquivo com outro nome ou que não seja do LogGym e mantém as opções.
+- **Fazer backup agora** responde na hora com a causa e não conta como tentativa automática.
+- Um "não encontrado" gravado pela 1.0.0 é reavaliado ao abrir a versão nova.
+- **Detalhes do último problema** mostra data, etapa, causa, tipo do erro, permissão e versão, com Copiar. Não inclui conta, endereço nem nome de arquivo.
+- **Limite:** se o Android descartar a permissão, só a pessoa pode devolvê-la, reconectando.

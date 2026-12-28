@@ -22,9 +22,6 @@ import com.loggym.domain.repository.InMemoryDraftTimerStore
 import com.loggym.domain.repository.SessionRepository
 import com.loggym.domain.rest.NoOpRestTimerController
 import com.loggym.domain.rest.RestTimerController
-import com.loggym.ui.plans.TargetForm
-import com.loggym.ui.plans.TargetFormError
-import com.loggym.ui.plans.TargetFormResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -265,9 +262,9 @@ class SessionViewModel @Inject constructor(
         if (!flush()) return@operation
         val session = state.value.session ?: return@operation
         val previous = session.exercises.firstOrNull { it.id == sessionExerciseId } ?: return@operation
-        if (repository.replaceSessionExercise(session.id, sessionExerciseId, choice, target) == null) return@operation
+        val current = repository.replaceSessionExercise(session.id, sessionExerciseId, choice, target) ?: return@operation
         picker.close()
-        state.update { it.copy(message = if (previous.completedSetCount > 0) R.string.session_exercise_replaced_kept
+        state.update { it.copy(message = if (current == sessionExerciseId) R.string.session_participation_updated else if (previous.completedSetCount > 0) R.string.session_exercise_replaced_kept
             else R.string.session_exercise_replaced) }
     }
 

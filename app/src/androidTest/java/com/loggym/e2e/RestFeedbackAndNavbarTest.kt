@@ -115,7 +115,7 @@ class RestFeedbackAndNavbarTest {
         // 1. Iniciar treino, concluir série (inicia descanso com nome do exercício), pular descanso e finalizar.
         compose.onNodeWithText("Iniciar").performClick()
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithText(exerciseName).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Supino reto").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Concluir série 1 de $exerciseName").performClick()
         compose.waitUntil(5_000) {

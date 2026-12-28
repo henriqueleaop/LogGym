@@ -174,3 +174,11 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_exercise_base_notes_base_key` ON `exercise_base_notes` (`base_key`)")
     }
 }
+
+/** UX-FB-48: características da variação. Os tipos que já diziam a pegada viram tipo e característica; ids, nomes, históricos e planos não mudam. */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `traits` TEXT NOT NULL DEFAULT ''")
+        ExerciseBaseConversion.separateTraits(db)
+    }
+}

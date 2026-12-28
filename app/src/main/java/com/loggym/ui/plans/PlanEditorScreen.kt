@@ -1,5 +1,6 @@
 package com.loggym.ui.plans
 
+import com.loggym.ui.components.NameField
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.loggym.ui.components.SupportedField
 import androidx.compose.ui.semantics.selected
@@ -463,7 +464,7 @@ private fun FloatingExercise(transfer: ExerciseTransferState, plan: Plan, viewpo
 @Composable
 private fun ExerciseRowText(item: WorkoutExercise, modifier: Modifier, blocked: String? = null) {
     Column(modifier) {
-        Text(item.exercise.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        com.loggym.ui.components.ExerciseTitle(item.exercise, isHeading = true)
         Text(
             blocked ?: "${item.target.summary(item.exercise.isPerSide)} · ${restLabel(item.target.rest.seconds)}",
             style = MaterialTheme.typography.bodyMedium,
@@ -984,14 +985,7 @@ private fun WorkoutEditDialog(
         withKeyboard = true,
     ) {
         SupportedField(if (dialog.showBlankError) stringResource(R.string.ui_informe_um_nome) else null, isError = true) {
-            OutlinedTextField(
-                value = dialog.name,
-                onValueChange = onNameChange,
-                placeholder = { Text(nameLabel) },
-                singleLine = true,
-                isError = dialog.showBlankError,
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
-            )
+            NameField(dialog.name, onNameChange, Modifier.semantics { contentDescription = nameLabel }, placeholder = nameLabel, isError = dialog.showBlankError, onDone = onConfirm)
         }
         Text(stringResource(R.string.workout_color), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
         WorkoutColorGrid(dialog.color, dialog.planColors, onColorChange, onCustom = { customColor = true })

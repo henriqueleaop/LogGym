@@ -1,6 +1,7 @@
 package com.loggym.domain.repository
 
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseTraining
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.VariationType
 import com.loggym.domain.model.MuscleParticipations
@@ -24,6 +25,8 @@ data class ExerciseDraft(
     val newBaseName: String? = null,
     /** RF-133: nulo mantém a observação atual; em branco apaga. */
     val note: String? = null,
+    /** UX-FB-48: nulo mantém as atuais. Mudar as de uma variação existente mantém o histórico nela. */
+    val traits: com.loggym.domain.model.VariationTraits? = null,
 ) {
     init { require(!(isUnilateral && isAlternating)) { "Unilateral e alternada são exclusivas." } }
 }
@@ -37,7 +40,7 @@ sealed interface SaveExerciseResult {
     /** RF-132: já existe exercício com o mesmo nome, ignorando maiúsculas e espaços. */
     data object DuplicateName : SaveExerciseResult
 
-    /** UX-FB-30: o pai já tem uma variação com o mesmo tipo, equipamento e execução. */
+    /** UX-FB-30: o pai já tem uma variação com o mesmo tipo, características, equipamento e execução. */
     data class DuplicateVariation(val exerciseId: Long, val name: String) : SaveExerciseResult
 
     /** Já existe um exercício pai com este nome. */
@@ -57,8 +60,8 @@ interface ExerciseRepository {
     /** UX-FB-30: todos os exercícios pai, nativos e criados pelo usuário, com as combinações comuns do catálogo. */
     fun observeBases(): Flow<List<ExerciseBase>> = kotlinx.coroutines.flow.flowOf(emptyList())
 
-    /** Último treino concluído de cada variação com ao menos uma série feita. */
-    fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+    /** Variações com ao menos uma série feita em treino concluído. */
+    fun observeTraining(): Flow<Map<Long, ExerciseTraining>> = kotlinx.coroutines.flow.flowOf(emptyMap())
 
     /** Falso se o nome estiver vazio ou em uso por outro pai. */
     suspend fun renameBase(baseKey: String, name: String): Boolean = false

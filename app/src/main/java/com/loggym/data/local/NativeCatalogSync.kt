@@ -21,14 +21,14 @@ import com.loggym.domain.model.NativeField
  */
 object NativeCatalogSync {
     private class Row(val id: Long, val name: String, val key: String?, val description: String?, val groups: String,
-        val primary: String?, val equipment: String?, val unilateral: Boolean, val alternating: Boolean, val overrides: Set<NativeField>)
+        val primary: String?, val equipment: String?, val unilateral: Boolean, val alternating: Boolean, val overrides: Set<NativeField>, val traits: String)
 
     fun sync(db: SupportSQLiteDatabase) {
         adoptUnknownNatives(db)
-        val rows = db.query("SELECT id, name, native_key, description, muscle_groups, primary_group, equipment, is_unilateral, is_alternating, overrides FROM exercises").use { c ->
+        val rows = db.query("SELECT id, name, native_key, description, muscle_groups, primary_group, equipment, is_unilateral, is_alternating, overrides, traits FROM exercises").use { c ->
             fun text(i: Int) = if (c.isNull(i)) null else c.getString(i)
             buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getString(1), text(2), text(3), c.getString(4), text(5), text(6),
-                c.getInt(7) != 0, c.getInt(8) != 0, Converters.decodeOverrides(c.getString(9)))) }
+                c.getInt(7) != 0, c.getInt(8) != 0, Converters.decodeOverrides(c.getString(9)), c.getString(10))) }
         }
         val owners = rows.associateTo(HashMap()) { ExerciseNames.comparisonKey(it.name) to it.id }
         ExerciseBaseConversion.convert(db)
@@ -71,6 +71,7 @@ object NativeCatalogSync {
         set(NativeField.EQUIPMENT, "equipment", row.equipment, native.equipment?.key)
         set(NativeField.EXECUTION, "is_unilateral", row.unilateral, native.isUnilateral)
         set(NativeField.EXECUTION, "is_alternating", row.alternating, native.isAlternating)
+        set(NativeField.TRAITS, "traits", row.traits, native.traits.encode())
         set(NativeField.MUSCLES, "muscle_groups", row.groups, Converters.encodeFactors(native.muscles.factors))
         set(NativeField.MUSCLES, "primary_group", row.primary, native.primaryGroup.key)
         if (changes.isNotEmpty()) db.execSQL("UPDATE exercises SET ${changes.keys.joinToString { "$it = ?" }} WHERE id = ?",

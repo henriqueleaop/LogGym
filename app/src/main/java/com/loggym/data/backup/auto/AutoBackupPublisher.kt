@@ -56,7 +56,7 @@ sealed interface PublishOutcome {
  */
 @Singleton
 class AutoBackupPublisher @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val store: AutoBackupStore,
     private val engine: BackupEngine,
     private val revisions: BackupRevisionSource,
@@ -65,6 +65,9 @@ class AutoBackupPublisher @Inject constructor(
     private val zone: ZoneId,
 ) {
     private class StaleWork : RuntimeException()
+
+    /** Etapa em curso, só para o diagnóstico; muda dentro do [mutex]. */
+    private var step = AutoBackupStep.ACCESS
 
     private val mutex = Mutex()
     private val active = MutableStateFlow(false)
@@ -105,14 +108,21 @@ class AutoBackupPublisher @Inject constructor(
             throw error
         } catch (error: Exception) {
             val failure = (error as? DestinationException)?.failure ?: AutoBackupFailure.WRITE_FAILED
-            store.update { if (it.epoch == epoch) it.copy(failure = failure) else it }
+            val problem = store.state.first().config.destination?.let { problem(it, failure, error) }
+            store.update { if (it.epoch != epoch) it else if (problem == null) it.copy(failure = failure) else AutoBackupRules.failed(it, problem, counts = !manual) }
             PublishOutcome.Failed(failure)
         }
     }
 
+    private fun problem(destination: AutoBackupDestination, failure: AutoBackupFailure, error: Exception) = AutoBackupProblem(clock.millis(), step, failure,
+        generateSequence<Throwable>(error) { it.cause }.take(4).filterNot { it is DestinationException }.map { it.javaClass.simpleName }.distinct().joinToString(" < "),
+        documents.hasPermission(destination.uri), context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty())
+
     private suspend fun publishTo(destination: AutoBackupDestination, epoch: Long, manual: Boolean) {
+        step = AutoBackupStep.ACCESS
         documents.requireAccess(destination.kind, destination.uri)
         if (store.state.first().publishing != null) {
+            step = AutoBackupStep.REPAIR
             when (destination.kind) {
                 DestinationKind.FILE -> repairFile(destination, epoch)
                 DestinationKind.FOLDER -> repairFolder(destination, epoch)
@@ -120,10 +130,12 @@ class AutoBackupPublisher @Inject constructor(
             // A gravação interrompida pode já conter os dados atuais.
             if (!manual && !AutoBackupRules.isPending(current(epoch), revisions.current())) return
         }
+        step = AutoBackupStep.PREPARE
         val mode = current(epoch).config.mode
         val captured = engine.captureForDestination(next, mode, flushEditors = manual)
         currentCoroutineContext().ensureActive()
         val pending = PendingPublication(captured.sha256, captured.revision, mode)
+        step = AutoBackupStep.WRITE
         when (destination.kind) {
             DestinationKind.FILE -> publishFile(destination, epoch, pending)
             DestinationKind.FOLDER -> publishFolder(destination, epoch, pending)
@@ -318,7 +330,7 @@ class AutoBackupPublisher @Inject constructor(
         updateSame(destination) { it.copy(publishing = null) }
         updateCurrent(epoch) {
             it.copy(published = pending.revision, publishedMode = pending.mode, finishedSeen = pending.revision.finished,
-                lastSuccessAt = clock.millis(), failure = null,
+                lastSuccessAt = clock.millis(), failure = null, unavailableSince = null, unavailableAttempts = 0,
                 // Concluir uma gravação interrompida com a extensão antiga não atende à troca do tipo.
                 republish = it.republish && pending.target != null && pending.target != it.config.fullName)
         }

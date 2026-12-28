@@ -1,5 +1,7 @@
 package com.loggym.domain.model
 
+import com.loggym.domain.logic.VariationNames
+
 import com.loggym.domain.logic.ExerciseNames
 import java.util.UUID
 
@@ -15,17 +17,25 @@ data class VariationType(val key: String?, val name: String?) {
     }
 }
 
-/** O que muda dentro de um movimento sem mudar o exercício; dá o título da escolha. */
-enum class VariationDetailKind { GRIP, FEET, PULLEY, SUPPORT }
-
 /**
- * UX-FB-43: como a escolha mostra um tipo em duas partes: o [movement] ("Baixa") e a opção dentro dele ("Supinada"). É só
- * apresentação: a identidade continua sendo o tipo inteiro, com a chave e o histórico dele.
+ * UX-FB-43: como a escolha mostra um tipo em duas partes: o [movement] ("Elevação de pernas") e o apoio dentro dele ("Barra
+ * fixa"). É só apresentação: a identidade continua sendo o tipo inteiro. Pegada, pés e polia são [VariationTraits].
  */
-data class VariationDetail(val movement: String, val kind: VariationDetailKind, val name: String)
+data class VariationDetail(val movement: String, val name: String)
+
+/** UX-FB-48: o que a tela mostra de um tipo além do nome dele. */
+data class VariationTypeInfo(
+    /** Nome curto do exercício completo ("Pulldown com braços estendidos"). */
+    val title: String,
+    /** Já ditas pelo tipo: "Em pé" não pergunta a posição do corpo. */
+    val impliedKinds: Set<TraitKind> = emptySet(),
+    /** Opções que são outro tipo: uma rosca direta com pegada neutra é a martelo. */
+    val otherTypes: Set<VariationTrait> = emptySet(),
+)
 
 /** UX-FB-30: o que torna uma variação única. A mesma combinação é sempre a mesma variação, com o mesmo histórico. */
-data class VariationKey(val baseKey: String, val typeId: String, val equipment: Equipment?, val isUnilateral: Boolean, val isAlternating: Boolean)
+data class VariationKey(val baseKey: String, val typeId: String, val equipment: Equipment?, val isUnilateral: Boolean, val isAlternating: Boolean,
+    val traits: VariationTraits)
 
 /** Combinação comum do catálogo, que só é gravada quando alguém a usa ou salva. */
 data class CatalogVariation(
@@ -39,6 +49,7 @@ data class CatalogVariation(
     val trackingType: TrackingType,
     val description: String,
     val info: ExerciseCatalogInfo,
+    val traits: VariationTraits = VariationTraits.NONE,
 )
 
 /** Exercício pai ("Rosca"): o que a lista mostra. Nunca é executado sozinho; quem tem histórico é a variação. */
@@ -56,7 +67,14 @@ data class ExerciseBase(
     val note: String? = null,
     /** Pelo id do tipo; quem não está aqui é um movimento sem opções. */
     val details: Map<String, VariationDetail> = emptyMap(),
+    /** Características que fazem sentido neste exercício, à vista na escolha; as outras ficam em "Mais características". */
+    val traitKinds: Set<TraitKind> = emptySet(),
+    /** Pelo id do tipo; só os do catálogo. */
+    val typeInfo: Map<String, VariationTypeInfo> = emptyMap(),
 ) {
+    /** Nome curto de uma variação deste tipo. */
+    fun titleOf(type: VariationType): String = typeInfo[type.key]?.title ?: VariationNames.title(name, type.name)
+
     fun commonOf(type: VariationType): List<CatalogVariation> = common.filter { it.type.id == type.id }
 }
 
@@ -85,10 +103,11 @@ data class VariationDraft(
     val description: String? = null,
     /** Observação do usuário para a variação. */
     val note: String? = null,
+    val traits: VariationTraits = VariationTraits.NONE,
 ) {
     init { require(!(isUnilateral && isAlternating)) { "Unilateral e alternada são exclusivas." } }
 
-    val combination: VariationKey get() = VariationKey(baseKey, type.id, equipment, isUnilateral, isAlternating)
+    val combination: VariationKey get() = VariationKey(baseKey, type.id, equipment, isUnilateral, isAlternating, traits)
 }
 
 /** O exercício escolhido: uma variação que já existe ou uma a criar junto com o plano ou o treino. */
@@ -96,6 +115,7 @@ sealed interface ExerciseChoice {
     /** Verdadeiro salva a variação na biblioteca; falso não muda o que já está salvo. */
     val saveToLibrary: Boolean
 
-    data class Existing(val exerciseId: Long, override val saveToLibrary: Boolean = false) : ExerciseChoice
+    /** Com [muscles], a participação da variação muda junto, em todos os treinos dela. */
+    data class Existing(val exerciseId: Long, override val saveToLibrary: Boolean = false, val muscles: MuscleParticipations? = null) : ExerciseChoice
     data class New(val draft: VariationDraft, override val saveToLibrary: Boolean = false) : ExerciseChoice
 }

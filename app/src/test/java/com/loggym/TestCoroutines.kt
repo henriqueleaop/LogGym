@@ -15,9 +15,21 @@ import org.junit.runner.Description
 /** Substitui o Dispatchers.Main durante o teste, para o viewModelScope funcionar na JVM. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule : TestWatcher() {
-    override fun starting(description: Description) = Dispatchers.setMain(UnconfinedTestDispatcher())
+    override fun starting(description: Description) = whenIdle { Dispatchers.setMain(UnconfinedTestDispatcher()) }
 
-    override fun finished(description: Description) = Dispatchers.resetMain()
+    override fun finished(description: Description) = whenIdle { Dispatchers.resetMain() }
+
+    /**
+     * O Room responde em threads próprias. Uma resposta que chega ao Main no instante da troca faz a biblioteca recusá-la com
+     * [IllegalStateException]: basta repetir quando a leitura terminar. Se o uso não parar, a falha aparece.
+     */
+    private fun whenIdle(change: () -> Unit) {
+        val limit = System.nanoTime() + 2_000_000_000
+        while (true) try { return change() } catch (error: IllegalStateException) {
+            if (System.nanoTime() > limit) throw error
+            Thread.sleep(5)
+        }
+    }
 }
 
 /**

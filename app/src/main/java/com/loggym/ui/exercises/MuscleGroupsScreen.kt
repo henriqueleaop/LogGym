@@ -1,5 +1,7 @@
 package com.loggym.ui.exercises
 
+import com.loggym.ui.components.EmptyArt
+import com.loggym.ui.components.NameField
 import com.loggym.ui.components.SupportedField
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -78,7 +80,7 @@ fun MuscleGroupsScreen(onBack: () -> Unit, viewModel: MuscleGroupsViewModel = hi
                 else -> {
                     item(key = "custom-header") { GroupsHeader(R.string.muscle_groups_custom) }
                     if (state.custom.isEmpty()) item(key = "empty") {
-                        EmptyState(stringResource(R.string.muscle_groups_empty), Modifier.padding(horizontal = LogGymSpacing.screen))
+                        EmptyState(stringResource(R.string.muscle_groups_empty), Modifier.padding(horizontal = LogGymSpacing.screen), EmptyArt.PLANS)
                     }
                     items(state.custom, key = { it.id.key }) { group ->
                         CustomGroupRow(group, !busy, onEdit = { viewModel.openEdit(group) }, onArchive = { viewModel.requestArchive(group) },
@@ -165,8 +167,7 @@ private fun NameForm(form: GroupNameForm, busy: Boolean, failed: Boolean, viewMo
         GroupNameError.TAKEN -> stringResource(R.string.muscle_groups_name_taken)
         null -> null
     }, isError = true) {
-        OutlinedTextField(form.name, viewModel::onNameChange, Modifier.fillMaxWidth().testTag("group-name"), singleLine = true,
-            label = { Text(stringResource(R.string.muscle_groups_name)) }, isError = form.error != null)
+        NameField(form.name, viewModel::onNameChange, Modifier.testTag("group-name"), label = stringResource(R.string.muscle_groups_name), isError = form.error != null)
     }
     ParentField(form, viewModel::onParentChange)
 }

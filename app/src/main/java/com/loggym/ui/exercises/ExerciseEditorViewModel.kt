@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.model.VariationTraits
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,18 +56,20 @@ data class ExerciseEditorState(
     val type: VariationType = VariationType.SINGLE,
     /** Nome digitado em "Nova"; nulo quando o tipo veio das opções. */
     val newType: String? = null,
+    /** UX-FB-48: pegada, posição e afins. */
+    val traits: VariationTraits = VariationTraits.NONE,
     /** Mexidos pela pessoa: param de acompanhar a combinação escolhida. */
     val touched: Set<SuggestedField> = emptySet(),
 ) {
     val execution: Execution get() = Execution.of(isUnilateral, isAlternating)
-    fun form(options: VariationOptions?) = VariationForm(newType?.let { text -> options?.typeNamed(text) ?: VariationType(null, text) } ?: type, equipment, execution)
+    fun form(options: VariationOptions?) = VariationForm(newType?.let { text -> options?.typeNamed(text) ?: VariationType(null, text) } ?: type, equipment, execution, traits)
 
     /** Passa para outro pai. Uma variação nova assume a combinação sugerida; uma existente só muda de lugar. */
     fun withBase(options: VariationOptions?, suggested: VariationForm? = null): ExerciseEditorState = when {
         options == null -> copy(baseKey = null, type = VariationType.SINGLE, newType = null)
         editingId != null -> copy(baseKey = options.base.key, type = form(null).type.name?.let(options::typeNamed) ?: VariationType.SINGLE, newType = null)
         else -> (suggested ?: options.initial())?.let { copy(baseKey = options.base.key, type = it.type, newType = null, equipment = it.equipment,
-            isUnilateral = it.execution.isUnilateral, isAlternating = it.execution.isAlternating) } ?: copy(baseKey = options.base.key)
+            isUnilateral = it.execution.isUnilateral, isAlternating = it.execution.isAlternating, traits = it.traits) } ?: copy(baseKey = options.base.key)
     }
 
     /** Variação nova de um pai existente: o que não foi mexido acompanha a combinação. */
@@ -74,13 +77,22 @@ data class ExerciseEditorState(
         if (options == null || editingId != null) return this
         val resolved = options.resolve(form(options))
         val name = resolved.catalog?.name ?: VariationNames.suggest(options.base.name,
-            VariationDraft(options.base.key, resolved.form.type, equipment, isUnilateral, isAlternating))
+            VariationDraft(options.base.key, resolved.form.type, equipment, isUnilateral, isAlternating, traits = traits))
         return copy(
             name = if (SuggestedField.NAME in touched) this.name else name,
             trackingType = if (SuggestedField.TRACKING in touched) trackingType else resolved.trackingType,
             description = if (SuggestedField.DESCRIPTION in touched) description else resolved.catalog?.description.orEmpty(),
         ).let { if (SuggestedField.MUSCLES in touched) it else it.withMuscles(resolved.muscles) }
     }
+
+    /** O nome que o app deu a uma variação existente continua descrevendo a combinação; um digitado nunca muda. */
+    fun withSuggestedName(options: VariationOptions?): ExerciseEditorState = if (options == null || SuggestedField.NAME in touched) this
+        else copy(name = VariationNames.suggest(options.base.name, draftIn(options)))
+
+    fun hasSuggestedName(options: VariationOptions): Boolean = VariationNames.isSuggested(name, options.base.name, draftIn(options))
+
+    private fun draftIn(options: VariationOptions) =
+        VariationDraft(options.base.key, form(options).type, equipment, isUnilateral, isAlternating, traits = traits)
 
     /** Falta corrigir um fator ou dar nome ao tipo novo. */
     val isIncomplete: Boolean get() = hasInvalidFactor || newType?.isBlank() == true
@@ -93,7 +105,7 @@ data class ExerciseEditorState(
     /** Exige fatores válidos ([hasInvalidFactor]). */
     fun toDraft() = ExerciseDraft(name, toMuscles(),
         description, trackingType, isUnilateral, equipment, isAlternating, baseKey, type = form(null).type.takeIf { baseKey != null },
-        newBaseName = name.takeIf { baseKey == null }, note = note)
+        newBaseName = name.takeIf { baseKey == null }, note = note, traits = traits)
 
     /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
     fun toggleGroup(group: MuscleGroupId, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): ExerciseEditorState {
@@ -151,6 +163,7 @@ data class ExerciseEditorState(
             isAlternating = exercise.isAlternating,
             baseKey = exercise.baseKey,
             type = exercise.type,
+            traits = exercise.traits,
         ).withMuscles(exercise.muscles)
 
         /** Só a participação, para editar uma variação ainda não gravada. */
@@ -250,6 +263,7 @@ class ExerciseEditorViewModel @Inject constructor(
         chosen = savedGroups("chosen").toSet(),
         baseKey = savedState["variationBase"], type = VariationType(savedState["variationType"], savedState["variationTypeName"]),
         newType = savedState["variationNewType"],
+        traits = VariationTraits.decode(savedState["variationTraits"] ?: ""),
         touched = savedState.get<ArrayList<String>>("touched").orEmpty().map(SuggestedField::valueOf).toSet(),
     )
 
@@ -265,8 +279,16 @@ class ExerciseEditorViewModel @Inject constructor(
             if (next.description != before.description) add(SuggestedField.DESCRIPTION)
             if (next.factors != before.factors || next.primaryGroup != before.primaryGroup) add(SuggestedField.MUSCLES)
         }
-        persist(next.copy(touched = before.touched + touched).withSuggestions(next.baseKey?.let(library.value::options)))
+        val options = next.baseKey?.let(library.value::options)
+        val marked = next.copy(touched = before.touched + touched)
+        persist(if (editingId != null && next.combination != before.combination && isNamedByApp()) marked.withSuggestedName(options) else marked.withSuggestions(options))
     }
+
+    private val ExerciseEditorState.combination get() = listOf(baseKey, type.id, newType, equipment, execution, traits)
+
+    /** Vale para o nome gravado: numa variação criada na escolha guiada, foi o app que escreveu. */
+    private fun isNamedByApp(): Boolean = _source.value?.isCustom == true &&
+        original.value.let { form -> form.baseKey?.let(library.value::options)?.let(form::hasSuggestedName) } == true
 
     private fun persist(next: ExerciseEditorState) {
         state.value = next
@@ -285,6 +307,7 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["variationType"] = next.type.key
         savedState["variationTypeName"] = next.type.name
         savedState["variationNewType"] = next.newType
+        savedState["variationTraits"] = next.traits.encode()
         savedState["touched"] = ArrayList(next.touched.map { it.name })
     }
 

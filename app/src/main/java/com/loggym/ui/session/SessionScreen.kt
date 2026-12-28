@@ -1,5 +1,8 @@
 package com.loggym.ui.session
 
+import com.loggym.ui.components.EmptyScreen
+import com.loggym.ui.components.EmptyArt
+import com.loggym.ui.components.EmptyAction
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -375,7 +378,9 @@ fun SessionScreen(
             }
         },
     ) { padding ->
-        LazyColumn(
+        if (!state.isLoading && state.session == null && state.error == null) EmptyScreen(EmptyArt.WORKOUT, stringResource(R.string.ui_nenhum_treino_em_andamento),
+            stringResource(R.string.session_none_body), Modifier.padding(padding), EmptyAction(stringResource(R.string.empty_go_home), enabled = !state.busy, onClick = viewModel::back))
+        else LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                 .onGloballyPositioned { val r = it.boundsInRoot(); viewportBounds = r.top to r.bottom },
             state = listState,
@@ -392,10 +397,7 @@ fun SessionScreen(
                 TextButton(onClick = viewModel::retry, enabled = !state.busy) { Text(resources.getString(R.string.retry)) }
             } }
             val session = state.session
-            if (!state.isLoading && session == null) item {
-                Text(resources.getString(R.string.ui_nenhum_treino_em_andamento))
-                TextButton(onClick = viewModel::back, enabled = !state.busy) { Text(resources.getString(R.string.ui_voltar_a_home)) }
-            }
+            if (!state.isLoading && session == null) item { TextButton(onClick = viewModel::back, enabled = !state.busy) { Text(resources.getString(R.string.ui_voltar_a_home)) } }
             if (session != null) {
                 if (displayedExercises.isNotEmpty()) item(key = "session-exercises") {
                     Column(

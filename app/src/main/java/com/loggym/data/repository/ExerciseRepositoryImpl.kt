@@ -12,11 +12,11 @@ import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.CustomExerciseBaseKey
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseTraining
+import com.loggym.domain.model.LastSet
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.CustomMuscleGroupId
-import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.MuscleParticipations
-import com.loggym.domain.model.NativeField
 import com.loggym.domain.model.VariationType
 import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
@@ -52,8 +52,9 @@ class ExerciseRepositoryImpl @Inject constructor(
         }
     }.distinctUntilChanged()
 
-    override fun observeLastTrained(): Flow<Map<Long, java.time.Instant>> =
-        exerciseDao.observeLastTrained().map { rows -> rows.associate { it.exerciseId to it.startedAt } }.distinctUntilChanged()
+    override fun observeTraining(): Flow<Map<Long, ExerciseTraining>> = exerciseDao.observeTraining().map { rows ->
+        rows.groupBy { it.exerciseId }.mapValues { (_, sets) -> ExerciseTraining(sets.first().startedAt, sets.first().workouts, sets.flatMap { it.marks() }.maxWithOrNull(LastSet.HEAVIEST)) }
+    }.distinctUntilChanged()
 
     override suspend fun renameBase(baseKey: String, name: String): Boolean = coordinator.write { database.withTransaction {
         val clean = ExerciseNames.clean(name)
@@ -119,7 +120,8 @@ class ExerciseRepositoryImpl @Inject constructor(
         if (isNameTaken(native.name, exceptId = exerciseId)) return@writing SaveExerciseResult.DuplicateName
         val restored = existing.copy(name = native.name, description = native.description, muscleGroups = native.muscles.factors,
             primaryGroup = native.muscles.primary, equipment = native.equipment, isUnilateral = native.isUnilateral,
-            isAlternating = native.isAlternating, overrides = emptySet(), variationKey = native.catalog.type.key, variationName = null)
+            isAlternating = native.isAlternating, overrides = emptySet(), variationKey = native.catalog.type.key, variationName = null,
+            traits = native.traits)
         duplicateOf(restored) ?: save(existing, restored, cleared)
     }
 
@@ -192,18 +194,8 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     private fun ExerciseEntity.withDraft(draft: ExerciseDraft, name: String) = copy(name = name, description = draft.description.cleanOrNull(),
         muscleGroups = draft.muscles.factors, primaryGroup = draft.muscles.primary, isUnilateral = draft.isUnilateral,
-        isAlternating = draft.isAlternating, equipment = draft.equipment,
+        isAlternating = draft.isAlternating, equipment = draft.equipment, traits = draft.traits ?: traits,
         userNote = if (draft.note == null) userNote else draft.note.userNote())
-
-    private fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
-        if (before.name != after.name) add(NativeField.NAME)
-        if (before.description != after.description) add(NativeField.DESCRIPTION)
-        if (before.equipment != after.equipment) add(NativeField.EQUIPMENT)
-        if (before.isUnilateral != after.isUnilateral || before.isAlternating != after.isAlternating) add(NativeField.EXECUTION)
-        if (before.muscles != after.muscles) add(NativeField.MUSCLES)
-        // Mudar só um fator não tira a variação do filtro da família.
-        if (before.muscles.groups != after.muscles.groups || before.muscles.primary != after.muscles.primary) add(NativeField.CLASSIFICATION)
-    }
 
     override suspend fun updateUserNote(exerciseId: Long, note: String?) = coordinator.write {
         exerciseDao.updateUserNote(exerciseId, note.userNote())

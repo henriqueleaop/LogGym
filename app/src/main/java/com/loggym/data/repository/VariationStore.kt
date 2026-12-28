@@ -9,6 +9,8 @@ import com.loggym.domain.logic.VariationNames
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.ExerciseChoice
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.NativeField
 import com.loggym.domain.model.VariationDraft
 import com.loggym.domain.model.VariationKey
 
@@ -17,6 +19,18 @@ internal fun String?.userNote(): String? = this?.trim()?.ifEmpty { null }.also {
     require(note == null || note.length <= InputRules.USER_NOTE_MAX_LENGTH) {
         "A observação tem no máximo ${InputRules.USER_NOTE_MAX_LENGTH} caracteres (RF-133)."
     }
+}
+
+/** Campos de um nativo que deixam de seguir o catálogo quando [before] vira [after]. */
+internal fun changes(before: ExerciseEntity, after: ExerciseEntity): Set<NativeField> = buildSet {
+    if (before.name != after.name) add(NativeField.NAME)
+    if (before.description != after.description) add(NativeField.DESCRIPTION)
+    if (before.equipment != after.equipment) add(NativeField.EQUIPMENT)
+    if (before.isUnilateral != after.isUnilateral || before.isAlternating != after.isAlternating) add(NativeField.EXECUTION)
+    if (before.traits != after.traits) add(NativeField.TRAITS)
+    if (before.muscles != after.muscles) add(NativeField.MUSCLES)
+    // Mudar só um fator não tira a variação do filtro da família.
+    if (before.muscles.groups != after.muscles.groups || before.muscles.primary != after.muscles.primary) add(NativeField.CLASSIFICATION)
 }
 
 /**
@@ -33,8 +47,23 @@ internal class VariationStore(private val database: LogGymDatabase) {
             is ExerciseChoice.New -> find(choice.draft.combination)
                 ?: return insert(choice.draft, choice.saveToLibrary)
         }
+        val muscles = (choice as? ExerciseChoice.Existing)?.muscles
+        if (muscles != null) requireActive(muscles, found)
         // Escolher sem salvar não tira da biblioteca o que já estava lá.
-        return if (choice.saveToLibrary && !found.inLibrary) found.copy(inLibrary = true).also { exercises.update(it) } else found
+        val changed = (if (muscles == null) found else found.withMuscles(muscles)).copy(inLibrary = found.inLibrary || choice.saveToLibrary)
+        return changed.also { if (it != found) exercises.update(it) }
+    }
+
+    /** Num nativo, a participação passa a ser da pessoa: atualizar o catálogo não a desfaz. */
+    private fun ExerciseEntity.withMuscles(muscles: MuscleParticipations) = copy(muscleGroups = muscles.factors, primaryGroup = muscles.primary)
+        .let { if (isCustom) it else it.copy(overrides = overrides + changes(this, it)) }
+
+    /** Um grupo arquivado só continua onde já era usado. */
+    private suspend fun requireActive(muscles: MuscleParticipations, existing: ExerciseEntity? = null) {
+        val groups = muscles.groups.filterIsInstance<CustomMuscleGroupId>().filter { it !in existing?.muscleGroups.orEmpty() }
+        if (groups.isEmpty()) return
+        val active = database.muscleGroupDao().getAll().filterNot { it.isArchived }.mapTo(HashSet()) { it.key }
+        require(groups.all { it.key in active }) { "Grupo muscular indisponível" }
     }
 
     suspend fun find(key: VariationKey): ExerciseEntity? = exercises.getByBase(key.baseKey).firstOrNull { it.combination == key }
@@ -55,7 +84,7 @@ internal class VariationStore(private val database: LogGymDatabase) {
         name = uniqueName(native.name), muscleGroups = native.muscles.factors, description = native.description, isCustom = false,
         nativeKey = native.key, trackingType = native.trackingType, isUnilateral = native.isUnilateral, equipment = native.equipment,
         isAlternating = native.isAlternating, primaryGroup = native.primaryGroup, baseKey = native.catalog.parentKey,
-        variationKey = native.catalog.type.key, inLibrary = inLibrary, userNote = note))
+        variationKey = native.catalog.type.key, inLibrary = inLibrary, userNote = note, traits = native.traits))
 
     suspend fun baseName(key: String): String? = NativeExercises.basesByKey[key]?.name ?: exercises.getCustomBase(key)?.name
 
@@ -64,19 +93,18 @@ internal class VariationStore(private val database: LogGymDatabase) {
         val type = draft.type
         require(if (type.key != null) NativeExercises.typeName(draft.baseKey, type.key) != null
             else type.name == null || type.name.isNotEmpty() && type.name == ExerciseNames.clean(type.name)) { "Tipo de variação inválido" }
-        val groups = draft.muscles.groups.filterIsInstance<CustomMuscleGroupId>()
-        if (groups.isNotEmpty()) {
-            val active = database.muscleGroupDao().getAll().filterNot { it.isArchived }.mapTo(HashSet()) { it.key }
-            require(groups.all { it.key in active }) { "Grupo muscular indisponível" }
-        }
-        val native = availableNative(draft.combination)?.takeIf { it.trackingType == draft.trackingType && it.muscles == draft.muscles }
+        requireActive(draft.muscles)
         val note = draft.note.userNote()
-        if (native != null) return insertNative(native, inLibrary, note)
+        // A combinação do catálogo continua nativa mesmo com outra participação, como no cadastro.
+        availableNative(draft.combination)?.takeIf { it.trackingType == draft.trackingType }?.let { native ->
+            val row = insertNative(native, inLibrary, note)
+            return if (row.muscles == draft.muscles) row else row.withMuscles(draft.muscles).also { exercises.update(it) }
+        }
         return save(ExerciseEntity(name = uniqueName(VariationNames.suggest(baseName, draft)), muscleGroups = draft.muscles.factors,
             description = draft.description?.trim()?.ifEmpty { null }, isCustom = true, nativeKey = null, trackingType = draft.trackingType,
             isUnilateral = draft.isUnilateral, equipment = draft.equipment, isAlternating = draft.isAlternating,
             primaryGroup = draft.muscles.primary, baseKey = draft.baseKey, variationKey = type.key,
-            variationName = type.name.takeIf { type.key == null }, inLibrary = inLibrary, userNote = note))
+            variationName = type.name.takeIf { type.key == null }, inLibrary = inLibrary, userNote = note, traits = draft.traits))
     }
 
     private suspend fun save(exercise: ExerciseEntity) = exercise.copy(id = exercises.insert(exercise))

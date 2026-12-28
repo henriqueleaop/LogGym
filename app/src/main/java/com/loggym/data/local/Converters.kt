@@ -44,6 +44,12 @@ class Converters {
     @TypeConverter
     fun keyToMuscleGroup(key: String?): MuscleGroupId? = key?.let(MuscleGroupId::parse)
 
+    @TypeConverter
+    fun traitsToText(traits: com.loggym.domain.model.VariationTraits): String = traits.encode()
+
+    @TypeConverter
+    fun textToTraits(text: String): com.loggym.domain.model.VariationTraits = com.loggym.domain.model.VariationTraits.decode(text)
+
     companion object {
         /** `back=100,biceps=50`, em ordem estável para que a mesma associação gere sempre o mesmo texto. */
         fun encodeFactors(factors: Map<MuscleGroupId, Int>): String =

@@ -4,7 +4,10 @@ import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.VariationTraits
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -56,23 +59,60 @@ class SeedDataTest {
         assertTrue(PlanTemplates.all.flatMap { it.workouts }.flatMap { it.exercises }.none { NativeExercises.byKey.getValue(it.nativeKey).isRetired })
     }
 
-    /** UX-FB-43: a pegada só faz sentido como escolha entre duas ou mais, sem nomes repetidos. */
+    /** UX-FB-43: o apoio só faz sentido como escolha entre dois ou mais, sem nomes repetidos. */
     @Test
-    fun `cada movimento com pegada tem opcoes distintas e um so assunto`() {
+    fun `cada movimento com apoio tem opcoes distintas`() {
+        assertEquals(setOf("abdominal"), NativeExercises.bases.filter { it.details.isNotEmpty() }.map { it.key }.toSet())
         NativeExercises.bases.forEach { base ->
             assertTrue(base.key, base.details.keys.all { NativeExercises.typeName(base.key, it) != null })
             base.details.entries.groupBy { it.value.movement }.forEach { (movement, options) ->
                 assertTrue("${base.name} $movement", options.size > 1)
                 assertEquals("${base.name} $movement", options.size, options.map { it.value.name }.toSet().size)
-                assertEquals("${base.name} $movement", 1, options.map { it.value.kind }.toSet().size)
-                assertEquals("${base.name} $movement", 1, options.flatMap { (type) -> base.common.filter { it.type.id == type }.map { it.trackingType } }.toSet().size.coerceAtLeast(1))
             }
             assertTrue(base.key, base.types.none { it.id !in base.details && base.details.values.any { d -> d.movement == it.name } })
         }
-        // "Tradicional" não diz qual é a pegada.
-        assertTrue(NativeExercises.bases.none { base -> base.details.values.any { it.name == "Tradicional" } })
-        assertEquals(setOf("Pronada", "Aberta", "Triângulo", "Supinada", "Neutra"),
-            NativeExercises.basesByKey.getValue("puxada_vertical").details.values.map { it.name }.toSet())
+    }
+
+    /** UX-FB-48: um tipo da v8 que dizia a pegada tem um só destino, e nenhum destino junta dois tipos. */
+    @Test
+    fun `caracteristicas saem do tipo sem unir variacoes nem mudar chaves publicadas`() {
+        val moved = NativeExercises.traitsOfOldTypes
+        assertEquals(42, moved.size)
+        assertEquals(moved.size, moved.entries.map { Triple(it.key.baseKey, it.value.first, it.value.second) }.toSet().size)
+        assertEquals("baixa" to VariationTraits.of(VariationTrait.SUPINATED), moved[NativeExercise.Placement("remada", "baixa_supinada")])
+        NativeExercises.all.filter { it.typeBeforeTraits != null }.forEach { native ->
+            assertEquals(native.key, native.catalog.type.key to native.traits, moved[NativeExercise.Placement(native.catalog.parentKey, native.typeBeforeTraits!!)])
+            assertEquals(native.key, native.typeBeforeTraits, native.asOf(8).catalog.type.key)
+            assertEquals("Mudou de pai e de tipo: a conversão não saberia em que ordem", null, native.beforeRegroup)
+        }
+        // O pai e o tipo de quem não dizia característica continuam os mesmos.
+        assertTrue(NativeExercises.all.filter { it.typeBeforeTraits == null }.all { it.asOf(8).catalog == it.catalog })
+        // Uma opção que a tela esconde ou que o equipamento não tem nunca está no catálogo.
+        NativeExercises.available.forEach { native ->
+            val info = NativeExercises.basesByKey.getValue(native.catalog.parentKey).typeInfo.getValue(native.catalog.type.key!!)
+            assertTrue(native.key, native.traits.all.none { it.kind in info.impliedKinds || it in info.otherTypes || !it.kind.fits(native.equipment) })
+        }
+    }
+
+    /** UX-FB-47: título curto e detalhes juntos identificam a variação; nada do nome completo se perde. */
+    @Test
+    fun `titulo curto e unico por tipo e cabe em duas linhas`() {
+        // Contra as retiradas, que ainda podem estar em uso, basta que o título e os detalhes juntos difiram.
+        assertEquals(NativeExercises.all.size, NativeExercises.all.map { it.combination.copy(baseKey = "", typeId = ExerciseNames.comparisonKey(it.catalog.title)) }.toSet().size)
+        val titles = NativeExercises.available.groupBy { ExerciseNames.comparisonKey(it.catalog.title) }
+        titles.forEach { (title, natives) -> assertEquals(title, 1, natives.map { it.catalog.parentKey to it.catalog.type.key }.toSet().size) }
+        val longest = NativeExercises.available.maxBy { it.catalog.title.length }.catalog.title
+        assertTrue(longest, longest.length <= 45)
+        fun title(key: String) = NativeExercises.byKey.getValue(key).catalog.title
+        assertEquals(listOf("Remada cavalinho com apoio de peito", "Puxada frontal", "Barra fixa", "Tríceps na polia", "Leg press 45°"),
+            listOf("remada_cavalinho_com_apoio_de_peito", "puxada_frontal_supinada", "barra_fixa", "triceps_corda", "leg_press").map(::title))
+        // Pegada, pegador ou altura no nome completo aparecem na linha de detalhes ou no próprio título.
+        val hints = mapOf("supinad" to VariationTrait.SUPINATED, "neutra" to VariationTrait.NEUTRAL, "pegada aberta" to VariationTrait.WIDE, "pegada fechada" to VariationTrait.NARROW,
+            "corda" to VariationTrait.ROPE, "barra V" to VariationTrait.V_BAR, "triângulo" to VariationTrait.TRIANGLE, "polia alta" to VariationTrait.PULLEY_HIGH,
+            "polia média" to VariationTrait.PULLEY_MID, "polia baixa" to VariationTrait.PULLEY_LOW)
+        NativeExercises.available.forEach { native -> hints.forEach { (words, trait) ->
+            if (words in native.name) assertTrue("${native.name}: $words", trait in native.traits || words in native.catalog.title)
+        } }
     }
 
     /** UX-FB-30: a combinação identifica a variação; tudo o que é oferecido precisa ser alcançável pelos seletores. */
@@ -99,7 +139,7 @@ class SeedDataTest {
     fun `subgrupos mantem a conta de cada grupo principal`() {
         val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
         fun roots(native: NativeExercise) = native.muscles.groups.map(hierarchy::rootOf).toSet().associateWith { hierarchy.contribution(native.muscles, it) }
-        NativeExercises.all.forEach { native ->
+        NativeExercises.all.map { it.asOf(9) }.forEach { native ->
             assertEquals(native.key, roots(native.asOf(6)), roots(native))
             assertEquals(native.key, hierarchy.rootOf(native.asOf(6).primaryGroup), hierarchy.rootOf(native.primaryGroup))
             // Marca-se o grupo ou os subgrupos dele, nunca os dois.
@@ -107,6 +147,48 @@ class SeedDataTest {
         }
         // Nenhum subgrupo fica sem exercício que o trabalhe.
         assertEquals(emptySet<MuscleGroup>(), MuscleGroup.entries.filter { it.parent != null }.toSet() - NativeExercises.available.flatMap { it.muscles.groups }.toSet())
+    }
+
+    /** UX-FB-50: o que tem evidência direta fica preso aqui; o motivo de cada linha está na decisão. */
+    @Test
+    fun `participacao segue os criterios da revisao por evidencia`() {
+        fun factors(key: String) = NativeExercises.byKey.getValue(key).muscles.let { muscles -> muscles.primary to muscles.factors.mapKeys { (it.key as MuscleGroup).name } }
+        val squat = factors("agachamento_livre")
+        assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 100, "ADDUCTORS" to 50), squat)
+        assertEquals(MuscleGroup.LOWER_BACK to mapOf("LOWER_BACK" to 100, "GLUTE_MAX" to 100, "HAMSTRINGS" to 50, "VASTI" to 50), factors("levantamento_terra"))
+        assertEquals(MuscleGroup.CHEST_MID_LOWER to mapOf("CHEST_MID_LOWER" to 100, "TRICEPS_LATERAL_MEDIAL" to 100, "FRONT_DELTS" to 50), factors("paralelas"))
+        val offered = NativeExercises.available
+        fun of(base: String) = offered.filter { it.catalog.parentKey == base }
+        // Sentada, a panturrilha não faz o gastrocnêmio crescer; em pé, os dois crescem.
+        of("panturrilha").forEach { native ->
+            val seated = "sentada" in native.name
+            assertEquals(native.name, if (seated) null else 100, native.muscles.factors[MuscleGroup.GASTROCNEMIUS]); assertEquals(native.name, 100, native.muscles.factors[MuscleGroup.SOLEUS])
+        }
+        assertTrue(of("elevacao_pelvica").all { it.muscles.factors == mapOf(MuscleGroup.GLUTE_MAX to 100) })
+        assertTrue(of("remada").all { MuscleGroup.TRAPS_MID_LOWER in it.muscles.factors && MuscleGroup.REAR_DELTS in it.muscles.factors })
+        // O reto femoral quase não cresce quando quadril e joelho estendem juntos: só conta onde o quadril fica parado.
+        listOf("leg_press", "agachamento_bulgaro", "afundo_e_passada", "subida_no_banco").flatMap(::of).forEach { assertNull(it.name, it.muscles.factors[MuscleGroup.RECTUS_FEMORIS]) }
+        assertTrue(of("extensao_de_joelhos").all { it.muscles.factors[MuscleGroup.RECTUS_FEMORIS] == 100 })
+        assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 50, "ADDUCTORS" to 50), factors("leg_press"))
+        // Cotovelo aberto leva o trabalho do dorsal para o meio das costas; junto ao corpo, o contrário.
+        fun row(key: String) = factors(key).second.let { listOf(it["LATS"], it["UPPER_BACK"], it["TRAPS_MID_LOWER"]) }
+        listOf("remada_sentada_na_maquina_com_pegada_aberta", "remada_baixa_com_pegada_aberta_na_polia", "remada_cavalinho_com_apoio_de_peito").forEach { assertEquals(it, listOf(50, 100, 100), row(it)) }
+        listOf("remada_curvada", "remada_sentada_na_maquina").forEach { assertEquals(it, listOf(100, 100, 50), row(it)) }
+        listOf("remada_baixa", "remada_unilateral", "remada_sentada_na_maquina_com_pegada_neutra").forEach { assertEquals(it, listOf(100, 50, 50), row(it)) }
+        of("remada").filter { com.loggym.domain.model.VariationTrait.WIDE in it.traits }.forEach { assertEquals(it.name, 50, it.muscles.factors[MuscleGroup.LATS]) }
+        // Nenhum estudo separa as cabeças do bíceps por tipo de rosca: ou as duas valem 1, ou as duas 0,5.
+        of("rosca_de_biceps").forEach { assertEquals(it.name, it.muscles.factors[MuscleGroup.BICEPS_LONG], it.muscles.factors[MuscleGroup.BICEPS_SHORT]) }
+        // O mesmo movimento com ou sem carga trabalha os mesmos músculos.
+        listOf("paralelas" to "mergulho_nas_paralelas_com_carga", "prancha" to "prancha_com_anilha").forEach { (free, loaded) -> assertEquals(free, factors(free), factors(loaded)) }
+        // Só 1 e 0,5: não há estudo que sustente valores mais finos.
+        assertEquals(setOf(100, 50), offered.flatMap { it.muscles.factors.values }.toSet())
+        // A revisão muda só a participação, e só do que é oferecido.
+        val changed = NativeExercises.all.filter { it.muscles != it.asOf(9).muscles }
+        val corrected = NativeExercises.all.filter { it.muscles != it.asOf(10).muscles }
+        assertEquals(72, corrected.size); assertTrue(corrected.none { it.isRetired })
+        assertEquals(163, changed.size); assertTrue(changed.none { it.isRetired })
+        NativeExercises.all.forEach { native -> val old = native.asOf(9)
+            assertEquals(native, old.copy(muscleGroups = native.muscleGroups, fullGroups = native.fullGroups)) }
     }
 
     /** O volume dos treinos já feitos depende do equipamento e da execução: nem a v6 nem a v7 mudam o que cada um conta. */
@@ -257,7 +339,7 @@ class SeedDataTest {
     @Test
     fun `subgrupos somam no grupo o mesmo que a classificacao publicada`() {
         val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
-        NativeExercises.available.filter { it.published != null }.forEach { native ->
+        NativeExercises.available.filter { it.published != null }.map { it.asOf(9) }.forEach { native ->
             val old = native.asOf(4)
             com.loggym.domain.model.MuscleGroup.roots.forEach { root ->
                 assertEquals("${native.name}/$root", old.muscles.factors[root] ?: 0, hierarchy.contribution(native.muscles, root) ?: 0)

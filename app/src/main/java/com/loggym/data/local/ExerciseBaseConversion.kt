@@ -1,12 +1,14 @@
 package com.loggym.data.local
 
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.loggym.data.seed.NativeExercise
 import com.loggym.data.seed.NativeExercises
 import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.model.CustomExerciseBaseKey
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
 import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.VariationTraits
 import com.loggym.domain.model.VariationType
 
 /**
@@ -67,6 +69,26 @@ object ExerciseBaseConversion {
         if (left.isEmpty()) db.execSQL("DELETE FROM exercise_base_notes WHERE base_key = ?", arrayOf<Any?>(base))
     }
 
+    /**
+     * UX-FB-48: "Remada baixa supinada" era um tipo; agora é o tipo Baixa com a pegada Supinada. Só vale para dados anteriores às
+     * características, por isso não faz parte da sincronização: depois dela, "Baixa" sem pegada quer dizer não informada.
+     * Um nativo recebe o que o catálogo diz dele; uma variação criada pela pessoa, o que o tipo antigo dizia. Nada é unido.
+     */
+    fun separateTraits(db: SupportSQLiteDatabase) {
+        val custom = db.query("SELECT id, base_key, variation_key FROM exercises WHERE is_custom = 1 AND variation_key IS NOT NULL").use { c ->
+            buildList { while (c.moveToNext()) NativeExercises.traitsOfOldTypes[NativeExercise.Placement(c.getString(1), c.getString(2))]?.let { add(c.getLong(0) to it) } }
+        }
+        custom.forEach { (id, now) -> db.execSQL("UPDATE exercises SET variation_key = ?, traits = ? WHERE id = ?", arrayOf<Any?>(now.first, now.second.encode(), id)) }
+        val native = db.query("SELECT id, native_key FROM exercises WHERE is_custom = 0").use { c ->
+            buildList { while (c.moveToNext()) NativeExercises.byKey[if (c.isNull(1)) null else c.getString(1)]?.takeIf { !it.traits.isEmpty }?.let { add(c.getLong(0) to it) } }
+        }
+        native.forEach { (id, now) ->
+            db.execSQL("UPDATE exercises SET traits = ? WHERE id = ?", arrayOf<Any?>(now.traits.encode(), id))
+            // Os demais podem ainda estar no pai antigo, à espera de [regroup]: o tipo novo não existe nele.
+            if (now.typeBeforeTraits != null) db.execSQL("UPDATE exercises SET variation_key = ? WHERE id = ?", arrayOf<Any?>(now.catalog.type.key, id))
+        }
+    }
+
     private class Combined(val id: Long, val name: String, val key: VariationKey, val isOriginal: Boolean)
 
     /**
@@ -74,10 +96,10 @@ object ExerciseBaseConversion {
      * outro passa a ter o próprio nome como tipo: os dois históricos continuam separados e a combinação deixa de repetir.
      */
     fun separateRepeated(db: SupportSQLiteDatabase) {
-        val rows = db.query("SELECT id, name, base_key, variation_key, variation_name, equipment, is_unilateral, is_alternating, is_custom, overrides FROM exercises ORDER BY id").use { c ->
+        val rows = db.query("SELECT id, name, base_key, variation_key, variation_name, equipment, is_unilateral, is_alternating, is_custom, overrides, traits FROM exercises ORDER BY id").use { c ->
             fun text(i: Int) = if (c.isNull(i)) null else c.getString(i)
             buildList { while (c.moveToNext()) add(Combined(c.getLong(0), c.getString(1), VariationKey(c.getString(2),
-                VariationType(text(3), text(4)).id, Equipment.fromKey(text(5)), c.getInt(6) != 0, c.getInt(7) != 0),
+                VariationType(text(3), text(4)).id, Equipment.fromKey(text(5)), c.getInt(6) != 0, c.getInt(7) != 0, VariationTraits.decode(c.getString(10))),
                 isOriginal = c.getInt(8) == 0 && c.getString(9).isEmpty())) }
         }
         val taken = rows.mapTo(HashSet()) { it.key }

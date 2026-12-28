@@ -179,7 +179,7 @@ private fun ContributorsSection(series: SetsSeries, title: Int, rows: List<Muscl
                 .then(if (id != null) Modifier.clickable(role = Role.Button) { onOpen(id, row.name) } else Modifier)
                 .padding(vertical = LogGymSpacing.small).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(row.name, style = MaterialTheme.typography.bodyLarge)
+                    com.loggym.ui.components.ExerciseTitle(row.name, row.exerciseId, style = MaterialTheme.typography.bodyLarge)
                     val sets = pluralStringResource(R.plurals.history_sets, row.setCount, row.setCount)
                     // Com participação total, séries feitas e contadas são o mesmo número.
                     Hint(if (row.factor == FULL_PARTICIPATION) sets else stringResource(R.string.muscles_contributor_factor, sets, MuscleFactors.format(row.factor)))

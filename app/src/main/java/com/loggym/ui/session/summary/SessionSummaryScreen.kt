@@ -171,7 +171,7 @@ private fun Records(records: List<ExerciseRecord>) = Column(Modifier.testTag("su
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Filled.Star, null)
                 Column(Modifier.weight(1f)) {
-                    Text(record.name, style = MaterialTheme.typography.titleSmall)
+                    com.loggym.ui.components.ExerciseTitle(record.name, record.exerciseId, style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
                         Text(record.change(), style = MaterialTheme.typography.bodyLarge)
                         record.gain()?.let { Text(it, style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterVertically)) }
@@ -211,7 +211,7 @@ private fun Exercises(exercises: List<ExerciseEvolution>) = Column(Modifier.test
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {}.testTag("summary-exercise-$index"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(exercise.name, style = MaterialTheme.typography.bodyLarge)
+                com.loggym.ui.components.ExerciseTitle(exercise.name, exercise.exerciseId, style = MaterialTheme.typography.bodyLarge)
                 if (exercise.mark != null || exercise.seconds != null) Text(recordValue(exercise.mark, exercise.seconds), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

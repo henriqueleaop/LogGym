@@ -1,224 +1,196 @@
-base_key	key	name	movement	detail_kind	detail
-supino	reto	Reto	Reto	GRIP	Pronada
-supino	inclinado	Inclinado	Inclinado	GRIP	Pronada
-supino	inclinado_pegada_neutra	Inclinado pegada neutra	Inclinado	GRIP	Neutra
-supino	declinado	Declinado			
-supino	vertical	Vertical	Vertical	GRIP	Pronada
-supino	vertical_pegada_neutra	Vertical pegada neutra	Vertical	GRIP	Neutra
-supino	convergente	Convergente			
-supino	pegada_fechada	Pegada fechada	Reto	GRIP	Fechada
-supino	pegada_neutra	Pegada neutra	Reto	GRIP	Neutra
-crucifixo	reto	Reto			
-crucifixo	inclinado	Inclinado			
-crucifixo	declinado	Declinado			
-crucifixo	crossover	Crossover	Crossover	PULLEY	Alta
-crucifixo	crossover_polia_baixa	Crossover polia baixa	Crossover	PULLEY	Baixa
-crucifixo	crossover_polia_media	Crossover polia média	Crossover	PULLEY	Média
-flexao_de_bracos	tradicional	Tradicional			
-flexao_de_bracos	joelhos_apoiados	Joelhos apoiados			
-flexao_de_bracos	inclinada	Inclinada			
-flexao_de_bracos	declinada	Declinada			
-flexao_de_bracos	diamante	Diamante			
-flexao_de_bracos	maos_afastadas	Mãos afastadas			
-mergulho	paralelas	Paralelas			
-mergulho	banco	Banco			
-mergulho	maquina	Máquina			
-pullover	tradicional	Tradicional			
-pullover	bracos_estendidos	Braços estendidos	Braços estendidos	GRIP	Barra reta
-pullover	bracos_estendidos_com_corda	Braços estendidos com corda	Braços estendidos	GRIP	Corda
-puxada_vertical	frontal	Frontal	Frontal	GRIP	Pronada
-puxada_vertical	pegada_aberta	Pegada aberta	Frontal	GRIP	Aberta
-puxada_vertical	triangulo	Triângulo	Frontal	GRIP	Triângulo
-puxada_vertical	supinada	Supinada	Frontal	GRIP	Supinada
-puxada_vertical	pegada_neutra	Pegada neutra	Frontal	GRIP	Neutra
-puxada_vertical	atras	Por trás da cabeça			
-barra_fixa	pronada	Pronada	Tradicional	GRIP	Pronada
-barra_fixa	supinada	Supinada	Tradicional	GRIP	Supinada
-barra_fixa	pegada_neutra	Pegada neutra	Tradicional	GRIP	Neutra
-barra_fixa	pegada_aberta	Pegada aberta	Tradicional	GRIP	Aberta
-remada	curvada	Curvada	Curvada	GRIP	Pronada
-remada	curvada_supinada	Curvada supinada	Curvada	GRIP	Supinada
-remada	baixa	Baixa	Baixa	GRIP	Triângulo
-remada	baixa_pegada_aberta	Baixa pegada aberta	Baixa	GRIP	Aberta
-remada	baixa_supinada	Baixa supinada	Baixa	GRIP	Supinada
-remada	serrote	Serrote			
-remada	cavalinho	Cavalinho			
-remada	cavalinho_com_apoio	Cavalinho com apoio			
-remada	apoiada_no_banco	Apoiada no banco			
-remada	sentada	Sentada	Sentada	GRIP	Pronada
-remada	sentada_pegada_neutra	Sentada pegada neutra	Sentada	GRIP	Neutra
-remada	sentada_pegada_aberta	Sentada pegada aberta	Sentada	GRIP	Aberta
-remada	alta_costas	Alta (costas)			
-remada	pendlay	Pendlay			
-remada	invertida	Invertida			
-encolhimento	tradicional	Tradicional			
-extensao_lombar	banco_romano	Banco romano			
-extensao_lombar	maquina	Máquina			
-desenvolvimento	sentado	Sentado	Sentado	GRIP	Pronada
-desenvolvimento	em_pe_militar	Em pé (militar)			
-desenvolvimento	pegada_neutra	Pegada neutra	Sentado	GRIP	Neutra
-desenvolvimento	arnold	Arnold			
-elevacao_lateral	em_pe	Em pé			
-elevacao_lateral	sentada	Sentada			
-elevacao_lateral	por_tras_do_corpo	Por trás do corpo			
-elevacao_frontal	tradicional	Tradicional			
-crucifixo_inverso	curvado	Curvado			
-crucifixo_inverso	apoiado_no_banco	Apoiado no banco			
-crucifixo_inverso	em_pe	Em pé			
-crucifixo_inverso	sentado	Sentado			
-face_pull	tradicional	Tradicional			
-remada_alta_para_ombros	tradicional	Tradicional			
-rotacao_de_ombro	externa	Externa			
-rotacao_de_ombro	interna	Interna			
-rotacao_de_ombro	externa_deitado	Externa deitado			
-rotacao_de_ombro	externa_a_90	Externa a 90°			
-rosca_de_biceps	direta	Direta			
-rosca_de_biceps	martelo	Martelo			
-rosca_de_biceps	inclinada	Inclinada			
-rosca_de_biceps	scott	Scott	Scott	GRIP	Supinada
-rosca_de_biceps	martelo_scott	Martelo Scott	Scott	GRIP	Neutra (martelo)
-rosca_de_biceps	concentrada	Concentrada			
-rosca_de_biceps	spider	Spider			
-rosca_de_biceps	inversa	Inversa			
-rosca_de_biceps	bayesian	Bayesian			
-rosca_de_biceps	polia_alta	Polia alta			
-extensao_de_triceps	polia	Polia	Polia	GRIP	Barra reta
-extensao_de_triceps	corda	Corda	Polia	GRIP	Corda
-extensao_de_triceps	barra_v	Barra V	Polia	GRIP	Barra V
-extensao_de_triceps	supinado	Supinado	Polia	GRIP	Supinada
-extensao_de_triceps	cruzado	Cruzado			
-extensao_de_triceps	frances	Francês			
-extensao_de_triceps	testa	Testa			
-extensao_de_triceps	coice	Coice			
-extensao_de_triceps	maquina	Máquina			
-punho_e_antebraco	rosca_de_punho	Rosca de punho			
-punho_e_antebraco	extensao_de_punho	Extensão de punho			
-agachamento	livre	Livre			
-agachamento	frontal	Frontal			
-agachamento	hack	Hack			
-agachamento	hack_invertido	Hack invertido			
-agachamento	sumo	Sumô			
-agachamento	goblet	Goblet			
-agachamento	na_caixa	Na caixa			
-agachamento	belt_squat	Belt squat			
-agachamento	pendulo	Pêndulo			
-agachamento	v_squat	V-squat			
-agachamento	sissy	Sissy			
-agachamento	isometrico_na_parede	Isométrico na parede			
-agachamento_bulgaro	tradicional	Tradicional			
-afundo_e_passada	tradicional	Tradicional			
-afundo_e_passada	estatico	Estático			
-afundo_e_passada	frontal	Frontal			
-afundo_e_passada	reverso	Reverso			
-afundo_e_passada	passada	Passada			
-afundo_e_passada	lateral	Lateral			
-afundo_e_passada	cruzado	Cruzado			
-subida_no_banco	tradicional	Tradicional			
-leg_press	45	45°	45°	FEET	Centralizados
-leg_press	45_pes_afastados	45° pés afastados	45°	FEET	Afastados
-leg_press	45_pes_proximos	45° pés próximos	45°	FEET	Próximos
-leg_press	45_pes_altos	45° pés altos	45°	FEET	Altos
-leg_press	45_pes_baixos	45° pés baixos	45°	FEET	Baixos
-leg_press	horizontal	Horizontal			
-extensao_de_joelhos	tradicional	Tradicional			
-flexao_de_joelhos	mesa_deitada	Mesa (deitada)			
-flexao_de_joelhos	cadeira_sentada	Cadeira (sentada)			
-flexao_de_joelhos	em_pe	Em pé			
-flexao_de_joelhos	nordica	Nórdica			
-levantamento_terra	convencional	Convencional			
-levantamento_terra	stiff	Stiff			
-levantamento_terra	romeno	Romeno			
-levantamento_terra	sumo	Sumô			
-levantamento_terra	trap_bar	Trap bar			
-levantamento_terra	parcial_no_rack	Parcial no rack			
-levantamento_terra	good_morning	Good morning			
-elevacao_pelvica	no_banco	No banco			
-elevacao_pelvica	ponte_no_solo	Ponte no solo			
-extensao_de_quadril	em_pe	Em pé			
-extensao_de_quadril	quatro_apoios	Quatro apoios			
-extensao_de_quadril	perna_estendida	Perna estendida			
-abducao_de_quadril	cadeira_abdutora	Cadeira abdutora			
-abducao_de_quadril	cadeira_tronco_inclinado	Cadeira, tronco inclinado			
-abducao_de_quadril	em_pe	Em pé			
-abducao_de_quadril	deitada	Deitada			
-abducao_de_quadril	sentada	Sentada			
-aducao_de_quadril	cadeira_adutora	Cadeira adutora			
-aducao_de_quadril	em_pe	Em pé			
-aducao_de_quadril	deitada	Deitada			
-panturrilha	em_pe	Em pé			
-panturrilha	sentada	Sentada			
-panturrilha	leg_press_45	Leg press 45°			
-panturrilha	leg_press_horizontal	Leg press horizontal			
-panturrilha	hack	Hack			
-panturrilha	no_degrau	No degrau			
-dorsiflexao_de_tornozelo	na_parede	Na parede			
-dorsiflexao_de_tornozelo	maquina	Máquina			
-abdominal	crunch	Supra (crunch)			
-abdominal	completo	Completo			
-abdominal	remador	Remador			
-abdominal	banco_declinado	Banco declinado			
-abdominal	reverso	Infra (reverso)			
-abdominal	pernas_no_solo	Elevação de pernas, solo	Elevação de pernas	SUPPORT	Solo
-abdominal	pernas_na_barra_fixa	Elevação de pernas, barra fixa	Elevação de pernas	SUPPORT	Barra fixa
-abdominal	joelhos_na_barra_fixa	Elevação de joelhos, barra fixa	Elevação de joelhos	SUPPORT	Barra fixa
-abdominal	pernas_na_cadeira_romana	Elevação de pernas, cadeira romana	Elevação de pernas	SUPPORT	Cadeira romana
-abdominal	joelhos_na_cadeira_romana	Elevação de joelhos, cadeira romana	Elevação de joelhos	SUPPORT	Cadeira romana
-abdominal	obliquo	Oblíquo			
-abdominal	bicicleta	Bicicleta			
-abdominal	russian_twist	Russian twist			
-abdominal	rotacao_de_tronco	Rotação de tronco			
-abdominal	rotacao_diagonal	Rotação diagonal			
-abdominal	flexao_lateral	Flexão lateral			
-abdominal	prancha	Prancha			
-abdominal	prancha_lateral	Prancha lateral			
-abdominal	com_roda	Com roda			
-abdominal	pallof_press	Pallof press			
-abdominal	toque_nos_calcanhares	Toque nos calcanhares			
-abdominal	flexao_lateral_no_banco_romano	Flexão lateral no banco romano			
-abdominal	pernas_estendidas_no_solo	Elevação de pernas estendidas, solo			
-abdominal	pernas_no_banco	Elevação de pernas, banco	Elevação de pernas	SUPPORT	Banco
-abdominal	pernas_no_banco_declinado	Elevação de pernas, banco declinado	Elevação de pernas	SUPPORT	Banco declinado
-abdominal	rotacao_diagonal_polia_baixa	Rotação diagonal, polia baixa			
-abdominal	prancha_alta	Prancha alta			
-abdominal	prancha_joelhos_apoiados	Prancha com joelhos apoiados			
-abdominal	prancha_lateral_joelho_apoiado	Prancha lateral, joelho apoiado			
-abdominal	prancha_lateral_com_elevacao	Prancha lateral com elevação			
-abdominal	dead_bug	Dead bug			
-abdominal	na_polia	Na polia			
-abdominal_lateral	no_solo	No solo			
-abdominal_lateral	bicicleta	Bicicleta			
-abdominal_lateral	toque_nos_calcanhares	Toque nos calcanhares			
-abdominal_lateral	flexao_lateral	Flexão lateral			
-abdominal_lateral	banco_romano	Banco romano			
-elevacao_de_pernas	no_solo	No solo			
-elevacao_de_pernas	pernas_estendidas_no_solo	Pernas estendidas no solo			
-elevacao_de_pernas	barra_fixa	Barra fixa			
-elevacao_de_pernas	joelhos_na_barra_fixa	Joelhos na barra fixa			
-elevacao_de_pernas	cadeira_romana	Cadeira romana			
-elevacao_de_pernas	joelhos_na_cadeira_romana	Joelhos na cadeira romana			
-elevacao_de_pernas	no_banco	No banco			
-elevacao_de_pernas	banco_declinado	Banco declinado			
-elevacao_de_pernas	abdominal_reverso	Abdominal reverso			
-rotacao_de_tronco	russian_twist	Russian twist			
-rotacao_de_tronco	diagonal_polia_alta	Diagonal, polia alta			
-rotacao_de_tronco	diagonal_polia_baixa	Diagonal, polia baixa			
-rotacao_de_tronco	horizontal	Horizontal			
-rotacao_de_tronco	maquina	Máquina			
-prancha	tradicional	Tradicional			
-prancha	alta	Alta			
-prancha	joelhos_apoiados	Joelhos apoiados			
-prancha	lateral	Lateral			
-prancha	lateral_joelho_apoiado	Lateral, joelho apoiado			
-prancha	lateral_com_elevacao	Lateral com elevação			
-dead_bug	tradicional	Tradicional			
-pallof_press	tradicional	Tradicional			
-antiextensao_de_tronco	tradicional	Tradicional			
-esteira	caminhada	Caminhada			
-esteira	corrida	Corrida			
-esteira	caminhada_inclinada	Caminhada inclinada			
-bicicleta	ergometrica	Ergométrica			
-bicicleta	air_bike	Air bike			
-eliptico	tradicional	Tradicional			
-escada_ergometrica	tradicional	Tradicional			
-remo_ergometrico	tradicional	Tradicional			
-pular_corda	tradicional	Tradicional			
+base_key	key	name	movement	detail_kind	detail	title	hidden_traits
+supino	reto	Reto					position
+supino	inclinado	Inclinado					position
+supino	declinado	Declinado					position
+supino	vertical	Vertical					position
+supino	convergente	Convergente					
+crucifixo	reto	Reto					
+crucifixo	inclinado	Inclinado					position
+crucifixo	declinado	Declinado					position
+crucifixo	crossover	Crossover				Crossover	
+flexao_de_bracos	tradicional	Tradicional					
+flexao_de_bracos	joelhos_apoiados	Joelhos apoiados				Flexão com joelhos apoiados	
+flexao_de_bracos	inclinada	Inclinada					
+flexao_de_bracos	declinada	Declinada					
+flexao_de_bracos	diamante	Diamante				Flexão diamante	
+flexao_de_bracos	maos_afastadas	Mãos afastadas				Flexão com mãos afastadas	
+mergulho	paralelas	Paralelas				Mergulho nas paralelas	
+mergulho	banco	Banco				Mergulho no banco	
+mergulho	maquina	Máquina				Mergulho na máquina	
+pullover	tradicional	Tradicional					
+pullover	bracos_estendidos	Braços estendidos				Pulldown com braços estendidos	
+puxada_vertical	frontal	Frontal					
+puxada_vertical	atras	Por trás da cabeça					
+barra_fixa	tradicional	Tradicional					
+remada	curvada	Curvada					position
+remada	baixa	Baixa					position
+remada	serrote	Serrote					
+remada	cavalinho	Cavalinho					
+remada	cavalinho_com_apoio	Cavalinho com apoio				Remada cavalinho com apoio de peito	position
+remada	apoiada_no_banco	Apoiada no banco					position
+remada	sentada	Sentada					position
+remada	alta_costas	Alta (costas)				Remada alta para costas	
+remada	pendlay	Pendlay				Remada Pendlay	position
+remada	invertida	Invertida					position
+encolhimento	tradicional	Tradicional					
+extensao_lombar	banco_romano	Banco romano				Extensão lombar no banco	
+extensao_lombar	maquina	Máquina				Extensão lombar na máquina	
+desenvolvimento	sentado	Sentado					position
+desenvolvimento	em_pe_militar	Em pé (militar)				Desenvolvimento militar	position
+desenvolvimento	arnold	Arnold				Desenvolvimento Arnold	
+elevacao_lateral	em_pe	Em pé				Elevação lateral	position
+elevacao_lateral	sentada	Sentada					position
+elevacao_lateral	por_tras_do_corpo	Por trás do corpo					
+elevacao_frontal	tradicional	Tradicional					
+crucifixo_inverso	curvado	Curvado					position
+crucifixo_inverso	apoiado_no_banco	Apoiado no banco					position
+crucifixo_inverso	em_pe	Em pé					position
+crucifixo_inverso	sentado	Sentado					position
+face_pull	tradicional	Tradicional					
+remada_alta_para_ombros	tradicional	Tradicional					
+rotacao_de_ombro	externa	Externa				Rotação externa de ombro	
+rotacao_de_ombro	interna	Interna				Rotação interna de ombro	
+rotacao_de_ombro	externa_deitado	Externa deitado				Rotação externa de ombro deitado	position
+rotacao_de_ombro	externa_a_90	Externa a 90°				Rotação externa de ombro a 90°	
+rosca_de_biceps	direta	Direta					grip=neutral,grip=pronated
+rosca_de_biceps	martelo	Martelo					grip
+rosca_de_biceps	inclinada	Inclinada					position
+rosca_de_biceps	scott	Scott				Rosca Scott	position
+rosca_de_biceps	concentrada	Concentrada					position
+rosca_de_biceps	spider	Spider					position
+rosca_de_biceps	inversa	Inversa					grip
+rosca_de_biceps	bayesian	Bayesian				Rosca Bayesian	position
+rosca_de_biceps	polia_alta	Polia alta				Rosca na polia alta	pulley
+extensao_de_triceps	polia	Polia				Tríceps na polia	
+extensao_de_triceps	cruzado	Cruzado					
+extensao_de_triceps	frances	Francês					
+extensao_de_triceps	testa	Testa					position
+extensao_de_triceps	coice	Coice					
+extensao_de_triceps	maquina	Máquina				Tríceps na máquina	
+punho_e_antebraco	rosca_de_punho	Rosca de punho				Rosca de punho	
+punho_e_antebraco	extensao_de_punho	Extensão de punho				Extensão de punho	
+agachamento	livre	Livre					
+agachamento	frontal	Frontal					
+agachamento	hack	Hack				Agachamento no hack	
+agachamento	hack_invertido	Hack invertido				Agachamento no hack invertido	
+agachamento	sumo	Sumô					feet
+agachamento	goblet	Goblet					
+agachamento	na_caixa	Na caixa					
+agachamento	belt_squat	Belt squat				Belt squat	
+agachamento	pendulo	Pêndulo					
+agachamento	v_squat	V-squat				Agachamento V-squat	
+agachamento	sissy	Sissy				Sissy squat	
+agachamento	isometrico_na_parede	Isométrico na parede					
+agachamento_bulgaro	tradicional	Tradicional					
+afundo_e_passada	tradicional	Tradicional					
+afundo_e_passada	estatico	Estático					
+afundo_e_passada	frontal	Frontal					
+afundo_e_passada	reverso	Reverso					
+afundo_e_passada	passada	Passada				Passada	
+afundo_e_passada	lateral	Lateral					
+afundo_e_passada	cruzado	Cruzado					
+subida_no_banco	tradicional	Tradicional					
+leg_press	45	45°					
+leg_press	horizontal	Horizontal					
+extensao_de_joelhos	tradicional	Tradicional					
+flexao_de_joelhos	mesa_deitada	Mesa (deitada)				Mesa flexora	position
+flexao_de_joelhos	cadeira_sentada	Cadeira (sentada)				Cadeira flexora	position
+flexao_de_joelhos	em_pe	Em pé					position
+flexao_de_joelhos	nordica	Nórdica				Flexão nórdica	
+levantamento_terra	convencional	Convencional				Levantamento terra	
+levantamento_terra	stiff	Stiff				Stiff	
+levantamento_terra	romeno	Romeno					
+levantamento_terra	sumo	Sumô					feet
+levantamento_terra	trap_bar	Trap bar				Levantamento terra com trap bar	
+levantamento_terra	parcial_no_rack	Parcial no rack					
+levantamento_terra	good_morning	Good morning				Good morning	
+elevacao_pelvica	no_banco	No banco				Elevação pélvica	
+elevacao_pelvica	ponte_no_solo	Ponte no solo				Ponte de glúteos	
+extensao_de_quadril	em_pe	Em pé					position
+extensao_de_quadril	quatro_apoios	Quatro apoios				Glúteo quatro apoios	position
+extensao_de_quadril	perna_estendida	Perna estendida				Glúteo com perna estendida	
+abducao_de_quadril	cadeira_abdutora	Cadeira abdutora				Cadeira abdutora	position
+abducao_de_quadril	cadeira_tronco_inclinado	Cadeira, tronco inclinado				Cadeira abdutora com tronco inclinado	position
+abducao_de_quadril	em_pe	Em pé					position
+abducao_de_quadril	deitada	Deitada					position
+abducao_de_quadril	sentada	Sentada					position
+aducao_de_quadril	cadeira_adutora	Cadeira adutora				Cadeira adutora	position
+aducao_de_quadril	em_pe	Em pé					position
+aducao_de_quadril	deitada	Deitada					position
+panturrilha	em_pe	Em pé					position
+panturrilha	sentada	Sentada					position
+panturrilha	leg_press_45	Leg press 45°				Panturrilha no leg press 45°	
+panturrilha	leg_press_horizontal	Leg press horizontal				Panturrilha no leg press horizontal	
+panturrilha	hack	Hack				Panturrilha no hack	
+panturrilha	no_degrau	No degrau					
+dorsiflexao_de_tornozelo	na_parede	Na parede					
+dorsiflexao_de_tornozelo	maquina	Máquina				Tibial na máquina	
+abdominal	crunch	Supra (crunch)				Abdominal supra	
+abdominal	completo	Completo					
+abdominal	remador	Remador					
+abdominal	banco_declinado	Banco declinado				Abdominal no banco declinado	
+abdominal	reverso	Infra (reverso)				Abdominal infra	
+abdominal	pernas_no_solo	Elevação de pernas, solo	Elevação de pernas	SUPPORT	Solo	Elevação de pernas no solo	
+abdominal	pernas_na_barra_fixa	Elevação de pernas, barra fixa	Elevação de pernas	SUPPORT	Barra fixa	Elevação de pernas na barra fixa	
+abdominal	joelhos_na_barra_fixa	Elevação de joelhos, barra fixa	Elevação de joelhos	SUPPORT	Barra fixa	Elevação de joelhos na barra fixa	
+abdominal	pernas_na_cadeira_romana	Elevação de pernas, cadeira romana	Elevação de pernas	SUPPORT	Cadeira romana	Elevação de pernas na cadeira romana	
+abdominal	joelhos_na_cadeira_romana	Elevação de joelhos, cadeira romana	Elevação de joelhos	SUPPORT	Cadeira romana	Elevação de joelhos na cadeira romana	
+abdominal	obliquo	Oblíquo					
+abdominal	bicicleta	Bicicleta					
+abdominal	russian_twist	Russian twist				Russian twist	
+abdominal	rotacao_de_tronco	Rotação de tronco				Rotação de tronco	
+abdominal	rotacao_diagonal	Rotação diagonal				Rotação diagonal	
+abdominal	flexao_lateral	Flexão lateral				Flexão lateral de tronco	
+abdominal	prancha	Prancha				Prancha	
+abdominal	prancha_lateral	Prancha lateral				Prancha lateral	
+abdominal	com_roda	Com roda					
+abdominal	pallof_press	Pallof press				Pallof press	
+abdominal	toque_nos_calcanhares	Toque nos calcanhares				Toque nos calcanhares	
+abdominal	flexao_lateral_no_banco_romano	Flexão lateral no banco romano				Flexão lateral no banco romano	
+abdominal	pernas_estendidas_no_solo	Elevação de pernas estendidas, solo				Elevação de pernas estendidas no solo	
+abdominal	pernas_no_banco	Elevação de pernas, banco	Elevação de pernas	SUPPORT	Banco	Elevação de pernas no banco	
+abdominal	pernas_no_banco_declinado	Elevação de pernas, banco declinado	Elevação de pernas	SUPPORT	Banco declinado	Elevação de pernas no banco declinado	
+abdominal	rotacao_diagonal_polia_baixa	Rotação diagonal, polia baixa				Rotação diagonal na polia baixa	pulley
+abdominal	prancha_alta	Prancha alta				Prancha alta	
+abdominal	prancha_joelhos_apoiados	Prancha com joelhos apoiados				Prancha com joelhos apoiados	
+abdominal	prancha_lateral_joelho_apoiado	Prancha lateral, joelho apoiado				Prancha lateral, joelho apoiado	
+abdominal	prancha_lateral_com_elevacao	Prancha lateral com elevação				Prancha lateral com elevação	
+abdominal	dead_bug	Dead bug				Dead bug	
+abdominal	na_polia	Na polia					
+abdominal_lateral	no_solo	No solo					
+abdominal_lateral	bicicleta	Bicicleta					
+abdominal_lateral	toque_nos_calcanhares	Toque nos calcanhares					
+abdominal_lateral	flexao_lateral	Flexão lateral					
+abdominal_lateral	banco_romano	Banco romano					
+elevacao_de_pernas	no_solo	No solo					
+elevacao_de_pernas	pernas_estendidas_no_solo	Pernas estendidas no solo					
+elevacao_de_pernas	barra_fixa	Barra fixa					
+elevacao_de_pernas	joelhos_na_barra_fixa	Joelhos na barra fixa					
+elevacao_de_pernas	cadeira_romana	Cadeira romana					
+elevacao_de_pernas	joelhos_na_cadeira_romana	Joelhos na cadeira romana					
+elevacao_de_pernas	no_banco	No banco					
+elevacao_de_pernas	banco_declinado	Banco declinado					
+elevacao_de_pernas	abdominal_reverso	Abdominal reverso					
+rotacao_de_tronco	russian_twist	Russian twist					
+rotacao_de_tronco	diagonal_polia_alta	Diagonal, polia alta					
+rotacao_de_tronco	diagonal_polia_baixa	Diagonal, polia baixa					
+rotacao_de_tronco	horizontal	Horizontal					
+rotacao_de_tronco	maquina	Máquina					
+prancha	tradicional	Tradicional					
+prancha	alta	Alta					
+prancha	joelhos_apoiados	Joelhos apoiados					
+prancha	lateral	Lateral					
+prancha	lateral_joelho_apoiado	Lateral, joelho apoiado					
+prancha	lateral_com_elevacao	Lateral com elevação					
+dead_bug	tradicional	Tradicional					
+pallof_press	tradicional	Tradicional					
+antiextensao_de_tronco	tradicional	Tradicional					
+esteira	caminhada	Caminhada					
+esteira	corrida	Corrida					
+esteira	caminhada_inclinada	Caminhada inclinada					
+bicicleta	ergometrica	Ergométrica					
+bicicleta	air_bike	Air bike					
+eliptico	tradicional	Tradicional					
+escada_ergometrica	tradicional	Tradicional					
+remo_ergometrico	tradicional	Tradicional					
+pular_corda	tradicional	Tradicional					

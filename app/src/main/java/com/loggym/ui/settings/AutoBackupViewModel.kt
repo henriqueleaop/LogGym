@@ -13,7 +13,7 @@ import javax.inject.Inject
 
 data class AutoBackupUiState(val overview: AutoBackupOverview? = null, val failed: Boolean = false)
 
-enum class AutoBackupMessage { WRITTEN, INVALID_INPUT, BUSY, NOT_WRITTEN, DESTINATION_REFUSED, WRONG_EXTENSION, SAVE_FAILED }
+enum class AutoBackupMessage { WRITTEN, INVALID_INPUT, BUSY, NOT_WRITTEN, UNAVAILABLE, NOT_FOUND, DESTINATION_REFUSED, WRONG_EXTENSION, DIFFERENT_FILE, SAVE_FAILED }
 
 enum class AutoBackupTask { SAVING, TESTING_DESTINATION, WRITING }
 
@@ -48,13 +48,16 @@ class AutoBackupViewModel @Inject constructor(private val controller: AutoBackup
 
     /** Nulo quando a pessoa fecha o seletor: nada muda. */
     fun chooseDestination(kind: DestinationKind, uri: String?, enable: Boolean, format: BackupFileFormat) {
-        if (uri != null) start(AutoBackupTask.TESTING_DESTINATION) {
-            when (controller.chooseDestination(kind, uri, enable, format)) {
-                DestinationChoice.ADOPTED -> null
-                DestinationChoice.REFUSED -> AutoBackupMessage.DESTINATION_REFUSED
-                DestinationChoice.WRONG_EXTENSION -> AutoBackupMessage.WRONG_EXTENSION
-            }
-        }
+        if (uri != null) start(AutoBackupTask.TESTING_DESTINATION) { controller.chooseDestination(kind, uri, enable, format).message() }
+    }
+
+    fun reconnect(uri: String?) { if (uri != null) start(AutoBackupTask.TESTING_DESTINATION) { controller.reconnect(uri).message() } }
+
+    private fun DestinationChoice.message() = when (this) {
+        DestinationChoice.ADOPTED -> null
+        DestinationChoice.REFUSED -> AutoBackupMessage.DESTINATION_REFUSED
+        DestinationChoice.WRONG_EXTENSION -> AutoBackupMessage.WRONG_EXTENSION
+        DestinationChoice.DIFFERENT_FILE -> AutoBackupMessage.DIFFERENT_FILE
     }
 
     fun backupNow() = write(controller::backupNow)
@@ -67,6 +70,8 @@ class AutoBackupViewModel @Inject constructor(private val controller: AutoBackup
             ManualBackupResult.INVALID_INPUT -> AutoBackupMessage.INVALID_INPUT
             ManualBackupResult.BUSY -> AutoBackupMessage.BUSY
             ManualBackupResult.FAILED -> AutoBackupMessage.NOT_WRITTEN
+            ManualBackupResult.UNAVAILABLE -> AutoBackupMessage.UNAVAILABLE
+            ManualBackupResult.NOT_FOUND -> AutoBackupMessage.NOT_FOUND
         }
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.loggym.R
 import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
@@ -32,6 +33,13 @@ data class NewBackupFile(val name: String, val format: BackupFileFormat)
 class CreateBackupFile : ActivityResultContract<NewBackupFile, Uri?>() {
     override fun createIntent(context: Context, input: NewBackupFile): Intent =
         ActivityResultContracts.CreateDocument(input.format.mimeType).createIntent(context, input.name)
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent.takeIf { resultCode == android.app.Activity.RESULT_OK }?.data
+}
+
+/** Um arquivo que já existe, aberto perto de onde estava. Qualquer tipo: cada serviço declara o do `.loggym` de um jeito. */
+class OpenBackupFile : ActivityResultContract<String, Uri?>() {
+    override fun createIntent(context: Context, input: String): Intent = ActivityResultContracts.OpenDocument().createIntent(context, arrayOf("*/*"))
+        .addCategory(Intent.CATEGORY_OPENABLE).putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, input.toUri())
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent.takeIf { resultCode == android.app.Activity.RESULT_OK }?.data
 }
 

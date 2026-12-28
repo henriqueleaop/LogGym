@@ -1,5 +1,6 @@
 package com.loggym.ui.history
 
+import com.loggym.ui.components.EmptyArt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -57,6 +58,11 @@ private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, on
     // Só no primeiro quadro, antes de saber qual exercício abrir.
     if (type == null) { LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen)); return }
     ExerciseHistoryStatsLine(state.stats, Modifier.padding(horizontal = 16.dp))
+    // UX-FB-46: um exercício nunca treinado não tem evolução, recordes nem treinos para separar em abas.
+    if (state.entries.isEmpty() && !state.loading && !state.failed) {
+        EmptyState(stringResource(R.string.exercise_history_empty), Modifier.padding(horizontal = LogGymSpacing.screen), EmptyArt.STATISTICS)
+        return
+    }
     var tab by rememberSaveable { mutableStateOf(ExerciseHistoryTab.PROGRESS) }
     val tabs: @Composable () -> Unit = {
         ExerciseHistoryTab.entries.forEach { item ->
@@ -71,7 +77,6 @@ private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, on
     else if (tab == ExerciseHistoryTab.RECORDS) ExerciseRecordsPane(state, type, onRetry)
     else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("exercise-sessions"), contentPadding = PaddingValues(LogGymSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-        if (state.entries.isEmpty() && !state.loading && !state.failed) item { EmptyState(stringResource(R.string.exercise_history_empty)) }
         state.entries.forEachIndexed { sessionIndex, entry ->
             if (sessionIndex > 0) item(key = "divider-${entry.session.id}") {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -84,7 +89,7 @@ private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, on
             }
             entry.occurrences.forEachIndexed { index, occurrence ->
                 item(key = "occurrence-${occurrence.id}") {
-                    Text(occurrence.name, style = MaterialTheme.typography.titleMedium)
+                    com.loggym.ui.components.ExerciseTitle(occurrence)
                     if (entry.occurrences.size > 1) Text(stringResource(R.string.exercise_history_occurrence, index + 1))
                     Text(stringResource(R.string.session_prescription, occurrence.target.summary(occurrence.isPerSide), com.loggym.ui.util.formatRest(occurrence.target.rest.seconds)))
                 }

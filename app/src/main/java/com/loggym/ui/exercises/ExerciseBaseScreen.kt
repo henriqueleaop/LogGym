@@ -27,9 +27,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
+import com.loggym.domain.logic.VariationOptions
+import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseTraining
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.*
+import com.loggym.ui.exercises.picker.label
+import com.loggym.ui.exercises.picker.labelInBase
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import java.time.Instant
@@ -45,6 +50,9 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     var historyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showOthers by rememberSaveable { mutableStateOf(false) }
+    // Sem nada salvo, as comuns são o que há para ver.
+    var openCommon by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val showCommon = openCommon ?: (state.saved.isEmpty() && state.others.isEmpty())
     val base = state.base
     LaunchedEffect(state.isLoading, state.failed, base == null) { if (!state.isLoading && !state.failed && base == null) onBack() }
     Scaffold(topBar = {
@@ -90,7 +98,7 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             fun row(exercise: Exercise) = item(key = exercise.id) {
-                ExerciseRow(exercise, state.lastTrained[exercise.id], !busy, onClick = { viewModel.openDetails(exercise) },
+                ExerciseRow(exercise, state.training[exercise.id], !busy, onClick = { viewModel.openDetails(exercise) },
                     onEdit = { onEditExercise(exercise.id) }, onDelete = { viewModel.requestDelete(exercise) })
             }
             state.saved.forEach(::row)
@@ -105,6 +113,17 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
                 }
                 if (showOthers) state.others.forEach(::row)
             }
+            if (state.common.isNotEmpty()) {
+                item(key = "common-title") {
+                    val label = stringResource(if (showCommon) R.string.family_expanded else R.string.family_collapsed)
+                    ListItem(colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        headlineContent = { Text(stringResource(R.string.base_common_title, state.common.size), style = MaterialTheme.typography.titleMedium) },
+                        supportingContent = { Text(stringResource(R.string.base_common_hint)) },
+                        trailingContent = { Icon(if (showCommon) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null) },
+                        modifier = Modifier.clickable { openCommon = !showCommon }.semantics { heading(); stateDescription = label }.testTag("base-common"))
+                }
+                if (showCommon) items(state.common, key = { it.nativeKey }) { variation -> CommonRow(variation, !busy) { viewModel.saveCommon(variation) } }
+            }
         }
     }
     historyId?.let { id -> state.find(id)?.let { com.loggym.ui.history.ExerciseHistoryHost(it.id, it.name, it.trackingType, onClose = { historyId = null }, onOpenFull = { onOpenStatistics(it) }) } }
@@ -112,7 +131,7 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
     val details = dialog.let { (it as? ExerciseDialog.Details)?.exerciseId ?: (it as? ExerciseDialog.Note)?.exerciseId }?.let(state::find)
     if (details != null) ExerciseDetailsSheet(
         exercise = details,
-        lastTrained = state.lastTrained[details.id],
+        lastTrained = state.training[details.id]?.last,
         onHistory = { viewModel.dismissDialog(); historyId = details.id },
         onNote = { viewModel.openNote(details) },
         onPrefillChange = { viewModel.setPrefillOverride(details.id, it) },
@@ -131,8 +150,8 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
             confirmButton = { DialogAction(stringResource(R.string.ui_salvar), viewModel::saveBaseName, enabled = !busy) },
             dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), viewModel::dismissDialog) }, withKeyboard = true) {
             SupportedField(current.error?.let { stringResource(if (it == ExerciseDialog.RenameBase.Error.BLANK) R.string.ui_informe_um_nome else R.string.base_name_taken) }, isError = true) {
-                OutlinedTextField(current.name, viewModel::onBaseNameChange, Modifier.fillMaxWidth().testTag("base-name"), label = { Text(stringResource(R.string.ui_nome)) },
-                    singleLine = true, isError = current.error != null)
+                NameField(current.name, viewModel::onBaseNameChange, Modifier.testTag("base-name"), label = stringResource(R.string.ui_nome),
+                    isError = current.error != null, onDone = { if (!busy) viewModel.saveBaseName() })
             }
         }
         null -> Unit
@@ -141,16 +160,18 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
 
 /** UX-FB-21: todos podem ser editados, só os personalizados excluídos (RF-19). Um nativo alterado é identificado. */
 @Composable
-private fun ExerciseRow(exercise: Exercise, lastTrained: Instant?, enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ExerciseRow(exercise: Exercise, training: ExerciseTraining?, enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val resources = LocalResources.current
     ListItem(
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-        headlineContent = { Text(exercise.name) },
+        // O nome do exercício já está no topo da tela: aqui basta o que diferencia a variação, a não ser que a pessoa tenha dado um nome.
+        headlineContent = { ExerciseNameText(if (exercise.shortTitle == null) exercise.name else exercise.labelInBase(), style = MaterialTheme.typography.bodyLarge) },
         supportingContent = {
             Column {
-                ExerciseSubtitle(exercise)
+                val details = listOf(exercise.muscles.labels(), if (exercise.shortTitle == null) exercise.variationLabel() else "").filter { it.isNotEmpty() }.joinToString(" · ")
+                if (details.isNotEmpty()) Text(details)
                 ExerciseNoteText(exercise.userNote)
-                lastTrained?.let { Text(stringResource(R.string.base_last_trained, it.formatDay()), style = MaterialTheme.typography.bodySmall) }
+                training?.let { Text(it.label(exercise), style = MaterialTheme.typography.bodyMedium) }
                 if (exercise.isEditedNative) Text(resources.getString(R.string.exercise_native_edited), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -167,6 +188,16 @@ private fun ExerciseRow(exercise: Exercise, lastTrained: Instant?, enabled: Bool
         },
         modifier = Modifier.clickable(onClick = onClick).testTag("exercise-row-${exercise.id}"),
     )
+}
+
+/** Combinação comum ainda não salva; o "+" a guarda como está no catálogo. */
+@Composable
+private fun CommonRow(variation: CatalogVariation, enabled: Boolean, onSave: () -> Unit) {
+    val label = VariationOptions.formOf(variation).label()
+    ListItem(colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        headlineContent = { Text(label) }, supportingContent = { Text(variation.muscles.labels()) },
+        trailingContent = { IconButton(onSave, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget)) { Icon(Icons.Filled.Add, stringResource(R.string.base_common_save, label)) } },
+        modifier = Modifier.testTag("common-${variation.nativeKey}"))
 }
 
 /** Uma variação: o que ela é e, em linhas, o que dá para fazer com ela. */

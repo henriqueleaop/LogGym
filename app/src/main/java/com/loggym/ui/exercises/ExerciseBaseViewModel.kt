@@ -5,16 +5,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.loggym.domain.backup.PersistenceCoordinator
 import com.loggym.domain.logic.ExerciseNames
+import com.loggym.domain.logic.VariationOptions
+import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.ExerciseTraining
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.repository.ExerciseDraft
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.ui.exercises.picker.observeLibrary
 import com.loggym.ui.util.UiOperation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
-import java.time.Instant
 import javax.inject.Inject
 
 data class ExerciseBaseUiState(
@@ -25,7 +28,9 @@ data class ExerciseBaseUiState(
     val saved: List<Exercise> = emptyList(),
     /** Já usadas ou retiradas da biblioteca; mantêm histórico, observação e lugar nos planos. */
     val others: List<Exercise> = emptyList(),
-    val lastTrained: Map<Long, Instant> = emptyMap(),
+    val training: Map<Long, ExerciseTraining> = emptyMap(),
+    /** Combinações comuns do catálogo que ainda não estão entre as gravadas. */
+    val common: List<CatalogVariation> = emptyList(),
 ) {
     fun find(id: Long): Exercise? = (saved + others).firstOrNull { it.id == id }
 }
@@ -46,7 +51,7 @@ sealed interface ExerciseDialog {
 @HiltViewModel
 class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, private val repository: ExerciseRepository,
     persistence: PersistenceCoordinator = PersistenceCoordinator()) : ViewModel() {
-    /** Argumento da rota tipada `ExerciseBaseRoute(baseKey)`. */
+    /** Argumento da rota tipada `ExerciseBaseRoute(baseKey, exerciseId)`. */
     val baseKey: String = checkNotNull(savedState["baseKey"])
     private val operations = UiOperation(viewModelScope, persistence)
     val busy = operations.busy
@@ -56,13 +61,18 @@ class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, pr
     private val refresh = MutableStateFlow(0)
     val uiState: StateFlow<ExerciseBaseUiState> = refresh.flatMapLatest {
         repository.observeLibrary().map { library ->
-            val (saved, others) = library.variationsOf(baseKey).partition { it.inLibrary }
-            ExerciseBaseUiState(isLoading = false, base = library.base(baseKey), saved = saved, others = others, lastTrained = library.lastTrained)
+            val own = library.byLastTrained { it.baseKey == baseKey }
+            val (saved, others) = own.partition { it.inLibrary }
+            val taken = own.mapTo(HashSet()) { it.combination }
+            val base = library.base(baseKey)
+            ExerciseBaseUiState(isLoading = false, base = base, saved = saved, others = others, training = library.training,
+                common = base?.common.orEmpty().filter { VariationOptions.formOf(it).key(baseKey) !in taken })
         }.onStart { emit(ExerciseBaseUiState()) }.catch { emit(ExerciseBaseUiState(isLoading = false, failed = true)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseBaseUiState())
     fun retry() { refresh.update { it + 1 } }
 
-    private val _dialog = MutableStateFlow<ExerciseDialog?>(null)
+    /** Vinda da lista por variação, a tela já abre nos detalhes da que foi tocada, uma vez só. */
+    private val _dialog = MutableStateFlow<ExerciseDialog?>(savedState.remove<Long>("exerciseId")?.let(ExerciseDialog::Details))
     val dialog: StateFlow<ExerciseDialog?> = _dialog.asStateFlow()
     /** Fechar a observação de uma variação volta aos detalhes dela. */
     fun dismissDialog() { _dialog.update { current -> (current as? ExerciseDialog.Note)?.exerciseId?.let(ExerciseDialog::Details) } }
@@ -70,6 +80,14 @@ class ExerciseBaseViewModel @Inject constructor(savedState: SavedStateHandle, pr
 
     fun setPrefillOverride(exerciseId: Long, override: Boolean?) {
         operations.launch { repository.updatePrefillOverride(exerciseId, override) }
+    }
+
+    /** Guarda uma combinação comum como ela é no catálogo. */
+    fun saveCommon(variation: CatalogVariation) {
+        operations.launch {
+            repository.createCustom(ExerciseDraft(variation.name, variation.muscles, variation.description, variation.trackingType, variation.isUnilateral, variation.equipment,
+                variation.isAlternating, baseKey = baseKey, type = variation.type, traits = variation.traits))
+        }
     }
 
     /** Sair da biblioteca não apaga nada: a variação passa para "Fora da biblioteca". */

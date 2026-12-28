@@ -1,5 +1,8 @@
 package com.loggym.ui.plans
 
+import com.loggym.ui.components.EmptyScreen
+import com.loggym.ui.components.EmptyArt
+import com.loggym.ui.components.EmptyAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -77,7 +80,7 @@ internal enum class PlansSection { PLANS, EXERCISES }
 fun PlansScreen(
     onOpenPlan: (Long) -> Unit,
     onCreateExercise: () -> Unit = {},
-    onOpenBase: (String) -> Unit = {},
+    onOpenBase: (String, Long?) -> Unit = { _, _ -> },
     onManageGroups: () -> Unit = {},
     openPlansSignal: Int = 0,
     viewModel: PlansViewModel = hiltViewModel(),
@@ -111,6 +114,7 @@ fun PlansScreen(
         section = target
     }
 
+    val noPlans = section == PlansSection.PLANS && !state.isLoading && !state.failed && state.plans.isEmpty()
     Scaffold(
         topBar = {
             Column {
@@ -148,7 +152,8 @@ fun PlansScreen(
             val fabLabel = resources.getString(
                 if (section == PlansSection.PLANS) R.string.ui_novo_plano else R.string.ui_novo_exercicio,
             )
-            ExtendedFloatingActionButton(
+            // Sem planos, a própria tela traz a ação.
+            if (!noPlans) ExtendedFloatingActionButton(
                 onClick = {
                     if (section == PlansSection.PLANS) viewModel.openCreatePlan() else onCreateExercise()
                 },
@@ -160,7 +165,10 @@ fun PlansScreen(
         },
     ) { padding ->
         when (section) {
-            PlansSection.PLANS -> LazyColumn(
+            PlansSection.PLANS -> if (noPlans) EmptyScreen(EmptyArt.PLANS, stringResource(R.string.plans_empty_title), stringResource(R.string.plans_empty), Modifier.padding(padding),
+                EmptyAction(stringResource(R.string.ui_novo_plano), onClick = viewModel::openCreatePlan),
+                EmptyAction(stringResource(R.string.ui_usar_um_plano_pronto), onClick = viewModel::openTemplates))
+            else LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -175,11 +183,6 @@ fun PlansScreen(
                 item(key = "templates") {
                     OutlinedButton(onClick = viewModel::openTemplates, modifier = Modifier.fillMaxWidth()) {
                         Text(resources.getString(R.string.ui_usar_um_plano_pronto))
-                    }
-                }
-                if (!state.isLoading && !state.failed && state.plans.isEmpty()) {
-                    item(key = "empty") {
-                        com.loggym.ui.components.EmptyState(resources.getString(R.string.ui_voce_ainda_nao_tem_planos_crie_um_do_zero_ou_use_um_plano_pronto))
                     }
                 }
                 items(state.plans, key = { it.id }) { plan ->

@@ -88,20 +88,23 @@ class SafDocumentStore @Inject constructor(@ApplicationContext private val conte
 
     private fun root(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
-    /** Nulo quando o documento não existe. Alguns provedores respondem com exceção em vez de resultado vazio. */
+    /** Nulo quando o destino responde que o documento não existe. Qualquer outro erro é o destino que não respondeu. */
     internal fun name(uri: Uri): String? = try {
+        // O Android também devolve nulo quando o app do destino é encerrado no meio da consulta.
         resolver.query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0).orEmpty() else null }
-    } catch (error: SecurityException) { throw error } catch (_: Exception) { null }
+    } catch (_: FileNotFoundException) { null }
+    catch (error: SecurityException) { throw error }
+    catch (error: Exception) { throw DestinationException(AutoBackupFailure.UNAVAILABLE, error) }
 
     /**
      * Um serviço pode recusar o acesso por um tempo, por exemplo sem a conta disponível. Só é acesso perdido, que espera
-     * a pessoa, quando o sistema não guarda mais a permissão; senão, é uma falha comum, tentada de novo.
+     * a pessoa, quando o sistema não guarda mais a permissão; senão, o destino está indisponível e é tentado de novo.
      */
     private suspend fun <T> io(uri: String, block: suspend () -> T): T = withContext(Dispatchers.IO) {
         try { block() } catch (error: CancellationException) { throw error }
         catch (error: SecurityException) {
-            throw DestinationException(if (hasPermission(uri)) AutoBackupFailure.WRITE_FAILED else AutoBackupFailure.ACCESS_LOST, error)
+            throw DestinationException(if (hasPermission(uri)) AutoBackupFailure.UNAVAILABLE else AutoBackupFailure.ACCESS_LOST, error)
         }
     }
 }

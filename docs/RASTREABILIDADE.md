@@ -438,3 +438,27 @@ Decisões: [versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos
 | RF-303, RF-304 | Limpar histórico | [ClearHistory](../app/src/main/java/com/loggym/ui/settings/ClearHistory.kt), [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [AutoBackupPublisherTest](../app/src/sharedTest/java/com/loggym/data/backup/auto/AutoBackupPublisherTest.kt), [ClearHistoryFlowTest](../app/src/androidTest/java/com/loggym/e2e/ClearHistoryFlowTest.kt) |
 
 Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md); [homologação aprovada](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md).
+
+## Destino do backup, campos de nome e telas vazias
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-44 | Destino que não responde, Reconectar e detalhes do problema | [AutoBackupRules](../app/src/main/java/com/loggym/domain/backup/auto/AutoBackupRules.kt), [DestinationResolver](../app/src/main/java/com/loggym/data/backup/auto/DestinationResolver.kt), [SafDestinationTest](../app/src/test/java/com/loggym/data/backup/auto/SafDestinationTest.kt), [AutoBackupPublisherTest](../app/src/sharedTest/java/com/loggym/data/backup/auto/AutoBackupPublisherTest.kt), [AutoBackupScreenTest](../app/src/androidTest/java/com/loggym/e2e/AutoBackupScreenTest.kt) |
+| UX-FB-45 | Campo de nome | [NameField](../app/src/main/java/com/loggym/ui/components/NameField.kt), [NameFieldTest](../app/src/androidTest/java/com/loggym/e2e/NameFieldTest.kt) |
+| UX-FB-46 | Telas vazias | [EmptyScreen](../app/src/main/java/com/loggym/ui/components/EmptyScreen.kt), [SessionHistoryAndStatisticsFlowTest](../app/src/androidTest/java/com/loggym/e2e/SessionHistoryAndStatisticsFlowTest.kt) |
+| UX-FB-47, parte 1 | Nomes em até 2 linhas | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), conferido por captura |
+
+[Homologação pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md).
+
+## Características da variação e tela de Exercícios
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-48 | Características, identidade e conversão | [VariationTraits](../app/src/main/java/com/loggym/domain/model/VariationTraits.kt), [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| UX-FB-48 | Folhas de troca | [ExercisePickerUi](../app/src/main/java/com/loggym/ui/exercises/picker/ExercisePickerUi.kt) |
+| UX-FB-47, parte 2 | Título curto | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt) |
+| UX-FB-49 | Tela de Exercícios | [LibraryFilter](../app/src/main/java/com/loggym/ui/exercises/LibraryFilter.kt), [ExerciseLibraryViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseLibraryViewModelTest.kt) |
+| UX-FB-50 | Participação muscular do catálogo | [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt) |
+| UX-FB-51 | Participação na troca e filtros da lista | [ParticipationGroup](../app/src/main/java/com/loggym/ui/exercises/picker/ParticipationGroup.kt), [VariationStore](../app/src/main/java/com/loggym/data/repository/VariationStore.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+
+[Homologação pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).

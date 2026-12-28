@@ -188,16 +188,20 @@ internal fun SessionExerciseBlock(
                             tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(exercise.name, Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
-                            fontWeight = FontWeight.Medium)
-                        Text(
-                            resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
-                                formatRest(exercise.target.rest.seconds)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        com.loggym.ui.components.ExerciseNoteText(standingNote, Modifier.testTag("exercise-standing-note-${exercise.id}"))
+                        com.loggym.ui.components.ExerciseTitle(exercise, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium), isHeading = true)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
+                                    formatRest(exercise.target.rest.seconds)),
+                                Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            // A observação do exercício só aparece quando pedida: o texto inteiro aqui disputava espaço com as séries.
+                            if (standingNote != null) com.loggym.ui.components.InfoTip(stringResource(R.string.ui_minha_observacao), standingNote,
+                                Modifier.testTag("exercise-standing-note-${exercise.id}"), emphasized = true,
+                                openLabel = stringResource(R.string.session_standing_note, exercise.name))
+                        }
                     }
                     if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
                         Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))

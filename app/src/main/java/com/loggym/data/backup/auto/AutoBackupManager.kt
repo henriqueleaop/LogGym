@@ -96,13 +96,19 @@ class AutoBackupManager(
         }
     }
 
-    /** Acesso dado como perdido com a permissão ainda guardada foi uma recusa passageira do destino: volta a tentar. */
+    /**
+     * Com a permissão ainda guardada, um acesso dado como perdido foi uma recusa passageira do destino. O mesmo vale para um
+     * destino de nuvem dado como removido sem a confirmação de [AutoBackupRules.failed], como fazia a 1.0.0. Volta a tentar.
+     */
     private suspend fun recoverAccess(): AutoBackupState {
         val state = store.state.first()
         val destination = state.config.destination
-        if (state.failure != AutoBackupFailure.ACCESS_LOST || destination == null || !documents.hasPermission(destination.uri)) return state
-        return store.update { if (it.failure == AutoBackupFailure.ACCESS_LOST && it.config.destination?.uri == destination.uri) it.copy(failure = null) else it }
+        if (destination == null || !isHasty(state) || !documents.hasPermission(destination.uri)) return state
+        return store.update { if (isHasty(it) && it.config.destination?.uri == destination.uri) it.copy(failure = null) else it }
     }
+
+    private fun isHasty(state: AutoBackupState) = state.failure == AutoBackupFailure.ACCESS_LOST ||
+        state.failure == AutoBackupFailure.DESTINATION_MISSING && state.config.destination?.remote == true && state.unavailableSince == null
 
     private fun now() = if (publisher.running.value) ScheduleMode.AFTER_CURRENT else ScheduleMode.REPLACE
 
@@ -133,6 +139,7 @@ class AutoBackupManager(
             is ResolvedDestination.Usable -> resolved.destination
             ResolvedDestination.Refused -> return DestinationChoice.REFUSED
             ResolvedDestination.WrongExtension -> return DestinationChoice.WRONG_EXTENSION
+            ResolvedDestination.DifferentFile -> return DestinationChoice.DIFFERENT_FILE
         }
         val current = revisions.current()
         var previous: AutoBackupDestination? = null
@@ -141,9 +148,27 @@ class AutoBackupManager(
             val next = AutoBackupRules.reconfigure(state,
                 state.config.copy(destination = destination, format = format, enabled = state.config.enabled || enable), current)
             // Escolher de novo o mesmo lugar é a forma de devolver o acesso perdido.
-            if (next.failure == AutoBackupFailure.ACCESS_LOST || next.failure == AutoBackupFailure.DESTINATION_MISSING) next.copy(failure = null) else next
+            if (next.failure == AutoBackupFailure.ACCESS_LOST || next.failure == AutoBackupFailure.DESTINATION_MISSING) next.copy(failure = null, unavailableSince = null, unavailableAttempts = 0) else next
         }
         previous?.let { if (it.uri != uri) resolver.release(it.uri) }
+        return DestinationChoice.ADOPTED
+    }
+
+    override suspend fun reconnect(uri: String): DestinationChoice {
+        val previous = store.state.first().config.destination?.takeIf { it.kind == DestinationKind.FILE } ?: return DestinationChoice.REFUSED
+        val destination = when (val resolved = resolver.reconnect(previous, uri)) {
+            is ResolvedDestination.Usable -> resolved.destination
+            ResolvedDestination.DifferentFile, ResolvedDestination.WrongExtension -> return DestinationChoice.DIFFERENT_FILE
+            ResolvedDestination.Refused -> return DestinationChoice.REFUSED
+        }
+        val current = revisions.current()
+        var adopted = false
+        store.update { state ->
+            adopted = state.config.destination?.uri == previous.uri
+            if (adopted) AutoBackupRules.reconnected(state, destination, current) else state
+        }
+        if (!adopted) { if (previous.uri != uri) resolver.release(uri); return DestinationChoice.REFUSED }
+        if (previous.uri != uri) resolver.release(previous.uri)
         return DestinationChoice.ADOPTED
     }
 
@@ -153,8 +178,12 @@ class AutoBackupManager(
             PublishOutcome.Published -> ManualBackupResult.WRITTEN
             PublishOutcome.Busy, PublishOutcome.Stale -> ManualBackupResult.BUSY
             PublishOutcome.NotNeeded -> ManualBackupResult.FAILED
-            is PublishOutcome.Failed -> if (outcome.failure == AutoBackupFailure.INVALID_INPUT) ManualBackupResult.INVALID_INPUT
-                else ManualBackupResult.FAILED
+            is PublishOutcome.Failed -> when (outcome.failure) {
+                AutoBackupFailure.INVALID_INPUT -> ManualBackupResult.INVALID_INPUT
+                AutoBackupFailure.UNAVAILABLE -> ManualBackupResult.UNAVAILABLE
+                AutoBackupFailure.DESTINATION_MISSING -> ManualBackupResult.NOT_FOUND
+                else -> ManualBackupResult.FAILED
+            }
         }
     }.await()
 

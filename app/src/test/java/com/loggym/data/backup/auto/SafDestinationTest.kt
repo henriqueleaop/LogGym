@@ -15,8 +15,12 @@ import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import com.loggym.assertRejects
 import com.loggym.data.backup.BackupFormat
+import com.loggym.data.backup.BackupHeader
+import com.loggym.data.backup.BackupPreferences
 import com.loggym.data.local.testContext
 import com.loggym.domain.backup.BackupFileFormat
+import com.loggym.domain.backup.BackupMode
+import com.loggym.domain.backup.auto.AutoBackupDestination
 import com.loggym.domain.backup.auto.AutoBackupFailure
 import com.loggym.domain.backup.auto.DestinationKind
 import kotlinx.coroutines.runBlocking
@@ -40,6 +44,7 @@ class FaultyDocumentsProvider : DocumentsProvider() {
     override fun onCreate() = true
     override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(arrayOf("root_id"))
     override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        if (broken) throw IllegalStateException("conta ainda carregando")
         if (denied) throw SecurityException("conta indisponível")
         if (!file(documentId).exists()) throw FileNotFoundException(documentId)
         return rows(projection, listOf(file(documentId)))
@@ -70,10 +75,10 @@ class FaultyDocumentsProvider : DocumentsProvider() {
 
     companion object {
         lateinit var root: File
-        var readOnly = false; var refuseWt = false; var ignoreTruncate = false; var noRename = false; var denied = false
+        var readOnly = false; var refuseWt = false; var ignoreTruncate = false; var noRename = false; var denied = false; var broken = false
         val modes = mutableListOf<String>()
         val mimeTypes = mutableListOf<String>()
-        fun reset(directory: File) { root = directory; readOnly = false; refuseWt = false; ignoreTruncate = false; noRename = false; denied = false; modes.clear(); mimeTypes.clear() }
+        fun reset(directory: File) { root = directory; readOnly = false; refuseWt = false; ignoreTruncate = false; noRename = false; denied = false; broken = false; modes.clear(); mimeTypes.clear() }
     }
 }
 
@@ -134,11 +139,48 @@ class SafDestinationTest {
             suspend fun failures() = listOf<suspend () -> Unit>({ store.requireAccess(kind, uri) }, { store.sha256(document) }, { store.write(document, sample("x")) })
                 .map { operation -> assertRejects<DestinationException> { operation() }.failure }
             FaultyDocumentsProvider.denied = true
-            assertEquals(List(3) { AutoBackupFailure.WRITE_FAILED }, failures())
+            assertEquals(List(3) { AutoBackupFailure.UNAVAILABLE }, failures())
             resolver.release(uri)
             assertEquals(List(3) { AutoBackupFailure.ACCESS_LOST }, failures())
             FaultyDocumentsProvider.denied = false
         }
+    }
+
+    /** UX-FB-44: um erro do serviço não é o mesmo que o serviço dizer que o arquivo não existe. */
+    @Test fun aProviderErrorIsUnavailableAndOnlyAnAbsentDocumentIsMissing() = runBlocking {
+        File(directory, "pasta/meu.loggym").createNewFile()
+        for ((kind, uri) in listOf(DestinationKind.FOLDER to tree, DestinationKind.FILE to single)) {
+            assertNotNull(resolve(kind, uri)); FaultyDocumentsProvider.broken = true
+            assertEquals("$kind", AutoBackupFailure.UNAVAILABLE, assertRejects<DestinationException> { store.requireAccess(kind, uri) }.failure)
+            FaultyDocumentsProvider.broken = false; store.requireAccess(kind, uri)
+        }
+        File(directory, "pasta/meu.loggym").delete()
+        assertEquals(AutoBackupFailure.DESTINATION_MISSING, assertRejects<DestinationException> { store.requireAccess(DestinationKind.FILE, single) }.failure)
+    }
+
+    /** Reconectar não grava nada: nem no arquivo certo, nem no errado. */
+    @Test fun reconnectingAcceptsOnlyTheSameBackupAndLeavesEveryFileAsItWas() = runBlocking {
+        val file = File(directory, "pasta/meu.loggym").apply { createNewFile() }
+        val previous = resolve(DestinationKind.FILE, single)!!
+        resolver.release(single); assertTrue(held.isEmpty())
+        val header = BackupHeader(mode = BackupMode.FULL, createdAt = 1000, catalog = BackupFormat.catalog,
+            floors = BackupFormat.tables.associateWith { 1L }, preferences = BackupPreferences("system", true, restSoundEnabled = true))
+        suspend fun reconnect(content: ByteArray, uri: String = single, from: AutoBackupDestination = previous): ResolvedDestination {
+            val target = File(directory, DocumentsContract.getDocumentId(android.net.Uri.parse(uri))).apply { writeBytes(content) }
+            return resolver.reconnect(from, uri).also { assertArrayEquals(content, target.readBytes()); assertFalse(FaultyDocumentsProvider.modes.any { mode -> 'w' in mode }) }
+        }
+        FaultyDocumentsProvider.modes.clear()
+        assertEquals("texto de outra pessoa", ResolvedDestination.DifferentFile, reconnect("minhas notas".toByteArray())); assertTrue(held.isEmpty())
+        assertEquals(ResolvedDestination.Usable(previous), reconnect(ByteArray(0))); assertEquals(1, held.size)
+        val complete = java.io.ByteArrayOutputStream().also { BackupFormat.write(it, header, emptySequence()) }.toByteArray()
+        assertEquals(ResolvedDestination.Usable(previous), reconnect(complete))
+        // Uma gravação interrompida deixa o arquivo pela metade: continua sendo o backup de antes.
+        assertEquals(ResolvedDestination.Usable(previous), reconnect(complete.copyOf(complete.size - 20)))
+        val other = DocumentsContract.buildDocumentUri(authority, "pasta/outro.loggym").toString()
+        assertEquals("outro backup", ResolvedDestination.DifferentFile, reconnect(complete, other)); assertEquals(1, held.size)
+        FaultyDocumentsProvider.broken = true
+        assertEquals(ResolvedDestination.Refused, resolver.reconnect(previous, single)); assertEquals("a permissão que já existia fica", 1, held.size)
+        assertTrue(file.exists())
     }
 
     @Test fun folderWithoutCreateRenameOrTruncateIsRefusedAndLeftClean() = runBlocking {

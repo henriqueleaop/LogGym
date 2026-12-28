@@ -52,6 +52,11 @@ class AutoBackupScreenTest {
                 if (kind == DestinationKind.FILE) "Google Drive" else "", remote = kind == DestinationKind.FILE)) }
             return choice
         }
+        override suspend fun reconnect(uri: String): DestinationChoice {
+            calls += "reconnect $uri"
+            if (choice == DestinationChoice.ADOPTED) state.update { AutoBackupRules.reconnected(it, it.config.destination!!.copy(uri = uri), revision) }
+            return choice
+        }
         override suspend fun backupNow(): ManualBackupResult {
             calls += "now"
             if (result == ManualBackupResult.WRITTEN) state.update { it.copy(published = revision, publishedMode = it.config.mode, lastSuccessAt = 1_767_268_800_000) }
@@ -151,6 +156,27 @@ class AutoBackupScreenTest {
         switch().performClick(); compose.onNodeWithText("Em uma pasta").performClick(); pick("content://pasta")
         compose.waitForNode("Este destino não permite gravar e atualizar o backup. Nada foi alterado. Escolha outro.")
         switch().assertIsOff(); assertEquals(AutoBackupState(), controller.state.value)
+    }
+
+    /** UX-FB-44: abre um arquivo que já existe, em vez de criar outro, e explica o problema sem expor o destino. */
+    @Test fun reconnectingAsksForTheSameFileAndKeepsTheOptions() {
+        withDestination(DestinationKind.FILE)
+        val problem = AutoBackupProblem(1_767_268_800_000, AutoBackupStep.ACCESS, AutoBackupFailure.DESTINATION_MISSING, "FileNotFoundException", true, "1.0.0")
+        controller.state.update { it.copy(failure = AutoBackupFailure.UNAVAILABLE, problem = problem) }; open()
+        compose.waitForNode("Google Drive não respondeu. O destino continua escolhido, e uma nova tentativa será feita automaticamente.")
+        compose.onNodeWithTag("auto-backup-problem").performScrollTo().performClick()
+        compose.onNodeWithTag("auto-backup-problem-text").assertTextContains("FileNotFoundException", substring = true)
+        compose.onNodeWithTag("auto-backup-problem-text").assertTextContains("Permissão guardada pelo Android: sim", substring = true)
+        compose.onNodeWithTag("auto-backup-problem-copy").performClick()
+        controller.choice = DestinationChoice.DIFFERENT_FILE
+        compose.onNodeWithTag("auto-backup-reconnect").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent!!.action) }
+        pick("content://outro"); compose.waitForNode("O arquivo escolhido não é o backup que estava em uso. Nada foi alterado.")
+        controller.choice = DestinationChoice.ADOPTED; val before = config
+        compose.onNodeWithTag("auto-backup-reconnect").performScrollTo().performClick(); pick("content://b")
+        compose.waitUntil(5_000) { config.destination!!.uri == "content://b" }
+        assertEquals(before.copy(destination = before.destination!!.copy(uri = "content://b")), config)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("auto-backup-reconnect").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun everyOptionIsAppliedImmediately() {

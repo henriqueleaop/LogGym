@@ -26,6 +26,7 @@ class AutoBackupViewModelTest {
         override suspend fun chooseDestination(kind: DestinationKind, uri: String, enable: Boolean, format: BackupFileFormat): DestinationChoice {
             calls += "$kind $uri $enable $format"; gate?.await(); return choice
         }
+        override suspend fun reconnect(uri: String): DestinationChoice { calls += "reconnect $uri"; gate?.await(); return choice }
         override suspend fun backupNow(): ManualBackupResult { calls += "now"; gate?.await(); return result }
         override suspend fun confirmRestored() = backupNow()
         override suspend fun replaceExisting() = backupNow()
@@ -50,12 +51,16 @@ class AutoBackupViewModelTest {
         assertEquals(AutoBackupMessage.DESTINATION_REFUSED, vm.message.value)
         controller.choice = DestinationChoice.WRONG_EXTENSION; vm.chooseDestination(DestinationKind.FILE, "content://a", enable = false, BackupFileFormat.TXT)
         assertEquals(AutoBackupMessage.WRONG_EXTENSION, vm.message.value)
+        controller.calls.clear(); vm.reconnect(null); assertTrue(controller.calls.isEmpty())
+        controller.choice = DestinationChoice.DIFFERENT_FILE; vm.reconnect("content://a")
+        assertEquals(listOf("reconnect content://a"), controller.calls); assertEquals(AutoBackupMessage.DIFFERENT_FILE, vm.message.value)
     }
 
     @Test fun everyManualOutcomeHasItsOwnMessageAndANewRequestClearsTheOldOne() = runTest {
         val controller = Controller(); val vm = AutoBackupViewModel(controller)
         mapOf(ManualBackupResult.WRITTEN to AutoBackupMessage.WRITTEN, ManualBackupResult.INVALID_INPUT to AutoBackupMessage.INVALID_INPUT,
-            ManualBackupResult.BUSY to AutoBackupMessage.BUSY, ManualBackupResult.FAILED to AutoBackupMessage.NOT_WRITTEN).forEach { (result, message) ->
+            ManualBackupResult.BUSY to AutoBackupMessage.BUSY, ManualBackupResult.FAILED to AutoBackupMessage.NOT_WRITTEN,
+            ManualBackupResult.UNAVAILABLE to AutoBackupMessage.UNAVAILABLE, ManualBackupResult.NOT_FOUND to AutoBackupMessage.NOT_FOUND).forEach { (result, message) ->
             controller.result = result; vm.backupNow(); assertEquals(message, vm.message.value)
         }
         vm.configure { it.copy(chargingOnly = true) }
