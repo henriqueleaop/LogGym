@@ -1,6 +1,6 @@
 # Homologação: características da variação e tela de Exercícios
 
-Situação: **pendente**. Roteiro de 28/12/2026 para o Henrique. Regras em [características da variação](../decisoes/caracteristicas-da-variacao.md).
+Situação: **aprovada pelo Henrique em 28/12/2026**, na conversa, para a 1.1.0. Ele não informou resultado por passo; TalkBack e Google Drive real seguem sem registro. Roteiro de 28/12/2026 para o Henrique. Regras em [características da variação](../decisoes/caracteristicas-da-variacao.md).
 
 A 1.1.0 também traz a entrega anterior: faça junto o [roteiro do backup e das telas](HOMOLOGACAO-BACKUP-E-TELAS.md).
 

@@ -1,6 +1,6 @@
 # Homologação: destino do backup, campos de nome e telas vazias
 
-Situação: **pendente**. Roteiro de 28/12/2026 para o Henrique, a fazer na 1.1.0. Regras em [backup automático](../decisoes/S19-backup-automatico.md#destino-que-não-responde) e [telas vazias e nomes](../decisoes/telas-vazias-e-nomes.md).
+Situação: **aprovada pelo Henrique em 28/12/2026**, na conversa, para a 1.1.0. Ele não informou resultado por passo; TalkBack e Google Drive real seguem sem registro. Roteiro de 28/12/2026 para o Henrique, a fazer na 1.1.0. Regras em [backup automático](../decisoes/S19-backup-automatico.md#destino-que-não-responde) e [telas vazias e nomes](../decisoes/telas-vazias-e-nomes.md).
 
 Se o aviso do backup ainda estiver no celular, tire uma captura **antes** de escolher o destino de novo.
 
