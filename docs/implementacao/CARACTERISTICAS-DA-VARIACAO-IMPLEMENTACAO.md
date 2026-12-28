@@ -63,7 +63,7 @@ O Henrique apontou erros na v10: reto femoral no leg press e remada aberta com m
 - **Na própria variação**, o treino em andamento e o histórico mantêm o mesmo item, com as mesmas séries.
 - **Filtros:** `MuscleGroupFilters` é usado na lista, na escolha de exercício e nas Estatísticas.
 - **Testes JVM e lint:** 819 casos, 0 falhas, 0 erros e 3 ignorados; lint com 0 erros e 28 avisos.
-- **Testes de tela (320 e 411 dp):** na execução completa, 378 de 380 passaram em cada tamanho. As duas falhas eram expectativas antigas dos testes: esperar a contagem no alto da lista já rolada, o rótulo "Halteres", hoje "Dois halteres", e o texto do rodapé de uma variação que já está no treino. Corrigidas, as duas classes passaram inteiras (24 de 24) nos dois tamanhos. A suíte completa não foi repetida depois disso; no app, só saíram um texto e imports sem uso.
+- **Testes de tela (320 e 411 dp):** na execução completa, 378 de 380 passaram em cada tamanho. As duas falhas eram expectativas antigas dos testes: esperar a contagem no alto da lista já rolada, o rótulo "Halteres", hoje "Dois halteres", e o texto do rodapé de uma variação que já está no treino. Corrigidas, as duas classes passaram inteiras (24 de 24) nos dois tamanhos. Repetida no código final, a suíte passou inteira: 380 de 380 em cada tamanho.
 - **Mutações:** quatro, todas detectadas e desfeitas: tratar a v11 como parte da v10, não marcar a participação do nativo, levar o que foi digitado para outra variação e recriar o item ao mudar só a participação.
 
 Aparelho físico, TalkBack e revisão do catálogo por profissional dependem da [homologação](../homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).

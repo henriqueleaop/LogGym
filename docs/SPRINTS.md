@@ -450,7 +450,7 @@ UX-FB-44 a 47, pedidos pelo Henrique em 28/12/2026 depois de usar a 1.0.0. Branc
 - **Telas:** [campo de nome em até 3 linhas, nomes em até 2 nas listas e telas vazias com ação](decisoes/telas-vazias-e-nomes.md).
 - **Testes:** corrigida a concorrência que derrubou a CI na `main` em 27/12/2026.
 - **Dados:** sem mudança no Room (v15), no backup (v15) e no catálogo (v8).
-- **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar.
+- **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar. Integrada pelo [PR #13](https://github.com/henriqueleaop/LogGym/pull/13) no mesmo dia (merge `463c41a`), com a CI aprovada no commit `09e83bc` e merge autorizado por ele. [Release v1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0) publicada em seguida, também com autorização dele, sobre o merge.
 - **Verificação:** [registro de implementação](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md). **Homologação humana:** [aprovada pelo Henrique em 28/12/2026](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md), com autorização de push, PR, merge com a CI aprovada e release.
 
 ## Características da variação e tela de Exercícios
@@ -464,5 +464,5 @@ UX-FB-47 (parte 2), 48 e 49, pedidos pelo Henrique em 28/12/2026. Branch `featur
 - **Início e treino:** nomes curtos com a cor do treino no Início, onde fica também a ordem dos treinos; observação do exercício atrás de um ícone no treino.
 - **Músculos:** [participação revista](decisoes/participacao-muscular.md) em 163 das 288 variações, com base em estudos, e editável ao [trocar a variação](decisoes/caracteristicas-da-variacao.md#participação-na-troca).
 - **Dados:** Room **v16**, backup público **v16** e catálogo **v11**. Arquivos v2–v15 continuam importáveis; versões anteriores do app não abrem o v16.
-- **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar.
+- **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar. Integrada pelo [PR #13](https://github.com/henriqueleaop/LogGym/pull/13) no mesmo dia (merge `463c41a`), com a CI aprovada no commit `09e83bc` e merge autorizado por ele. [Release v1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0) publicada em seguida, também com autorização dele, sobre o merge.
 - **Verificação:** [registro de implementação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada pelo Henrique em 28/12/2026](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md), com autorização de push, PR, merge com a CI aprovada e release.

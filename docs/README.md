@@ -8,11 +8,11 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 1.1.0 / versionCode 17 no código, ainda não publicada |
+| Aplicativo | 1.1.0 / versionCode 17, publicada em 28/12/2026 |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
 | Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0; v16 na 1.1.0, com migrações sequenciais de 1 a 16 |
 | Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; exportação v16 e importação v2–v16 na 1.1.0; catálogo nativo v5 na 0.10.0, v8 na 1.0.0 e v11 na 1.1.0; backup automático (S19) |
-| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório e a mais recente é a [1.0.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.0.0), de 27/12/2026 |
+| Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório e a mais recente é a [1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0), de 28/12/2026 |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
 ### Verificações e pendências registradas
@@ -20,7 +20,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 - S2 a S7 possuem registros de homologação individual nos respectivos documentos. O aceite coletivo e a avaliação abrangente com TalkBack ainda carecem de registro conclusivo.
 - Os roteiros manuais da [S8](homologacao/HOMOLOGACAO-S8.md) e da [S10](homologacao/HOMOLOGACAO-S10.md) permanecem sem fechamento registrado.
 - A [S16](SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. As falhas no Windows foram corrigidas depois ([Pipeline e testes](PIPELINE-TESTES.md)). A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
-- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 1.0.0. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
+- A [entrega de release](RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 1.1.0. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
 
 ## Onde encontrar cada assunto
 
@@ -67,8 +67,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.0.0 | [Versões do plano](decisoes/versoes-do-plano.md), [ordem dos treinos](decisoes/ordem-dos-treinos.md), [Configurações e janelas](decisoes/configuracoes-e-janelas.md) | [Versões do plano e ajustes](implementacao/VERSOES-DO-PLANO-IMPLEMENTACAO.md) | [Aprovação geral](homologacao/HOMOLOGACAO-VERSOES-DO-PLANO.md) |
 | 1.0.0 | [Exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md) | [Implementação](implementacao/EXERCICIOS-PAI-E-VARIACOES-IMPLEMENTACAO.md), [lista](implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md) | [Aprovação geral](homologacao/HOMOLOGACAO-EXERCICIOS-PAI-E-VARIACOES.md) |
 | 1.0.0 | [Subgrupos, máquinas, observações e resumo](decisoes/detalhes-do-exercicio-e-resumo.md) | [Implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) | [Homologação aprovada](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) |
-| 1.1.0 | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
-| 1.1.0 | [Características da variação](decisoes/caracteristicas-da-variacao.md), [participação muscular](decisoes/participacao-muscular.md) | [Características da variação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md) | [Pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) |
+| 1.1.0 | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
+| 1.1.0 | [Características da variação](decisoes/caracteristicas-da-variacao.md), [participação muscular](decisoes/participacao-muscular.md) | [Características da variação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) |
 
 ## Manutenção
 
