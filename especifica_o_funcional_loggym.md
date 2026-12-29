@@ -609,7 +609,7 @@ Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e b
 | RF | Requisito |
 | --- | --- |
 | RF-254 | A aba Estatísticas se divide em Geral, Músculos, Exercícios e Plano. A aba Geral resume a semana e leva às demais. |
-| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias ou entre duas datas, separadas em diretas e indiretas, ao lado de uma volta do plano ativo. |
+| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias ou entre duas datas, separadas em diretas (músculo principal ou com participação 1) e indiretas, ao lado de uma volta do plano ativo. |
 | RF-256 | O detalhe de um músculo mostra 12 semanas ou o período escolhido, subgrupos, frequência, exercícios que contribuíram e, com histórico suficiente, a mudança em relação ao período anterior. Dele se abre o Histórico com o mesmo filtro. |
 | RF-257 | O app identifica recordes de carga, de repetições em uma carga já usada e de tempo. O primeiro treino é a base, e treinos parciais não contam. |
 | RF-258 | O histórico de um exercício mostra os recordes e a evolução das repetições em uma carga escolhida. |

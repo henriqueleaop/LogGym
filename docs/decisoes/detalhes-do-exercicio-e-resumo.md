@@ -13,6 +13,8 @@ UX-FB-42, pedido do Henrique em 26/12/2026, depois de usar os [exercícios pai](
 
 ## Subgrupos novos
 
+> Desde a UX-FB-56, Braquial e Tibial anterior são grupos, e o braquiorradial tem [subgrupo próprio](musculos-e-series-diretas.md).
+
 | Grupo | Subgrupos |
 | --- | --- |
 | Bíceps | Cabeça longa, Cabeça curta, Braquial |

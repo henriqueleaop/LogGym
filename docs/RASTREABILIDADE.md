@@ -471,3 +471,13 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-52 | Botão de adicionar série | [SessionSetTiles](../app/src/main/java/com/loggym/ui/session/SessionSetTiles.kt), [SessionSetTilesTest](../app/src/androidTest/java/com/loggym/e2e/SessionSetTilesTest.kt) |
 
 Decisão: [no treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento). Homologação pendente.
+
+## Músculos e séries diretas
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-56 | Série direta com participação 1 | [MuscleStatistics](../app/src/main/java/com/loggym/domain/logic/MuscleStatistics.kt), [MuscleStatisticsTest](../app/src/test/java/com/loggym/domain/logic/MuscleStatisticsTest.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| UX-FB-56 | Grupos, filtro e troca | [MuscleGroup](../app/src/main/java/com/loggym/domain/model/MuscleGroup.kt), [MuscleHierarchy](../app/src/main/java/com/loggym/domain/model/MuscleHierarchy.kt), [ExercisePicker](../app/src/main/java/com/loggym/ui/exercises/picker/ExercisePicker.kt), [MuscleHierarchyTest](../app/src/test/java/com/loggym/domain/model/MuscleHierarchyTest.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [ExerciseMusclesFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseMusclesFlowTest.kt) |
+| UX-FB-56 | Catálogo v12 e backup | [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [BackupData](../app/src/main/java/com/loggym/data/backup/BackupData.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
+
+Decisão: [músculos e séries diretas](decisoes/musculos-e-series-diretas.md). Homologação pendente.

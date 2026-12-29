@@ -480,3 +480,16 @@ UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Plano aprovado pelo
 - **Capturas conferidas:** 320 e 411 dp, claro e escuro, fontes 1× e 1,5×. TalkBack não foi testado.
 - **Homologação humana:** pendente.
 - **No backlog, sem autorização de implementação:** UX-FB-53, 54 e 55.
+
+## Músculos e séries diretas
+
+UX-FB-56, a partir de uma revisão externa enviada pelo Henrique. Plano aprovado por ele em 29/12/2026. Branch `feature/ux-fb-56-musculos`, criada a partir da `main` local em `e170524`.
+
+- **Séries diretas:** [também para o músculo que participa com 1](decisoes/musculos-e-series-diretas.md), como o glúteo no agachamento.
+- **Grupos:** Braquial e Tibial anterior viram grupos; Braquiorradial e Manguito rotador, subgrupos. Abdutores sai das novas escolhas, e a abdução conta só em Glúteos.
+- **Alcance:** [111 das 288 variações oferecidas](implementacao/UX-FB-56-ANTES-E-DEPOIS.md) mudam em algo nas Estatísticas, e 13 têm a participação reescrita.
+- **Dados e versão:** catálogo **v12**. Room v16, backup v16 e versão 1.1.0 não mudam.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` aprovado, com 829 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 383 testes instrumentados passaram, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. Na primeira tentativa dos dois testes novos, um emulador travou com "System UI não responde" e os dois falharam nele; passaram depois de reiniciá-lo.
+- **Mutações:** nove quebras propositais foram detectadas, em séries diretas, nomes reservados no backup, troca de exercício, subgrupo de Abdutores, assinatura da v11, filtro da biblioteca (duas), braquial em Bíceps e Abdutores nas escolhas. Uma primeira mutação do filtro passou despercebida porque o trecho era redundante; ele foi removido.
+- **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×. TalkBack e aparelho físico não foram testados.
+- **Homologação humana:** pendente.

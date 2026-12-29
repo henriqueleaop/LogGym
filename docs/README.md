@@ -69,6 +69,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.0.0 | [Subgrupos, máquinas, observações e resumo](decisoes/detalhes-do-exercicio-e-resumo.md) | [Implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) | [Homologação aprovada](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) |
 | 1.1.0 | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
 | 1.1.0 | [Características da variação](decisoes/caracteristicas-da-variacao.md), [participação muscular](decisoes/participacao-muscular.md) | [Características da variação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) |
+| Sem versão definida | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) | [Antes e depois por exercício](implementacao/UX-FB-56-ANTES-E-DEPOIS.md) | Pendente |
 
 ## Manutenção
 

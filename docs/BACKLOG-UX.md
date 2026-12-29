@@ -50,7 +50,8 @@ Exemplo: o treino Legs da captura, com 19 séries e a participação do catálog
 | Panturrilhas | 4 | Gastrocnêmio 4, Sóleo 4 |
 | Posteriores de coxa | 3 | — |
 | Adutores | 3 | — |
-| Abdutores | 3 | — |
+
+Com a [UX-FB-56](decisoes/musculos-e-series-diretas.md), a abdução conta só em Glúteos, e a linha de Abdutores deixa de existir.
 
 **A definir**
 
@@ -63,11 +64,12 @@ Sem mudança prevista em Room, backup ou catálogo.
 
 ## Implementado, à espera de homologação
 
-Plano aprovado pelo Henrique em 29/12/2026. Direto na `main`, sem mudança de versão.
+Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-52 foi direto na `main`; a UX-FB-56 está na branch `feature/ux-fb-56-musculos`.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
 | UX-FB-52 (Henrique e Rhuan) | Cabeçalho do treino com nome e uma linha, sem o "i"; folha de detalhes; histórico no menu; "+" estreito ao lado das séries | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+| UX-FB-56 (Henrique) | Série direta também para o músculo que participa com 1; Braquial, Tibial anterior, Braquiorradial e Manguito rotador separados; abdução só em Glúteos | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) |
 
 ## Implementados na 1.1.0
 

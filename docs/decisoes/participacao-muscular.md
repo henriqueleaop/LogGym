@@ -4,6 +4,8 @@ UX-FB-50, pedido do Henrique em 28/12/2026: rever os músculos da base pelo que 
 
 A revisão saiu em duas etapas: a **v10** do catálogo e a **v11**, no mesmo dia, depois que o Henrique apontou erros no leg press e nas remadas. A v11 corrigiu 72 variações. As tabelas abaixo já trazem o resultado final.
 
+> A v12 mudou onde contam a abdução e as roscas martelo e inversa: [músculos e séries diretas](musculos-e-series-diretas.md).
+
 ## Critérios
 
 | Valor | Quando |
