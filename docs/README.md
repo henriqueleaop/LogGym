@@ -10,8 +10,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | --- | --- |
 | Aplicativo | 1.1.0 / versionCode 17, publicada em 28/12/2026 |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
-| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0; v16 na 1.1.0, com migrações sequenciais de 1 a 16 |
-| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; exportação v16 e importação v2–v16 na 1.1.0; catálogo nativo v5 na 0.10.0, v8 na 1.0.0 e v11 na 1.1.0; backup automático (S19) |
+| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0; v16 na 1.1.0; v17 na branch da UX-FB-60, com migrações sequenciais de 1 a 17 |
+| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; exportação v16 e importação v2–v16 na 1.1.0; exportação v17 e importação v2–v17 na branch da UX-FB-60; catálogo nativo v5 na 0.10.0, v8 na 1.0.0 e v11 na 1.1.0; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório e a mais recente é a [1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0), de 28/12/2026 |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
@@ -70,6 +70,8 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.1.0 | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
 | 1.1.0 | [Características da variação](decisoes/caracteristicas-da-variacao.md), [participação muscular](decisoes/participacao-muscular.md) | [Características da variação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) |
 | Sem versão definida | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) | [Antes e depois por exercício](implementacao/UX-FB-56-ANTES-E-DEPOIS.md) | Pendente |
+| Sem versão definida | [Regras de participação, músculos e carga](decisoes/regras-de-participacao.md) | [Implementação](implementacao/UX-FB-60-IMPLEMENTACAO.md), [antes e depois](implementacao/UX-FB-60-ANTES-E-DEPOIS.md) | Pendente |
+| Sem versão definida | [Ordem das listas](decisoes/ordem-das-listas.md) | [Sprints](SPRINTS.md#ordem-das-listas) | Pendente |
 
 ## Manutenção
 

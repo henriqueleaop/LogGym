@@ -8,24 +8,46 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 
 ## Características
 
-| Característica | Opções | Onde aparece |
-| --- | --- | --- |
-| Abertura da pegada | Fechada, média, aberta | Exercícios de mão, menos os de um braço |
-| Pegada | Pronada, semipronada, neutra, semissupinada, supinada | Exercícios de mão |
-| Pegador | Barra reta, barra V, corda, triângulo, argola, manopla individual, manopla giratória, alça de nylon | Polia e máquina. Num braço só, sem triângulo nem barra V |
-| Caminho do cotovelo | Rente ao corpo, intermediário, aberto | Remadas e exercícios criados pela pessoa |
-| Posição do corpo | Em pé, sentado, deitado | Quando o tipo ainda não diz |
-| Inclinação do tronco | Ereto, inclinado, horizontal | Quando o tipo ainda não diz |
-| Apoio do corpo | Sem apoio, peito, costas, mão | Quando o tipo ainda não diz; à vista nas remadas |
-| Posição dos pés | Altos, centralizados, baixos | Leg press, hack, pêndulo e V-squat |
-| Abertura dos pés | Próximos, largura do quadril, largura dos ombros, afastados | Leg press e agachamentos, menos o sumô |
-| Altura da polia | Alta, média, baixa | Polia |
+### Todas as características
+
+São 28 desde a [UX-FB-60](regras-de-participacao.md). A última coluna diz em quantos exercícios a característica aparece ao tocar em "Mais características". Pegador só aparece com polia, máquina, landmine ou elástico; altura da polia e caminho do cabo, com polia; e trajeto, com máquina. Pegador fixo e apoio almofadado só aparecem em máquina, e tornozeleira, só em exercício de perna, que não oferece corda nem barra.
+
+| Característica | Opções | À vista em | Em "Mais características" |
+| --- | --- | --- | --- |
+| Abertura da pegada | Fechada, Média, Aberta | Supino, Flexão de braços, Puxada, Barra fixa, Remada, Desenvolvimento, Remada alta, Rosca, Levantamento terra | 4 |
+| Orientação da pegada | Pronada, Semipronada, Neutra, Semissupinada, Supinada, Gira durante o movimento, Mista | Supino, Puxada, Barra fixa, Remada, Encolhimento, Desenvolvimento, Elevação frontal, Crucifixo inverso, Face pull, Rosca, Tríceps, Levantamento terra | 8 |
+| Pegador | Alça de nylon, Apoio almofadado, Argola, Barra longa angulada, Barra longa reta, Barra multipegadas, Barra neutra aberta, Barra reta, Barra V, Barra W, Braçadeira, Corda, Corda simples, Manopla giratória, Manopla individual, Par de manoplas, Pegador fixo da máquina, Tornozeleira, Triângulo | Pullover, Puxada, Remada, Elevação frontal, Face pull, Remada alta, Rosca, Tríceps | 19 |
+| Forma de segurar | Com o polegar em volta, Com straps, Gancho, Sem o polegar | — | 11 |
+| Caminho do cotovelo | Rente ao corpo, Intermediário, Aberto | Remada, Desenvolvimento | 7 |
+| Direção da puxada | Ao quadril, Ao abdômen, Ao peito, Ao rosto | Remada | 1 |
+| Posição do braço | À frente do tronco, Aberto para o lado, Acima da cabeça, Ao lado do tronco, Atrás do tronco | Rotação de ombro, Tríceps | 3 |
+| Posição do corpo | Ajoelhado, De bruços, De lado, Deitado, Em pé, Meio ajoelhado, Quatro apoios, Sentado, Suspenso | Escápulas, Rosca, Tríceps, Flexão de quadril | 12 |
+| Inclinação do tronco | Ereto, Inclinado, Horizontal | Mergulho, Agachamento búlgaro, Afundo, Subida no banco | 14 |
+| Ângulo do banco | Declinado, 0°, 15°, 30°, 45°, 60°, 75°, 90° | Supino, Crucifixo | 10 |
+| Apoio do corpo | Antebraço apoiado, Banco Scott, Braço apoiado, Costas apoiadas, Joelho apoiado, Mão apoiada, Mão e joelho apoiados, Peito apoiado, Quadril apoiado, Sem apoio | Remada | 25 |
+| Escápulas | Livres, Paradas, Vão e voltam até o fim | Flexão de braços, Crucifixo inverso | 7 |
+| Giro no fim | Com rotação externa, Sem rotação | Face pull | 0 |
+| O que se move | A coluna dobra, Só o quadril | Extensão lombar, Abdominal | 0 |
+| Posição dos pés | Altos, Centralizados, Baixos | Agachamento, Leg press | 1 |
+| Abertura dos pés | Próximos, Largura do quadril, Largura dos ombros, Afastados | Agachamento, Leg press | 3 |
+| Pontas dos pés | Para a frente, Para dentro, Para fora | — | 9 |
+| Calcanhares | Elevados, No chão | — | 3 |
+| Passada | Curta, Média, Longa | Agachamento búlgaro, Afundo | 0 |
+| Joelhos | Quase estendidos, Pouco dobrados, Dobrados (perto de 90°) | Levantamento terra, Elevação pélvica, Glúteo coice, Panturrilha | 6 |
+| Encosto | Reto (perto de 90°), Intermediário, Reclinado | Cadeira extensora | 2 |
+| Posição da carga | À frente, Acima da cabeça, Ao lado do corpo, Atrás do corpo, Nas costas (barra alta), Nas costas (barra baixa), No lado oposto, No lado que trabalha, No quadril | — | 9 |
+| Profundidade | Acima da paralela, Até a paralela, Abaixo da paralela | Agachamento, Leg press | 2 |
+| Altura da polia | Baixa, Na altura da mão, Média, Na altura do peito, Na altura do rosto, Alta | Crucifixo, Elevação lateral, Elevação frontal, Crucifixo inverso, Face pull | 20 |
+| Caminho do cabo | À frente do corpo, Atrás do corpo, Cruzando o corpo, Do mesmo lado, Entre as pernas | Elevação lateral | 8 |
+| Trajeto da máquina | Convergente, Divergente, Reto | — | 3 |
+| Amplitude | Completa, Parado (isometria), Parcial alongada, Parcial encurtada, Parcial no meio | — | 38 |
+| Ajuda | Da máquina, De outra pessoa, Do elástico | Mergulho, Barra fixa | 7 |
 
 - Todas são **opcionais** e no máximo uma de cada. As pertinentes ficam à vista; **Mais características** libera as outras.
 - **Cada combinação é uma variação**, com histórico, recordes e evolução próprios.
-- **Não informado é diferente de qualquer opção.** O app não supõe "pronada". "Não informado" é a primeira opção de cada linha.
+- **Não informado é diferente de qualquer opção.** O app não supõe "pronada". "Não informado" é a primeira opção de cada linha. As outras seguem a [ordem das listas](ordem-das-listas.md), a mesma desta tabela.
 - **Completar uma variação já treinada mantém o histórico nela.** Em Editar exercício, a Cavalinho com apoio pode virar "Aberta · Pronada", e a semipronada nasce como outra. Se a combinação já existir, o app avisa e não junta as duas.
-- A participação muscular sugerida vem da variação mais parecida e pode ser editada. O app não deduz músculo pela pegada; nas remadas, segue o [cotovelo informado](#apoio-cotovelo-e-manopla).
+- A participação muscular sugerida vem da variação mais parecida e pode ser editada. Desde a UX-FB-60, ela segue as [regras de participação](regras-de-participacao.md).
 
 ### Posição e abertura dos pés
 
@@ -56,7 +78,7 @@ UX-FB-59, pedido do Henrique em 29/12/2026, a partir da mesma revisão externa.
 - Quem já usou os dois exercícios corrigidos mantém ID, treinos, cargas e recordes. Só some o pegador dos detalhes, também nos treinos feitos. Um pegador informado pela pessoa fica.
 - Room e backup continuam na v16. A correção entra no catálogo v12, ainda não publicado. As assinaturas v1–v11 não mudam, e `exercises.tsv` guarda o valor antigo em `traits_before_handles`.
 
-**Da revisão, ficou de fora:** ajoelhado, meio ajoelhado, quatro apoios e suspenso; apoio de antebraço, joelho e quadril; barra W, angulada, multipegadas e neutra larga, par de manoplas, corda simples, braçadeira e tornozeleira; e a direção da puxada (quadril, umbigo ou peito).
+O que esta etapa tinha deixado de fora da revisão entrou na [UX-FB-60](regras-de-participacao.md). Nela, o cotovelo passou a usar as regras, com ou sem treinos, e quem já tem treinos feitos escolhe o que mudar.
 
 ## Trocar variação e trocar exercício
 

@@ -80,6 +80,8 @@ A seção do [patch 0.6.1](#ajustes-da-061-feedback-do-henrique-19122026) atuali
 Os resultados de automação e do emulador ficam registrados na seção S16 de [SPRINTS](../SPRINTS.md). A homologação manual é do responsável.
 
 ## Ajustes da 0.6.1 (feedback do Henrique, 19/12/2026)
+
+> Desde a [UX-FB-60](regras-de-participacao.md#5-mudar-um-exercício-que-já-tem-treinos), a marcação unilateral só chega aos treinos feitos se a pessoa pedir. A cor continua como abaixo.
 - **A cor segue a divisão:** trocar a cor no plano atualiza `sessions.workout_color` de todos os treinos daquela divisão (`source_workout_id`), inclusive o rascunho. Histórico, mapa de frequência e calendário mudam junto. Se a divisão for excluída, os treinos mantêm a última cor.
 - **Paleta com 16 cores.** Os índices 0–7 não mudam.
 - **Cor automática pela posição da divisão no plano** (1ª, 2ª, 3ª…). Antes era um hash do nome, e divisões diferentes repetiam a cor (no demo, Pull e Legs ficavam iguais). O histórico obtém a posição pela divisão de origem; se ela não existe mais, volta ao nome.

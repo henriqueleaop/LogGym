@@ -518,3 +518,25 @@ UX-FB-59, pedido pelo Henrique em 29/12/2026, a partir da mesma revisão externa
 - **Mutações:** onze quebras propositais detectadas, em abertura e triângulo no unilateral, perfil do cotovelo, lombar, conferência de backup, migração, cadastro, busca, assinatura da v11 e separação do apoio (duas).
 - **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×. TalkBack e aparelho físico não foram testados.
 - **Homologação humana:** pendente.
+
+### Regras de participação, músculos e carga
+
+UX-FB-60, pedido pelo Henrique em 29/12/2026: concluir tudo o que faltava da revisão externa. Mesma branch.
+
+- **Participação:** sai de [219 regras](decisoes/regras-de-participacao.md) com motivo e evidência, conforme exercício, tipo, equipamento e características. Vale para o catálogo e para uma variação que ninguém cadastrou.
+- **Músculos:** Romboides, Serrátil anterior, Flexores do quadril, Adutor magno, cabeça curta do bíceps femoral, rotadores do ombro, pronadores e supinador ganham linha própria. Estatísticas também mostra os músculos por função.
+- **Variações:** 28 características, cinco equipamentos novos, 39 variações a mais nas escolhas, desenhos nas opções e filtro de compostos e isolados.
+- **Carga e histórico:** a pessoa diz o que o número representa, e o app pergunta antes de mexer em treinos feitos.
+- **Dados:** Room **v17**, backup **v17** e catálogo v12, ainda não publicado. A versão continua 1.1.0.
+- **Item por item, com o que ficou de fora:** [implementação](implementacao/UX-FB-60-IMPLEMENTACAO.md).
+- **Verificação em 29/12/2026, no Windows 11:** 885 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 399 testes instrumentados passaram em uma rodada, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. As 20 mutações foram detectadas. [Rodadas anteriores e o que falhou nelas](implementacao/UX-FB-60-IMPLEMENTACAO.md#verificação).
+- **Homologação humana:** pendente.
+
+### Ordem das listas
+
+UX-FB-61, pedido pelo Henrique em 29/12/2026, durante a UX-FB-60. Mesma branch.
+
+- **Entrega:** [listas em ordem alfabética](decisoes/ordem-das-listas.md) em todo o app, com um comparador só. Medidas, datas, números, relevância e a ordem definida pela pessoa ficam como estavam.
+- **Dados:** só exibição. Nada muda em Room, backup ou catálogo.
+- **Verificação:** junto com a UX-FB-60. Seis mutações detectadas. A ordem alfabética também foi testada nos empates da busca e piorou os resultados; ali continua o mais comum primeiro.
+- **Homologação humana:** pendente.

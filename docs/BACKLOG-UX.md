@@ -64,7 +64,7 @@ Sem mudança prevista em Room, backup ou catálogo.
 
 ## Implementado, à espera de homologação
 
-Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-52 foi direto na `main`; as UX-FB-56, 58 e 59 estão na branch `feature/ux-fb-56-musculos`. A 58 e a 59 foram pedidas pelo Henrique ao testar a 56.
+Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-52 foi direto na `main`; as UX-FB-56, 58, 59, 60 e 61 estão na branch `feature/ux-fb-56-musculos`. A 58 e a 59 foram pedidas pelo Henrique ao testar a 56, e a 60 completa a revisão externa que ele enviou.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
@@ -72,6 +72,8 @@ Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-5
 | UX-FB-56 (Henrique) | Série direta também para o músculo que participa com 1; Braquial, Tibial anterior, Braquiorradial e Manguito rotador separados; abdução só em Glúteos | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) |
 | UX-FB-58 (Henrique) | Posição e abertura dos pés separadas, no leg press e nos agachamentos | [Posição e abertura dos pés](decisoes/caracteristicas-da-variacao.md#posição-e-abertura-dos-pés) |
 | UX-FB-59 (Henrique) | Apoio do corpo separado da posição, caminho do cotovelo nas remadas e manopla individual | [Apoio, cotovelo e manopla](decisoes/caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla) |
+| UX-FB-60 (Henrique) | Participação calculada pelas características da variação, músculos reorganizados, 28 características, novos equipamentos, o que o número da carga representa e pergunta antes de mexer em treinos feitos | [Regras de participação](decisoes/regras-de-participacao.md) |
+| UX-FB-61 (Henrique) | Listas em ordem alfabética em todo o app, com as exceções registradas; "Alfabética" como nome único da opção | [Ordem das listas](decisoes/ordem-das-listas.md) |
 
 ## Implementados na 1.1.0
 

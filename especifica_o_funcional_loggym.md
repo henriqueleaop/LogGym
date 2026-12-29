@@ -687,5 +687,14 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-302 | Ao concluir um treino, um resumo mostra duração, séries, volume dos últimos treinos da divisão, recordes e a evolução de cada exercício. |
 | RF-303 | A pessoa pode apagar todos os treinos concluídos, depois de ver o que será apagado, receber a oferta de um backup e digitar uma palavra. Planos, exercícios e o treino em andamento continuam. |
 | RF-304 | Limpar o histórico pausa o backup automático completo até a pessoa confirmar, para a última cópia não ser trocada por uma vazia. |
+| RF-305 | A participação muscular sugerida vem do exercício, do tipo, do equipamento e das características da variação, por regras com motivo e nível de evidência. |
+| RF-306 | Quando falta uma característica que muda a participação, o app faz uma pergunta. A pessoa pode responder que não sabe. |
+| RF-307 | A participação ajustada pela pessoa nunca é trocada. O app oferece voltar à sugerida. |
+| RF-308 | Estatísticas mostra os músculos por grupo, por subgrupo e por função. As funções não somam com os grupos. |
+| RF-309 | A variação aceita até 28 características, e cada exercício mostra só as que fazem sentido nele. |
+| RF-310 | A pessoa pode dizer o que o número da carga representa: total, um lado, ajuda da máquina ou sem quilos. Os dois últimos ficam fora do volume e dos recordes de carga. Substitui a conta dos RF-181 e RF-220 quando informado. |
+| RF-311 | Ao mudar um exercício com treinos feitos, a pessoa escolhe entre criar outra variação, corrigir daqui para a frente ou recalcular os treinos. Substitui a mudança automática dos RF-181 e RF-220. |
+| RF-312 | Estatísticas usa a participação de hoje, com a opção de usar a do dia de cada treino. |
+| RF-313 | As listas aparecem em ordem alfabética do português, sem que acentos desloquem o nome, salvo quando a ordem é uma medida, uma data, um número, a relevância da busca ou a definida pela pessoa. |
 
-Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md) e [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md).
+Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](docs/decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](docs/decisoes/ordem-das-listas.md).

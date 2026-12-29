@@ -4,6 +4,8 @@ UX-FB-35, etapas 2 a 5, e UX-FB-36. Plano aprovado pelo Rhuan em 25/12/2026. A t
 
 Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado a partir do que já estava gravado.
 
+> A [UX-FB-60](regras-de-participacao.md) acrescenta Por função e Participação usada na aba Músculos. Recordes só comparam cargas anotadas do mesmo jeito.
+
 ## Escolhas do Rhuan
 
 | Tema | Decisão |

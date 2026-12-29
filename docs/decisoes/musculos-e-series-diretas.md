@@ -2,6 +2,8 @@
 
 UX-FB-56, a partir de uma revisão externa enviada pelo Henrique em 29/12/2026. Plano aprovado por ele na mesma data. A lista completa está no [antes e depois por exercício](../implementacao/UX-FB-56-ANTES-E-DEPOIS.md).
 
+> A [UX-FB-60](regras-de-participacao.md#2-músculos) divide o Manguito rotador e troca Parte superior das costas por Romboides. A regra das séries diretas continua.
+
 ## Regras
 
 | # | Antes | Agora |
