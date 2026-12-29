@@ -2,16 +2,19 @@ package com.loggym.ui.session
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,7 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -47,6 +52,8 @@ import com.loggym.domain.model.summary
 import com.loggym.ui.components.ExerciseDragPlaceholder
 import com.loggym.ui.components.ExerciseReorderDefaults
 import com.loggym.ui.components.ExerciseReorderState
+import com.loggym.ui.components.ExerciseNameText
+import com.loggym.ui.components.SessionTitle
 import com.loggym.ui.components.exerciseDragHandle
 import com.loggym.ui.components.rememberNeighborSlide
 import com.loggym.ui.theme.LogGymSpacing
@@ -61,6 +68,7 @@ import com.loggym.ui.util.formatRest
 @Composable
 internal fun SessionExerciseBlock(
     exercise: SessionExercise,
+    title: SessionTitle,
     exerciseIndex: Int,
     lastIndex: Int,
     slotTopY: Int,
@@ -74,6 +82,7 @@ internal fun SessionExerciseBlock(
     onDragCancel: () -> Unit,
     highlighted: Boolean,
     onMove: (Int) -> Unit,
+    onOpenDetails: () -> Unit,
     onOpenHistory: () -> Unit,
     onClear: () -> Unit,
     onRemove: () -> Unit,
@@ -169,8 +178,10 @@ internal fun SessionExerciseBlock(
                 ) {
                     // UX-FB-24: os pontos da alça (que começam a 7/24 do desenho) alinham com a borda da série 1;
                     // o alvo de toque continua com 48 dp e avança 20 dp por baixo do nome, que ganha espaço.
+                    // UX-FB-52: ela fica por cima do nome, que agora também recebe toques.
                     Box(
                         Modifier
+                            .zIndex(1f)
                             .layout { measurable, _ ->
                                 val target = 48.dp.roundToPx()
                                 val placeable = measurable.measure(Constraints.fixed(target, target))
@@ -188,7 +199,22 @@ internal fun SessionExerciseBlock(
                             tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging))
                     }
                     Column(Modifier.weight(1f)) {
-                        com.loggym.ui.components.ExerciseTitle(exercise, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium), isHeading = true)
+                        // UX-FB-52: a meta fica fora do toque para não disputar a área do ícone da observação.
+                        Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                            .clickable(enabled = !busy, onClickLabel = stringResource(R.string.session_details_menu), role = Role.Button, onClick = onOpenDetails)
+                            .testTag("exercise-title-${exercise.id}")
+                            // O resumo é só visual: o leitor de tela ouve os detalhes completos.
+                            .semantics { contentDescription = listOf(title.title, title.allDetails).filter { it.isNotEmpty() }.joinToString(". ") }) {
+                            ExerciseNameText(title.title, Modifier.semantics { heading() },
+                                MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium))
+                            if (title.details.isNotEmpty()) Text(title.details, Modifier.testTag("exercise-short-details-${exercise.id}"),
+                                maxLines = when {
+                                    title.showsAll -> Int.MAX_VALUE
+                                    LocalDensity.current.fontScale > LARGE_FONT -> 2
+                                    else -> 1
+                                },
+                                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
@@ -213,6 +239,12 @@ internal fun SessionExerciseBlock(
                             Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.session_details_menu)) },
+                                leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                                onClick = { menu = false; onOpenDetails() },
+                                modifier = Modifier.testTag("exercise-details-open-${exercise.id}"),
+                            )
                             if (exercise.exerciseId != null) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.replace_variation_menu)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ic_swap), contentDescription = null) },
@@ -249,6 +281,9 @@ internal fun SessionExerciseBlock(
 /** Séries do exercício na mão: mostram onde ele vai entrar, sem competir com a faixa sob o dedo. */
 private const val LANDING_SETS_ALPHA = 0.4f
 private const val LANDING_MILLIS = 160
+
+/** Acima disso, uma linha mal mostraria a pegada. */
+private const val LARGE_FONT = 1.3f
 
 /** Folga do destaque em volta do conteúdo durante o arraste. O conteúdo não sai do lugar. */
 private val DragBleedX = 8.dp

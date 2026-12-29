@@ -1222,6 +1222,7 @@
     </plurals>
     <string name="library_no_variations">Você ainda não tem variações. Elas aparecem aqui quando você salva uma ou a usa em um plano ou treino.</string>
     <string name="library_outside">Fora da biblioteca</string>
+    <string name="session_details_menu">Ver detalhes</string>
     <string name="session_standing_note">Ver observação de %1$s</string>
     <string name="library_sort_name">A–Z</string>
     <string name="library_sort_recent">Treinados há menos tempo</string>

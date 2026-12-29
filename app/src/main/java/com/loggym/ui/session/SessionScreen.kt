@@ -114,6 +114,7 @@ fun SessionScreen(
     val history by historyViewModel.uiState.collectAsStateWithLifecycle()
     var historyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var noteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var detailsId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingSide by rememberSaveable { mutableStateOf<SetSide?>(null) }
     val focus = LocalFocusManager.current
@@ -250,8 +251,8 @@ fun SessionScreen(
         reorder.draggedId?.let { scrollToDropped(it, persistedIds) }
         reorder.cancel()
     }
-    LaunchedEffect(state.busy, editingId, historyId, state.dialog, pick) {
-        if (state.busy || editingId != null || historyId != null || state.dialog != null || pick != null) cancelDrag()
+    LaunchedEffect(state.busy, editingId, historyId, detailsId, state.dialog, pick) {
+        if (state.busy || editingId != null || historyId != null || detailsId != null || state.dialog != null || pick != null) cancelDrag()
     }
 
     /** Leva os valores da folha ao ViewModel pelo mesmo caminho da digitação (debounce/protocolo S6). */
@@ -407,6 +408,7 @@ fun SessionScreen(
                             .onGloballyPositioned { exercisesTop = it.positionInRoot().y },
                     ) {
                         val displayedIds = displayedExercises.map { it.id }
+                        val titles = com.loggym.ui.components.sessionTitles(displayedExercises)
                         var cumulativeSlotTop = 0
                         displayedExercises.forEachIndexed { exerciseIndex, exercise ->
                             val slotTopY = cumulativeSlotTop
@@ -414,6 +416,7 @@ fun SessionScreen(
                             key(exercise.id) {
                                 SessionExerciseBlock(
                                     exercise = exercise,
+                                    title = titles[exerciseIndex],
                                     exerciseIndex = exerciseIndex,
                                     lastIndex = displayedExercises.lastIndex,
                                     slotTopY = slotTopY,
@@ -441,6 +444,7 @@ fun SessionScreen(
                                         }
                                         viewModel.moveExercise(exercise.id, delta)
                                     },
+                                    onOpenDetails = { focus.clearFocus(); keyboard?.hide(); detailsId = exercise.id },
                                     onOpenHistory = {
                                         focus.clearFocus(); keyboard?.hide(); historyId = exercise.id
                                     },
@@ -581,6 +585,13 @@ fun SessionScreen(
             onSave = { text -> viewModel.saveNote(noteExercise.id, text); noteId = null },
             onMore = viewModel.notebook::more, onRetry = viewModel.notebook::retry, onDismiss = { noteId = null })
     }
+    // UX-FB-52: o que o cabeçalho resume.
+    val detailed = state.session?.exercises?.firstOrNull { it.id == detailsId }
+    LaunchedEffect(detailsId, detailed == null, state.isLoading) {
+        if (detailsId != null && detailed == null && !state.isLoading) detailsId = null
+    }
+    if (detailed != null) SessionExerciseDetailsSheet(detailed, library.standingNote(detailed.exerciseId),
+        onHistory = { detailsId = null; historyId = detailed.id }, onDismiss = { detailsId = null })
     if (historyId != null && selectedHistory != null) {
         key(selectedHistory.id) { ExerciseHistorySheet(selectedHistory.name, history, closeHistory, historyViewModel::more, historyViewModel::retry) }
     }

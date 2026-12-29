@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.loggym.R
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.VariationTraits
 import com.loggym.ui.exercises.picker.detailRes
 
@@ -36,11 +37,18 @@ internal fun Equipment.labelRes(): Int = when (this) {
 internal fun Exercise.variationLabel(): String = variationLabel(traits, equipment, isUnilateral, isAlternating)
 
 @Composable
-internal fun variationLabel(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): String = (traits.all.map { stringResource(it.detailRes()) } + listOfNotNull(
-    equipment?.let { stringResource(it.labelRes()) },
-    when {
-        isUnilateral -> stringResource(R.string.exercise_unilateral_badge)
-        isAlternating -> stringResource(R.string.exercise_alternating)
-        else -> null
-    },
-)).joinToString(" · ")
+internal fun variationLabel(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): String =
+    variationParts(traits, equipment, isUnilateral, isAlternating).map { stringResource(it) }.joinToString(" · ")
+
+internal fun variationParts(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): List<Int> =
+    traits.all.map { it.detailRes() } + listOfNotNull(
+        equipment?.labelRes(),
+        when { isUnilateral -> R.string.exercise_unilateral_badge; isAlternating -> R.string.exercise_alternating; else -> null },
+    )
+
+/**
+ * UX-FB-52: o que cabe em uma linha durante o treino. Da máquina fica só a família, e "Unilateral" não entra porque os blocos E e D
+ * já mostram; "Alternada" não aparece em nenhum outro lugar da tela.
+ */
+internal fun SessionExercise.shortParts(traits: VariationTraits): List<Int> =
+    variationParts(traits, equipment?.family, isUnilateral = false, isAlternating = isAlternating && !isUnilateral)

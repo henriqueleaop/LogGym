@@ -177,7 +177,8 @@ class SessionGesturesAndActionsTest {
         val distanceY = compose.onNodeWithTag("exercise-block-$ex2Id").fetchSemanticsNode().size.height.toFloat()
 
         compose.onNodeWithTag("exercise-drag-$ex1Id").performTouchInput {
-            down(center)
+            // UX-FB-52: pela borda da alça que avança sobre o nome, que abre os detalhes ao toque.
+            down(Offset(width - 4f, height / 2f))
             advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100L)
             val steps = 8
             val stepY = distanceY / steps
@@ -192,6 +193,7 @@ class SessionGesturesAndActionsTest {
             runBlocking { sessions.observeDraft().first()?.exercises?.map { it.id } == listOf(ex2Id, ex1Id, ex3Id) }
         }
         compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithTag("session-exercise-details").fetchSemanticsNodes().isEmpty())
         val header2TopAfter = compose.onNodeWithTag("exercise-header-$ex2Id").fetchSemanticsNode().boundsInRoot.top
         val header1TopAfter = compose.onNodeWithTag("exercise-header-$ex1Id").fetchSemanticsNode().boundsInRoot.top
         assertTrue("Remada curvada deve aparecer acima de Supino reto após o arraste", header2TopAfter < header1TopAfter)
