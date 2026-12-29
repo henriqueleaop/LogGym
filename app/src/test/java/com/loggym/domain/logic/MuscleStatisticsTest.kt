@@ -30,6 +30,27 @@ class MuscleStatisticsTest {
         same("2", overview.getValue(TRICEPS).perWeek.direct); same("2", overview.getValue(TRICEPS).perWeek.indirect)
     }
 
+    /** UX-FB-56: no agachamento o glúteo trabalha tanto quanto o quadríceps; com 0,99 já é indireto. */
+    @Test fun fullParticipationIsDirectEvenWhenNotThePrimary() {
+        val squat = muscles(VASTI to 100, GLUTE_MAX to 100, ADDUCTORS to 50)
+        val stats = statistics(done(1, "12-21", 1, sets(4), squat, name = "Agachamento"), done(2, "12-23", 2, sets(2), muscles(VASTI to 100, GLUTE_MAX to 99), name = "Leg press"))
+        val glutes = stats.detail(GLUTES, StatisticsWindow.DAYS_7)
+        same("4", glutes.total.direct); same("1.98", glutes.total.indirect)
+        same("4", glutes.parts.single().perWeek.direct); same("1.98", glutes.parts.single().perWeek.indirect)
+        same("1", glutes.directDaysPerWeek); assertEquals(day("12-21"), glutes.overview.lastDirect)
+        assertEquals(listOf("Agachamento" to true, "Leg press" to false), glutes.contributors.map { it.name to it.isDirect })
+        same("2", stats.detail(ADDUCTORS, StatisticsWindow.DAYS_7).total.indirect); assertNull(stats.detail(ADDUCTORS, StatisticsWindow.DAYS_7).overview.lastDirect)
+    }
+
+    /** O principal continua direto com fator menor, e o grupo sem subgrupo segue a mesma regra. */
+    @Test fun primaryBelowFullStaysDirectAndGroupWithoutSubgroupFollowsTheRule() {
+        val stats = statistics(done(1, "12-23", 1, sets(5), MuscleParticipations(mapOf(CHEST to 80, BACK to 100, SHOULDERS to 50), CHEST)), done(1, "12-23", 2, sets(1), row))
+        same("4", stats.detail(CHEST, StatisticsWindow.DAYS_7).total.direct)
+        val back = stats.detail(BACK, StatisticsWindow.DAYS_7)
+        same("5", back.parts.single { it.group == null }.perWeek.direct); same("0", back.parts.single { it.group == null }.perWeek.indirect)
+        same("2.5", stats.detail(SHOULDERS, StatisticsWindow.DAYS_7).total.indirect)
+    }
+
     /** O grupo vale a maior participação entre os subgrupos, nunca a soma. */
     @Test fun groupTakesTheLargestSubgroupAndListsEachPart() {
         val detail = statistics(done(1, "12-23", 1, sets(4), row), done(1, "12-23", 2, sets(2), muscles(BACK to 100))).detail(BACK, StatisticsWindow.DAYS_7)
@@ -44,7 +65,7 @@ class MuscleStatisticsTest {
         assertEquals(listOf(TRICEPS), stats.overview(StatisticsWindow.DAYS_7).map { it.group })
         val chest = stats.detail(CHEST, StatisticsWindow.DAYS_7)
         same("0", chest.total.total); assertNull(chest.overview.lastDirect); assertTrue(chest.contributors.isEmpty())
-        same("4", stats.detail(TRICEPS, StatisticsWindow.DAYS_7).total.indirect)
+        same("4", stats.detail(TRICEPS, StatisticsWindow.DAYS_7).total.direct)
     }
 
     @Test fun customSubgroupCountsInItsParent() {

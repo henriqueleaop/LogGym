@@ -216,9 +216,10 @@ class MuscleStatistics(
 
     private fun inside(range: ClosedRange<LocalDate>) = performed.filter { days.getValue(it) in range }
 
+    /** UX-FB-56: direta é a série em que o músculo é o principal ou participa por inteiro, tanto quanto ele. */
     private fun isDirect(muscles: MuscleParticipations, group: MuscleGroupId): Boolean {
-        val primary = muscles.primary ?: return false
-        return (primary == group || hierarchy.parentOf(primary) == group) && hierarchy.contribution(muscles, group) != null
+        val factor = hierarchy.contribution(muscles, group) ?: return false
+        return factor == MuscleParticipations.FULL || muscles.primary.let { it == group || (it != null && hierarchy.parentOf(it) == group) }
     }
 
     private fun sum(rows: List<PerformedExercise>, group: MuscleGroupId): MuscleSets = rows.fold(MuscleSets.ZERO) { sum, row ->
@@ -232,8 +233,9 @@ class MuscleStatistics(
         if (used.isEmpty()) return emptyList()
         val parts = used.map { MusclePart(it, sum(rows, it).perWeek(weeks)) }
         val none = rows.fold(MuscleSets.ZERO) { sum, row ->
-            val sets = equivalent(row.sets.size, row.muscles.contribution(group) ?: return@fold sum)
-            sum + if (row.muscles.primary == group) MuscleSets(sets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, sets)
+            val factor = row.muscles.contribution(group) ?: return@fold sum
+            val sets = equivalent(row.sets.size, factor)
+            sum + if (row.muscles.primary == group || factor == MuscleParticipations.FULL) MuscleSets(sets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, sets)
         }
         return parts.sortedWith(compareByDescending<MusclePart> { it.perWeek.total }.thenBy(MuscleGroupId.order) { it.group!! }) +
             listOfNotNull(MusclePart(null, none.perWeek(weeks)).takeIf { none.total.signum() > 0 })

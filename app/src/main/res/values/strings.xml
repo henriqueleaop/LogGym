@@ -1038,7 +1038,7 @@
     <string name="muscles_days_per_week">dias por semana</string>
     <string name="muscles_interval">média de dias entre treinos</string>
     <string name="muscles_last">último treino</string>
-    <string name="muscles_never_direct">Nenhum exercício teve este músculo como principal até agora.</string>
+    <string name="muscles_never_direct">Nenhuma série direta deste músculo até agora.</string>
     <string name="muscles_frequency_hint">Dias por semana e intervalo são do período escolhido.</string>
     <string name="muscles_contributors">Exercícios que contribuíram</string>
     <string name="muscles_no_contributors">Nenhum exercício no período.</string>
@@ -1098,8 +1098,8 @@
     <string name="info_action">ver explicação</string>
     <string name="filter_clear">Remover filtro: %1$s</string>
     <string name="muscles_info">Cada série vale o fator do músculo no exercício, que você pode ajustar. Com fator 0,5, 4 séries contam como 2. Se o exercício trabalha vários subgrupos do mesmo grupo, vale o maior fator.\n\nO número é a média por semana no período, contada a partir do seu primeiro treino, se ele for mais recente. Treinos parciais contam. Depois da barra vem a meta do plano.</string>
-    <string name="muscles_direct_info">Séries dos exercícios em que este músculo é o principal.</string>
-    <string name="muscles_indirect_info">Séries dos exercícios em que este músculo participa, mas não é o principal. Cada uma vale o fator do músculo: com 0,5, duas séries contam como 1.</string>
+    <string name="muscles_direct_info">Séries dos exercícios em que este músculo é o principal ou participa com fator 1.</string>
+    <string name="muscles_indirect_info">Séries dos exercícios em que este músculo só ajuda: não é o principal e tem fator menor que 1. Cada uma vale o fator do músculo: com 0,5, duas séries contam como 1.</string>
     <string name="muscles_plan_info">Séries previstas em uma volta por todas as divisões do plano, com a mesma conta. Equivale a uma semana para quem faz cada divisão uma vez.\n\nVale a meta de cada época: se o plano mudou no período, o número é a média das metas pelos dias de cada uma. Mudar o plano hoje não altera a comparação dos treinos antigos. Em \"Versão do plano\", você pode escolher uma versão do plano.</string>
     <string name="muscles_compare">Versão do plano</string>
     <string name="muscles_compare_each">Meta de cada época</string>

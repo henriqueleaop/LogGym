@@ -74,6 +74,8 @@ class BackupFormatTest {
         assertEquals("b5dd01b1d67c10deccc45a883825442706714bc9a338f4cfeacc7e5cfbb6cb01", BackupFormat.catalogHash(9))
         // Do cabeçalho de um backup do catálogo v10, instalado em aparelho antes da segunda revisão.
         assertEquals("7d55e600f79cfde3c27ddb0c98db18daaa1fc2d0d15c352716d5dc0518e3a0bd", BackupFormat.catalogHash(10))
+        // Calculado à parte, com o código publicado na 1.1.0, antes de separar braquial, braquiorradial, tibial e manguito.
+        assertEquals("3d59ee3612dacc6378f3db26e3461e5e48e3849042808392d36b1f2208fd80fa", BackupFormat.catalogHash(11))
         assertEquals((1..11).toList(), (1..11).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))
