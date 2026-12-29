@@ -466,3 +466,15 @@ UX-FB-47 (parte 2), 48 e 49, pedidos pelo Henrique em 28/12/2026. Branch `featur
 - **Dados:** Room **v16**, backup público **v16** e catálogo **v11**. Arquivos v2–v15 continuam importáveis; versões anteriores do app não abrem o v16.
 - **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar. Integrada pelo [PR #13](https://github.com/henriqueleaop/LogGym/pull/13) no mesmo dia (merge `463c41a`), com a CI aprovada no commit `09e83bc` e merge autorizado por ele. [Release v1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0) publicada em seguida, também com autorização dele, sobre o merge.
 - **Verificação:** [registro de implementação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada pelo Henrique em 28/12/2026](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md), com autorização de push, PR, merge com a CI aprovada e release.
+
+## Cabeçalho do exercício no treino
+
+UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Plano aprovado pelo Henrique em 29/12/2026. Commits direto na `main`.
+
+- **Treino em andamento:** [uma linha resumida por exercício](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento), com os detalhes completos ao tocar no nome ou em Ver detalhes, no menu.
+- **Adicionar série:** o "+" vira uma faixa baixa na largura toda quando não cabe ao lado da última série.
+- **Dados e versão:** sem mudança. Room v16, backup v16, catálogo v11 e versão 1.1.0.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` aprovado, com 821 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 380 testes instrumentados passaram, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. Quatro regras quebradas de propósito foram detectadas.
+- **Capturas conferidas:** 320 e 411 dp, claro e escuro, fontes 1× e 1,5×. TalkBack não foi testado.
+- **Homologação humana:** pendente.
+- **No backlog, sem autorização de implementação:** UX-FB-53, 54 e 55.

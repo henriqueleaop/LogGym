@@ -9,8 +9,11 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real e comparação entre lados | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
+| UX-FB-53 (Henrique) | **Séries por músculo do plano**, em grupo e subgrupo | A aba Plano mostra o cumprimento, e Músculos já traz a meta semanal por grupo. Faltam a meta por subgrupo e ver o plano sem depender de treinos feitos |
+| UX-FB-54 (Henrique) | **Escolher a contagem de séries**: fracionada ou única, por grupo ou subgrupo | O 0,5 já existe pela participação muscular, e a aba Plano já conta só pelo músculo principal. Definir as telas que seguem a preferência e o efeito no backup. O pedido fala em "antagonistas"; quem conta 0,5 hoje são os auxiliares |
+| UX-FB-55 (Henrique) | **Bi-set, drop-set e outros métodos** | Fora do escopo pela seção 18 da especificação. Exige decisão, Room, backup, descanso e regra de volume |
 
-Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
+Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026). De 28/12/2026: [UX-FB-52 a 55](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-treino-e-outras-ideias-henrique-e-rhuan-28122026).
 
 Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
@@ -20,9 +23,17 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados, à espera de homologação
+## Implementado, à espera de homologação
 
-Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. [Homologação](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) pendente.
+Plano aprovado pelo Henrique em 29/12/2026. Direto na `main`, sem mudança de versão.
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-52 (Henrique e Rhuan) | Uma linha resumida por exercício no treino, com os detalhes completos ao tocar no nome ou no menu; "+" de série em faixa quando fica sozinho na linha | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+
+## Implementados na 1.1.0
+
+Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. [Homologação](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) aprovada por ele na mesma data.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
@@ -31,7 +42,7 @@ Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/
 | UX-FB-46 (Henrique) | Telas sem dados com desenho, frase e ação | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#telas-vazias) |
 | UX-FB-47, parte 1 (Henrique) | Nomes em até 2 linhas nas listas e na ficha | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
 
-Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anterior. [Homologação](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) pendente.
+Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anterior. [Homologação](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) aprovada pelo Henrique em 28/12/2026.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |

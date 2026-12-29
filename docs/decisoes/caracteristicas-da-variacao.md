@@ -53,6 +53,22 @@ UX-FB-51, pedido do Henrique em 28/12/2026, ao homologar a 1.1.0: "melhore a par
 - O nome gravado no histórico não é alterado. Se o exercício de origem mudou de nome ou não existe mais, aparece o nome gravado.
 - **Início:** só o título, sem os detalhes, a pedido do Henrique em 28/12/2026. Eles entram apenas quando dois exercícios do mesmo cartão ficariam com o mesmo nome.
 - Diálogos, notificações e o leitor de tela continuam com o nome completo.
+- **Treino em andamento:** desde a UX-FB-52, uma linha resumida. Ver a próxima seção.
+
+## No treino em andamento
+
+UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. O Henrique escolheu a linha resumida em 29/12/2026. Substitui, só nesta tela, os detalhes completos embaixo do título.
+
+> **Remada sentada**
+> Aberta · Pronada · Máquina
+
+- **O resumo tem as características, a família do equipamento e "Alternada".** Ficam só nos detalhes "de placas", "de anilhas" e "lados independentes". "Unilateral" também sai, porque os blocos E e D já mostram.
+- **Uma linha, com reticências.** Com fonte acima de 1,3×, duas.
+- **Dois exercícios do treino que ficariam iguais** mostram os detalhes completos, sem corte, quando eles os diferenciam.
+- **Detalhes completos** ao tocar no nome ou em **Ver detalhes**, no menu ⋮: características, equipamento, execução, meta, músculos e observação, com acesso a **Histórico e evolução**. A folha é só de leitura, e o que não foi informado não aparece.
+- O leitor de tela ouve os detalhes completos no próprio nome.
+- **Adicionar série:** quando o "+" não cabe ao lado da última série, ele vira uma faixa de 48 dp na largura toda, em vez de um bloco inteiro sozinho na linha.
+- Plano, histórico, biblioteca e Estatísticas não mudam. Nada muda nos dados.
 
 ## Tela de Exercícios
 

@@ -448,7 +448,7 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-46 | Telas vazias | [EmptyScreen](../app/src/main/java/com/loggym/ui/components/EmptyScreen.kt), [SessionHistoryAndStatisticsFlowTest](../app/src/androidTest/java/com/loggym/e2e/SessionHistoryAndStatisticsFlowTest.kt) |
 | UX-FB-47, parte 1 | Nomes em até 2 linhas | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), conferido por captura |
 
-[Homologação pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md).
+[Homologação aprovada](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md).
 
 ## Características da variação e tela de Exercícios
 
@@ -461,4 +461,13 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-50 | Participação muscular do catálogo | [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt) |
 | UX-FB-51 | Participação na troca e filtros da lista | [ParticipationGroup](../app/src/main/java/com/loggym/ui/exercises/picker/ParticipationGroup.kt), [VariationStore](../app/src/main/java/com/loggym/data/repository/VariationStore.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
 
-[Homologação pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
+[Homologação aprovada](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
+
+## Cabeçalho do exercício no treino
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-52 | Linha resumida e detalhes completos | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), [SessionExerciseDetailsSheet](../app/src/main/java/com/loggym/ui/session/SessionExerciseDetailsSheet.kt), [CardTitlesTest](../app/src/test/java/com/loggym/ui/components/CardTitlesTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| UX-FB-52 | Botão de adicionar série | [SessionSetTiles](../app/src/main/java/com/loggym/ui/session/SessionSetTiles.kt), [SessionSetTilesTest](../app/src/androidTest/java/com/loggym/e2e/SessionSetTilesTest.kt) |
+
+Decisão: [no treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento). Homologação pendente.

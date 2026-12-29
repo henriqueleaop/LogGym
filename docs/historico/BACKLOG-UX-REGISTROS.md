@@ -675,3 +675,37 @@ Resultado em [meta em toques](../decisoes/detalhes-do-exercicio-e-resumo.md#meta
 > Pedi para ordenar ASC, mas quero que Um halter e Dois halteres fiquem juntos, nessa ordem
 
 Resultado na [folha do exercício](../decisoes/detalhes-do-exercicio-e-resumo.md#folha-do-exercício-e-estatísticas-completas) e no [texto abaixo de um campo](../decisoes/configuracoes-e-janelas.md#texto-abaixo-de-um-campo).
+
+### Cabeçalho do treino e outras ideias (Henrique e Rhuan, 28/12/2026)
+
+Conversa enviada pelo Henrique com uma captura do treino em andamento, em que a Remada sentada ocupava três linhas de detalhes. A primeira parte virou o UX-FB-52.
+
+Henrique:
+
+> cara, to pensando em criar um item no menu ou um ícone de olhinho direto pra ver detalhes do exercício e deixar só o nome nessa tela, tlgd?
+
+> ta meio poluído
+
+> se pá botar o histórico no menu e o olho no lugar do histórico
+
+> dá também pra deixar uma linha só, com um "+" caso seja muito grande ou omitir detalhes não tão importantes
+
+> deixar só "Máquina", mas nos detalhes conseguir ver que é máquina de anilhas com lados independentes
+
+> isso n é relevante na hora do treino, mas pode ser pra analisar posteriormente, então não acho que devemos retirar totalmente
+
+Rhuan:
+
+> Talvez um + embaixo ou limitar em uma linha e ter reticências no final, aí se o usuario clicar, mostra o texto completo
+
+Resultado em [No treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento).
+
+As outras ideias, enviadas pelo Henrique na mesma conversa, foram registradas como UX-FB-53, 54 e 55, sem autorização de implementação:
+
+> Aba de Plano nas estatísticas para mostrar informações sobre o plano, principalmente numero de series por musculo (nivel macro e nivel detalhado)
+
+> Implementar nas configurações se o usuario deseja trabalhar com volume fracionado (0,5 serie para musculos antagonistas) ou com volume unico por exercício
+
+> Nesse vies, opcao separada para trabalhar com subgrupos de grupos macros ou grupos unicos
+
+> e bi-set, drop-set, etc
