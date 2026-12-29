@@ -19,11 +19,11 @@ rotacao_de_ombro	Rotação de ombro	SHOULDERS		false
 rosca_de_biceps	Rosca	BICEPS	Rosca de bíceps;Bicep curl;Bíceps	false	grip,width,handle,position
 extensao_de_triceps	Tríceps	TRICEPS	Extensão de tríceps;Triceps extension	false	handle,grip,position
 punho_e_antebraco	Punho e antebraço	FOREARMS		false	
-agachamento	Agachamento	QUADS	Squat	false	feet
+agachamento	Agachamento	QUADS	Squat	false	feet,stance
 agachamento_bulgaro	Agachamento búlgaro	QUADS	Bulgarian split squat;Búlgaro	false	
 afundo_e_passada	Afundo	QUADS	Avanço;Lunge	false	
 subida_no_banco	Subida no banco	QUADS		false	
-leg_press	Leg press	QUADS		false	feet
+leg_press	Leg press	QUADS		false	feet,stance
 extensao_de_joelhos	Cadeira extensora	QUADS	Extensão de joelhos;Leg extension	false	
 flexao_de_joelhos	Flexora	HAMSTRINGS	Flexão de joelhos;Leg curl	false	
 levantamento_terra	Levantamento terra	HAMSTRINGS	Deadlift	false	width

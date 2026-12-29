@@ -7,8 +7,10 @@ import com.loggym.R
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.SessionExercise
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationTraits
 import com.loggym.ui.exercises.picker.detailRes
+import com.loggym.ui.exercises.picker.labelRes
 
 @StringRes
 internal fun Equipment.labelRes(): Int = when (this) {
@@ -41,7 +43,8 @@ internal fun variationLabel(traits: VariationTraits, equipment: Equipment?, isUn
     variationParts(traits, equipment, isUnilateral, isAlternating).map { stringResource(it) }.joinToString(" · ")
 
 internal fun variationParts(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): List<Int> =
-    traits.all.map { it.detailRes() } + listOfNotNull(
+    // "Pés baixos · Afastados": a palavra "pés" não se repete.
+    traits.all.map { if (it.kind == TraitKind.STANCE && traits[TraitKind.FEET] != null) it.labelRes() else it.detailRes() } + listOfNotNull(
         equipment?.labelRes(),
         when { isUnilateral -> R.string.exercise_unilateral_badge; isAlternating -> R.string.exercise_alternating; else -> null },
     )

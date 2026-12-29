@@ -23,6 +23,12 @@ class CardTitlesTest {
         assertEquals(listOf(grip), parts(null))
     }
 
+    @Test fun `posicao e abertura juntas nao repetem a palavra pes`() {
+        fun parts(vararg traits: VariationTrait) = variationParts(VariationTraits.of(*traits), null, isUnilateral = false, isAlternating = false)
+        assertEquals(listOf(R.string.trait_feet_low_full, R.string.trait_feet_apart), parts(VariationTrait.FEET_APART, VariationTrait.FEET_LOW))
+        assertEquals(listOf(R.string.trait_feet_apart_full), parts(VariationTrait.FEET_APART))
+    }
+
     @Test fun `resumo do treino da lugar aos detalhes completos so quando dois exercicios ficariam iguais`() {
         val plates = SessionTitle("Remada sentada", "Aberta · Máquina", "Aberta · Máquina de anilhas")
         val stack = SessionTitle("Remada sentada", "Aberta · Máquina", "Aberta · Máquina de placas")

@@ -413,6 +413,24 @@ class BackupEngineTest {
     @Test fun catalogV10FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(10)
     @Test fun catalogV11FileReceivesTheSplitMuscles() = olderCatalogReceivesTheReviewedMuscles(11, "rosca_martelo_com_corda_na_polia")
 
+    /** UX-FB-58: "afastados" de um arquivo da 1.1.0 volta como abertura, e baixos com afastados cabem na mesma variação. */
+    @Test fun feetPositionAndStanceSurviveTheBackup() = runBlocking {
+        fixture()
+        val type = NativeExercises.byKey.getValue("leg_press").catalog.type
+        suspend fun press(name: String, vararg traits: VariationTrait) = (exercises.createCustom(ExerciseDraft(name, MuscleParticipations.of(MuscleGroup.QUADS),
+            equipment = Equipment.MACHINE_PLATES, baseKey = "leg_press", type = type, traits = VariationTraits.of(*traits))) as SaveExerciseResult.Saved).exerciseId
+        val wide = press("Leg afastado", VariationTrait.FEET_APART)
+        val old = exported(BackupMode.FULL)
+        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(11)))) }) }
+        assertTrue("\"traits\":\"feet=wide\"" in engine.file(old, "import").readText())
+        val both = press("Leg baixo e afastado", VariationTrait.FEET_LOW, VariationTrait.FEET_APART)
+        val new = exported(BackupMode.FULL)
+        assertTrue(engine.restore(old))
+        assertEquals(VariationTrait.FEET_APART, db.exerciseDao().getById(wide)!!.toDomain().traits[TraitKind.STANCE]); assertNull(db.exerciseDao().getById(both))
+        assertTrue(engine.restore(new))
+        assertEquals(VariationTraits.of(VariationTrait.FEET_LOW, VariationTrait.FEET_APART), db.exerciseDao().getById(both)!!.toDomain().traits)
+    }
+
     private fun olderCatalogReceivesTheReviewedMuscles(version: Int, key: String = "levantamento_terra") = runBlocking {
         fixture()
         val native = NativeExercises.byKey.getValue(key); val old = native.asOf(version).muscles

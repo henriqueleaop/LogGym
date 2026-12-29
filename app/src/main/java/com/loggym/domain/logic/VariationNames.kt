@@ -36,8 +36,9 @@ object VariationNames {
 
     private fun traits(traits: VariationTraits, feminine: Boolean): String {
         val grip = listOfNotNull(traits[TraitKind.WIDTH], traits[TraitKind.GRIP]).joinToString(" e ") { word(it, feminine) }
+        val feet = listOfNotNull(traits[TraitKind.FEET], traits[TraitKind.STANCE]).joinToString(" e ") { word(it, feminine) }
         return listOfNotNull(traits[TraitKind.POSITION]?.let { word(it, feminine) }, grip.ifEmpty { null }?.let { "com pegada $it" },
-            traits[TraitKind.HANDLE]?.let { "com " + word(it, feminine) }, traits[TraitKind.FEET]?.let { "com pés " + word(it, feminine) }).joinToString(" ")
+            traits[TraitKind.HANDLE]?.let { "com " + word(it, feminine) }, feet.ifEmpty { null }?.let { "com pés $it" }).joinToString(" ")
     }
 
     private fun word(trait: VariationTrait, feminine: Boolean): String = when (trait) {
@@ -62,8 +63,10 @@ object VariationNames {
         VariationTrait.FEET_CENTERED -> "centralizados"
         VariationTrait.FEET_HIGH -> "altos"
         VariationTrait.FEET_LOW -> "baixos"
-        VariationTrait.FEET_APART -> "afastados"
         VariationTrait.FEET_CLOSE -> "próximos"
+        VariationTrait.STANCE_HIP -> "na largura do quadril"
+        VariationTrait.STANCE_SHOULDER -> "na largura dos ombros"
+        VariationTrait.FEET_APART -> "afastados"
         VariationTrait.PULLEY_HIGH -> "alta"
         VariationTrait.PULLEY_MID -> "média"
         VariationTrait.PULLEY_LOW -> "baixa"

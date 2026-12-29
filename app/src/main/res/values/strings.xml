@@ -349,7 +349,8 @@
     <string name="trait_kind_grip">Orientação da pegada</string>
     <string name="trait_kind_handle">Pegador</string>
     <string name="trait_kind_position">Posição do corpo</string>
-    <string name="trait_kind_feet">Pés</string>
+    <string name="trait_kind_feet">Posição dos pés</string>
+    <string name="trait_kind_stance">Abertura dos pés</string>
     <string name="trait_kind_pulley">Altura da polia</string>
     <string name="trait_narrow">Fechada</string>
     <string name="trait_medium">Média</string>
@@ -379,6 +380,10 @@
     <string name="trait_feet_apart_full">Pés afastados</string>
     <string name="trait_feet_close">Próximos</string>
     <string name="trait_feet_close_full">Pés próximos</string>
+    <string name="trait_stance_hip">Largura do quadril</string>
+    <string name="trait_stance_hip_full">Pés na largura do quadril</string>
+    <string name="trait_stance_shoulder">Largura dos ombros</string>
+    <string name="trait_stance_shoulder_full">Pés na largura dos ombros</string>
     <string name="trait_pulley_high">Alta</string>
     <string name="trait_pulley_high_full">Polia alta</string>
     <string name="trait_pulley_mid">Média</string>

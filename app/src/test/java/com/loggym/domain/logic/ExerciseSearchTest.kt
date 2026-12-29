@@ -110,6 +110,18 @@ class ExerciseSearchTest {
         assertEquals(mine.id, ExerciseSearch.search(library + mine, "Remada da vó").first().id)
     }
 
+    /** UX-FB-58: vale também para quem deu outro nome à variação. */
+    @Test
+    fun `posicao e abertura dos pes sao encontradas juntas`() {
+        val press = NativeExercises.byKey.getValue("leg_press").toExercise(900)
+        fun mine(id: Long, vararg traits: com.loggym.domain.model.VariationTrait) =
+            press.copy(id = id, name = "Leg press $id", isCustom = true, catalog = null, traits = com.loggym.domain.model.VariationTraits.of(*traits))
+        val all = listOf(mine(1, com.loggym.domain.model.VariationTrait.FEET_LOW), mine(2, com.loggym.domain.model.VariationTrait.FEET_LOW, com.loggym.domain.model.VariationTrait.FEET_APART),
+            mine(3, com.loggym.domain.model.VariationTrait.FEET_LOW, com.loggym.domain.model.VariationTrait.FEET_CLOSE))
+        assertEquals(listOf(2L), ExerciseSearch.search(all, "leg press baixo afastado").map { it.id })
+        assertEquals(listOf(3L), ExerciseSearch.search(all, "leg press baixo junto").map { it.id })
+    }
+
     private fun bases(query: String, own: List<Exercise> = emptyList(), extra: List<ExerciseBase> = emptyList()) =
         ExerciseSearch.bases(NativeExercises.bases + extra, own, query)
 

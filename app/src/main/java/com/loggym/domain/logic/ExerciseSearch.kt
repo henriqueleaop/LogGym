@@ -100,6 +100,7 @@ object ExerciseSearch {
         Trait("medio", also = { VariationTrait.PULLEY_MID in it.traits || VariationTrait.MEDIUM in it.traits }),
         Trait("baixo", also = { VariationTrait.PULLEY_LOW in it.traits || VariationTrait.FEET_LOW in it.traits }),
         Trait("afastado", also = { VariationTrait.FEET_APART in it.traits }),
+        Trait("proximo junto", also = { VariationTrait.FEET_CLOSE in it.traits }),
         Trait("isometrico isometric", "isometrico"),
     )
 

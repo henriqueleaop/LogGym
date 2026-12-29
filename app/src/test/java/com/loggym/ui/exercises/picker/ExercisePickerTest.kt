@@ -196,13 +196,33 @@ class ExercisePickerTest {
         assertEquals("remada_cavalinho_com_apoio_de_peito", options.resolve(plain).catalog!!.nativeKey)
         // As que combinam com o exercício ficam à vista; a posição o tipo já diz, e pegador só existe em polia e máquina.
         assertEquals(listOf(TraitKind.WIDTH, TraitKind.GRIP, TraitKind.HANDLE), options.mainTraitKinds(plain))
-        assertEquals(listOf(TraitKind.FEET), options.traitKinds(plain) - options.mainTraitKinds(plain).toSet())
+        assertEquals(listOf(TraitKind.FEET, TraitKind.STANCE), options.traitKinds(plain) - options.mainTraitKinds(plain).toSet())
         assertFalse(TraitKind.HANDLE in options.traitKinds(plain.copy(equipment = Equipment.BARBELL)))
         assertTrue(TraitKind.PULLEY in options.traitKinds(plain.copy(equipment = Equipment.CABLE)))
         // Uma rosca direta com pegada neutra seria a martelo.
         val curls = VariationOptions(curl, emptyList())
         val direct = VariationForm(curl.types.first { it.key == "direta" }, Equipment.CABLE, Execution.BILATERAL)
         assertEquals(listOf(VariationTrait.SEMI_PRONATED, VariationTrait.SEMI_SUPINATED, VariationTrait.SUPINATED), curls.traitOptions(direct, TraitKind.GRIP))
+    }
+
+    /** UX-FB-58. */
+    @Test fun `pes baixos e afastados e uma variacao, diferente de so baixos e de so afastados`() {
+        val press = NativeExercises.basesByKey.getValue("leg_press")
+        val type = press.types.first { it.key == "45" }
+        val options = VariationOptions(press, emptyList())
+        fun form(vararg traits: VariationTrait) = VariationForm(type, Equipment.MACHINE, Execution.BILATERAL, VariationTraits.of(*traits))
+        assertEquals(listOf(TraitKind.FEET, TraitKind.STANCE), options.mainTraitKinds(form()))
+        assertEquals(listOf("leg_press_45_com_pes_baixos", "leg_press_45_com_pes_afastados"),
+            listOf(form(VariationTrait.FEET_LOW), form(VariationTrait.FEET_APART)).map { options.resolve(it).catalog!!.nativeKey })
+        val both = options.resolve(form(VariationTrait.FEET_LOW, VariationTrait.FEET_APART))
+        assertNull(both.catalog); assertNull(both.existing)
+        // A posição dos pés não muda a participação.
+        assertEquals(options.resolve(form(VariationTrait.FEET_LOW)).muscles, both.muscles)
+        // Altura só existe com plataforma; no sumô, a abertura já é o tipo.
+        val squat = VariationOptions(NativeExercises.basesByKey.getValue("agachamento"), emptyList())
+        fun kinds(key: String) = squat.mainTraitKinds(VariationForm(squat.types.first { it.key == key }, Equipment.MACHINE, Execution.BILATERAL))
+        assertEquals(listOf(TraitKind.FEET, TraitKind.STANCE), kinds("hack")); assertEquals(listOf(TraitKind.STANCE), kinds("livre"))
+        assertEquals(emptyList<TraitKind>(), kinds("sumo"))
     }
 
     @Test fun `trocar tipo ou equipamento acompanha o catalogo mas nao desfaz o que a pessoa montou`() {

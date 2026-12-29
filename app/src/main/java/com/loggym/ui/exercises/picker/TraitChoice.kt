@@ -10,6 +10,7 @@ internal fun TraitKind.labelRes(): Int = when (this) {
     TraitKind.HANDLE -> R.string.trait_kind_handle
     TraitKind.POSITION -> R.string.trait_kind_position
     TraitKind.FEET -> R.string.trait_kind_feet
+    TraitKind.STANCE -> R.string.trait_kind_stance
     TraitKind.PULLEY -> R.string.trait_kind_pulley
 }
 
@@ -36,8 +37,10 @@ internal fun VariationTrait.labelRes(): Int = when (this) {
     VariationTrait.FEET_CENTERED -> R.string.trait_feet_centered
     VariationTrait.FEET_HIGH -> R.string.trait_feet_high
     VariationTrait.FEET_LOW -> R.string.trait_feet_low
-    VariationTrait.FEET_APART -> R.string.trait_feet_apart
     VariationTrait.FEET_CLOSE -> R.string.trait_feet_close
+    VariationTrait.STANCE_HIP -> R.string.trait_stance_hip
+    VariationTrait.STANCE_SHOULDER -> R.string.trait_stance_shoulder
+    VariationTrait.FEET_APART -> R.string.trait_feet_apart
     VariationTrait.PULLEY_HIGH -> R.string.trait_pulley_high
     VariationTrait.PULLEY_MID -> R.string.trait_pulley_mid
     VariationTrait.PULLEY_LOW -> R.string.trait_pulley_low
@@ -48,8 +51,10 @@ internal fun VariationTrait.detailRes(): Int = when (this) {
     VariationTrait.FEET_CENTERED -> R.string.trait_feet_centered_full
     VariationTrait.FEET_HIGH -> R.string.trait_feet_high_full
     VariationTrait.FEET_LOW -> R.string.trait_feet_low_full
-    VariationTrait.FEET_APART -> R.string.trait_feet_apart_full
     VariationTrait.FEET_CLOSE -> R.string.trait_feet_close_full
+    VariationTrait.STANCE_HIP -> R.string.trait_stance_hip_full
+    VariationTrait.STANCE_SHOULDER -> R.string.trait_stance_shoulder_full
+    VariationTrait.FEET_APART -> R.string.trait_feet_apart_full
     VariationTrait.PULLEY_HIGH -> R.string.trait_pulley_high_full
     VariationTrait.PULLEY_MID -> R.string.trait_pulley_mid_full
     VariationTrait.PULLEY_LOW -> R.string.trait_pulley_low_full

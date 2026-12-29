@@ -69,18 +69,18 @@ extensao_de_triceps	coice	Coice
 extensao_de_triceps	maquina	Máquina				Tríceps na máquina	
 punho_e_antebraco	rosca_de_punho	Rosca de punho				Rosca de punho	
 punho_e_antebraco	extensao_de_punho	Extensão de punho				Extensão de punho	
-agachamento	livre	Livre					
-agachamento	frontal	Frontal					
+agachamento	livre	Livre					feet
+agachamento	frontal	Frontal					feet
 agachamento	hack	Hack				Agachamento no hack	
 agachamento	hack_invertido	Hack invertido				Agachamento no hack invertido	
-agachamento	sumo	Sumô					feet
-agachamento	goblet	Goblet					
-agachamento	na_caixa	Na caixa					
-agachamento	belt_squat	Belt squat				Belt squat	
+agachamento	sumo	Sumô					feet,stance
+agachamento	goblet	Goblet					feet
+agachamento	na_caixa	Na caixa					feet
+agachamento	belt_squat	Belt squat				Belt squat	feet
 agachamento	pendulo	Pêndulo					
 agachamento	v_squat	V-squat				Agachamento V-squat	
-agachamento	sissy	Sissy				Sissy squat	
-agachamento	isometrico_na_parede	Isométrico na parede					
+agachamento	sissy	Sissy				Sissy squat	feet
+agachamento	isometrico_na_parede	Isométrico na parede					feet
 agachamento_bulgaro	tradicional	Tradicional					
 afundo_e_passada	tradicional	Tradicional					
 afundo_e_passada	estatico	Estático					
@@ -100,7 +100,7 @@ flexao_de_joelhos	nordica	Nórdica				Flexão nórdica
 levantamento_terra	convencional	Convencional				Levantamento terra	
 levantamento_terra	stiff	Stiff				Stiff	
 levantamento_terra	romeno	Romeno					
-levantamento_terra	sumo	Sumô					feet
+levantamento_terra	sumo	Sumô					feet,stance
 levantamento_terra	trap_bar	Trap bar				Levantamento terra com trap bar	
 levantamento_terra	parcial_no_rack	Parcial no rack					
 levantamento_terra	good_morning	Good morning				Good morning	

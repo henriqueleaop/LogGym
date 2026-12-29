@@ -330,6 +330,26 @@ class UnilateralAndCatalogFlowTest {
         compose.waitForNode("Remada curvada"); compose.waitForNode("Supinada · Barra")
     }
 
+    /** UX-FB-58: pés baixos e afastados ao mesmo tempo, do cadastro ao treino. */
+    @Test fun legPressTakesFeetPositionAndStanceTogether() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("leg press 45"); compose.hideKeyboard()
+        compose.openBase("Leg press", "exercise-picker-list"); waitTag("variation-type")
+        compose.chooseOption("variation-trait-feet", "variation-trait-feet=low"); status("Leg press 45°", "Baixos · Máquina", NEW)
+        compose.chooseOption("variation-trait-stance", "variation-trait-feet=wide"); status("Leg press 45°", "Baixos · Afastados · Máquina", NEW)
+        // Mudar uma não mexe na outra.
+        compose.onNodeWithTag("variation-trait-feet").performScrollTo().assert(hasText("Posição dos pés")).assert(hasText("Baixos"))
+        compose.onNodeWithTag("variation-trait-stance").performScrollTo().assert(hasText("Abertura dos pés")).assert(hasText("Afastados")); capture("27-pes")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val item = items().last()
+        assertEquals("feet=low,feet=wide", item.exercise.traits.encode())
+        compose.waitForNode("Pés baixos · Afastados · Máquina"); capture("28-pes-no-plano")
+        runBlocking { sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id) }
+        assertEquals("Leg press 45° com pés baixos e afastados na máquina", draft().exercises.last().name)
+    }
+
     /**
      * UX-FB-48: a remada cavalinho com apoio aberta e pronada e a semipronada são variações diferentes. Trocar abre na atual, mostra a
      * última carga e não deixa trocar por ela mesma.
