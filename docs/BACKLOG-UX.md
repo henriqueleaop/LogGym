@@ -64,13 +64,14 @@ Sem mudança prevista em Room, backup ou catálogo.
 
 ## Implementado, à espera de homologação
 
-Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-52 foi direto na `main`; as UX-FB-56 e 58 estão na branch `feature/ux-fb-56-musculos`. A 58 foi pedida pelo Henrique ao testar a 56.
+Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-52 foi direto na `main`; as UX-FB-56, 58 e 59 estão na branch `feature/ux-fb-56-musculos`. A 58 e a 59 foram pedidas pelo Henrique ao testar a 56.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
 | UX-FB-52 (Henrique e Rhuan) | Cabeçalho do treino com nome e uma linha, sem o "i"; folha de detalhes; histórico no menu; "+" estreito ao lado das séries | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
 | UX-FB-56 (Henrique) | Série direta também para o músculo que participa com 1; Braquial, Tibial anterior, Braquiorradial e Manguito rotador separados; abdução só em Glúteos | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) |
 | UX-FB-58 (Henrique) | Posição e abertura dos pés separadas, no leg press e nos agachamentos | [Posição e abertura dos pés](decisoes/caracteristicas-da-variacao.md#posição-e-abertura-dos-pés) |
+| UX-FB-59 (Henrique) | Apoio do corpo separado da posição, caminho do cotovelo nas remadas e manopla individual | [Apoio, cotovelo e manopla](decisoes/caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla) |
 
 ## Implementados na 1.1.0
 

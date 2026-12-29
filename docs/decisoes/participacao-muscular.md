@@ -61,6 +61,8 @@ A revisão saiu em duas etapas: a **v10** do catálogo e a **v11**, no mesmo dia
 
 Deltoide posterior e bíceps ficam em 0,5 em todas, e a lombar em 0,5 nas curvadas sem apoio. Base: na remada sentada, a pegada estreita ativou mais os dorsais, e a larga, o trapézio médio e inferior ([EMG de alta densidade](https://jhk.termedia.pl/High-Density-Surface-Electromyography-Excitation-of-Prime-Movers-in-the-Narrow-vs,209550,0,2.html)). O grupo intermediário é uma leitura desse resultado, não um teste direto de cada exercício.
 
+Desde a UX-FB-59, a pessoa pode [informar o caminho do cotovelo](caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla), e a sugestão de uma variação nova segue a linha da tabela, seja qual for a pegada. A participação das remadas do catálogo não muda.
+
 ## O que ficou igual por falta de consenso
 
 - **Tríceps no supino, 0,5:** a ativação chega perto da do peito e a cabeça lateral cresce bem, mas a contagem mais aceita ainda é a indireta.

@@ -10,10 +10,13 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 
 | Característica | Opções | Onde aparece |
 | --- | --- | --- |
-| Abertura da pegada | Fechada, média, aberta | Exercícios de mão |
+| Abertura da pegada | Fechada, média, aberta | Exercícios de mão, menos os de um braço |
 | Pegada | Pronada, semipronada, neutra, semissupinada, supinada | Exercícios de mão |
-| Pegador | Barra reta, barra V, corda, triângulo, argola | Polia e máquina |
-| Posição do corpo | Em pé, sentado, deitado, inclinado, peito apoiado | Quando o tipo ainda não diz |
+| Pegador | Barra reta, barra V, corda, triângulo, argola, manopla individual, manopla giratória, alça de nylon | Polia e máquina. Num braço só, sem triângulo nem barra V |
+| Caminho do cotovelo | Rente ao corpo, intermediário, aberto | Remadas e exercícios criados pela pessoa |
+| Posição do corpo | Em pé, sentado, deitado | Quando o tipo ainda não diz |
+| Inclinação do tronco | Ereto, inclinado, horizontal | Quando o tipo ainda não diz |
+| Apoio do corpo | Sem apoio, peito, costas, mão | Quando o tipo ainda não diz; à vista nas remadas |
 | Posição dos pés | Altos, centralizados, baixos | Leg press, hack, pêndulo e V-squat |
 | Abertura dos pés | Próximos, largura do quadril, largura dos ombros, afastados | Leg press e agachamentos, menos o sumô |
 | Altura da polia | Alta, média, baixa | Polia |
@@ -22,7 +25,7 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 - **Cada combinação é uma variação**, com histórico, recordes e evolução próprios.
 - **Não informado é diferente de qualquer opção.** O app não supõe "pronada". "Não informado" é a primeira opção de cada linha.
 - **Completar uma variação já treinada mantém o histórico nela.** Em Editar exercício, a Cavalinho com apoio pode virar "Aberta · Pronada", e a semipronada nasce como outra. Se a combinação já existir, o app avisa e não junta as duas.
-- A participação muscular sugerida vem da variação mais parecida e pode ser editada. O app não deduz músculo pela pegada.
+- A participação muscular sugerida vem da variação mais parecida e pode ser editada. O app não deduz músculo pela pegada; nas remadas, segue o [cotovelo informado](#apoio-cotovelo-e-manopla).
 
 ### Posição e abertura dos pés
 
@@ -33,6 +36,27 @@ UX-FB-58, pedido do Henrique em 29/12/2026. Antes havia uma característica só,
 - **Os músculos não mudam** com a posição nem com a abertura: os [estudos se contradizem](participacao-muscular.md#o-que-ficou-igual-por-falta-de-consenso).
 - **Nada se perde.** "Afastados" e "Próximos" passam a ser abertura, com os mesmos códigos gravados (`feet=wide` e `feet=close`), e a posição fica sem informar. Os treinos feitos continuam nas mesmas variações. As opções novas usam `stance=hip` e `stance=shoulder`. Room e backup continuam na v16, e as assinaturas do catálogo não mudam.
 - **Na linha de detalhes:** "Pés baixos · Afastados · Máquina".
+
+### Apoio, cotovelo e manopla
+
+UX-FB-59, pedido do Henrique em 29/12/2026, a partir da mesma revisão externa.
+
+- **Posição, inclinação e apoio são independentes.** Uma remada pode ser sentada, inclinada e com o peito apoiado. Antes, uma opção excluía as outras. "Sem apoio" é uma resposta, diferente de "Não informado".
+- **O tipo só esconde o que ele mesmo diz.** Baixa e Sentada já dizem a posição, mas perguntam o apoio. Cavalinho com apoio já diz o apoio, mas não a posição.
+- **O cotovelo é separado da pegada.** É o ângulo do braço com o tronco: até cerca de 30° é rente, até 60° é intermediário e, acima disso, aberto. Pegada neutra ou fechada não obriga a rente, e pronada pode ser rente.
+- **O cotovelo informado muda a participação sugerida** de uma variação nova, com os [três perfis que o catálogo já tinha](participacao-muscular.md#remadas). A lombar continua a do tipo. Sem informar, nada muda, e a pessoa pode editar.
+- **Numa variação que já existe, completar o cotovelo não reescreve a participação**, porque isso mudaria as estatísticas de treinos feitos.
+- **Manopla individual, giratória e alça de nylon** são pegadores próprios. Num exercício de um braço, triângulo, barra V e abertura da pegada não são oferecidos. Ao passar para um braço, uma variação nova larga essas opções e a barra reta.
+- **Catálogo corrigido:** a remada baixa unilateral na polia trazia triângulo, e o tríceps unilateral na polia, barra reta. Os dois pegadores tinham vindo do exercício de dois braços. Agora ficam sem informar: o app não afirma que é manopla.
+- **Busca:** "manopla", "estribo" e "D handle" encontram os exercícios de um braço na polia, e não os de triângulo.
+
+**Nos dados**
+
+- "Inclinado" e "Peito apoiado" passam a inclinação e apoio, com os mesmos códigos gravados (`position=inclined` e `position=chest_supported`). As outras partes ficam sem informar.
+- Quem já usou os dois exercícios corrigidos mantém ID, treinos, cargas e recordes. Só some o pegador dos detalhes, também nos treinos feitos. Um pegador informado pela pessoa fica.
+- Room e backup continuam na v16. A correção entra no catálogo v12, ainda não publicado. As assinaturas v1–v11 não mudam, e `exercises.tsv` guarda o valor antigo em `traits_before_handles`.
+
+**Da revisão, ficou de fora:** ajoelhado, meio ajoelhado, quatro apoios e suspenso; apoio de antebraço, joelho e quadril; barra W, angulada, multipegadas e neutra larga, par de manoplas, corda simples, braçadeira e tornozeleira; e a direção da puxada (quadril, umbigo ou peito).
 
 ## Trocar variação e trocar exercício
 

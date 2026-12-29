@@ -66,7 +66,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 
 ### Características da variação
 
-- `VariationTraits` guarda o que se combina com o tipo: abertura, pegada, pegador, posição do corpo, posição e abertura dos pés e altura da polia. Faz parte da identidade da variação, e o ausente é "não informado". [Decisão](decisoes/caracteristicas-da-variacao.md).
+- `VariationTraits` guarda o que se combina com o tipo: abertura, pegada, pegador, caminho do cotovelo, posição, inclinação e apoio do corpo, posição e abertura dos pés e altura da polia. Nas remadas, `RowMuscles` sugere a participação pelo cotovelo informado. Faz parte da identidade da variação, e o ausente é "não informado". [Decisão](decisoes/caracteristicas-da-variacao.md).
 - `Exercise.title` é o título curto do que o app nomeou, calculado ao ler o banco; o nome digitado e o nome gravado no histórico não mudam.
 - `NativeExercises.separateTraits` converte os tipos antigos, com a mesma regra na migração, na sincronização e na importação.
 

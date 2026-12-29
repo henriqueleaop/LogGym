@@ -505,3 +505,16 @@ UX-FB-58, pedido pelo Henrique em 29/12/2026, ao testar a UX-FB-56. Mesma branch
 - **Mutações:** cinco quebras propositais detectadas, no nome, na linha de detalhes, na busca, nas opções do agachamento livre e na separação dos campos.
 - **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×.
 - **Homologação humana:** pendente.
+
+### Apoio, cotovelo e manopla
+
+UX-FB-59, pedido pelo Henrique em 29/12/2026, a partir da mesma revisão externa. Mesma branch.
+
+- **Entrega:** [posição, inclinação e apoio do corpo em campos separados](decisoes/caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla); caminho do cotovelo nas remadas, que muda a participação sugerida de uma variação nova; e manopla individual, giratória e alça de nylon.
+- **Catálogo:** a remada baixa e o tríceps unilaterais na polia deixam de trazer um pegador de duas mãos. Entra na v12, ainda não publicada.
+- **Dados:** nenhum código gravado muda. Room v16, backup v16 e versão 1.1.0 continuam.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` aprovado, com 844 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 387 testes instrumentados passaram em uma rodada, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp.
+- **Defeito encontrado pelos testes e corrigido:** na primeira execução, a correção do catálogo fazia o app recusar backups até a v15.
+- **Mutações:** onze quebras propositais detectadas, em abertura e triângulo no unilateral, perfil do cotovelo, lombar, conferência de backup, migração, cadastro, busca, assinatura da v11 e separação do apoio (duas).
+- **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×. TalkBack e aparelho físico não foram testados.
+- **Homologação humana:** pendente.
