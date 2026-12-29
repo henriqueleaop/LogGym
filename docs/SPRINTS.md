@@ -493,3 +493,15 @@ UX-FB-56, a partir de uma revisão externa enviada pelo Henrique. Plano aprovado
 - **Mutações:** nove quebras propositais foram detectadas, em séries diretas, nomes reservados no backup, troca de exercício, subgrupo de Abdutores, assinatura da v11, filtro da biblioteca (duas), braquial em Bíceps e Abdutores nas escolhas. Uma primeira mutação do filtro passou despercebida porque o trecho era redundante; ele foi removido.
 - **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×. TalkBack e aparelho físico não foram testados.
 - **Homologação humana:** pendente.
+
+### Posição e abertura dos pés
+
+UX-FB-58, pedido pelo Henrique em 29/12/2026, ao testar a UX-FB-56. Mesma branch.
+
+- **Entrega:** [dois campos independentes](decisoes/caracteristicas-da-variacao.md#posição-e-abertura-dos-pés) no lugar de "Pés". O leg press aceita pés baixos e afastados ao mesmo tempo.
+- **Dados:** nenhum código gravado muda. Room v16, backup v16 e catálogo v12 continuam.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug`, `assembleDebugAndroidTest` e 834 testes JVM aprovados, com 3 ignorados, todos do `DemoBackupGenerator`. O lint quebrou por erro interno da ferramenta na primeira execução, junto com os emuladores, e passou ao rodar sozinho: sem erros, com 28 avisos.
+- **Testes instrumentados:** 385 casos, em dois emuladores com API 37 e tela 320×640 dp. Na primeira rodada, 373 passaram e 12 falharam com a máquina sem memória: dez por falta de foco na janela, uma por um menu ainda aberto e uma por erro no próprio teste novo, corrigido. As 12 passaram ao repetir. Não houve uma rodada única sem falhas.
+- **Mutações:** cinco quebras propositais detectadas, no nome, na linha de detalhes, na busca, nas opções do agachamento livre e na separação dos campos.
+- **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×.
+- **Homologação humana:** pendente.

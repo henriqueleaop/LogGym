@@ -14,7 +14,8 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 | Pegada | Pronada, semipronada, neutra, semissupinada, supinada | Exercícios de mão |
 | Pegador | Barra reta, barra V, corda, triângulo, argola | Polia e máquina |
 | Posição do corpo | Em pé, sentado, deitado, inclinado, peito apoiado | Quando o tipo ainda não diz |
-| Pés | Centralizados, altos, baixos, afastados, próximos | Leg press e agachamentos |
+| Posição dos pés | Altos, centralizados, baixos | Leg press, hack, pêndulo e V-squat |
+| Abertura dos pés | Próximos, largura do quadril, largura dos ombros, afastados | Leg press e agachamentos, menos o sumô |
 | Altura da polia | Alta, média, baixa | Polia |
 
 - Todas são **opcionais** e no máximo uma de cada. As pertinentes ficam à vista; **Mais características** libera as outras.
@@ -22,6 +23,16 @@ A pegada vinha presa ao tipo da variação. Na Remada cavalinho com apoio não d
 - **Não informado é diferente de qualquer opção.** O app não supõe "pronada". "Não informado" é a primeira opção de cada linha.
 - **Completar uma variação já treinada mantém o histórico nela.** Em Editar exercício, a Cavalinho com apoio pode virar "Aberta · Pronada", e a semipronada nasce como outra. Se a combinação já existir, o app avisa e não junta as duas.
 - A participação muscular sugerida vem da variação mais parecida e pode ser editada. O app não deduz músculo pela pegada.
+
+### Posição e abertura dos pés
+
+UX-FB-58, pedido do Henrique em 29/12/2026. Antes havia uma característica só, "Pés", e não dava para registrar pés baixos **e** afastados. A revisão externa enviada por ele já apontava isso como prioridade máxima.
+
+- **São independentes.** Cada uma pode ficar sem informar, e o app não supõe uma pela outra. "Baixos e afastados" é uma variação, com histórico próprio.
+- **A posição é a altura na plataforma.** Por isso não aparece no agachamento livre, frontal, goblet, na caixa, belt squat, sissy e na parede.
+- **Os músculos não mudam** com a posição nem com a abertura: os [estudos se contradizem](participacao-muscular.md#o-que-ficou-igual-por-falta-de-consenso).
+- **Nada se perde.** "Afastados" e "Próximos" passam a ser abertura, com os mesmos códigos gravados (`feet=wide` e `feet=close`), e a posição fica sem informar. Os treinos feitos continuam nas mesmas variações. As opções novas usam `stance=hip` e `stance=shoulder`. Room e backup continuam na v16, e as assinaturas do catálogo não mudam.
+- **Na linha de detalhes:** "Pés baixos · Afastados · Máquina".
 
 ## Trocar variação e trocar exercício
 
