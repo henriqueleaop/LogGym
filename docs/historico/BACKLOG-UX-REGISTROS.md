@@ -715,3 +715,29 @@ As outras ideias, enviadas pelo Henrique na mesma conversa, foram registradas co
 > Nesse vies, opcao separada para trabalhar com subgrupos de grupos macros ou grupos unicos
 
 > e bi-set, drop-set, etc
+
+### Volume do plano (Rhuan e Henrique, 29/12/2026)
+
+Conversa enviada pelo Henrique com uma captura da edição do plano "PPL UL", no treino Legs, de 19 séries. Refina o UX-FB-53, sem autorização de implementação.
+
+Rhuan:
+
+> Alguma visão pra ver o volume de treino de um plano (nível de músculo ou subgrupo)
+
+> Na tela de um plano ou na estatísticas do plano
+
+Henrique:
+
+> a barrinha vertical peca do treino ativo
+
+Rhuan:
+
+> Só grupo macro
+
+> E pega somente quando tem um treino registrado
+
+> Talvez seria legal na tela de edição do plano
+
+> Ter uma unica aba pra ver numero de serie dividido por grupo muscular, podendo alternar entre grupo pai e subgrupo
+
+Refinamento no [backlog](../BACKLOG-UX.md#volume-do-plano-ux-fb-53).

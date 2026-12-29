@@ -9,11 +9,11 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real e comparação entre lados | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
-| UX-FB-53 (Henrique) | **Séries por músculo do plano**, em grupo e subgrupo | A aba Plano mostra o cumprimento, e Músculos já traz a meta semanal por grupo. Faltam a meta por subgrupo e ver o plano sem depender de treinos feitos |
+| UX-FB-53 (Henrique e Rhuan) | **Volume do plano**: séries por músculo em uma aba na tela do plano, alternando entre grupo e subgrupo | [Refinado em 29/12/2026](#volume-do-plano-ux-fb-53). Falta aprovar o desenho |
 | UX-FB-54 (Henrique) | **Escolher a contagem de séries**: fracionada ou única, por grupo ou subgrupo | O 0,5 já existe pela participação muscular, e a aba Plano já conta só pelo músculo principal. Definir as telas que seguem a preferência e o efeito no backup. O pedido fala em "antagonistas"; quem conta 0,5 hoje são os auxiliares |
 | UX-FB-55 (Henrique) | **Bi-set, drop-set e outros métodos** | Fora do escopo pela seção 18 da especificação. Exige decisão, Room, backup, descanso e regra de volume |
 
-Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026). De 28/12/2026: [UX-FB-52 a 55](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-treino-e-outras-ideias-henrique-e-rhuan-28122026).
+Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026). De 28/12/2026: [UX-FB-52 a 55](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-treino-e-outras-ideias-henrique-e-rhuan-28122026). De 29/12/2026: [volume do plano](historico/BACKLOG-UX-REGISTROS.md#volume-do-plano-rhuan-e-henrique-29122026).
 
 Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
@@ -22,6 +22,44 @@ RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial
 O backup automático de mão única foi implementado na [S19](decisoes/S19-backup-automatico.md) e dado como concluído pelo Rhuan em 21/12/2026. Os itens originalmente fora do MVP, como supersets, RPE, sincronização e criptografia do backup, permanecem nas [limitações da especificação](../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
+
+### Volume do plano (UX-FB-53)
+
+**Pedido:** ver quantas séries o plano tem para cada músculo, enquanto ele é montado. O Rhuan sugeriu a tela de edição do plano, em uma única aba, com a troca entre grupo e subgrupo.
+
+**O que falta hoje**
+
+- A meta do plano só aparece como o traço vertical da aba Músculos, nas Estatísticas.
+- Sem nenhum treino concluído, a aba não mostra nada.
+- O traço existe só no grupo. Os subgrupos, no detalhe do músculo, não têm meta.
+- Um plano que não está ativo não tem onde ser consultado.
+
+**Proposta, ainda sem aprovação**
+
+- Duas abas na tela do plano: **Treinos**, a lista atual, e **Volume**.
+- Em Volume, uma linha por músculo com o total de séries e a barra de diretas e indiretas da aba Músculos. No alto, a escolha entre **Grupos** e **Subgrupos**.
+- Vale para qualquer plano, ativo ou não, sem depender de treinos feitos, e acompanha cada edição.
+- A conta é a das Estatísticas: séries × participação e, no grupo, a maior participação entre os subgrupos.
+
+Exemplo: o treino Legs da captura, com 19 séries e a participação do catálogo.
+
+| Grupo | Séries | Subgrupos |
+| --- | --- | --- |
+| Quadríceps | 9 | Vastos 9, Reto femoral 3 |
+| Glúteos | 7,5 | Glúteo máximo 4,5; Glúteo médio e mínimo 4,5 |
+| Panturrilhas | 4 | Gastrocnêmio 4, Sóleo 4 |
+| Posteriores de coxa | 3 | — |
+| Adutores | 3 | — |
+| Abdutores | 3 | — |
+
+**A definir**
+
+- **Período:** a soma é de uma volta por todas as divisões. Só equivale a uma semana para quem faz cada divisão uma vez.
+- **Por divisão:** mostrar só o plano inteiro ou também cada treino.
+- **Contagem:** com auxiliares em 0,5, como nas Estatísticas, ou só pelo principal. Depende da UX-FB-54.
+- **Exercício marcado só no grupo:** no modo Subgrupos, aparece como "sem subgrupo", como já é no detalhe do músculo.
+
+Sem mudança prevista em Room, backup ou catálogo.
 
 ## Implementado, à espera de homologação
 
