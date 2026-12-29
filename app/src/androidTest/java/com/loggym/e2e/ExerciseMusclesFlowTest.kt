@@ -208,6 +208,22 @@ class ExerciseMusclesFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(PULLDOWN_BASE).fetchSemanticsNodes().isEmpty() }
     }
 
+    /** UX-FB-56: Abdutores saiu das escolhas, mas quem já o marcou continua vendo e podendo desmarcar. */
+    @Test fun abductorsIsOnlyOfferedWhereItIsAlreadyMarked() {
+        library(); find(PULLDOWN); openEditor(); openMuscles()
+        compose.onNodeWithTag("exercise-group-brachialis").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("exercise-group-tibialis").assertExists(); compose.onNodeWithTag("exercise-group-abductors").assertDoesNotExist()
+        capture("21-escolha-sem-abdutores")
+        closeMuscles(); compose.onNodeWithText("Cancelar").performClick(); compose.awaitTag("exercise-row-$pulldown")
+        runBlocking {
+            val row = exercise()
+            exercises.update(row.id, ExerciseDraft(row.name, MuscleParticipations(mapOf(MuscleGroup.ABDUCTORS to 100, MuscleGroup.GLUTES to 50), MuscleGroup.ABDUCTORS),
+                row.description, row.trackingType, row.isUnilateral, row.equipment, row.isAlternating))
+        }
+        openEditor(); compose.onNodeWithTag("exercise-factor-abductors").performScrollTo().assertTextContains("1")
+        openMuscles(); compose.onNodeWithTag("exercise-group-abductors").performScrollTo().assertIsOn(); capture("22-abdutores-ja-marcado")
+    }
+
     /** Excluir um subgrupo em uso, a partir do formulário do exercício: o aviso mostra o impacto e o total de Costas não muda. */
     @Test fun deletingASubgroupInUseShowsTheImpactAndKeepsTheGroupTotal() {
         val teres = runBlocking {

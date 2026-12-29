@@ -411,10 +411,11 @@ class BackupEngineTest {
     /** UX-FB-50: um arquivo do catálogo v9 ou v10 confere pela participação daquela época e entra com a revista. */
     @Test fun catalogV9FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(9)
     @Test fun catalogV10FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(10)
+    @Test fun catalogV11FileReceivesTheSplitMuscles() = olderCatalogReceivesTheReviewedMuscles(11, "rosca_martelo_com_corda_na_polia")
 
-    private fun olderCatalogReceivesTheReviewedMuscles(version: Int) = runBlocking {
+    private fun olderCatalogReceivesTheReviewedMuscles(version: Int, key: String = "levantamento_terra") = runBlocking {
         fixture()
-        val native = NativeExercises.byKey.getValue("levantamento_terra"); val old = native.asOf(version).muscles
+        val native = NativeExercises.byKey.getValue(key); val old = native.asOf(version).muscles
         val id = db.withTransaction { com.loggym.data.repository.VariationStore(db).native(native.key, inLibrary = true) }.id
         val before = db.exerciseDao().getAll()
         val encoded = { muscles: MuscleParticipations -> com.loggym.data.local.Converters.encodeFactors(muscles.factors) }

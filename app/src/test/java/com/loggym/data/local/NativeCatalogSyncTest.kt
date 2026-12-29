@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -208,6 +209,27 @@ class NativeCatalogSyncTest {
         assertEquals(com.loggym.data.seed.NativeExercises.byKey.getValue("agachamento_livre").muscles.factors, database.exerciseDao().getById(squat)!!.muscleGroups)
         assertEquals(com.loggym.data.seed.NativeExercises.byKey.getValue("leg_press").muscles.factors, database.exerciseDao().getById(press)!!.muscleGroups)
         assertEquals(kept, database.exerciseDao().getById(calf))
+    }
+
+    /** UX-FB-56: a v12 chega aos nativos; a classificação que a pessoa escolheu, em nativo ou em exercício próprio, fica. */
+    @Test fun `musculos separados chegam ao nativo sem tocar no que a pessoa marcou`() = runTest {
+        val keys = listOf("rosca_martelo", "cadeira_abdutora", "rosca_martelo_com_corda_na_polia")
+        keys.forEach { key ->
+            val old = com.loggym.data.seed.NativeExercises.byKey.getValue(key).asOf(11).muscles
+            db.execSQL("UPDATE exercises SET muscle_groups = ?, primary_group = ? WHERE native_key = ?", arrayOf<Any?>(Converters.encodeFactors(old.factors), old.primary!!.key, key))
+        }
+        db.execSQL("UPDATE exercises SET overrides = 'muscles' WHERE native_key = 'rosca_martelo_com_corda_na_polia'")
+        db.execSQL("INSERT INTO exercises (id, name, muscle_groups, primary_group, is_custom, tracking_type) VALUES (7100, 'Abdução da casa', 'glute_med_min=50,abductors=100', 'abductors', 1, 'WEIGHT_REPS')")
+        fun groups(where: String) = db.query("SELECT muscle_groups, primary_group FROM exercises WHERE $where").use { it.moveToFirst(); it.getString(0) to it.getString(1) }
+        val edited = groups("native_key = 'rosca_martelo_com_corda_na_polia'")
+        assertTrue("forearm_extensors=50" in edited.first)
+
+        NativeCatalogSync.sync(db)
+
+        assertEquals("biceps_long=50,biceps_short=50,brachialis=100,brachioradialis=50" to "brachialis", groups("native_key = 'rosca_martelo'"))
+        assertEquals("glute_med_min=100" to "glute_med_min", groups("native_key = 'cadeira_abdutora'"))
+        assertEquals(edited, groups("native_key = 'rosca_martelo_com_corda_na_polia'"))
+        assertEquals("glute_med_min=50,abductors=100" to "abductors", groups("id = 7100"))
     }
 
     @Test fun `nome do catalogo em uso por outro exercicio nao e aplicado ate ficar livre`() = runTest {

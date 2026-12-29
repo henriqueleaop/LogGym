@@ -275,6 +275,30 @@ class VariationRepositoryTest {
         assertTrue(library.alternativesTo(bench.id, MuscleHierarchy.NATIVE, excluded = setOf(found.trained.single().id))!!.trained.isEmpty())
         assertTrue(library.alternativesTo(bench.id, MuscleHierarchy.NATIVE, type = TrackingType.TIME)!!.trained.isEmpty())
     }
+    /** UX-FB-56: com o braquial fora de Bíceps, a martelo e uma rosca da pessoa continuam uma no lugar da outra. */
+    @Test fun `martelo aparece em braquial e continua entre as roscas`() = runTest {
+        val session = startSession()
+        val native = com.loggym.data.seed.NativeExercises.byKey.getValue("rosca_martelo")
+        sessions.addExerciseToSession(session, ExerciseChoice.New(VariationDraft(native.catalog.parentKey, native.catalog.type, native.equipment, muscles = native.muscles, traits = native.traits)), target)
+        val own = (exercises.createCustom(ExerciseDraft("Rosca da casa", MuscleParticipations.of(MuscleGroup.BICEPS), newBaseName = "Rosca da casa")) as SaveExerciseResult.Saved).exerciseId
+        sessions.addExerciseToSession(session, ExerciseChoice.Existing(own), target)
+        sessions.observeDraft().first()!!.exercises.forEach { sessions.saveSetAndSetCompleted(it.sets.first().id, com.loggym.domain.logic.SetValues(20.0, 10), true) }
+        sessions.finishSession(session)
+        suspend fun library(saved: Boolean = true) = com.loggym.ui.exercises.picker.ExerciseLibrary(exercises.observeBases().first(),
+            if (saved) exercises.observeAll().first() else emptyList(), exercises.observeTraining().first())
+        val hammer = library().exercises.single { it.name == native.name }.id
+        val forHammer = library().alternativesTo(hammer, MuscleHierarchy.NATIVE)!!
+        assertEquals(MuscleGroup.BICEPS to listOf("Rosca da casa"), forHammer.group to forHammer.trained.map { it.name })
+        val forOwn = library().alternativesTo(own, MuscleHierarchy.NATIVE)!!
+        assertEquals(MuscleGroup.BICEPS to listOf(native.name), forOwn.group to forOwn.trained.map { it.name })
+        // O filtro acha a rosca pela martelo salva e também antes de a pessoa salvar alguma.
+        for (saved in listOf(true, false)) {
+            fun found(group: MuscleGroup, library: com.loggym.ui.exercises.picker.ExerciseLibrary) = library.search("", group, MuscleHierarchy.NATIVE).map { it.base.key }
+            assertEquals(listOf("rosca_de_biceps"), found(MuscleGroup.BRACHIALIS, library(saved)))
+            assertEquals(listOf("dorsiflexao_de_tornozelo"), found(MuscleGroup.TIBIALIS, library(saved)))
+            assertTrue("rosca_de_biceps" in found(MuscleGroup.BICEPS, library(saved)))
+        }
+    }
     private suspend fun Exercise.nativeKey() = dao.getById(id)?.nativeKey
 
     @Test fun `historico corrigido aceita variacao nova e recusa outro tipo de registro sem criar nada`() = runTest {

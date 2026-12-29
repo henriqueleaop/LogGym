@@ -143,7 +143,8 @@ class MuscleGroupsViewModel @Inject constructor(
     private fun parentsFor(id: CustomMuscleGroupId?, state: MuscleGroupsUiState): List<MuscleGroupId> {
         if (id != null && state.hasSubgroups(id)) return emptyList()
         val current = state.custom.firstOrNull { it.id == id }?.parent
-        return MuscleGroup.roots + state.custom.filter { it.parent == null && it.id != id && (!it.isArchived || it.id == current) }.map { it.id }
+        // Um nativo que saiu das escolhas continua valendo para quem já faz parte dele.
+        return (MuscleGroup.roots + listOfNotNull(current as? MuscleGroup)).distinct() + state.custom.filter { it.parent == null && it.id != id && (!it.isArchived || it.id == current) }.map { it.id }
     }
 
     private fun errorIn(name: String, id: CustomMuscleGroupId?, state: MuscleGroupsUiState): GroupNameError? {

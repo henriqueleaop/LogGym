@@ -178,8 +178,8 @@ internal object BackupData {
         val required = NativeExercises.all.filter { it.catalogVersion == 1 }.map { it.key }.toSet()
         val groupKeys = HashSet<String>()
         val groupParents = HashMap<String, String?>()
-        // Um personalizado pode ter o nome de um subgrupo nativo que ainda não existia quando ele foi criado.
-        val groupNames = MuscleGroup.roots.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
+        // Um personalizado pode ter o nome de um grupo nativo que ainda não existia quando ele foi criado.
+        val groupNames = MuscleGroup.original.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
         db.query("SELECT `key`, name, parent_key FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
             groupKeys += c.getString(0); groupParents[c.getString(0)] = c.optionalText("parent_key")
             require(groupNames.add(MuscleGroupNames.key(c.getString(1)))) { "Nome de grupo muscular repetido" }

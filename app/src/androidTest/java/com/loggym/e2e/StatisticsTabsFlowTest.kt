@@ -203,6 +203,37 @@ class StatisticsTabsFlowTest {
         compose.awaitTag("statistics-group"); compose.onNodeWithTag("statistics-group").assert(hasContentDescription("Músculo: Quadríceps"))
     }
 
+    /** UX-FB-56: glúteo do agachamento é direto, a martelo tem linha própria em Braquial, e a abdução conta só em Glúteos. */
+    @Test fun fullParticipationIsDirectAndSplitMusclesHaveTheirOwnRow() {
+        runBlocking {
+            val legs = plans.addWorkout(plans.observeActivePlan().first()!!.id, "Legs")
+            fun native(key: String) = com.loggym.data.seed.NativeExercises.byKey.getValue(key).let {
+                ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, it.isUnilateral, it.isAlternating, muscles = it.muscles, traits = it.traits)) }
+            listOf("agachamento_livre" to 4, "cadeira_abdutora" to 3, "rosca_martelo" to 3, "leg_press" to 2).forEach { (key, sets) -> plans.addExerciseToWorkout(legs, native(key), target(sets)) }
+            assertTrue(sessions.startSession(legs) is StartSessionResult.Started)
+            val draft = sessions.observeDraft().first()!!
+            draft.exercises.flatMap { it.sets }.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(20.0, 10), true) }
+            sessions.finishSession(draft.id)
+        }
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-MUSCLES").performScrollTo().performClick(); compose.awaitTag("muscles-card")
+        compose.choosePeriod("statistics-window", "DAYS_7", "Últimos 7 dias")
+        compose.onNodeWithTag("muscle-brachialis").performScrollTo(); capture("60-braquial")
+        compose.onNodeWithTag("muscle-abductors").assertDoesNotExist()
+        compose.onNodeWithTag("muscle-glutes").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
+        compose.onNodeWithTag("muscle-total", useUnmergedTree = true).assert(hasText("8")); capture("61-gluteos")
+        // Agachamento 4 e abdução 3 diretas; leg press 2 × 0,5 indireta.
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-parts")); capture("62-gluteos-partes")
+        compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-contributors"))
+        fun sum(series: String, value: String) = compose.onNode(hasText(value) and hasText("Séries", substring = true) and hasAnyAncestor(hasTestTag("contributors-$series"))).assertExists()
+        sum("DIRECT", "7"); sum("INDIRECT", "1")
+        compose.waitForNode("Séries indiretas"); capture("63-gluteos-exercicios")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("muscles-card")
+        val hammer = runBlocking { exercises.observeAll().first().single { it.name == "Rosca martelo com halteres" }.id }
+        compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
+        choose("statistics-group", "Braquial"); awaitRows(hammer to true, press to false); capture("64-filtro-braquial")
+    }
+
     @Test fun musclesAreSortedAndFollowTheChosenDates() {
         // Bíceps com séries diretas e indiretas, para a barra ter as duas partes.
         runBlocking {

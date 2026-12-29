@@ -56,12 +56,15 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
         val current = exercises.firstOrNull { it.id == exerciseId } ?: return null
         val exact = current.mainGroup ?: return null
         // Um peito superior também serve no lugar de outro peito: o subgrupo só decide quem vem antes.
-        val group = hierarchy.rootOf(exact)
-        fun MuscleGroupId?.isSame() = this != null && hierarchy.rootOf(this) == group
-        val trained = byLastTrained { it.id in training && it.mainGroup.isSame() && it.baseKey != current.baseKey && it.id !in excluded && (type == null || it.trackingType == type) }.sortedBy { it.mainGroup != exact }
-        val (same, others) = search("", null, hierarchy, type).map { it.base }.filter { it.key != current.baseKey }
-            .partition { base -> base.mainGroup.isSame() || variationsOf(base.key).any { it.mainGroup.isSame() } }
-        return Alternatives(group, trained, same, others)
+        // UX-FB-56: a rosca martelo é de Braquial, mas serve no lugar de outra rosca, e outra rosca no lugar dela.
+        val group = if (hierarchy.parentOf(exact) == null) current.browseGroup?.let(hierarchy::rootOf) ?: exact else hierarchy.rootOf(exact)
+        val same = setOf(group, hierarchy.rootOf(exact))
+        fun MuscleGroupId?.isSame() = this != null && hierarchy.rootOf(this) in same
+        fun Exercise.isSame() = mainGroup.isSame() || mainGroup?.let(hierarchy::parentOf) == null && browseGroup.isSame()
+        val trained = byLastTrained { it.id in training && it.isSame() && it.baseKey != current.baseKey && it.id !in excluded && (type == null || it.trackingType == type) }.sortedBy { it.mainGroup != exact }
+        val (sameMuscle, others) = search("", null, hierarchy, type).map { it.base }.filter { it.key != current.baseKey }
+            .partition { base -> base.mainGroup.isSame() || variationsOf(base.key).any { it.isSame() } }
+        return Alternatives(group, trained, sameMuscle, others)
     }
 
     data class Alternatives(val group: MuscleGroupId, val trained: List<Exercise>, val sameMuscle: List<ExerciseBase>, val others: List<ExerciseBase>)
@@ -78,8 +81,8 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
         ExerciseSearch.bases(if (query.isBlank()) alphabetical else bases, exercises, query).filter { (base) ->
             (group == null || base.mainGroup == group || (hierarchy.parentOf(group) == null && base.mainGroup?.let(hierarchy::rootOf) == group) ||
                 variationsOf(base.key).any { hierarchy.matches(it, group) } ||
-                // Um subgrupo também acha o pai pelas variações que a pessoa ainda não salvou.
-                (hierarchy.parentOf(group) != null && base.common.any { it.muscles.primary == group })) &&
+                // Também acha o pai pelas variações que a pessoa ainda não salvou.
+                base.common.any { it.muscles.primary == group }) &&
                 (type == null || base.common.any { it.trackingType == type } || variationsOf(base.key).any { it.trackingType == type })
         }
 }

@@ -31,6 +31,7 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.FRONT_DELTS -> R.string.muscle_group_front_delts
     MuscleGroup.SIDE_DELTS -> R.string.muscle_group_side_delts
     MuscleGroup.REAR_DELTS -> R.string.muscle_group_rear_delts
+    MuscleGroup.ROTATOR_CUFF -> R.string.muscle_group_rotator_cuff
     MuscleGroup.BICEPS -> R.string.muscle_group_biceps
     MuscleGroup.TRICEPS -> R.string.muscle_group_triceps
     MuscleGroup.FOREARMS -> R.string.muscle_group_forearms
@@ -50,6 +51,7 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.TRICEPS_LATERAL_MEDIAL -> R.string.muscle_group_triceps_lateral_medial
     MuscleGroup.FOREARM_FLEXORS -> R.string.muscle_group_forearm_flexors
     MuscleGroup.FOREARM_EXTENSORS -> R.string.muscle_group_forearm_extensors
+    MuscleGroup.BRACHIORADIALIS -> R.string.muscle_group_brachioradialis
     MuscleGroup.RECTUS_ABDOMINIS -> R.string.muscle_group_rectus_abdominis
     MuscleGroup.OBLIQUES -> R.string.muscle_group_obliques
     MuscleGroup.DEEP_CORE -> R.string.muscle_group_deep_core
@@ -96,13 +98,13 @@ fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.roots, la
 /** Grupo principal com os subgrupos disponíveis para escolha. */
 data class MuscleGroupOption(val group: MuscleGroupId, val subgroups: List<MuscleGroupId>)
 
-/** Nativos, personalizados ativos e os arquivados que estejam em [used], em dois níveis e em ordem alfabética. */
+/** Nativos, personalizados ativos e os que saíram das escolhas mas estão em [used], em dois níveis e em ordem alfabética. */
 @Composable
 fun rememberMuscleGroupOptions(used: Set<MuscleGroupId> = emptySet()): List<MuscleGroupOption> {
     val resources = LocalResources.current
     val catalog = LocalMuscleGroups.current
     return remember(resources, catalog, used) {
-        val groups = MuscleGroup.entries + catalog.custom.map { it.id }.filter { !catalog.isArchived(it) || it in used }
+        val groups = MuscleGroup.entries.filter { it in MuscleGroup.offered || it in used } + catalog.custom.map { it.id }.filter { !catalog.isArchived(it) || it in used }
         val children = groups.filter { catalog.hierarchy.parentOf(it) != null }.groupBy { catalog.hierarchy.rootOf(it) }
         val roots = groups.filter { catalog.hierarchy.parentOf(it) == null } + children.keys
         sortedMuscleGroups(roots.distinct()) { it.name(resources, catalog) }.map { root ->

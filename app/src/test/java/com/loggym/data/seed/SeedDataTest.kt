@@ -134,14 +134,21 @@ class SeedDataTest {
         }
     }
 
+    /** Onde cada grupo contava até a v11: braquial e tibial ainda eram subgrupos. */
+    private fun publishedRoot(group: MuscleGroup) = when (group) {
+        MuscleGroup.BRACHIALIS -> MuscleGroup.BICEPS
+        MuscleGroup.TIBIALIS -> MuscleGroup.CALVES
+        else -> group.parent ?: group
+    }
+    private fun publishedTotals(native: NativeExercise) =
+        native.muscles.factors.entries.groupBy({ publishedRoot(it.key as MuscleGroup) }, { it.value }).mapValues { it.value.max() }
+
     /** UX-FB-42: dividir um grupo não muda quanto cada série conta para ele, nem o principal do exercício. */
     @Test
     fun `subgrupos mantem a conta de cada grupo principal`() {
-        val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
-        fun roots(native: NativeExercise) = native.muscles.groups.map(hierarchy::rootOf).toSet().associateWith { hierarchy.contribution(native.muscles, it) }
         NativeExercises.all.map { it.asOf(9) }.forEach { native ->
-            assertEquals(native.key, roots(native.asOf(6)), roots(native))
-            assertEquals(native.key, hierarchy.rootOf(native.asOf(6).primaryGroup), hierarchy.rootOf(native.primaryGroup))
+            assertEquals(native.key, publishedTotals(native.asOf(6)), publishedTotals(native))
+            assertEquals(native.key, publishedRoot(native.asOf(6).primaryGroup), publishedRoot(native.primaryGroup))
             // Marca-se o grupo ou os subgrupos dele, nunca os dois.
             assertTrue(native.key, native.muscles.groups.none { group -> group in native.muscles.groups.mapNotNull { (it as MuscleGroup).parent } })
         }
@@ -183,12 +190,41 @@ class SeedDataTest {
         // Só 1 e 0,5: não há estudo que sustente valores mais finos.
         assertEquals(setOf(100, 50), offered.flatMap { it.muscles.factors.values }.toSet())
         // A revisão muda só a participação, e só do que é oferecido.
-        val changed = NativeExercises.all.filter { it.muscles != it.asOf(9).muscles }
-        val corrected = NativeExercises.all.filter { it.muscles != it.asOf(10).muscles }
+        val changed = NativeExercises.all.filter { it.asOf(11).muscles != it.asOf(9).muscles }
+        val corrected = NativeExercises.all.filter { it.asOf(11).muscles != it.asOf(10).muscles }
         assertEquals(72, corrected.size); assertTrue(corrected.none { it.isRetired })
         assertEquals(163, changed.size); assertTrue(changed.none { it.isRetired })
         NativeExercises.all.forEach { native -> val old = native.asOf(9)
             assertEquals(native, old.copy(muscleGroups = native.muscleGroups, fullGroups = native.fullGroups)) }
+    }
+
+    /** UX-FB-56: só estes mudam na v12, e só no que diz o plano aprovado. */
+    @Test
+    fun `v12 separa braquial, braquiorradial, manguito e abdutores e nada mais`() {
+        val changed = NativeExercises.all.filter { it.muscles != it.asOf(11).muscles }
+        assertEquals(27, changed.size); assertEquals(13, changed.count { !it.isRetired })
+        assertEquals(setOf("rosca_de_biceps", "abducao_de_quadril", "rotacao_de_ombro"), changed.map { it.catalog.parentKey }.toSet())
+        changed.forEach { native ->
+            val old = native.asOf(11).muscles
+            val expected = when (native.catalog.parentKey) {
+                // O braquiorradial assume o valor que estava nos extensores, sem mexer nos outros.
+                "rosca_de_biceps" -> old.factors.mapKeys { (group, _) -> if (group == MuscleGroup.FOREARM_EXTENSORS) MuscleGroup.BRACHIORADIALIS else group }
+                "abducao_de_quadril" -> mapOf(MuscleGroup.GLUTE_MED_MIN to 100)
+                else -> mapOf(MuscleGroup.ROTATOR_CUFF to 100).also { assertEquals(mapOf(MuscleGroup.SHOULDERS to 100), old.factors) }
+            }
+            assertEquals(native.name, expected, native.muscles.factors)
+            assertEquals(native, native.asOf(11).copy(muscleGroups = native.muscleGroups, fullGroups = native.fullGroups))
+        }
+        // Os extensores ficam só na extensão de punho, e ninguém oferecido marca abdutores.
+        assertEquals(setOf("punho_e_antebraco"), NativeExercises.available.filter { MuscleGroup.FOREARM_EXTENSORS in it.muscleGroups }.map { it.catalog.parentKey }.toSet())
+        assertTrue(NativeExercises.all.none { MuscleGroup.ABDUCTORS in it.muscleGroups })
+        // Nas oferecidas, o bíceps só perde a série inteira nas quatro roscas martelo.
+        val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
+        val less = NativeExercises.available.filter { publishedTotals(it.asOf(11))[MuscleGroup.BICEPS] != hierarchy.contribution(it.muscles, MuscleGroup.BICEPS) }
+        assertEquals(4, less.size)
+        less.forEach { assertTrue(it.name, "martelo" in it.name); assertEquals(it.name, MuscleGroup.BRACHIALIS, it.primaryGroup); assertEquals(it.name, 50, hierarchy.contribution(it.muscles, MuscleGroup.BICEPS)) }
+        assertEquals(listOf(MuscleGroup.GLUTES, MuscleGroup.TIBIALIS, MuscleGroup.BICEPS),
+            listOf("abducao_de_quadril", "dorsiflexao_de_tornozelo", "rosca_de_biceps").map { NativeExercises.basesByKey.getValue(it).mainGroup })
     }
 
     /** O volume dos treinos já feitos depende do equipamento e da execução: nem a v6 nem a v7 mudam o que cada um conta. */
@@ -338,13 +374,10 @@ class SeedDataTest {
     /** UX-FB-34: a classificação por subgrupo não muda os totais dos grupos principais. */
     @Test
     fun `subgrupos somam no grupo o mesmo que a classificacao publicada`() {
-        val hierarchy = com.loggym.domain.model.MuscleHierarchy.NATIVE
         NativeExercises.available.filter { it.published != null }.map { it.asOf(9) }.forEach { native ->
             val old = native.asOf(4)
-            com.loggym.domain.model.MuscleGroup.roots.forEach { root ->
-                assertEquals("${native.name}/$root", old.muscles.factors[root] ?: 0, hierarchy.contribution(native.muscles, root) ?: 0)
-            }
-            assertEquals(native.name, old.primaryGroup, native.primaryGroup.parent ?: native.primaryGroup)
+            assertEquals(native.name, old.muscles.factors, publishedTotals(native))
+            assertEquals(native.name, old.primaryGroup, publishedRoot(native.primaryGroup))
             // Grupo ou subgrupos, nunca os dois.
             assertTrue(native.name, native.muscleGroups.none { it.parent != null && it.parent in native.muscleGroups })
         }

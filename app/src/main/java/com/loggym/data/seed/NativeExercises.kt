@@ -51,6 +51,8 @@ data class NativeExercise(
     val beforeEvidence: Classification? = null,
     /** Participação da v10, quando a segunda revisão a mudou. */
     val beforeReview: Classification? = null,
+    /** UX-FB-56: participação da v11, antes de separar braquial, braquiorradial, manguito rotador e abdutores. */
+    val beforeSplit: Classification? = null,
 ) {
     data class Classification(val muscleGroups: Set<MuscleGroup>, val fullGroups: Set<MuscleGroup>)
     data class Published(val name: String, val muscleGroups: Set<MuscleGroup>)
@@ -63,9 +65,10 @@ data class NativeExercise(
     /** Como o exercício era no catálogo [version]. */
     fun asOf(version: Int): NativeExercise {
         val earlier = when {
-            version >= REVIEW_SINCE -> null
-            version >= EVIDENCE_SINCE -> beforeReview
-            else -> beforeEvidence ?: beforeReview
+            version >= SPLIT_SINCE -> null
+            version >= REVIEW_SINCE -> beforeSplit
+            version >= EVIDENCE_SINCE -> beforeReview ?: beforeSplit
+            else -> beforeEvidence ?: beforeReview ?: beforeSplit
         }
         val classified = if (earlier == null) this else copy(muscleGroups = earlier.muscleGroups, fullGroups = earlier.fullGroups)
         val grouped = if (version >= PARTS_SINCE || beforeParts == null) classified else classified.copy(muscleGroups = beforeParts, fullGroups = emptySet())
@@ -97,6 +100,7 @@ data class NativeExercise(
         const val TRAITS_SINCE = 9
         const val EVIDENCE_SINCE = 10
         const val REVIEW_SINCE = 11
+        const val SPLIT_SINCE = 12
     }
 }
 
@@ -118,8 +122,9 @@ object NativeExercises {
      * UX-FB-48: a v9 separa do tipo a pegada, o pegador, os pés e a altura da polia; nenhuma variação entra ou sai.
      * UX-FB-50: a v10 revê a participação muscular por evidência; nada mais muda.
      * UX-FB-50: a v11 corrige a v10 (remadas pela abertura dos cotovelos, reto femoral, terra e roscas); a v10 chegou a ser instalada.
+     * UX-FB-56: a v12 separa braquial, braquiorradial, tibial e manguito rotador, e a abdução deixa de contar em dois grupos.
      */
-    const val CATALOG_VERSION = 11
+    const val CATALOG_VERSION = 12
 
     private data class Base(val name: String, val mainGroup: MuscleGroup, val aliases: List<String>, val isRetired: Boolean, val traits: Set<TraitKind>)
 
@@ -159,7 +164,7 @@ object NativeExercises {
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
     val all: List<NativeExercise> = run {
-        rows("exercises.tsv", 26).sortedBy { it[13].toInt() }.map { row ->
+        rows("exercises.tsv", 27).sortedBy { it[13].toInt() }.map { row ->
             val base = baseRows.getValue(row[1])
             val type = if (row[2].isEmpty()) VariationType(row[0], row[3]) else VariationType(row[2], typeNames.getValue(row[1] to row[2]))
             val equipment = row[8].takeIf { it.isNotEmpty() }?.let(Equipment::valueOf)
@@ -189,6 +194,7 @@ object NativeExercises {
                 typeBeforeTraits = row[23].ifEmpty { null },
                 beforeEvidence = classification(row[24]),
                 beforeReview = classification(row[25]),
+                beforeSplit = classification(row[26]),
             )
         }
     }

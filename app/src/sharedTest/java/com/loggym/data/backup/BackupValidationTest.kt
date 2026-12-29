@@ -296,7 +296,8 @@ class BackupValidationTest {
             }
             // UX-FB-34: um "Lombar" anterior ao subgrupo nativo continua válido; o principal precisa existir e ter um só nível.
             val child = group.with("id" to 2).with("key" to key.dropLast(1) + "2").with("name" to "Filho")
-            for (parent in listOf("back", key)) isolated {
+            // UX-FB-56: vale também em um grupo promovido e em Abdutores, que saiu das escolhas.
+            for (parent in listOf("back", key, "brachialis", "abductors")) isolated {
                 BackupData.insert(db, group); BackupData.insert(db, child.with("parent_key" to parent))
                 BackupData.validate(db, header(), "test", names)
             }
@@ -306,7 +307,11 @@ class BackupValidationTest {
                 BackupData.insert(db, child.with("parent_key" to parent))
                 assertRejects<IllegalArgumentException>(reason) { BackupData.validate(db, header(), "test", names) }
             }
-            for (name in listOf("COSTAS", "Triceps")) isolated {
+            // Quem já tinha um grupo com o nome de um nativo que surgiu depois não pode perder o backup.
+            for (name in listOf("Braquial", "Tibial anterior", "Manguito rotador", "Braquiorradial")) isolated {
+                BackupData.insert(db, group.with("name" to name)); BackupData.validate(db, header(), "test", names)
+            }
+            for (name in listOf("COSTAS", "Triceps", "abdutores")) isolated {
                 BackupData.insert(db, group.with("name" to name))
                 assertRejects<IllegalArgumentException>("Nome de grupo muscular repetido") { BackupData.validate(db, header(), "test", names) }
             }

@@ -29,10 +29,10 @@ flexao_de_joelhos	Flexora	HAMSTRINGS	Flexão de joelhos;Leg curl	false
 levantamento_terra	Levantamento terra	HAMSTRINGS	Deadlift	false	width
 elevacao_pelvica	Elevação pélvica	GLUTES	Hip thrust	false	
 extensao_de_quadril	Glúteo coice	GLUTES	Extensão de quadril;Glúteo;Kickback	false	
-abducao_de_quadril	Abdução de quadril	ABDUCTORS		false	
+abducao_de_quadril	Abdução de quadril	GLUTES		false	
 aducao_de_quadril	Adução de quadril	ADDUCTORS		false	
 panturrilha	Panturrilha	CALVES	Calf raise	false	
-dorsiflexao_de_tornozelo	Tibial	CALVES	Dorsiflexão;Tibial anterior	false	
+dorsiflexao_de_tornozelo	Tibial	TIBIALIS	Dorsiflexão;Tibial anterior	false	
 abdominal	Abdominal	ABS	Abdômen;Core;Abs	false	
 abdominal_lateral	Abdominal oblíquo	ABS	Abdominal lateral;Oblíquos	true	
 elevacao_de_pernas	Elevação de pernas	ABS		true	

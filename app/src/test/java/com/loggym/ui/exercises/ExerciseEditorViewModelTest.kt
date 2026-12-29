@@ -259,7 +259,7 @@ class ExerciseEditorViewModelTest {
         val martelo = library.base("rosca_de_biceps")!!.types.first { it.key == "martelo" }
         vm.update { it.copy(type = martelo, equipment = Equipment.KETTLEBELL, isUnilateral = false, isAlternating = false) }
         assertEquals("Rosca martelo com kettlebell", vm.editor.value.name)
-        assertTrue(MuscleGroup.FOREARM_EXTENSORS in vm.editor.value.factors)
+        assertTrue(MuscleGroup.BRACHIORADIALIS in vm.editor.value.factors)
         vm.update { it.copy(name = "Do meu jeito") }
         vm.update { it.copy(equipment = Equipment.DUMBBELLS) }
         assertEquals("Do meu jeito", vm.editor.value.name)

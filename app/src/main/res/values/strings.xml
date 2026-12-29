@@ -230,6 +230,7 @@
     <string name="muscle_group_front_delts">Ombro anterior</string>
     <string name="muscle_group_side_delts">Ombro lateral</string>
     <string name="muscle_group_rear_delts">Ombro posterior</string>
+    <string name="muscle_group_rotator_cuff">Manguito rotador</string>
     <string name="muscle_group_no_subgroup">%1$s (sem subgrupo)</string>
     <string name="muscle_group_biceps">Bíceps</string>
     <string name="muscle_group_triceps">Tríceps</string>
@@ -250,6 +251,7 @@
     <string name="muscle_group_triceps_lateral_medial">Tríceps, lateral e medial</string>
     <string name="muscle_group_forearm_flexors">Flexores do antebraço</string>
     <string name="muscle_group_forearm_extensors">Extensores do antebraço</string>
+    <string name="muscle_group_brachioradialis">Braquiorradial</string>
     <string name="muscle_group_rectus_abdominis">Reto abdominal</string>
     <string name="muscle_group_obliques">Oblíquos</string>
     <string name="muscle_group_deep_core">Core profundo</string>
