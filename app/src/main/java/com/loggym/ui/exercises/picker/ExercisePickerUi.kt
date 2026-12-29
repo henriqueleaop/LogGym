@@ -155,7 +155,7 @@ internal fun ExerciseTraining?.label(exercise: Exercise): String = when {
 }
 
 @Composable
-internal fun LastSet.label(exercise: Exercise): String = historySetValue(weightKg, reps, durationSeconds, exercise.trackingType).let {
+internal fun LastSet.label(exercise: Exercise): String = historySetValue(weightKg, reps, durationSeconds, exercise.trackingType, exercise.effectiveLoadMode).let {
     if (exercise.isUnilateral) stringResource(R.string.training_per_side, it) else it }
 
 /** Nova busca ou filtro volta ao topo; abrir de novo mantém a posição. */
@@ -274,7 +274,8 @@ private fun VariationStep(picker: ExercisePicker, selection: VariationSelection,
         }
         // Só faz sentido comparar com outra variação do mesmo exercício.
         val before = rules.replacedExerciseId.takeIf { direct && it != resolved.existing?.id }?.let { id -> library.exercises.firstOrNull { it.id == id } }?.muscles
-        ParticipationGroup(selection, resolved, before) { transform ->
+        ParticipationGroup(selection, resolved, before, { options.traitOptions(form, it) },
+            { trait -> picker.change { it.copy(traits = form.traits.with(trait.kind, trait).encode()) } }) { transform ->
             picker.change { it.copy(muscles = transform(it.muscles ?: EditedMuscles.from(resolved.muscles).copy(exerciseId = resolved.existing?.id))) }
         }
         OptionalFields(selection, resolved, picker)

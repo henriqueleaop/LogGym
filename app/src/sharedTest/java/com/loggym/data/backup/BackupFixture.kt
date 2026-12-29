@@ -36,6 +36,7 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     }
     val withoutTraits = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.TRAITS_SINCE } == true
     if (withoutTraits) for (i in 1 until lines.size - 1) lines[i] = withoutTraits(lines[i])
+    if (header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.LOAD_MODE_SINCE } == true) for (i in 1 until lines.size - 1) lines[i] = withoutLoadMode(lines[i])
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -82,6 +83,22 @@ private fun withoutTraits(line: String): String {
     val old = com.loggym.data.seed.NativeExercises.traitsOfOldTypes.entries.firstOrNull { (place, now) -> place.baseKey == base && now.first == type && now.second.encode() == traits }?.key?.typeKey
     check(traits.isEmpty() || old != null || base == null || data["is_custom"]?.jsonPrimitive?.int == 0) { "Características não cabem em arquivo anterior à v16: $traits" }
     return JsonObject(row + ("data" to JsonObject(data - "traits" + (if (old == null) emptyMap() else mapOf("variation_key" to JsonPrimitive(old)))))).toString()
+}
+
+/** Antes da v17 não havia jeito de anotar a carga. */
+private fun withoutLoadMode(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val data = row.getValue("data").jsonObject
+    return if ("load_mode" !in data) line else JsonObject(row + ("data" to JsonObject(data - "load_mode"))).toString()
+}
+
+/** Troca linhas do corpo e refaz o checksum. */
+internal fun rewriteBackupRows(bytes: ByteArray, edit: (String) -> String): ByteArray {
+    val lines = bytes.toString(Charsets.UTF_8).trimEnd('\n').split('\n')
+    val body = (listOf(lines.first()) + lines.subList(1, lines.size - 1).map(edit)).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+    val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
+    val footer = JsonObject(end + ("data" to JsonObject(end.getValue("data").jsonObject + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
+    return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
 }
 
 /** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */
@@ -141,7 +158,7 @@ private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val version = header["version"]?.jsonPrimitive?.intOrNull ?: return header
     val preferences = header["preferences"] as? JsonObject ?: return header
     val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE },
-        "workoutOrder".takeIf { version < BackupFormat.WORKOUT_ORDER_SINCE })
+        "workoutOrder".takeIf { version < BackupFormat.WORKOUT_ORDER_SINCE }, "muscleClassification".takeIf { version < BackupFormat.LOAD_MODE_SINCE })
     return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
 

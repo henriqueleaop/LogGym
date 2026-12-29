@@ -16,4 +16,6 @@ data class PlanVersion(
 }
 
 /** [muscles] é a classificação atual do exercício ou, se ele não existe mais, a última gravada na versão. */
-data class PlanVersionExercise(val exerciseId: Long, val name: String, val muscles: MuscleParticipations, val targetSets: Int)
+data class PlanVersionExercise(val exerciseId: Long, val name: String, val muscles: MuscleParticipations, val targetSets: Int,
+    /** A que valia quando a versão foi gravada. */
+    val recordedMuscles: MuscleParticipations = muscles)

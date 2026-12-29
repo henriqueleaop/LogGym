@@ -120,4 +120,16 @@ class ExerciseRecordsTest {
         assertEquals(listOf(Triple(30.0, 6, 3L), Triple(25.0, 10, 3L)), ExerciseRecords.bestByLoad(rows).map { Triple(it.weightKg, it.reps, it.sessionId) })
         assertTrue(ExerciseRecords.repsAt(rows, 27.5).isEmpty())
     }
+
+    /** UX-FB-60: anotar de outro jeito não é ficar mais forte. */
+    @Test fun loadIsOnlyComparedWithTheSameWayOfWritingIt() {
+        fun rows(vararg items: Pair<Double, com.loggym.domain.model.LoadMode?>) = items.mapIndexed { i, (weight, mode) -> done(i + 1L, "12-%02d".format(i + 1), 7, listOf(set(weight, 10))).copy(loadMode = mode) }
+        val total = com.loggym.domain.model.LoadMode.TOTAL
+        val mixed = rows(20.0 to null, 40.0 to total, 22.0 to null, 44.0 to total)
+        assertEquals(listOf(3L to RecordKind.LOAD, 4L to RecordKind.LOAD).toSet(), records(mixed).toSet())
+        assertEquals("A melhor série é do jeito de hoje", SetMark(44.0, 10), ExerciseRecords.standings(mixed).single().bestMark)
+        assertEquals(SetMark(22.0, 10), ExerciseRecords.standings(mixed.dropLast(1)).single().bestMark)
+        for (mode in listOf(com.loggym.domain.model.LoadMode.ASSISTANCE, com.loggym.domain.model.LoadMode.NOT_KG)) rows(20.0 to mode, 30.0 to mode).let {
+            assertTrue("$mode", records(it).isEmpty()); assertNull(ExerciseRecords.standings(it).single().bestMark) }
+    }
 }

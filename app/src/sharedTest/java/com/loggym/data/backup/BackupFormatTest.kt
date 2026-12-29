@@ -225,4 +225,17 @@ class BackupFormatTest {
             read(editBackupText(bytes, field, "\"workoutOrder\":$value"))
         }
     }
+
+    /** UX-FB-60: a classificação das estatísticas entra na v17; ausente ou nula vale a de hoje, e um arquivo v16 não a tem. */
+    @Test fun v17CarriesMuscleClassificationAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, muscleClassification = "recorded")), emptySequence()) }.toByteArray()
+        val field = "\"muscleClassification\":\"recorded\""
+        fun mode(file: ByteArray) = com.loggym.domain.model.MuscleClassification.fromKey(read(file).preferences.muscleClassification)
+        assertEquals(com.loggym.domain.model.MuscleClassification.RECORDED, mode(bytes))
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"muscleClassification\":null"),
+            rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(16))) })) assertEquals(com.loggym.domain.model.MuscleClassification.CURRENT, mode(edited))
+        for (value in listOf("\"outra\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Classificação muscular inválida") {
+            read(editBackupText(bytes, field, "\"muscleClassification\":$value")) }
+    }
 }

@@ -64,7 +64,9 @@ internal fun FormActionRow(title: String, enabled: Boolean, onClick: () -> Unit,
 /** Escolha única em um menu, com o valor atual na linha. Sem largura para os dois, o valor desce. O que cria uma opção ([isAction]) vem com "+" e separado das demais. */
 @Composable
 internal fun <T> FormDropdownRow(title: String, options: List<Pair<T, String>>, selected: T, enabled: Boolean, tag: String,
-    optionTag: (T) -> String, help: String? = null, isAction: (T) -> Boolean = { false }, onSelect: (T) -> Unit) {
+    optionTag: (T) -> String, help: String? = null, isAction: (T) -> Boolean = { false },
+    /** Desenho à esquerda de cada opção; quando existe, todas guardam o lugar dele. */
+    sketch: (@Composable (T) -> Unit)? = null, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
         FormValueRow(title, options.first { it.first == selected }.second, enabled, tag, help, Icons.Filled.ArrowDropDown, Role.DropdownList) { open = true }
@@ -75,7 +77,7 @@ internal fun <T> FormDropdownRow(title: String, options: List<Pair<T, String>>, 
                     if (isAction(option)) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DropdownMenuItem({ Text(label) }, { open = false; if (option != selected) onSelect(option) },
                         Modifier.testTag(optionTag(option)).semantics { this.selected = option == selected },
-                        leadingIcon = if (isAction(option)) ({ Icon(Icons.Filled.Add, contentDescription = null) }) else null,
+                        leadingIcon = if (isAction(option)) ({ Icon(Icons.Filled.Add, contentDescription = null) }) else sketch?.let { { it(option) } },
                         trailingIcon = if (option != selected) null else ({ Icon(Icons.Filled.Check, contentDescription = null) }))
                 }
             }

@@ -25,6 +25,9 @@ data class PerformedExercise(
     val plannedId: Long?,
     val sets: List<SessionSet>,
     val origin: WorkoutOrigin = WorkoutOrigin(),
+    /** UX-FB-60: a classificação que valia no dia do treino. */
+    val recordedMuscles: MuscleParticipations = muscles,
+    val loadMode: LoadMode? = null,
 )
 
 /**
@@ -35,12 +38,12 @@ data class WorkoutOrigin(val planId: Long? = null, val planName: String = "", va
     val color: Int = LegacyWorkoutColors.toRgb(null, null, workoutName))
 
 /** O que estava previsto em um treino concluído. Um treino sem nenhum destes não tem o dado (anterior à 0.9.2). */
-data class SessionPlannedExercise(val sessionId: Long, val exercise: PlannedExercise)
+data class SessionPlannedExercise(val sessionId: Long, val exercise: PlannedExercise, val recordedMuscles: MuscleParticipations = exercise.muscles)
 
 /** As ocorrências com série concluída, para as mesmas contas em um treino só. */
 fun Session.performedExercises(): List<PerformedExercise> = exercises.map { exercise ->
     PerformedExercise(id, startedAt, isPartial, exercise.exerciseId, exercise.name, exercise.muscles, exercise.trackingType,
         exercise.target.targetSets, exercise.target.repMax, exercise.plannedId, exercise.sets.filter { it.isCompleted },
         WorkoutOrigin(sourcePlanId, planName, sourceWorkoutId, workoutName,
-            color = workoutColor ?: LegacyWorkoutColors.toRgb(null, null, workoutName)))
+            color = workoutColor ?: LegacyWorkoutColors.toRgb(null, null, workoutName)), loadMode = exercise.loadMode)
 }.filter { it.sets.isNotEmpty() }

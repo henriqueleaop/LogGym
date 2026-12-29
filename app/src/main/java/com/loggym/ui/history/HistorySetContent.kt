@@ -15,9 +15,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import com.loggym.R
-import com.loggym.domain.logic.WeightFormat
 import com.loggym.domain.model.SessionSet
 import com.loggym.domain.model.TrackingType
+import com.loggym.ui.util.formatLoad
 import com.loggym.ui.util.historySetValue
 
 /**
@@ -26,18 +26,18 @@ import com.loggym.ui.util.historySetValue
  */
 @Composable
 internal fun HistorySetContent(number: Int, set: SessionSet, type: TrackingType, modifier: Modifier = Modifier,
-    unilateral: Boolean = false, onClick: (() -> Unit)? = null) {
+    unilateral: Boolean = false, loadMode: com.loggym.domain.model.LoadMode? = null, onClick: (() -> Unit)? = null) {
     val description = buildList {
         add(stringResource(R.string.set_number, number))
         if (type == TrackingType.TIME) {
             add(if (set.durationSeconds == null) stringResource(R.string.history_set_duration_missing)
                 else stringResource(R.string.history_set_duration, set.durationSeconds.toString()))
-            if (set.sidesSplit) add(stringResource(R.string.history_set_right, historySetValue(set, type, unilateral).substringAfter(" · D ")))
+            if (set.sidesSplit) add(stringResource(R.string.history_set_right, historySetValue(set, type, unilateral, loadMode).substringAfter(" · D ")))
         } else if (set.sidesSplit) {
-            add(stringResource(R.string.history_set_sides, historySetValue(set, type, unilateral)))
+            add(stringResource(R.string.history_set_sides, historySetValue(set, type, unilateral, loadMode)))
         } else {
             add(if (set.weightKg == null) stringResource(R.string.history_set_weight_missing)
-                else stringResource(R.string.history_set_weight, WeightFormat.format(set.weightKg)))
+                else stringResource(R.string.history_set_weight, formatLoad(set.weightKg, loadMode)))
             add(if (set.reps == null) stringResource(R.string.history_set_reps_missing)
                 else stringResource(R.string.history_set_reps, set.reps.toString()))
             if (unilateral) add(stringResource(R.string.history_set_per_side))
@@ -56,7 +56,7 @@ internal fun HistorySetContent(number: Int, set: SessionSet, type: TrackingType,
     ) {
         Text(number.toString(), Modifier.width(28.dp), style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(historySetValue(set, type, unilateral), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(historySetValue(set, type, unilateral, loadMode), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (onClick != null) Icon(Icons.Filled.Edit, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -44,7 +44,7 @@ class SessionViewModelTest {
         override fun observeAll() = library.map { it.exercises }
         override fun observeBases() = library.map { it.bases }
         override suspend fun createCustom(draft: com.loggym.domain.repository.ExerciseDraft) = error("Não utilizado")
-        override suspend fun update(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft) = error("Não utilizado")
+        override suspend fun update(exerciseId: Long, draft: com.loggym.domain.repository.ExerciseDraft, recalculateHistory: Boolean) = error("Não utilizado")
         override suspend fun restoreNative(exerciseId: Long) = error("Não utilizado")
         override suspend fun updateUserNote(exerciseId: Long, note: String?) = Unit
         override suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?) = Unit

@@ -96,7 +96,7 @@ private fun ColumnScope.ExerciseHistoryContent(state: ExerciseHistoryUiState, on
                 // S15: séries em linhas compactas, no mesmo formato do detalhe do histórico.
                 item(key = "sets-${occurrence.id}") {
                     Column {
-                        occurrence.sets.forEachIndexed { number, set -> HistorySetContent(number + 1, set, occurrence.trackingType, unilateral = occurrence.isUnilateral) }
+                        occurrence.sets.forEachIndexed { number, set -> HistorySetContent(number + 1, set, occurrence.trackingType, unilateral = occurrence.isUnilateral, loadMode = occurrence.loadMode) }
                         com.loggym.ui.components.ExerciseNoteText(occurrence.note)
                     }
                 }

@@ -21,10 +21,11 @@ class MuscleHierarchy(custom: List<CustomMuscleGroup> = emptyList()) {
         muscles.groups.filter { muscles.contribution(it) != null }.flatMapTo(LinkedHashSet()) { listOf(rootOf(it), it) }
 
     /**
-     * Navegação da biblioteca: um grupo reúne os subgrupos e quem o tem como principal, como a rosca martelo, que está em
-     * Bíceps com as outras roscas e também em Braquial. Um subgrupo, só quem o tem como principal.
+     * Navegação da biblioteca: um grupo reúne os exercícios da família dele e quem o tem, ou a uma parte dele, como principal. A rosca
+     * martelo está em Bíceps com as outras roscas e também em Braquial; o levantamento terra, em Posteriores de coxa e em Glúteos. Um
+     * subgrupo, só quem o tem como principal.
      */
-    fun matches(exercise: Exercise, group: MuscleGroupId): Boolean = exercise.mainGroup == group || exercise.browseGroup?.let(::rootOf) == group
+    fun matches(exercise: Exercise, group: MuscleGroupId): Boolean = exercise.mainGroup == group || exercise.mainGroup?.let(::rootOf) == group || exercise.browseGroup?.let(::rootOf) == group
 
     /**
      * Classificação depois de excluir os grupos de [removed], cada um com o principal que herda o lugar dele (nulo = nenhum).

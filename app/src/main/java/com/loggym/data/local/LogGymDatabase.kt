@@ -32,7 +32,7 @@ import com.loggym.data.local.entity.WorkoutExerciseEntity
         SessionExerciseEntity::class,
         SessionSetEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

@@ -75,7 +75,7 @@ fun StatisticsScreen(
                         else -> when (state.tab) {
                             StatisticsTab.GENERAL -> generalItems(state, onOpenDay, viewModel::selectTab)
                             StatisticsTab.MUSCLES -> muscleItems(state, muscleOrder, viewModel::selectMusclePeriod, viewModel::selectVersion,
-                                viewModel::selectMuscleOrder) { onOpenMuscle(it, state.musclePeriod, state.comparison.selected?.version?.id) }
+                                viewModel::selectMuscleOrder, viewModel::selectClassification) { onOpenMuscle(it, state.musclePeriod, state.comparison.selected?.version?.id) }
                             StatisticsTab.EXERCISES -> exerciseItems(state, query, viewModel::onQueryChange, viewModel::selectGroup,
                                 viewModel::selectPlan, viewModel::selectWorkout, viewModel::selectOrder,
                                 viewModel::clearExerciseFilters, onOpenExercise)

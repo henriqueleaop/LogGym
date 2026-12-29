@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.MuscleGroupId
+import com.loggym.domain.model.LoadMode
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.NativeField
 import com.loggym.domain.model.VariationKey
@@ -50,8 +51,13 @@ data class ExerciseEntity(
     @ColumnInfo(name = "in_library", defaultValue = "0") val inLibrary: Boolean = false,
     /** UX-FB-48: `grip=semi_pronated,width=wide`; vazio é não informado. Faz parte da identidade da variação. */
     @ColumnInfo(defaultValue = "''") val traits: VariationTraits = VariationTraits.NONE,
+    /** UX-FB-60: o que a pessoa anota como carga; nulo segue equipamento e execução. Fora da identidade e do catálogo. */
+    @ColumnInfo(name = "load_mode") val loadMode: LoadMode? = null,
 ) {
     val combination: VariationKey get() = VariationKey(baseKey, VariationType(variationKey, variationName).id, equipment, isUnilateral, isAlternating, traits)
+
+    /** O que o treino guarda como [SessionExerciseEntity.loadMode]. */
+    val effectiveLoadMode: LoadMode? get() = LoadMode.effective(loadMode, traits)
 
     val muscles: MuscleParticipations get() = MuscleParticipations.resolve(muscleGroups, primaryGroup)
 }

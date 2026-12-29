@@ -35,58 +35,46 @@ class NativeCatalogSyncTest {
 
     private suspend fun volume(id: Long) = sessions.observeHistory().first().single { it.id == id }.volumeKg
 
-    @Test fun `treinos feitos acompanham o unilateral do nativo e o volume e recalculado`() = runTest {
+    /** UX-FB-60: abrir o app nunca refaz um treino concluído; o que está em andamento acompanha o catálogo. */
+    @Test fun `sincronizar nao muda treino concluido e alinha o que esta em andamento`() = runTest {
         val unilateral = com.loggym.data.seed.NativeExercises.all.first { it.isUnilateral && it.trackingType.name == "WEIGHT_REPS" }
-        val bilateral = com.loggym.data.seed.NativeExercises.all.first { !it.isUnilateral && it.trackingType.name == "WEIGHT_REPS" }
         completedSession(1, idOf(unilateral.key), unilateral = false)
-        completedSession(2, idOf(bilateral.key), unilateral = true)
-        assertEquals(200.0, volume(1)!!, 0.0); assertEquals(400.0, volume(2)!!, 0.0)
-
-        NativeCatalogSync.sync(db)
-
-        assertEquals(400.0, volume(1)!!, 0.0)
-        assertEquals(200.0, volume(2)!!, 0.0)
-    }
-
-    /** UX-FB-14: quem atualiza o app vê o volume dos treinos antigos com dois halteres recalculado, sem perder nada. */
-    @Test fun `treinos feitos recebem o equipamento do nativo e dois halteres dobram`() = runTest {
-        completedSession(1, idOf("supino_reto_halteres"), unilateral = false)
-        completedSession(2, idOf("supino_reto"), unilateral = false)
-        completedSession(3, idOf("pullover_halter"), unilateral = false)
+        completedSession(2, idOf("supino_reto_halteres"), unilateral = false)
+        completedSession(3, idOf("crossover"), unilateral = true)
+        completedSession(4, idOf(unilateral.key), unilateral = false)
+        db.execSQL("UPDATE sessions SET status = 'DRAFT', finished_at = NULL WHERE id = 4")
         db.execSQL("UPDATE exercises SET equipment = NULL, primary_group = NULL WHERE is_custom = 0")
-        assertEquals(200.0, volume(1)!!, 0.0)
+        fun done() = db.query("SELECT is_unilateral, is_alternating, equipment, load_mode FROM session_exercises WHERE id < 4 ORDER BY id").use { c -> buildList { while (c.moveToNext()) add((0..3).map(c::getString)) } }
+        val before = done(); val volumes = listOf(1L, 2L, 3L).map { volume(it) }
+        assertEquals(listOf(200.0, 200.0, 400.0), volumes)
 
         NativeCatalogSync.sync(db)
 
-        assertEquals(listOf(400.0, 200.0, 200.0), listOf(1L, 2L, 3L).map { volume(it) })
-        assertEquals(com.loggym.domain.model.MuscleGroup.CHEST_MID_LOWER,
-            database.exerciseDao().getById(idOf("supino_reto_halteres"))!!.primaryGroup)
-        val set = sessions.observeSession(1).first()!!.exercises.single().sets.single()
-        assertEquals(20.0 to 10, set.weightKg to set.reps)
+        assertEquals(before, done()); assertEquals(volumes, listOf(1L, 2L, 3L).map { volume(it) })
+        assertEquals("O cadastro acompanha o catálogo", com.loggym.domain.model.Equipment.DUMBBELLS, database.exerciseDao().getById(idOf("supino_reto_halteres"))!!.equipment)
+        db.query("SELECT is_unilateral, equipment FROM session_exercises WHERE id = 4").use { it.moveToFirst(); assertEquals(1 to unilateral.equipment?.key, it.getInt(0) to it.getString(1)) }
     }
 
-    /** RF-220: ao atualizar, o crossover antigo passa a contar as duas polias; carga, repetições e identidades não mudam. */
-    @Test fun `treinos feitos em duas polias dobram e em uma polia continuam iguais`() = runTest {
-        val crossover = idOf("crossover"); val pulldown = idOf("puxada_frontal")
-        completedSession(1, crossover, unilateral = false)
-        completedSession(2, pulldown, unilateral = false)
-        // Estado gravado pela 0.8.0.
-        db.execSQL("UPDATE exercises SET equipment = 'cable' WHERE id IN ($crossover, $pulldown)")
-        db.execSQL("UPDATE session_exercises SET equipment = 'cable'")
-        db.execSQL("UPDATE session_sets SET weight_kg = 25")
-        val before = listOf(1L, 2L).map { sessions.observeSession(it).first()!! }
-        assertEquals(listOf(250.0, 250.0), listOf(volume(1), volume(2)))
+    /**
+     * UX-FB-60: na chegada à v17, bancos e arquivos antigos recebem de uma vez o que as versões anteriores já mostravam: dois halteres,
+     * duas polias e o unilateral do catálogo (RF-220 e UX-FB-14). O que a pessoa escolheu no cadastro prevalece.
+     */
+    @Test fun `alinhamento unico do historico da os volumes que o app ja mostrava`() = runTest {
+        val unilateral = com.loggym.data.seed.NativeExercises.all.first { it.isUnilateral && it.trackingType.name == "WEIGHT_REPS" }
+        completedSession(1, idOf(unilateral.key), unilateral = false)
+        completedSession(2, idOf("supino_reto_halteres"), unilateral = false)
+        completedSession(3, idOf("crossover"), unilateral = false)
+        completedSession(4, idOf("puxada_frontal"), unilateral = false)
+        completedSession(5, idOf("rosca_direta"), unilateral = false)
+        completedSession(6, exerciseId = 99_999, unilateral = true)
+        db.execSQL("UPDATE exercises SET equipment = 'dumbbells', overrides = 'equipment' WHERE native_key = 'rosca_direta'")
+        db.execSQL("UPDATE exercises SET equipment = NULL WHERE native_key IN ('supino_reto_halteres', 'crossover')")
+        val sets = db.query("SELECT * FROM session_sets ORDER BY id").use { c -> buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) } }
 
-        NativeCatalogSync.sync(db)
+        HistoryVariationAlignment.run(db)
 
-        assertEquals(listOf(500.0, 250.0), listOf(volume(1), volume(2)))
-        val after = listOf(1L, 2L).map { sessions.observeSession(it).first()!! }
-        assertEquals(500.0, com.loggym.domain.logic.SessionMetrics.totalVolumeKg(after[0])!!, 0.0)
-        fun paired(session: com.loggym.domain.model.Session) =
-            session.copy(exercises = session.exercises.map { it.copy(equipment = com.loggym.domain.model.Equipment.CABLES) })
-        assertEquals(listOf(paired(before[0]), before[1]), after)
-        NativeCatalogSync.sync(db)
-        assertEquals(after, listOf(1L, 2L).map { sessions.observeSession(it).first()!! })
+        assertEquals(listOf(400.0, 400.0, 400.0, 200.0, 400.0, 400.0), (1L..6L).map { volume(it) })
+        assertEquals(sets, db.query("SELECT * FROM session_sets ORDER BY id").use { c -> buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) } })
     }
 
     @Test fun `snapshot sem exercicio de origem nao muda`() = runTest {
@@ -226,7 +214,7 @@ class NativeCatalogSyncTest {
 
         NativeCatalogSync.sync(db)
 
-        assertEquals("biceps_long=50,biceps_short=50,brachialis=100,brachioradialis=50" to "brachialis", groups("native_key = 'rosca_martelo'"))
+        assertEquals("biceps=50,brachialis=100,brachioradialis=50" to "brachialis", groups("native_key = 'rosca_martelo'"))
         assertEquals("glute_med_min=100" to "glute_med_min", groups("native_key = 'cadeira_abdutora'"))
         assertEquals(edited, groups("native_key = 'rosca_martelo_com_corda_na_polia'"))
         assertEquals("glute_med_min=50,abductors=100" to "abductors", groups("id = 7100"))

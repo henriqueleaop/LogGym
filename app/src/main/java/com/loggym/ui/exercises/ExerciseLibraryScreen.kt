@@ -28,6 +28,7 @@ import com.loggym.domain.model.MuscleGroupId
 import com.loggym.ui.components.ChoiceDialog
 import com.loggym.ui.components.ChoiceRow
 import com.loggym.ui.components.ClearMissingGroup
+import com.loggym.ui.components.FormHelp
 import com.loggym.ui.components.ClearableFilterChip
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.FilterRow
@@ -160,7 +161,10 @@ private fun ShowDialog(filter: LibraryFilter, onChange: (LibraryFilter) -> Unit,
         Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).toggleable(use in filter.uses, role = Role.Checkbox) { onChange(filter.toggled(use)) }
             .testTag("library-use-${use.name.lowercase()}"), Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
             Checkbox(use in filter.uses, onCheckedChange = null)
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Column {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                use.hintRes()?.let { FormHelp(stringResource(it)) }
+            }
         }
     }
 }
@@ -171,8 +175,16 @@ private fun LibrarySort.labelRes() = when (this) {
     LibrarySort.MOST_TRAINED -> R.string.library_sort_most
 }
 
+private fun LibraryUse.hintRes(): Int? = when (this) {
+    LibraryUse.COMPOUND -> R.string.library_use_compound_hint
+    LibraryUse.ISOLATED -> R.string.library_use_isolated_hint
+    else -> null
+}
+
 private fun LibraryUse.labelRes() = when (this) {
     LibraryUse.TRAINED -> R.string.library_use_trained
     LibraryUse.SAVED -> R.string.library_use_saved
     LibraryUse.MINE -> R.string.library_use_mine
+    LibraryUse.COMPOUND -> R.string.library_use_compound
+    LibraryUse.ISOLATED -> R.string.library_use_isolated
 }

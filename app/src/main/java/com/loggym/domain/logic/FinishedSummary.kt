@@ -72,7 +72,9 @@ object FinishedSummaries {
             val previous = before[key].orEmpty().let { all -> all.maxByOrNull { it.startedAt }?.let { last -> all.filter { it.sessionId == last.sessionId } } }.orEmpty()
             if (rows.first().trackingType == TrackingType.TIME) ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, seconds = ExerciseRecords.longest(rows),
                 previousSeconds = ExerciseRecords.longest(previous))
-            else ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, mark = ExerciseRecords.best(rows), previousMark = ExerciseRecords.best(previous))
+            else ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, mark = ExerciseRecords.best(rows),
+                // UX-FB-60: 20 kg de cada lado não é menos que 30 kg no total.
+                previousMark = ExerciseRecords.best(previous.filter { it.loadMode == rows.first().loadMode }))
         }
     }
 }

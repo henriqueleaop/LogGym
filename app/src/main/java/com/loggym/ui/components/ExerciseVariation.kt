@@ -32,6 +32,11 @@ internal fun Equipment.labelRes(): Int = when (this) {
     Equipment.PLATE -> R.string.equipment_plate
     Equipment.ANKLE_WEIGHT -> R.string.equipment_ankle_weight
     Equipment.BODYWEIGHT -> R.string.equipment_bodyweight
+    Equipment.TRAP_BAR -> R.string.equipment_trap_bar
+    Equipment.MULTI_GRIP_BAR -> R.string.equipment_multi_grip_bar
+    Equipment.SAFETY_BAR -> R.string.equipment_safety_bar
+    Equipment.LANDMINE -> R.string.equipment_landmine
+    Equipment.SUSPENSION -> R.string.equipment_suspension
 }
 
 /** "Aberta · Semipronada · Dois halteres · Alternada"; vazio quando não há nada a destacar (bilateral sem equipamento informado). */

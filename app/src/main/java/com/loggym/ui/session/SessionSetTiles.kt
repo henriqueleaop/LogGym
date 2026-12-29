@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.loggym.R
+import com.loggym.domain.model.LoadMode
+import com.loggym.ui.util.formatLoad
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.SetSide
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -161,7 +163,7 @@ private fun SetColumn(exercise: SessionExercise, set: SessionSet, index: Int, en
             val amount = (if (timed) value.duration else value.reps).ifBlank { stringResource(R.string.set_side_blank) }
             val summary = stringResource(if (timed) R.string.set_side_summary_time else R.string.set_side_summary, index, sideName,
                 amount, exercise.target.spokenGoal()) +
-                (if (value.weight.isBlank()) "" else stringResource(R.string.set_side_summary_weight, value.weight)) + ", " + state
+                (if (value.weight.isBlank()) "" else exercise.loadMode.let { if (it == LoadMode.NOT_KG) ", " + formatLoad(value.weight, it) else stringResource(R.string.set_side_summary_weight, value.weight) }) + ", " + state
             Column(verticalArrangement = Arrangement.spacedBy(LabelGap)) {
                 // Espaço do nome do lado, que o TilesFlow escreve no começo da linha.
                 Text("", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium)
@@ -169,7 +171,7 @@ private fun SetColumn(exercise: SessionExercise, set: SessionSet, index: Int, en
                     top = tileText(if (timed) com.loggym.ui.util.formatSetDurationText(value.duration) else value.reps,
                         exercise.target.tileGoal()),
                     bottom = if (timed && value.weight.isBlank()) stringResource(R.string.set_tile_edit_short)
-                        else stringResource(R.string.set_tile_weight, value.weight.ifBlank { "–" }),
+                        else formatLoad(value.weight.ifBlank { "–" }, exercise.loadMode),
                     completed = confirmed,
                     current = side == expected,
                     busy = busy,
@@ -212,7 +214,7 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
     val timedGoal = (exercise.target as? ExerciseTarget.Timed)?.durationSeconds?.toString().orEmpty()
     val summary = if (timed) stringResource(R.string.set_tile_summary_time, index, entry.duration.ifBlank { "–" }, timedGoal)
         else stringResource(R.string.set_tile_summary, index, entry.reps.ifBlank { "–" }, exercise.target.tileGoal(),
-            entry.weight.ifBlank { "–" })
+            formatLoad(entry.weight.ifBlank { "–" }, exercise.loadMode))
     // S16: em série de tempo pendente o toque inicia o cronômetro.
     val primaryLabel = stringResource(when {
         set.isCompleted -> R.string.set_edit
@@ -227,7 +229,7 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
             top = tileText(if (timed) com.loggym.ui.util.formatSetDurationText(entry.duration) else entry.reps, exercise.target.tileGoal()),
             // S16: série de tempo mostra a carga opcional quando houver.
             bottom = if (timed && entry.weight.isBlank()) stringResource(R.string.set_tile_edit_short)
-                else stringResource(R.string.set_tile_weight, entry.weight.ifBlank { "–" }),
+                else formatLoad(entry.weight.ifBlank { "–" }, exercise.loadMode),
             completed = set.isCompleted,
             current = current,
             busy = busy,

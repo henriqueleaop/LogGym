@@ -12,8 +12,11 @@ import kotlinx.serialization.Serializable
 /** Sem busca; com texto, a ordem é sempre a da melhor correspondência. */
 enum class LibrarySort { NAME, RECENT, MOST_TRAINED }
 
-/** Recortes pelo uso que a pessoa faz; mais de um exige todos. */
-enum class LibraryUse { TRAINED, SAVED, MINE }
+/** Recortes da lista; mais de um exige todos. Os dois últimos olham o exercício pai: quantas articulações se movem, não quais músculos contam. */
+enum class LibraryUse { TRAINED, SAVED, MINE, COMPOUND, ISOLATED;
+    /** Um exercício não é os dois. */
+    val opposite: LibraryUse? get() = when (this) { COMPOUND -> ISOLATED; ISOLATED -> COMPOUND; else -> null }
+}
 
 /** UX-FB-49: filtros e ordem da tela de Exercícios, além da busca e do grupo muscular. */
 @Serializable
@@ -23,7 +26,7 @@ data class LibraryFilter(val sort: LibrarySort = LibrarySort.NAME, val uses: Set
     /** A ordem não esconde nada, então não conta como filtro. */
     val isActive: Boolean get() = uses.isNotEmpty() || equipment != null
 
-    fun toggled(use: LibraryUse) = copy(uses = if (use in uses) uses - use else uses + use)
+    fun toggled(use: LibraryUse) = copy(uses = if (use in uses) uses - use else uses - setOfNotNull(use.opposite) + use)
 
     fun apply(library: ExerciseLibrary, query: String, group: MuscleGroupId?, hierarchy: MuscleHierarchy): List<ExerciseSearch.BaseMatch> {
         val found = library.search(query, group, hierarchy).filter { (base) -> uses.all { fits(base, it, library) } && (equipment == null || equipment in library.equipmentsOf(base)) }
@@ -50,12 +53,18 @@ data class LibraryFilter(val sort: LibrarySort = LibrarySort.NAME, val uses: Set
         }
     }
 
-    private fun fits(base: ExerciseBase, use: LibraryUse, library: ExerciseLibrary): Boolean = library.variationsOf(base.key).any { fits(it, use, library) }
+    private fun fits(base: ExerciseBase, use: LibraryUse, library: ExerciseLibrary): Boolean = when (use) {
+        LibraryUse.COMPOUND -> base.isCompound == true
+        LibraryUse.ISOLATED -> base.isCompound == false
+        else -> library.variationsOf(base.key).any { fits(it, use, library) }
+    }
 
     private fun fits(exercise: Exercise, use: LibraryUse, library: ExerciseLibrary): Boolean = when (use) {
         LibraryUse.TRAINED -> exercise.id in library.training
         LibraryUse.SAVED -> exercise.inLibrary
         LibraryUse.MINE -> exercise.isCustom
+        // Já conferido no pai, que chega em [groups] filtrado.
+        LibraryUse.COMPOUND, LibraryUse.ISOLATED -> true
     }
 }
 

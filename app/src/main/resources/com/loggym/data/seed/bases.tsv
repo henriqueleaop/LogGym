@@ -1,72 +1,73 @@
-key	name	main_group	aliases	retired	traits
-supino	Supino	CHEST	Bench press	false	grip,width
-crucifixo	Crucifixo	CHEST	Fly	false	pulley
-flexao_de_bracos	Flexão de braços	CHEST	Push-up;Apoio	false	
-mergulho	Mergulho	CHEST	Dips	false	
-pullover	Pullover	CHEST		false	handle
-puxada_vertical	Puxada	BACK	Puxada alta;Pulldown	false	width,grip,handle
-barra_fixa	Barra fixa	BACK	Pull-up	false	width,grip
-remada	Remada	BACK	Row	false	width,grip,handle,elbow,support
-encolhimento	Encolhimento	TRAPS	Shrug;Trapézio	false	grip
-extensao_lombar	Extensão lombar	BACK		false	
-desenvolvimento	Desenvolvimento	SHOULDERS	Shoulder press	false	grip,width
-elevacao_lateral	Elevação lateral	SHOULDERS		false	pulley
-elevacao_frontal	Elevação frontal	SHOULDERS		false	grip,handle,pulley
-crucifixo_inverso	Crucifixo inverso	SHOULDERS		false	grip,pulley
-face_pull	Face pull	SHOULDERS		false	handle,grip,pulley
-remada_alta_para_ombros	Remada alta	SHOULDERS	Upright row	false	width,handle
-rotacao_de_ombro	Rotação de ombro	SHOULDERS		false	
-rosca_de_biceps	Rosca	BICEPS	Rosca de bíceps;Bicep curl;Bíceps	false	grip,width,handle,position
-extensao_de_triceps	Tríceps	TRICEPS	Extensão de tríceps;Triceps extension	false	handle,grip,position
-punho_e_antebraco	Punho e antebraço	FOREARMS		false	
-agachamento	Agachamento	QUADS	Squat	false	feet,stance
-agachamento_bulgaro	Agachamento búlgaro	QUADS	Bulgarian split squat;Búlgaro	false	
-afundo_e_passada	Afundo	QUADS	Avanço;Lunge	false	
-subida_no_banco	Subida no banco	QUADS		false	
-leg_press	Leg press	QUADS		false	feet,stance
-extensao_de_joelhos	Cadeira extensora	QUADS	Extensão de joelhos;Leg extension	false	
-flexao_de_joelhos	Flexora	HAMSTRINGS	Flexão de joelhos;Leg curl	false	
-levantamento_terra	Levantamento terra	HAMSTRINGS	Deadlift	false	width
-elevacao_pelvica	Elevação pélvica	GLUTES	Hip thrust	false	
-extensao_de_quadril	Glúteo coice	GLUTES	Extensão de quadril;Glúteo;Kickback	false	
-abducao_de_quadril	Abdução de quadril	GLUTES		false	
-aducao_de_quadril	Adução de quadril	ADDUCTORS		false	
-panturrilha	Panturrilha	CALVES	Calf raise	false	
-dorsiflexao_de_tornozelo	Tibial	TIBIALIS	Dorsiflexão;Tibial anterior	false	
-abdominal	Abdominal	ABS	Abdômen;Core;Abs	false	
-abdominal_lateral	Abdominal oblíquo	ABS	Abdominal lateral;Oblíquos	true	
-elevacao_de_pernas	Elevação de pernas	ABS		true	
-rotacao_de_tronco	Rotação de tronco	ABS		true	
-prancha	Prancha	ABS		true	
-dead_bug	Dead bug	ABS		true	
-pallof_press	Pallof press	ABS		true	
-antiextensao_de_tronco	Abdominal com roda	ABS	Roda abdominal;Ab wheel	true	
-esteira	Esteira	QUADS		true	
-bicicleta	Bicicleta	QUADS		true	
-eliptico	Elíptico	QUADS		true	
-escada_ergometrica	Escada	QUADS	Escada ergométrica;Stairmaster	true	
-remo_ergometrico	Remo ergométrico	BACK		true	
-pular_corda	Pular corda	QUADS		true	
-pegada	Pegada	FOREARMS		true	
-flexao_de_quadril	Flexão de quadril	QUADS		true	
-bird_dog	Bird dog	ABS		true	
-transporte_de_carga	Transporte de carga	FOREARMS		true	
-swing	Swing	GLUTES		true	
-clean	Clean	QUADS		true	
-snatch	Snatch	QUADS		true	
-jerk	Jerk	QUADS		true	
-clean_and_jerk	Clean and jerk	QUADS		true	
-thruster	Thruster	QUADS		true	
-salto	Salto	QUADS		true	
-burpee	Burpee	QUADS		true	
-mountain_climber	Mountain climber	ABS		true	
-polichinelo	Polichinelo	QUADS		true	
-corda_naval	Corda naval	SHOULDERS		true	
-treno	Trenó	QUADS		true	
-arremesso_de_bola_medicinal	Arremesso de bola medicinal	SHOULDERS		true	
-flexao_vertical	Flexão vertical	SHOULDERS		true	
-muscle_up	Muscle-up	BACK		true	
-lever	Lever	BACK		true	
-planche	Planche	SHOULDERS		true	
-turkish_get_up	Turkish get-up	SHOULDERS		true	
-parada_de_maos	Parada de mãos	SHOULDERS		true	
+key	name	main_group	aliases	retired	traits	more_traits	is_compound
+supino	Supino	CHEST	Bench press	false	grip,width,bench	elbow,position,path,handle,pulley,scapula,grasp,range,assist	true
+crucifixo	Crucifixo	CHEST	Fly	false	pulley,bench	grip,handle,route,position,support,scapula,range	false
+flexao_de_bracos	Flexão de braços	CHEST	Push-up;Apoio	false	width,scapula	elbow,grip,range,assist	true
+mergulho	Mergulho	CHEST	Dips;Paralelas	false	trunk,assist	width,grip,elbow,range	true
+pullover	Pullover	CHEST	Pulldown braço reto	false	handle	grip,width,elbow,bench,position,trunk,pulley,range	false
+puxada_vertical	Puxada	BACK	Lat pulldown;Pulley;Pulley frente;Pulldown;Puxada alta	false	width,grip,handle	trunk,elbow,pull,position,support,scapula,grasp,range	true
+barra_fixa	Barra fixa	BACK	Pull-up	false	width,grip,assist	elbow,scapula,grasp,range,handle	true
+remada	Remada	BACK	Row	false	elbow,pull,grip,width,handle,support	trunk,position,bench,pulley,scapula,path,grasp,range	true
+encolhimento	Encolhimento	TRAPS	Shrug;Trapézio	false	grip	trunk,support,load,handle,pulley,grasp,range	false
+extensao_lombar	Extensão lombar	BACK	Hiperextensão;Back extension	false	motion	knee,load,range	false
+desenvolvimento	Desenvolvimento	SHOULDERS	Shoulder press	false	grip,width,elbow	bench,support,path,handle,pulley,scapula,grasp,range	true
+elevacao_lateral	Elevação lateral	SHOULDERS	Lateral raise	false	pulley,route	trunk,support,handle,grip,bench,arm,range	false
+elevacao_frontal	Elevação frontal	SHOULDERS	Front raise	false	grip,handle,pulley	width,route,position,trunk,support,bench,range	false
+crucifixo_inverso	Crucifixo inverso	SHOULDERS	Reverse fly;Voador inverso;Reverse pec deck	false	grip,scapula,pulley	handle,route,bench,range	false
+escapulas	Escápulas	TRAPS	Escapular;Controle escapular;Cintura escapular	false	position	grip,handle,pulley,trunk,support,bench,range	false
+face_pull	Face pull	SHOULDERS		false	rotation,handle,grip,pulley	scapula,position,support,range	true
+remada_alta_para_ombros	Remada alta	SHOULDERS	Upright row;Remada alta para ombros;Remada vertical	false	width,handle	grip,pulley,position,grasp,range	true
+rotacao_de_ombro	Rotação de ombro	SHOULDERS	Manguito;Manguito rotador;Rotadores	false	arm	handle,pulley,position,support,range	false
+rosca_de_biceps	Rosca	BICEPS	Rosca de bíceps;Bicep curl;Bíceps	false	grip,width,handle,position	arm,support,bench,trunk,pulley,route,grasp,range	false
+extensao_de_triceps	Tríceps	TRICEPS	Extensão de tríceps;Triceps extension	false	handle,grip,position,arm	width,pulley,route,trunk,support,bench,elbow,range	false
+punho_e_antebraco	Punho e antebraço	FOREARMS	Wrist curl;Flexão de punho	false		grip,support,position,handle,pulley,grasp,range	false
+agachamento	Agachamento	QUADS	Squat	false	feet,stance,depth	load,toes,heel,trunk,support,assist,range	true
+agachamento_bulgaro	Agachamento búlgaro	QUADS	Bulgarian split squat;Búlgaro	false	trunk,step	load,depth,heel,support,assist,range	true
+afundo_e_passada	Afundo	QUADS	Avanço;Lunge	false	trunk,step	load,depth,heel,support,assist,range	true
+subida_no_banco	Subida no banco	QUADS	Step up	false	trunk	load,support,assist,range	true
+leg_press	Leg press	QUADS		false	feet,stance,depth	backrest,toes,range	true
+extensao_de_joelhos	Cadeira extensora	QUADS	Extensão de joelhos;Leg extension	false	backrest	toes,support,handle,pulley,range	false
+flexao_de_joelhos	Flexora	HAMSTRINGS	Flexão de joelhos;Leg curl	false		toes,backrest,trunk,support,handle,pulley,assist,range	false
+levantamento_terra	Levantamento terra	HAMSTRINGS	Deadlift	false	width,grip,knee	stance,toes,load,grasp,trunk,support,handle,pulley,range	true
+elevacao_pelvica	Elevação pélvica	GLUTES	Hip thrust;Glute bridge;Ponte	false	knee	stance,feet,toes,support,range	true
+extensao_de_quadril	Glúteo coice	GLUTES	Extensão de quadril;Glúteo;Kickback	false	knee	trunk,support,toes,handle,pulley,route,range	false
+abducao_de_quadril	Abdução de quadril	GLUTES	Abdutora;Hip abduction	false		trunk,knee,toes,handle,pulley,route,range	false
+aducao_de_quadril	Adução de quadril	ADDUCTORS	Adutora;Hip adduction	false		knee,handle,pulley,route,range	false
+panturrilha	Panturrilha	CALVES	Calf raise;Elevação de panturrilha;Gêmeos	false	knee	toes,stance,load,support,range	false
+dorsiflexao_de_tornozelo	Tibial	TIBIALIS	Dorsiflexão;Tibial anterior;Tibialis raise;Tib bar;Tibialis trainer	false		knee,position,support,handle,pulley,range	false
+abdominal	Abdominal	ABS	Abdômen;Core;Abs	false	motion	position,knee,support,handle,pulley,load,bench,range	false
+abdominal_lateral	Abdominal oblíquo	ABS	Abdominal lateral;Oblíquos	true			false
+elevacao_de_pernas	Elevação de pernas	ABS		true			false
+rotacao_de_tronco	Rotação de tronco	ABS		true			false
+prancha	Prancha	ABS		true			false
+dead_bug	Dead bug	ABS		true			false
+pallof_press	Pallof press	ABS		true			false
+antiextensao_de_tronco	Abdominal com roda	ABS	Roda abdominal;Ab wheel	true			false
+esteira	Esteira	QUADS		true			true
+bicicleta	Bicicleta	QUADS		true			true
+eliptico	Elíptico	QUADS		true			true
+escada_ergometrica	Escada	QUADS	Escada ergométrica;Stairmaster	true			true
+remo_ergometrico	Remo ergométrico	BACK		true			true
+pular_corda	Pular corda	QUADS		true			true
+pegada	Pegada	FOREARMS	Grip;Força de pegada	false		grasp,arm,range	false
+flexao_de_quadril	Flexão de quadril	HIP_FLEXORS	Hip flexion;Iliopsoas	false	position	knee,support,handle,pulley,range	false
+bird_dog	Bird dog	ABS		true			true
+transporte_de_carga	Transporte de carga	FOREARMS		true			true
+swing	Swing	GLUTES		true			true
+clean	Clean	QUADS		true			true
+snatch	Snatch	QUADS		true			true
+jerk	Jerk	QUADS		true			true
+clean_and_jerk	Clean and jerk	QUADS		true			true
+thruster	Thruster	QUADS		true			true
+salto	Salto	QUADS		true			true
+burpee	Burpee	QUADS		true			true
+mountain_climber	Mountain climber	ABS		true			true
+polichinelo	Polichinelo	QUADS		true			true
+corda_naval	Corda naval	SHOULDERS		true			true
+treno	Trenó	QUADS		true			true
+arremesso_de_bola_medicinal	Arremesso de bola medicinal	SHOULDERS		true			true
+flexao_vertical	Flexão vertical	SHOULDERS		true			true
+muscle_up	Muscle-up	BACK		true			true
+lever	Lever	BACK		true			true
+planche	Planche	SHOULDERS		true			true
+turkish_get_up	Turkish get-up	SHOULDERS		true			true
+parada_de_maos	Parada de mãos	SHOULDERS		true			true

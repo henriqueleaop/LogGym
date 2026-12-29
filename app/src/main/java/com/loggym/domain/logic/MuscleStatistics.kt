@@ -3,6 +3,7 @@ package com.loggym.domain.logic
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.MuscleView
 import com.loggym.domain.model.PerformedExercise
 import com.loggym.domain.model.PlanVersion
 import com.loggym.domain.model.WeekStart
@@ -93,6 +94,9 @@ data class MuscleOverview(
     val lastDirect: LocalDate?,
 )
 
+/** UX-FB-60: as mesmas séries vistas por função. */
+data class MuscleViewOverview(val view: MuscleView, val perWeek: MuscleSets, val planned: BigDecimal?)
+
 /** Parte do grupo; [group] nulo reúne o que foi marcado só no principal ("sem subgrupo"). */
 data class MusclePart(val group: MuscleGroupId?, val perWeek: MuscleSets)
 
@@ -145,6 +149,21 @@ class MuscleStatistics(
         return roots.map { overview(it, period, rows) }
             .sortedWith(compareByDescending<MuscleOverview> { it.perWeek.total }.thenByDescending { it.planned ?: BigDecimal.ZERO }
                 .thenBy(MuscleGroupId.order) { it.group })
+    }
+
+    /** Só as funções com alguma série ou meta no período, da maior para a menor. */
+    fun views(period: StatisticsPeriod): List<MuscleViewOverview> {
+        val rows = inside(period.range(today))
+        val weeks = weeksIn(period)
+        return MuscleView.entries.mapNotNull { view ->
+            val sets = rows.fold(MuscleSets.ZERO) { sum, row ->
+                val factor = view.contribution(row.muscles) ?: return@fold sum
+                val sets = equivalent(row.sets.size, factor)
+                sum + if (factor == MuscleParticipations.FULL || row.muscles.primary in view.members) MuscleSets(sets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, sets)
+            }
+            val planned = targets.perWeek(counted(period)) { version -> version.exercises.sumOf { equivalent(it.targetSets, view.contribution(it.muscles) ?: 0) } }
+            if (sets.total.signum() == 0 && (planned == null || planned.signum() == 0)) null else MuscleViewOverview(view, sets.perWeek(weeks), planned)
+        }.sortedByDescending { it.perWeek.total }
     }
 
     fun detail(group: MuscleGroupId, period: StatisticsPeriod): MuscleDetail {

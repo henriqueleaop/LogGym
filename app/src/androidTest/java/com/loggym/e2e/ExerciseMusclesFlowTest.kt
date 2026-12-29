@@ -83,9 +83,9 @@ class ExerciseMusclesFlowTest {
         // 3 × 0,25 séries e 1.500 × 0,25 kg.
         history("Bíceps", "0,75", "375 kg"); capture("05-historico-biceps")
         history("Costas", "3", "1500 kg", "1.500 kg")
-        // UX-FB-34: o detalhe por subgrupo; 3 × 0,5 séries na parte superior.
+        // UX-FB-34: o detalhe por subgrupo; 3 × 0,5 séries nos romboides.
         history("Dorsais", "3", "1500 kg", "1.500 kg", parent = "back")
-        history("Parte superior das costas", "1,5", "750 kg", parent = "back"); capture("05b-historico-subgrupo")
+        history("Romboides", "1,5", "750 kg", parent = "back"); capture("05b-historico-subgrupo")
 
         library(); find(PULLDOWN); openEditor()
         compose.onNodeWithTag("exercise-restore").performScrollTo().performClick()
@@ -103,7 +103,9 @@ class ExerciseMusclesFlowTest {
         // Só quem tem subgrupos abre. A linha vai ao topo da lista, longe do botão "Novo grupo".
         val groupsList = compose.onNodeWithTag("muscle-groups-list")
         groupsList.performScrollToKey("Costas")
-        compose.onNodeWithText("Dorsais").assertDoesNotExist(); compose.onNodeWithTag("native-group-Posteriores de coxa").assertDoesNotExist()
+        compose.onNodeWithText("Dorsais").assertDoesNotExist()
+        groupsList.performScrollToKey("Serrátil anterior"); compose.onNodeWithText("Serrátil anterior").assertExists(); compose.onNodeWithTag("native-group-Serrátil anterior").assertDoesNotExist()
+        groupsList.performScrollToKey("Costas")
         compose.onNodeWithTag("native-group-Costas").performClick()
         compose.waitForNode("Dorsais"); capture("07b-grupo-aberto")
         groupsList.performScrollToKey("Costas"); compose.onNodeWithTag("native-group-Costas").performClick()
@@ -185,7 +187,7 @@ class ExerciseMusclesFlowTest {
         compose.awaitTag("exercise-library-list"); find(PULLDOWN); openEditor()
         openMuscles()
         compose.onNodeWithTag("exercise-group-lats").performScrollTo().assertIsOn()
-        compose.onNodeWithTag("exercise-group-upper_back").performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithTag("exercise-group-rhomboids").performScrollTo().assertIsOn().performClick().assertIsOff()
         compose.onNodeWithTag("exercise-group-${created.id.key}").performScrollTo().performClick().assertIsOn().assertHeightIsAtLeast(48.dp)
         capture("14b-escolher-musculos"); closeMuscles()
         compose.onNodeWithTag("exercise-factor-${created.id.key}").performScrollTo().performTextReplacement("0,8")
@@ -204,7 +206,7 @@ class ExerciseMusclesFlowTest {
         compose.pickFilter("library-group", "Costas"); compose.awaitTag("library-subgroup"); capture("17-filtro-subgrupos")
         compose.pickFilter("library-subgroup", "Dorsais"); compose.onNodeWithTag("library-subgroup").assertIsSelected()
         compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag(PULLDOWN_BASE))
-        compose.pickFilter("library-subgroup", "Parte superior das costas"); compose.onNodeWithTag("library-subgroup").assertIsSelected()
+        compose.pickFilter("library-subgroup", "Romboides"); compose.onNodeWithTag("library-subgroup").assertIsSelected()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(PULLDOWN_BASE).fetchSemanticsNodes().isEmpty() }
     }
 
@@ -241,7 +243,7 @@ class ExerciseMusclesFlowTest {
         menu("Redondo maior", "Excluir")
         compose.waitForNode("Excluir \"Redondo maior\"?"); capture("18-excluir-subgrupo-em-uso")
         impact("1 exercício afetado"); impact(PULLDOWN); impact("Plano: Plano S21 · 1 treino feito")
-        impact("Fica com: Costas (sem subgrupo) 1 · Dorsais 0,4 · Bíceps (sem subgrupo) 0,5")
+        impact("Fica com: Costas (sem subgrupo) 1 · Bíceps (sem subgrupo) 0,5 · Dorsais 0,4")
         compose.onNodeWithText("Cancelar").performClick()
         assertEquals(100, exercise().muscles.contribution(teres))
         menu("Redondo maior", "Excluir")
@@ -287,6 +289,44 @@ class ExerciseMusclesFlowTest {
         compose.waitUntil(10_000) { runBlocking { groups.observeCustom().first() }.isEmpty() }
         val left = runBlocking { exercises.observeAll().first() }.filter { it.name in names }
         assertEquals(6, left.size); assertTrue(left.all { it.muscles == MuscleParticipations.NONE })
+    }
+
+    /** UX-FB-60: mudar o jeito de anotar a carga pergunta o que fazer com o treino feito; só recalcula quando a pessoa pede. */
+    @Test fun changingTheLoadAsksBeforeTouchingPastWorkouts() {
+        fun change(option: String) { library(); openEditor(); compose.chooseOption("exercise-load", "exercise-load-$option"); compose.onNodeWithText("Salvar").performClick(); compose.waitForNode("Mudar também os treinos feitos?") }
+        history("Costas", "3", "1500 kg", "1.500 kg")
+        library(); openEditor(); compose.onNodeWithTag("exercise-load").performScrollTo().assert(hasText("O padrão do equipamento")).assertHeightIsAtLeast(48.dp); capture("23-carga")
+        compose.onNodeWithText("Cancelar").performClick(); compose.awaitTag("exercise-row-$pulldown")
+        change("per_side")
+        // Só a carga mudou: não é outra variação.
+        compose.onNodeWithTag("history-change-create").assertDoesNotExist(); compose.onNodeWithTag("history-change-recalculate").assertHeightIsAtLeast(48.dp); capture("24-mudar-treinos-feitos")
+        compose.activityRule.scenario.recreate()
+        compose.waitForNode("Mudar também os treinos feitos?"); assertEquals(null, exercise().loadMode)
+        compose.awaitTag("history-change-forward"); compose.onNodeWithTag("history-change-forward").performClick()
+        compose.waitUntil(10_000) { exercise().loadMode == LoadMode.PER_SIDE }; compose.awaitTag("exercise-row-$pulldown")
+        history("Costas", "3", "1500 kg", "1.500 kg")
+        change("not_kg"); compose.onNodeWithTag("history-change-recalculate").performClick()
+        compose.waitUntil(10_000) { exercise().loadMode == LoadMode.NOT_KG }; compose.awaitTag("exercise-row-$pulldown")
+        val done = runBlocking { sessions.observeSession(sessions.observeHistory().first().single().id).first()!! }
+        assertEquals(LoadMode.NOT_KG, done.exercises.single().loadMode); assertEquals(listOf(50.0, 50.0, 50.0), done.exercises.single().sets.map { it.weightKg })
+        assertEquals(null, runBlocking { sessions.observeHistory().first().single().volumeKg })
+    }
+
+    /** UX-FB-60: as funções aparecem à parte dos grupos, e a participação do dia continua disponível depois de um ajuste. */
+    @Test fun functionViewsAndTheClassificationOfTheDay() {
+        runBlocking { val current = exercise()
+            exercises.update(pulldown, ExerciseDraft(current.name, MuscleParticipations(mapOf(MuscleGroup.LATS to 100), MuscleGroup.LATS), current.description.orEmpty(), current.trackingType, current.isUnilateral, current.equipment,
+                baseKey = current.baseKey, type = current.type, traits = current.traits)) }
+        tab("statistics"); compose.awaitTag("statistics-tab-MUSCLES"); compose.onNodeWithTag("statistics-tab-MUSCLES").performScrollTo().performClick(); compose.awaitTag("muscles-card")
+        val list = compose.onNodeWithTag("statistics-list")
+        list.performScrollToNode(hasTestTag("muscles-classification-card"))
+        compose.onNodeWithTag("muscles-classification-current").assertIsSelected(); compose.onNodeWithTag("muscle-view-elbow_flexors").assertDoesNotExist()
+        compose.onNodeWithTag("muscles-classification-recorded").performScrollTo().assertHeightIsAtLeast(48.dp); capture("25a-escolha")
+        compose.onNodeWithTag("muscles-classification-recorded").performClick()
+        compose.waitUntil(10_000) { runBlocking { preferences.settings.first().muscleClassification } == MuscleClassification.RECORDED }
+        compose.waitUntil(20_000) { runCatching { list.performScrollToNode(hasTestTag("muscle-view-elbow_flexors")) }.isSuccess }
+        compose.onNodeWithTag("muscle-view-elbow_flexors").assert(hasText("Bíceps, braquial e braquiorradial")); capture("25-por-funcao")
+        list.performScrollToNode(hasTestTag("muscles-classification-card")); compose.onNodeWithTag("muscles-classification-recorded").assertIsSelected(); capture("26-participacao-usada")
     }
 
     private fun impact(text: String) {

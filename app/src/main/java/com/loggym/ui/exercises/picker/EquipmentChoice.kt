@@ -29,9 +29,10 @@ import com.loggym.ui.theme.LogGymSpacing
 
 /** UX-FB-42: a lista completa. Os grupos e o que há em cada um aparecem em ordem alfabética. */
 internal val equipmentGroups: List<Pair<Int, List<Equipment>>> = listOf(
-    R.string.equipment_group_free to listOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.DUMBBELLS, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.PLATE),
+    R.string.equipment_group_free to listOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.DUMBBELLS, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.PLATE,
+        Equipment.TRAP_BAR, Equipment.MULTI_GRIP_BAR, Equipment.SAFETY_BAR, Equipment.LANDMINE),
     R.string.equipment_group_machines to listOf(Equipment.MACHINE, Equipment.SMITH, Equipment.CABLE, Equipment.CABLES),
-    R.string.equipment_group_body to listOf(Equipment.BODYWEIGHT, Equipment.BAND, Equipment.ANKLE_WEIGHT),
+    R.string.equipment_group_body to listOf(Equipment.BODYWEIGHT, Equipment.BAND, Equipment.ANKLE_WEIGHT, Equipment.SUSPENSION),
 )
 
 @Composable

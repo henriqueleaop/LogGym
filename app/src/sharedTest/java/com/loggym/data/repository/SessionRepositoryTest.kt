@@ -167,9 +167,16 @@ class SessionRepositoryTest {
                 assertEquals(draft.name, volume, sessions.observeHistory().first().single { it.id == session.id }.volumeKg!!, 0.0)
             }
             check(expected)
-            exercises.update(id, draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false))
+            // UX-FB-60: corrigir o cadastro só refaz os treinos feitos quando a pessoa pede.
+            assertEquals(1, exercises.countCompletedSessions(id))
+            val corrected = draft.copy(equipment = Equipment.MACHINE, isAlternating = false, isUnilateral = false)
+            exercises.update(id, corrected)
+            check(expected)
+            exercises.update(id, corrected, recalculateHistory = true)
             check(200.0)
             exercises.update(id, draft)
+            check(200.0)
+            exercises.update(id, draft, recalculateHistory = true)
             check(expected)
         }
     }
@@ -641,19 +648,22 @@ class SessionRepositoryTest {
         assertEquals(listOf(palette[1], palette[1], palette[0]), listOf(a, b, c).map { id -> plans.observePlan(plan).first()!!.workouts.single { it.id == id }.color })
     }
 
-    @Test fun changingExerciseToUnilateralUpdatesVolumeOfPastSessions() = runBlocking {
+    @Test fun changingExerciseToUnilateralUpdatesPastSessionsOnlyWhenAsked() = runBlocking {
         val first = start()
         val exercise = first.exercises[0]
         sessions.saveSetAndSetCompleted(exercise.sets[0].id, SetValues(20.0, 10), true)
         assertEquals(FinishSessionResult.Finished, sessions.finishSession(first.id, partial = true))
         fun volume(session: Session) = com.loggym.domain.logic.SessionMetrics.totalVolumeKg(session)!!.toDouble()
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
+        val before = sessions.observeSession(first.id).first()!!
         assertTrue(exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = true)) is SaveExerciseResult.Saved)
+        assertEquals(before, sessions.observeSession(first.id).first()!!)
+        assertTrue(exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = true), recalculateHistory = true) is SaveExerciseResult.Saved)
         val updated = sessions.observeSession(first.id).first()!!
         assertTrue(updated.exercises[0].isUnilateral)
         assertEquals(400.0, volume(updated), 0.0)
         assertEquals(400.0, sessions.observeHistory().first().single().volumeKg!!.toDouble(), 0.0)
-        exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = false))
+        exercises.update(exercise.exerciseId!!, ExerciseDraft("Halter", isUnilateral = false), recalculateHistory = true)
         assertEquals(200.0, volume(sessions.observeSession(first.id).first()!!), 0.0)
     }
 
@@ -1409,5 +1419,46 @@ class SessionRepositoryTest {
         sessions.finishSession(draft.id)
         configure(com.loggym.domain.backup.BackupMode.WITHOUT_HISTORY)
         assertEquals(1, sessions.clearHistory()); assertFalse("a cópia sem histórico não perde nada", store.value.value.onHold)
+    }
+
+    /** UX-FB-60: SQL e Kotlin concordam em todo jeito de anotar a carga, e mudar o jeito não refaz o que já foi feito. */
+    @Test fun loadModeVolumeMatchesBetweenSqlAndKotlinAndPastSessionsKeepTheirs() = runBlocking {
+        val cases = listOf(null, *LoadMode.entries.toTypedArray()).flatMap { mode ->
+            listOf(Equipment.BARBELL, Equipment.DUMBBELLS, Equipment.MACHINE_PLATES).flatMap { equipment -> listOf(false to false, true to false, false to true).map { Triple(mode, equipment, it) } } }
+        for ((index, case) in cases.withIndex()) {
+            val (mode, equipment, execution) = case
+            val draft = ExerciseDraft("Carga $index", equipment = equipment, isUnilateral = execution.first, isAlternating = execution.second, loadMode = mode)
+            val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
+            val session = start()
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ZERO))!!
+            sessions.saveSetAndSetCompleted(draft().exercises.single { it.id == added }.sets.single().id, SetValues(20.0, 10), true)
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id, partial = true))
+            suspend fun volumes() = com.loggym.domain.logic.SessionMetrics.totalVolumeKg(sessions.observeSession(session.id).first()!!)?.toDouble() to
+                sessions.observeHistory().first().single { it.id == session.id }.volumeKg
+            val (kotlin, sql) = volumes()
+            assertEquals("$case", kotlin, sql)
+            assertEquals("$case", if (mode?.isLiftedWeight == false) null else if (com.loggym.domain.logic.SetVolume.doubles(execution.first, execution.second, equipment, mode)) 400.0 else 200.0, sql)
+            exercises.update(id, draft.copy(loadMode = LoadMode.NOT_KG))
+            assertEquals("$case", kotlin to sql, volumes())
+            exercises.update(id, draft.copy(loadMode = LoadMode.NOT_KG), recalculateHistory = true)
+            assertEquals("$case", null to null, volumes())
+        }
+    }
+
+    /** UX-FB-60: 40 kg somados não viram 40 kg de cada lado no treino seguinte. */
+    @Test fun changingHowTheLoadIsWrittenPrefillsOnlyRepetitions() = runBlocking {
+        val draft = ExerciseDraft("Remada com halteres", equipment = Equipment.DUMBBELLS)
+        val id = (exercises.createCustom(draft) as SaveExerciseResult.Saved).exerciseId
+        plans.addExerciseToWorkout(workoutId, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ofSeconds(30)))
+        suspend fun values() = draft().exercises.single { it.exerciseId == id }.sets.single()
+        start(); sessions.saveSetAndSetCompleted(values().id, SetValues(40.0, 9), true)
+        assertEquals(FinishSessionResult.Finished, sessions.finishSession(draft().id, partial = true))
+        start(); assertEquals(40.0 to 9, values().let { it.weightKg to it.reps }); sessions.discardSession(draft().id)
+        exercises.update(id, draft.copy(loadMode = LoadMode.TOTAL))
+        start(); assertEquals(null to 9, values().let { it.weightKg to it.reps })
+        assertEquals("O treino em andamento segue o cadastro", LoadMode.TOTAL, draft().exercises.single { it.exerciseId == id }.loadMode)
+        // Cada jeito de anotar tem a própria maior carga.
+        sessions.saveSetAndSetCompleted(values().id, SetValues(30.0, 9), true); sessions.finishSession(draft().id, partial = false)
+        assertEquals(listOf(null, LoadMode.TOTAL).toSet(), sessions.observeHistory().first().mapNotNull { s -> sessions.observeSession(s.id).first()!!.exercises.single { it.exerciseId == id } }.map { it.loadMode }.toSet())
     }
 }

@@ -1,5 +1,6 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.LoadMode
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.PerformedExercise
 import com.loggym.domain.model.SessionSet
@@ -48,10 +49,15 @@ data class ExerciseStanding(
  *   carga e fazer mais repetições não vira recorde.
  * - Tempo: a maior duração.
  *
+ * Ajuda da máquina e placas sem quilos não são peso levantado: não têm recorde nem melhor série (UX-FB-60). E a carga de um lado
+ * nunca é comparada com a total: cada jeito de anotar tem os próprios recordes.
+ *
  * O primeiro treino é a base de comparação, e não recorde. Cada exercício tem no máximo um recorde por treino, e o de
  * carga prevalece.
  */
 object ExerciseRecords {
+    private val PerformedExercise.isLifted: Boolean get() = loadMode?.isLiftedWeight != false
+
     /** Lados com carga e repetições informadas; ausente é diferente de zero. */
     fun marks(set: SessionSet): List<SetMark> = buildList {
         fun add(weight: Double?, reps: Int?) { if (weight != null && reps != null && reps > 0) add(SetMark(if (weight == 0.0) 0.0 else weight, reps)) }
@@ -68,6 +74,8 @@ object ExerciseRecords {
     private class Outing(rows: List<PerformedExercise>) {
         val row = rows.first()
         val marks = rows.flatMap { it.sets }.flatMap(::marks)
+        /** As que são peso levantado. */
+        val lifted = if (row.isLifted) marks else emptyList()
         val duration = rows.flatMap { it.sets }.mapNotNull(::duration).maxOrNull()
         val topOfTarget = rows.all { r ->
             val top = r.repMax
@@ -79,8 +87,11 @@ object ExerciseRecords {
     private fun outings(rows: List<PerformedExercise>): List<Outing> = rows.filter { !it.isPartial && it.sets.isNotEmpty() }
         .groupBy { it.sessionId }.values.map(::Outing).sortedWith(compareBy<Outing> { it.row.startedAt }.thenBy { it.row.sessionId })
 
+    /** Os treinos com a carga anotada do mesmo jeito que no último: só entre eles o mesmo número quer dizer a mesma carga. */
+    private fun sameMode(performed: List<PerformedExercise>): List<Outing> = outings(performed).let { all -> all.filter { it.row.loadMode == all.last().row.loadMode } }
+
     private fun records(outings: List<Outing>): List<ExerciseRecord> {
-        val best = HashMap<Double, Int>()
+        val bests = HashMap<LoadMode?, HashMap<Double, Int>>()
         var longest: Int? = null
         return outings.mapNotNull { outing ->
             val row = outing.row
@@ -93,15 +104,16 @@ object ExerciseRecords {
                 longest = maxOf(now, before ?: now)
                 return@mapNotNull if (before != null && now > before) record(RecordKind.DURATION, seconds = now, previousSeconds = before) else null
             }
-            val top = outing.marks.maxWithOrNull(bestFirst) ?: return@mapNotNull null
+            val best = bests.getOrPut(row.loadMode) { HashMap() }
+            val top = outing.lifted.maxWithOrNull(bestFirst) ?: return@mapNotNull null
             val result = when {
                 best.isEmpty() -> null
                 top.weightKg > best.keys.max() -> record(RecordKind.LOAD, top, previousMark = best.keys.max().let { SetMark(it, best.getValue(it)) })
-                else -> outing.marks.filter { mark -> mark.weightKg in best &&
+                else -> outing.lifted.filter { mark -> mark.weightKg in best &&
                     mark.reps > repsAtLeast(best, mark.weightKg) }.maxWithOrNull(bestFirst)?.let {
                     record(RecordKind.REPS, it, previousMark = SetMark(it.weightKg, repsAtLeast(best, it.weightKg))) }
             }
-            outing.marks.forEach { best.merge(it.weightKg, it.reps, ::maxOf) }
+            outing.lifted.forEach { best.merge(it.weightKg, it.reps, ::maxOf) }
             result
         }
     }
@@ -110,7 +122,7 @@ object ExerciseRecords {
     private fun repsAtLeast(best: Map<Double, Int>, weightKg: Double): Int = best.filterKeys { it >= weightKg }.values.max()
 
     /** Melhor série: a maior carga e, nela, mais repetições. */
-    fun best(rows: List<PerformedExercise>): SetMark? = rows.flatMap { it.sets }.flatMap(::marks).maxWithOrNull(bestFirst)
+    fun best(rows: List<PerformedExercise>): SetMark? = rows.filter { it.isLifted }.flatMap { it.sets }.flatMap(::marks).maxWithOrNull(bestFirst)
     fun longest(rows: List<PerformedExercise>): Int? = rows.flatMap { it.sets }.mapNotNull(::duration).maxOrNull()
 
     private fun byExercise(performed: List<PerformedExercise>) = performed.filter { it.exerciseId != null }.groupBy { it.exerciseId to it.trackingType }
@@ -134,7 +146,8 @@ object ExerciseRecords {
         }
         val record = records(outings).lastOrNull()
         ExerciseStanding(key.first!!, last.row.name, key.second, outings.size, last.row.startedAt,
-            bestMark = outings.flatMap { it.marks }.maxWithOrNull(bestFirst).takeIf { key.second == TrackingType.WEIGHT_REPS },
+            // Só as anotadas do mesmo jeito que a última: 20 kg de cada lado não perde para 30 kg no total.
+            bestMark = outings.filter { it.row.loadMode == last.row.loadMode }.flatMap { it.lifted }.maxWithOrNull(bestFirst).takeIf { key.second == TrackingType.WEIGHT_REPS },
             bestDurationSeconds = outings.mapNotNull { it.duration }.maxOrNull().takeIf { key.second == TrackingType.TIME },
             lastRecord = record,
             sessionsSinceRecord = record?.let { found -> outings.size - 1 - outings.indexOfFirst { it.row.sessionId == found.sessionId } },
@@ -144,8 +157,8 @@ object ExerciseRecords {
     /** Mais repetições em cada carga usada, da maior para a menor carga. */
     fun bestByLoad(performed: List<PerformedExercise>): List<LoadBest> {
         val best = java.util.TreeMap<Double, LoadBest>(reverseOrder())
-        outings(performed).filter { it.row.trackingType == TrackingType.WEIGHT_REPS }.forEach { outing ->
-            outing.marks.forEach { mark ->
+        sameMode(performed).filter { it.row.trackingType == TrackingType.WEIGHT_REPS }.forEach { outing ->
+            outing.lifted.forEach { mark ->
                 if (mark.reps > (best[mark.weightKg]?.reps ?: 0)) best[mark.weightKg] = LoadBest(mark.weightKg, mark.reps, outing.row.sessionId, outing.row.startedAt)
             }
         }
@@ -153,11 +166,11 @@ object ExerciseRecords {
     }
 
     /** Cargas usadas, da que aparece em mais treinos para a que aparece em menos; no empate, a maior. */
-    fun loads(performed: List<PerformedExercise>): List<Double> = outings(performed).flatMap { outing -> outing.marks.map { it.weightKg }.distinct() }
+    fun loads(performed: List<PerformedExercise>): List<Double> = sameMode(performed).flatMap { outing -> outing.marks.map { it.weightKg }.distinct() }
         .groupingBy { it }.eachCount().entries.sortedWith(compareByDescending<Map.Entry<Double, Int>> { it.value }.thenByDescending { it.key }).map { it.key }
 
     /** Melhor série de cada treino com exatamente [weightKg]; treinos sem essa carga são omitidos. */
-    fun repsAt(performed: List<PerformedExercise>, weightKg: Double): List<ProgressValue> = outings(performed).mapNotNull { outing ->
+    fun repsAt(performed: List<PerformedExercise>, weightKg: Double): List<ProgressValue> = sameMode(performed).mapNotNull { outing ->
         outing.marks.filter { it.weightKg == weightKg }.maxOfOrNull { it.reps }?.let { ProgressValue(outing.row.sessionId, outing.row.startedAt, it.toDouble()) }
     }
 }

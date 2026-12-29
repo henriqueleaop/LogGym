@@ -66,7 +66,7 @@ class BackupValidationTest {
             fun variation(id: Int, vararg changes: Pair<String, Any?>) = changes.fold(row("exercises", "id" to id, "name" to "Variação $id", "muscle_groups" to "",
                 "description" to null, "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0,
                 "equipment" to "barbell", "is_alternating" to 0, "primary_group" to null, "prefill_override" to null, "overrides" to "", "base_key" to key,
-                "variation_key" to null, "variation_name" to "Pegada larga", "in_library" to 1, "traits" to "").copy(version = BackupFormat.VERSION)) { row, change -> row.with(change) }
+                "variation_key" to null, "variation_name" to "Pegada larga", "in_library" to 1, "traits" to "", "load_mode" to null).copy(version = BackupFormat.VERSION)) { row, change -> row.with(change) }
             fun validate() = BackupData.validate(db, header(), "test", names)
             isolated {
                 BackupData.insert(db, base); BackupData.insert(db, variation(5000))
@@ -79,6 +79,12 @@ class BackupValidationTest {
             for (text in listOf("grip=torta", "width=wide,grip=pronated", "grip=pronated,grip=neutral", "grip")) isolated {
                 BackupData.insert(db, base)
                 assertRejects<IllegalArgumentException>("Características de variação inválidas") { BackupData.insert(db, variation(5000, "traits" to text)) }
+            }
+            // UX-FB-60: o jeito de anotar a carga, só os que existem.
+            isolated {
+                BackupData.insert(db, base)
+                com.loggym.domain.model.LoadMode.entries.forEachIndexed { i, mode -> BackupData.insert(db, variation(5100 + i, "load_mode" to mode.key, "name" to "Carga $i", "variation_name" to "Carga $i")) }
+                for (text in listOf("", "TOTAL", "libras")) assertRejects<IllegalArgumentException>("Jeito de anotar a carga inválido") { BackupData.insert(db, variation(5200, "load_mode" to text)) }
             }
             isolated {
                 BackupData.insert(db, base); BackupData.insert(db, variation(5000, "traits" to "width=wide")); BackupData.insert(db, variation(5001, "traits" to "width=wide"))
@@ -268,7 +274,7 @@ class BackupValidationTest {
             val group = BackupRow("custom_muscle_groups", JsonObject(mapOf("id" to json(1), "key" to json(key), "name" to json("Lombar"), "is_archived" to json(0), "parent_key" to json(null))))
             val exercise = row("exercises", "id" to 5000, "name" to "Personalizado", "muscle_groups" to "back=100,$key=50", "description" to null,
                 "user_note" to null, "is_custom" to 1, "native_key" to null, "tracking_type" to "WEIGHT_REPS", "is_unilateral" to 0, "equipment" to null,
-                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "", "base_key" to "supino", "variation_key" to null, "variation_name" to "Meu tipo", "in_library" to 1, "traits" to "").copy(version = BackupFormat.VERSION)
+                "is_alternating" to 0, "primary_group" to "back", "prefill_override" to null, "overrides" to "", "base_key" to "supino", "variation_key" to null, "variation_name" to "Meu tipo", "in_library" to 1, "traits" to "", "load_mode" to null).copy(version = BackupFormat.VERSION)
             isolated { BackupData.insert(db, group); BackupData.insert(db, exercise); BackupData.validate(db, header(), "test", names) }
             val factors = "Participação muscular inválida"; val primary = "Grupo principal fora dos grupos do exercício"
             listOf("muscle_groups" to "back,biceps" to factors, "muscle_groups" to "back=101" to factors, "muscle_groups" to "back=-1" to factors,

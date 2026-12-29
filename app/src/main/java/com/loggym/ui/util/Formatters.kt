@@ -72,28 +72,35 @@ fun sessionDurationSeconds(startedAt: Instant, finishedAt: Instant?): Long? =
  * S16: série com lados — "20 kg × 10/lado" (unilateral sem divisão) ou "E 20 kg × 10 · D 18 kg × 8" (com divisão);
  * tempo: "0:30/lado" ou "E 0:30 · D 0:25" (carga de referência ao final).
  */
-fun historySetValue(set: com.loggym.domain.model.SessionSet, type: com.loggym.domain.model.TrackingType, unilateral: Boolean): String {
+fun historySetValue(set: com.loggym.domain.model.SessionSet, type: com.loggym.domain.model.TrackingType, unilateral: Boolean,
+    mode: com.loggym.domain.model.LoadMode? = null): String {
     val suffix = if (unilateral) "/lado" else ""
     if (!set.sidesSplit) return if (type == com.loggym.domain.model.TrackingType.TIME) {
         (set.durationSeconds?.let(::formatSetDuration) ?: "—") + suffix +
-            (set.weightKg?.let { " · ${com.loggym.domain.logic.WeightFormat.format(it)} kg" } ?: "")
-    } else historySetValue(set.weightKg, set.reps, null, type) + suffix
+            (set.weightKg?.let { " · " + formatLoad(it, mode) } ?: "")
+    } else historySetValue(set.weightKg, set.reps, null, type, mode) + suffix
     return if (type == com.loggym.domain.model.TrackingType.TIME) {
         "E " + (set.durationSeconds?.let(::formatSetDuration) ?: "—") + " · D " +
             (set.durationSecondsRight?.let(::formatSetDuration) ?: "—") +
-            (set.weightKg?.let { " · ${com.loggym.domain.logic.WeightFormat.format(it)} kg" } ?: "")
-    } else "E " + historySetValue(set.weightKg, set.reps, null, type) + " · D " + historySetValue(set.weightKgRight, set.repsRight, null, type)
+            (set.weightKg?.let { " · " + formatLoad(it, mode) } ?: "")
+    } else "E " + historySetValue(set.weightKg, set.reps, null, type, mode) + " · D " + historySetValue(set.weightKgRight, set.repsRight, null, type, mode)
 }
 
-fun historySetValue(weightKg: Double?, reps: Int?, durationSeconds: Int?, type: com.loggym.domain.model.TrackingType): String =
+fun historySetValue(weightKg: Double?, reps: Int?, durationSeconds: Int?, type: com.loggym.domain.model.TrackingType,
+    mode: com.loggym.domain.model.LoadMode? = null): String =
     if (type == com.loggym.domain.model.TrackingType.TIME) {
         // S16: "0:45", com a carga opcional de referência: "0:45 · 20 kg".
         (durationSeconds?.let(::formatSetDuration) ?: "—") +
-            (weightKg?.let { " · ${com.loggym.domain.logic.WeightFormat.format(it)} kg" } ?: "")
+            (weightKg?.let { " · " + formatLoad(it, mode) } ?: "")
     } else {
-        val weight = weightKg?.let { "${com.loggym.domain.logic.WeightFormat.format(it)} kg" } ?: "—"
+        val weight = weightKg?.let { formatLoad(it, mode) } ?: "—"
         "$weight × ${reps ?: "—"}"
     }
+
+/** "20 kg" ou, para placas e níveis sem quilos (UX-FB-60), "nível 8". */
+fun formatLoad(weight: Double, mode: com.loggym.domain.model.LoadMode?): String = formatLoad(com.loggym.domain.logic.WeightFormat.format(weight), mode)
+fun formatLoad(text: String, mode: com.loggym.domain.model.LoadMode?): String =
+    if (mode == com.loggym.domain.model.LoadMode.NOT_KG) "nível $text" else "$text kg"
 
 /** S16: duração de série sempre em `m:ss` ("0:45", "1:30", "12:05"). */
 fun formatSetDuration(seconds: Int): String = "%d:%02d".format(java.util.Locale.ROOT, seconds / 60, seconds % 60)

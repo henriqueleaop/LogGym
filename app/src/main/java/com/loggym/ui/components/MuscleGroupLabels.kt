@@ -61,6 +61,17 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.GASTROCNEMIUS -> R.string.muscle_group_gastrocnemius
     MuscleGroup.SOLEUS -> R.string.muscle_group_soleus
     MuscleGroup.TIBIALIS -> R.string.muscle_group_tibialis
+    MuscleGroup.RHOMBOIDS -> R.string.muscle_group_rhomboids
+    MuscleGroup.EXTERNAL_ROTATORS -> R.string.muscle_group_external_rotators
+    MuscleGroup.SUBSCAPULARIS -> R.string.muscle_group_subscapularis
+    MuscleGroup.SERRATUS -> R.string.muscle_group_serratus
+    MuscleGroup.PRONATORS -> R.string.muscle_group_pronators
+    MuscleGroup.SUPINATOR -> R.string.muscle_group_supinator
+    MuscleGroup.HIP_FLEXORS -> R.string.muscle_group_hip_flexors
+    MuscleGroup.HAMSTRINGS_BIARTICULAR -> R.string.muscle_group_hamstrings_biarticular
+    MuscleGroup.BICEPS_FEMORIS_SHORT -> R.string.muscle_group_biceps_femoris_short
+    MuscleGroup.ADDUCTOR_MAGNUS -> R.string.muscle_group_adductor_magnus
+    MuscleGroup.ADDUCTORS_OTHER -> R.string.muscle_group_adductors_other
 }
 
 /** Grupos personalizados cadastrados, com os arquivados. [loaded] distingue "ainda lendo" de "nenhum". */

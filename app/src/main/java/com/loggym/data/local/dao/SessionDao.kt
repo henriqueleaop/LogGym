@@ -18,15 +18,18 @@ import java.time.Instant
  * Quem usa deve restringir a séries concluídas.
  */
 private const val SET_VOLUME_SQL = """CASE
-    WHEN se.tracking_type <> 'WEIGHT_REPS' THEN NULL
+    WHEN se.tracking_type <> 'WEIGHT_REPS' OR se.load_mode IN ('assistance', 'not_kg') THEN NULL
     WHEN ss.sides_split = 1 THEN ss.weight_kg * ss.reps + ss.weight_kg_right * ss.reps_right
-    WHEN se.is_unilateral = 1 OR se.is_alternating = 1 OR se.equipment IN ('dumbbells', 'cables', 'machine_independent', 'machine_stack_independent', 'machine_plates_independent') THEN ss.weight_kg * ss.reps * 2
+    WHEN se.load_mode = 'per_side' OR se.is_unilateral = 1 THEN ss.weight_kg * ss.reps * 2
+    WHEN se.equipment IN ('dumbbells', 'cables', 'machine_independent', 'machine_stack_independent', 'machine_plates_independent')
+        THEN ss.weight_kg * ss.reps * (CASE WHEN se.load_mode = 'total' THEN 1 ELSE 2 END)
+    WHEN se.is_alternating = 1 THEN ss.weight_kg * ss.reps * 2
     ELSE ss.weight_kg * ss.reps END"""
 
 private const val PERFORMED_SETS_SQL = """SELECT ss.*, s.id AS sessionId, s.started_at AS startedAt, s.is_partial AS isPartial,
     se.exercise_id AS exerciseId, se.exercise_name AS exerciseName, se.muscle_groups AS muscleGroups, se.primary_group AS primaryGroup,
     e.muscle_groups AS currentGroups, e.primary_group AS currentPrimary, se.tracking_type AS trackingType,
-    se.target_sets AS targetSets, se.rep_max AS repMax, se.planned_id AS plannedId, s.source_plan_id AS planId, s.plan_name AS planName,
+    se.load_mode AS loadMode, se.target_sets AS targetSets, se.rep_max AS repMax, se.planned_id AS plannedId, s.source_plan_id AS planId, s.plan_name AS planName,
     s.source_workout_id AS workoutId, s.workout_name AS workoutName, s.workout_color AS workoutColor
     FROM session_sets ss INNER JOIN session_exercises se ON se.id = ss.session_exercise_id
     INNER JOIN sessions s ON s.id = se.session_id LEFT JOIN exercises e ON e.id = se.exercise_id
@@ -150,11 +153,11 @@ interface SessionDao {
     /** UX-FB-08: um ponto por treino completo. Em série dividida por lado vale o maior dos dois. */
     @Query("""
         SELECT s.id AS sessionId, s.started_at AS startedAt,
-            MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
+            MAX(CASE WHEN se.load_mode IN ('assistance', 'not_kg') THEN NULL WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
                 ELSE ss.weight_kg END) AS maxWeightKg,
             SUM($SET_VOLUME_SQL) AS volumeKg,
             MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.duration_seconds, ss.duration_seconds_right), COALESCE(ss.duration_seconds_right, ss.duration_seconds))
-                ELSE ss.duration_seconds END) AS maxDurationSeconds
+                ELSE ss.duration_seconds END) AS maxDurationSeconds, MAX(se.load_mode) AS loadMode
         FROM sessions s INNER JOIN session_exercises se ON se.session_id = s.id
         INNER JOIN session_sets ss ON ss.session_exercise_id = se.id
         WHERE s.status = 'COMPLETED' AND s.is_partial = 0 AND ss.is_completed = 1
@@ -183,12 +186,12 @@ interface SessionDao {
     /** Corrige a identidade do exercício em um treino concluído; meta, anotação e séries ficam. */
     @Query("""
         UPDATE session_exercises SET exercise_id = :exerciseId, exercise_name = :name, muscle_groups = :muscleGroups, primary_group = :primaryGroup,
-            is_unilateral = :unilateral, is_alternating = :alternating, equipment = :equipment
+            is_unilateral = :unilateral, is_alternating = :alternating, equipment = :equipment, load_mode = :loadMode
         WHERE id = :sessionExerciseId AND session_id IN (SELECT id FROM sessions WHERE status = 'COMPLETED')
     """)
     suspend fun updateCompletedExerciseIdentity(sessionExerciseId: Long, exerciseId: Long, name: String,
         muscleGroups: Map<MuscleGroupId, Int>, primaryGroup: MuscleGroupId?, unilateral: Boolean, alternating: Boolean,
-        equipment: com.loggym.domain.model.Equipment?): Int
+        equipment: com.loggym.domain.model.Equipment?, loadMode: com.loggym.domain.model.LoadMode?): Int
 
     /** S15: correção de horários de um treino concluído. */
     @Query("UPDATE sessions SET started_at = :startedAt, finished_at = :finishedAt WHERE id = :sessionId AND status = 'COMPLETED'")
@@ -357,6 +360,9 @@ interface SessionDao {
     )
     suspend fun getLastCompletedSets(exerciseId: Long, trackingType: com.loggym.domain.model.TrackingType): List<SessionSetEntity>
 
+    @Query("SELECT load_mode FROM session_exercises WHERE id = :sessionExerciseId")
+    suspend fun getLoadMode(sessionExerciseId: Long): com.loggym.domain.model.LoadMode?
+
     @Query(
         """
         SELECT se.* FROM session_exercises se
@@ -510,6 +516,7 @@ data class PerformedSetRow(
     val currentGroups: Map<MuscleGroupId, Int>?,
     val currentPrimary: MuscleGroupId?,
     val trackingType: com.loggym.domain.model.TrackingType,
+    val loadMode: com.loggym.domain.model.LoadMode?,
     val targetSets: Int,
     val repMax: Int?,
     val plannedId: Long?,
@@ -526,7 +533,7 @@ data class PlannedExerciseRow(
     val currentPrimary: MuscleGroupId?,
 )
 
-data class ExerciseProgressRow(val sessionId: Long, val startedAt: Instant, val maxWeightKg: Double?, val volumeKg: Double?,
+data class ExerciseProgressRow(val loadMode: com.loggym.domain.model.LoadMode?, val sessionId: Long, val startedAt: Instant, val maxWeightKg: Double?, val volumeKg: Double?,
     val maxDurationSeconds: Int?)
 
 data class SessionHistoryRow(

@@ -96,6 +96,20 @@ class StatisticsDataTest {
         assertEquals(MuscleGroup.CHEST, sessions.getPlannedExercises(session.id).first().muscles.primary)
     }
 
+    /** UX-FB-60: as duas classificações saem da mesma leitura; mudar a participação hoje não apaga a do dia, nem no treino, nem no previsto, nem na meta. */
+    @Test fun recordedMusclesKeepWhatWasValidOnTheDay() = runBlocking {
+        val before = MuscleParticipations(mapOf(MuscleGroup.CHEST to 100, MuscleGroup.TRICEPS to 30), MuscleGroup.CHEST); val now = MuscleParticipations.of(MuscleGroup.TRICEPS)
+        val session = start(); done(session.exercises[0].sets[0]); sessions.finishSession(session.id)
+        exercises.update(press, ExerciseDraft("Supino", now))
+        assertEquals(now to before, performed().single().let { it.muscles to it.recordedMuscles })
+        assertEquals(now to before, sessions.observePlannedExercises().first().first().let { it.exercise.muscles to it.recordedMuscles })
+        assertEquals(now to before, plans.observePlanVersions().first().minBy { it.startedAt }.exercises.first().let { it.muscles to it.recordedMuscles })
+        val data = com.loggym.ui.statistics.StatisticsData(sessions.observeHistory().first(), performed(), sessions.observePlannedExercises().first(), plans.observePlanVersions().first(), WeekStart.MONDAY, MuscleHierarchy.NATIVE)
+        for ((mode, expected) in listOf(MuscleClassification.CURRENT to now, MuscleClassification.RECORDED to before)) data.copy(classification = mode).classified().let {
+            assertEquals(listOf(expected, expected, expected), listOf(it.performed.single().muscles, it.planned.first().exercise.muscles, it.planVersions.minBy { v -> v.startedAt }.exercises.first().muscles))
+            assertEquals(data.performed.single().sets, it.performed.single().sets) }
+    }
+
     /** Um treino sem a cópia do previsto (anterior à 0.9.2) fica sem dado, e não com zero. */
     @Test fun oldWorkoutHasNoPlannedData() = runBlocking {
         val session = start(); done(session.exercises[0].sets[0]); sessions.finishSession(session.id)

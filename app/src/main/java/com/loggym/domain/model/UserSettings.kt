@@ -52,4 +52,5 @@ data class UserSettings(
     val restSoundEnabled: Boolean = true,
     val weekStart: WeekStart = WeekStart.DEFAULT,
     val workoutOrder: WorkoutOrder = WorkoutOrder.DEFAULT,
+    val muscleClassification: MuscleClassification = MuscleClassification.DEFAULT,
 )

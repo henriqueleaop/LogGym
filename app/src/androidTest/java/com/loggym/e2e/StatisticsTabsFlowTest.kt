@@ -43,7 +43,7 @@ class StatisticsTabsFlowTest {
             push = plans.addWorkout(plan, "Push"); pull = plans.addWorkout(plan, "Pull")
             press = create("Supino S22", MuscleGroup.CHEST_MID_LOWER to 100, MuscleGroup.TRICEPS to 50)
             fly = create("Crucifixo S22", MuscleGroup.CHEST to 100)
-            row = create("Remada S22", MuscleGroup.UPPER_BACK to 100, MuscleGroup.BICEPS to 50)
+            row = create("Remada S22", MuscleGroup.RHOMBOIDS to 100, MuscleGroup.BICEPS to 50)
             pulldown = create("Puxada S22", MuscleGroup.LATS to 100, MuscleGroup.BICEPS to 50)
             plans.addExerciseToWorkout(push, press, target(3)); plans.addExerciseToWorkout(push, fly, target(2))
             plans.addExerciseToWorkout(pull, row, target(3))

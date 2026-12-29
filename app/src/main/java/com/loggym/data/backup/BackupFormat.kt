@@ -19,14 +19,15 @@ import java.security.MessageDigest
 /**
  * [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido.
  * [weekStart] ausente ou nulo (sempre, em arquivo anterior à v11): vale [WeekStart.DEFAULT].
- * [workoutOrder] segue a mesma regra e existe a partir da v13.
+ * [workoutOrder] segue a mesma regra e existe a partir da v13; [muscleClassification], a partir da v17.
  * [autoCompleteEnabled]: a conclusão automática foi removida; o campo continua no formato para que v2–v8 sigam
  * compatíveis, é gravado como falso e ignorado na importação.
  */
 @Serializable
 data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false,
     val restSoundEnabled: Boolean? = null, val weekStart: String? = WeekStart.DEFAULT.key,
-    val workoutOrder: String? = WorkoutOrder.DEFAULT.key)
+    val workoutOrder: String? = WorkoutOrder.DEFAULT.key,
+    val muscleClassification: String? = com.loggym.domain.model.MuscleClassification.DEFAULT.key)
 class IncompatibleBackupVersion : IllegalArgumentException("Versão de backup incompatível")
 @Serializable
 data class BackupHeader(val magic: String = "LOGGYM_BACKUP", val version: Int = BackupFormat.VERSION,
@@ -60,7 +61,7 @@ object BackupFormat {
      * UX-FB-48: v16 acrescenta as características de cada variação; até a v15, parte delas vinha dentro do tipo.
      * Versões anteriores continuam importáveis com os defaults declarados em [BackupColumns].
      */
-    const val VERSION = 16
+    const val VERSION = 17
     const val RGB_COLORS_SINCE = 9
     const val MUSCLE_FACTORS_SINCE = 10
     const val WEEK_START_SINCE = 11
@@ -70,6 +71,8 @@ object BackupFormat {
     const val BASES_SINCE = 14
     const val BASE_NOTES_SINCE = 15
     const val TRAITS_SINCE = 16
+    /** UX-FB-60: jeito de anotar a carga, treinos concluídos com a variação do dia e a classificação das estatísticas. */
+    const val LOAD_MODE_SINCE = 17
     val SUPPORTED_VERSIONS = 2..VERSION
     const val MAX_BYTES = 64L * 1024 * 1024
     const val MAX_LINE = 1024 * 1024
@@ -179,7 +182,8 @@ object BackupFormat {
                     if (version !in SUPPORTED_VERSIONS && !legacyUndo) throw IncompatibleBackupVersion()
                     require(data.jsonObject.keys == setOf("magic", "version", "mode", "createdAt", "appVersion", "catalog", "floors", "preferences", "previousOnboarding"))
                     require(data.jsonObject.getValue("preferences").jsonObject.keys -
-                        setOfNotNull("weekStart".takeIf { version >= WEEK_START_SINCE }, "workoutOrder".takeIf { version >= WORKOUT_ORDER_SINCE }) ==
+                        setOfNotNull("weekStart".takeIf { version >= WEEK_START_SINCE }, "workoutOrder".takeIf { version >= WORKOUT_ORDER_SINCE },
+                            "muscleClassification".takeIf { version >= LOAD_MODE_SINCE }) ==
                         setOfNotNull("theme", "prefillEnabled", "autoCompleteEnabled".takeUnless { legacyUndo }, "restSoundEnabled".takeIf { version >= 8 }))
                     val fields = data.jsonObject
                     for (key in listOf("magic", "mode", "appVersion", "catalog")) require(fields.getValue(key).jsonPrimitive.isString)
@@ -195,6 +199,9 @@ object BackupFormat {
                     }
                     prefs["workoutOrder"]?.takeIf { it != JsonNull }?.let {
                         require(it.jsonPrimitive.isString && WorkoutOrder.entries.any { order -> order.key == it.jsonPrimitive.content }) { "Ordem dos treinos inválida" }
+                    }
+                    prefs["muscleClassification"]?.takeIf { it != JsonNull }?.let {
+                        require(it.jsonPrimitive.isString && com.loggym.domain.model.MuscleClassification.entries.any { mode -> mode.key == it.jsonPrimitive.content }) { "Classificação muscular inválida" }
                     }
                     require(fields.getValue("previousOnboarding").let { it == JsonNull || it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } })
                     metadata = json.decodeFromJsonElement<BackupHeader>(data)

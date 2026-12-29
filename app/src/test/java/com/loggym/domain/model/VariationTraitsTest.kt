@@ -18,10 +18,19 @@ class VariationTraitsTest {
 
     /** Estão no banco e nos backups: mudar uma delas perderia a característica de quem já informou. */
     @Test fun `chaves publicadas nao mudam`() {
+        // A ordem é a da tela; o que fica preso é o conjunto dos códigos que já saíram.
+        val published = listOf(VariationTrait.NARROW, VariationTrait.MEDIUM, VariationTrait.WIDE, VariationTrait.PRONATED, VariationTrait.SEMI_PRONATED, VariationTrait.NEUTRAL,
+            VariationTrait.SEMI_SUPINATED, VariationTrait.SUPINATED, VariationTrait.STRAIGHT_BAR, VariationTrait.V_BAR, VariationTrait.ROPE, VariationTrait.TRIANGLE, VariationTrait.RING,
+            VariationTrait.SINGLE_HANDLE, VariationTrait.SWIVEL_HANDLE, VariationTrait.STRAP_HANDLE, VariationTrait.ELBOW_TUCKED, VariationTrait.ELBOW_MID, VariationTrait.ELBOW_FLARED,
+            VariationTrait.STANDING, VariationTrait.SEATED, VariationTrait.LYING, VariationTrait.TRUNK_UPRIGHT, VariationTrait.INCLINED, VariationTrait.TRUNK_HORIZONTAL,
+            VariationTrait.UNSUPPORTED, VariationTrait.CHEST_SUPPORTED, VariationTrait.BACK_SUPPORTED, VariationTrait.HAND_SUPPORTED, VariationTrait.FEET_CENTERED, VariationTrait.FEET_HIGH,
+            VariationTrait.FEET_LOW, VariationTrait.FEET_CLOSE, VariationTrait.STANCE_HIP, VariationTrait.STANCE_SHOULDER, VariationTrait.FEET_APART, VariationTrait.PULLEY_HIGH,
+            VariationTrait.PULLEY_MID, VariationTrait.PULLEY_LOW)
         assertEquals("width=narrow width=medium width=wide grip=pronated grip=semi_pronated grip=neutral grip=semi_supinated grip=supinated handle=straight_bar handle=v_bar " +
             "handle=rope handle=triangle handle=ring handle=single handle=swivel handle=strap elbow=tucked elbow=mid elbow=flared position=standing position=seated position=lying " +
-            "trunk=upright position=inclined trunk=horizontal support=none position=chest_supported support=back support=hand feet=high feet=centered " +
-            "feet=low feet=close stance=hip stance=shoulder feet=wide pulley=high pulley=mid pulley=low", VariationTrait.entries.joinToString(" ") { it.code })
+            "trunk=upright position=inclined trunk=horizontal support=none position=chest_supported support=back support=hand feet=centered feet=high " +
+            "feet=low feet=close stance=hip stance=shoulder feet=wide pulley=high pulley=mid pulley=low", published.joinToString(" ") { it.code })
+        assertEquals("Cada código é único", VariationTrait.entries.size, VariationTrait.entries.map { it.code }.toSet().size)
     }
 
     /** UX-FB-58: o que foi gravado quando os dois eram um só continua valendo, agora como abertura. */
@@ -48,8 +57,8 @@ class VariationTraitsTest {
         assertEquals(VariationTrait.INCLINED, VariationTraits.decode("position=inclined")[TraitKind.TRUNK])
         assertNotEquals("Sem apoio é uma resposta", VariationTraits.NONE, VariationTraits.of(VariationTrait.UNSUPPORTED))
         listOf("position=lying,position=seated", "position=chest_supported,support=back", "position=inclined,trunk=upright", "support=chest", "trunk=inclined").forEach { assertNull(it, VariationTraits.parse(it)) }
-        assertEquals(listOf("standing", "seated", "lying"), TraitKind.POSITION.options.map { it.key })
-        assertEquals(listOf("none", "chest", "back", "hand"), TraitKind.SUPPORT.options.map { it.key })
+        assertEquals(listOf("standing", "seated", "lying", "kneeling", "half_kneeling", "all_fours", "prone", "side", "hanging"), TraitKind.POSITION.options.map { it.key })
+        assertEquals(listOf("none", "chest", "back", "hand", "forearm", "arm", "knee", "hand_knee", "hip", "preacher"), TraitKind.SUPPORT.options.map { it.key })
     }
 
     /** UX-FB-59: a mão não diz por onde o cotovelo passa. */

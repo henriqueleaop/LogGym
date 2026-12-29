@@ -67,8 +67,14 @@ data class ExerciseBase(
     val note: String? = null,
     /** Pelo id do tipo; quem não está aqui é um movimento sem opções. */
     val details: Map<String, VariationDetail> = emptyMap(),
-    /** Características que fazem sentido neste exercício, à vista na escolha; as outras ficam em "Mais características". */
+    /** Características que mais mudam este exercício, à vista na escolha. */
     val traitKinds: Set<TraitKind> = emptySet(),
+    /** UX-FB-60: as demais que fazem sentido nele, em "Mais características". As que não estão em nenhuma das duas não aparecem. */
+    val moreTraitKinds: Set<TraitKind> = emptySet(),
+    /** UX-FB-60: como a combinação muda a participação; vazio num exercício criado pela pessoa. */
+    val muscleRules: List<MuscleRule> = emptyList(),
+    /** UX-FB-60: move mais de uma articulação; nulo num exercício criado pela pessoa. */
+    val isCompound: Boolean? = null,
     /** Pelo id do tipo; só os do catálogo. */
     val typeInfo: Map<String, VariationTypeInfo> = emptyMap(),
 ) {

@@ -78,7 +78,7 @@ class MuscleGroupsViewModel @Inject constructor(
                 // Arquivados por último; dentro de cada parte, ordem alfabética.
                 custom = groups.sortedWith(compareBy<CustomMuscleGroup> { it.isArchived }.thenBy(collator) { it.name }),
                 native = MuscleGroup.roots.map { root ->
-                    NativeGroupRow(nativeNames.nameOf(root), MuscleGroup.entries.filter { it.parent == root }.map(nativeNames::nameOf).sortedWith(collator))
+                    NativeGroupRow(nativeNames.nameOf(root), MuscleGroup.offered.filter { it.parent == root }.map(nativeNames::nameOf).sortedWith(collator))
                 }.sortedWith(compareBy(collator) { it.name }))
         }.onStart { emit(MuscleGroupsUiState()) }.catch { emit(MuscleGroupsUiState(isLoading = false, failed = true)) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MuscleGroupsUiState())

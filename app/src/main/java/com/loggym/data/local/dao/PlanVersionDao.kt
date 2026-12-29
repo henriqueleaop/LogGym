@@ -16,7 +16,8 @@ interface PlanVersionDao {
     @Query("""
         SELECT v.id, v.plan_id AS planId, v.plan_name AS planName, v.started_at AS startedAt, v.ended_at AS endedAt, v.is_baseline AS isBaseline,
             x.exercise_id AS exerciseId, x.exercise_name AS exerciseName, x.target_sets AS targetSets,
-            COALESCE(e.muscle_groups, x.muscle_groups) AS muscleGroups, CASE WHEN e.id IS NULL THEN x.primary_group ELSE e.primary_group END AS primaryGroup
+            COALESCE(e.muscle_groups, x.muscle_groups) AS muscleGroups, CASE WHEN e.id IS NULL THEN x.primary_group ELSE e.primary_group END AS primaryGroup,
+            x.muscle_groups AS recordedGroups, x.primary_group AS recordedPrimary
         FROM plan_versions v LEFT JOIN plan_version_exercises x ON x.version_id = v.id LEFT JOIN exercises e ON e.id = x.exercise_id
         ORDER BY v.started_at DESC, v.id DESC, x.id
     """)
@@ -70,7 +71,8 @@ interface PlanVersionDao {
 }
 
 data class PlanVersionRow(val id: Long, val planId: Long, val planName: String, val startedAt: Instant, val endedAt: Instant?, val isBaseline: Boolean,
-    val exerciseId: Long?, val exerciseName: String?, val targetSets: Int?, val muscleGroups: Map<MuscleGroupId, Int>?, val primaryGroup: MuscleGroupId?)
+    val exerciseId: Long?, val exerciseName: String?, val targetSets: Int?, val muscleGroups: Map<MuscleGroupId, Int>?, val primaryGroup: MuscleGroupId?,
+    val recordedGroups: Map<MuscleGroupId, Int>?, val recordedPrimary: MuscleGroupId?)
 
 data class PlanContentRow(val exerciseId: Long, val name: String, val muscleGroups: Map<MuscleGroupId, Int>, val primaryGroup: MuscleGroupId?,
     val targetSets: Int)

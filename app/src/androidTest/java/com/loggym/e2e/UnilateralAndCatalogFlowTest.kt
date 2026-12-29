@@ -350,6 +350,33 @@ class UnilateralAndCatalogFlowTest {
         assertEquals("Leg press 45° com pés baixos e afastados na máquina", draft().exercises.last().name)
     }
 
+    /** UX-FB-60: sem o cotovelo, a remada pergunta; a resposta muda a participação, que diz o porquê e volta a ser a sugerida. */
+    @Test fun rowAsksForTheElbowAndExplainsTheSuggestion() {
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa"); compose.hideKeyboard()
+        compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type")
+        compose.onNodeWithTag("participation-question").performScrollTo().assertIsDisplayed(); capture("29-pergunta")
+        compose.onNodeWithTag("variation-muscle-lats").assert(hasText("Grupo principal"))
+        // Os desenhos das opções, à vista ao abrir cada menu.
+        for (kind in listOf("elbow", "grip", "handle")) {
+            compose.onNodeWithTag("variation-trait-$kind").performScrollTo().performClick(); compose.waitForIdle(); capture("31-desenhos-$kind")
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); compose.waitForIdle()
+        }
+        compose.onNodeWithTag("participation-answer-elbow=flared").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("participation-question").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Aberto"))
+        compose.onNodeWithTag("variation-muscle-rhomboids").performScrollTo().assert(hasText("Grupo principal")); compose.onNodeWithTag("variation-muscle-lats").assert(hasText("0,5"))
+        compose.onNodeWithTag("participation-why").performScrollTo().performClick(); compose.onNodeWithTag("participation-reasons").performScrollTo().assertIsDisplayed(); capture("30-porque")
+        // Ajustada pela pessoa, a participação oferece a volta.
+        compose.onNodeWithTag("variation-muscles-edit").performScrollTo().performClick()
+        compose.onNodeWithTag("exercise-factor-lats").performScrollTo().performTextReplacement("0,75"); compose.hideKeyboard()
+        compose.onNodeWithTag("variation-muscles-done").performScrollTo().performClick()
+        compose.onNodeWithTag("variation-muscle-lats").performScrollTo().assert(hasText("0,75"))
+        compose.onNodeWithTag("variation-muscles-suggested").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("variation-muscle-lats") and hasText("0,5")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("variation-muscles-suggested").assertDoesNotExist()
+    }
+
     /** UX-FB-59: o caso central da revisão, da escolha ao treino. */
     @Test fun oneArmRowTakesHandleElbowAndSupportTogether() {
         fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
@@ -369,7 +396,7 @@ class UnilateralAndCatalogFlowTest {
         compose.waitUntil(10_000) { items().size == 4 }
         val added = items().last().exercise
         assertEquals("elbow=tucked,grip=neutral,handle=single,position=chest_supported", added.traits.encode())
-        assertTrue(added.isUnilateral); assertEquals(100 to 50, added.muscles.factors[MuscleGroup.LATS] to added.muscles.factors[MuscleGroup.UPPER_BACK])
+        assertTrue(added.isUnilateral); assertEquals(100 to 50, added.muscles.factors[MuscleGroup.LATS] to added.muscles.factors[MuscleGroup.RHOMBOIDS])
         compose.waitForNode("Neutra · Manopla individual · Cotovelo rente · Peito apoiado · Polia · Unilateral"); capture("34-remada-no-plano")
     }
 
@@ -463,6 +490,12 @@ class UnilateralAndCatalogFlowTest {
         show("library-use-mine")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-remada").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("library-count").assert(hasText("2 exercícios"))
+        compose.onNodeWithTag("library-show-clear").performScrollTo().performClick()
+        // UX-FB-60: um exclui o outro.
+        show("library-use-compound"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-abdominal").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("base-supino"))
+        show("library-use-isolated"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-supino").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("base-rosca_de_biceps"))
         compose.onNodeWithTag("library-show-clear").performScrollTo().performClick()
         compose.onNodeWithTag("exercise-library-search").performTextReplacement("remada supinada polia"); compose.hideKeyboard()
         compose.openBase("Remada"); waitTag("base-common")

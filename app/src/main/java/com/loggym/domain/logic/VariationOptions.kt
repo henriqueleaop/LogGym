@@ -8,7 +8,9 @@ import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.ExerciseChoice
+import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.SuggestedMuscles
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.VariationDetail
 import com.loggym.domain.model.VariationDraft
@@ -43,6 +45,8 @@ data class ResolvedVariation(
     val trackingType: TrackingType,
     val muscles: MuscleParticipations,
     val description: String?,
+    /** UX-FB-60: o que as regras sugerem para esta combinação e por quê; nulo quando o exercício não tem regras. */
+    val suggestion: SuggestedMuscles? = null,
 ) {
     /** [edited] substitui a participação, da existente ou da sugerida para uma nova; [note] é a observação de uma nova. */
     fun choice(baseKey: String, edited: MuscleParticipations?, saveToLibrary: Boolean, note: String? = null): ExerciseChoice =
@@ -56,11 +60,11 @@ data class ResolvedVariation(
  * qualquer outra continua possível e recebe a participação e o registro da mais parecida.
  */
 class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
-    private data class Known(val form: VariationForm, val trackingType: TrackingType, val muscles: MuscleParticipations)
+    private data class Known(val form: VariationForm, val trackingType: TrackingType, val muscles: MuscleParticipations, val isOwn: Boolean = false)
 
     private val known: List<Known> =
         base.common.map { Known(formOf(it), it.trackingType, it.muscles) } +
-            own.map { Known(formOf(it), it.trackingType, it.muscles) }
+            own.map { Known(formOf(it), it.trackingType, it.muscles, isOwn = true) }
 
     /** Na ordem do catálogo, com os tipos criados pelo usuário no fim. */
     val types: List<VariationType> = known.mapTo(HashSet()) { it.form.type.id }.let { used -> base.types.filter { it.id in used } }
@@ -78,17 +82,33 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
     fun traitKinds(form: VariationForm): List<TraitKind> = TraitKind.entries.filter { kind ->
         form.traits[kind] != null || kind.fits(form.equipment) && kind !in base.typeInfo[form.type.id]?.impliedKinds.orEmpty() && when (kind) {
             TraitKind.WIDTH -> !form.execution.isUnilateral
-            TraitKind.ELBOW -> base.isCustom || kind in base.traitKinds
             else -> true
-        }
+        } && (base.isCustom || kind in base.traitKinds || kind in base.moreTraitKinds)
     }
 
     /** Parte de [traitKinds] que fica à vista; o resto é "Mais características". */
     fun mainTraitKinds(form: VariationForm): List<TraitKind> = traitKinds(form).filter { it in base.traitKinds || form.traits[it] != null }
 
-    /** Sem as opções que são outro tipo do mesmo exercício nem, num braço só, as que pedem as duas mãos. */
+    /**
+     * Sem as opções que são outro tipo do mesmo exercício nem as que não cabem no número de mãos ou no que elas seguram: a corda dupla num
+     * braço, o estribo nos dois, girar a mão numa barra.
+     */
     fun traitOptions(form: VariationForm, kind: TraitKind): List<VariationTrait> =
-        kind.options.filter { it in form.traits || it !in base.typeInfo[form.type.id]?.otherTypes.orEmpty() && !(it.isTwoHanded && form.execution.isUnilateral) }
+        kind.options.filter { option ->
+            option in form.traits || option !in base.typeInfo[form.type.id]?.otherTypes.orEmpty() && !(option.isTwoHanded && form.execution.isUnilateral) && fits(option, form.equipment) &&
+                !(option.isOneHanded && form.execution == Execution.BILATERAL && form.equipment == Equipment.CABLE && known.none { it.form.type.id == form.type.id && option in it.form.traits })
+        }
+
+    private fun fits(option: VariationTrait, equipment: Equipment?): Boolean = when (option) {
+        // Uma mão para cada lado só se usa para a barra não rolar.
+        VariationTrait.MIXED -> base.isCustom || base.key in mixedGrip
+        VariationTrait.ROTATING -> equipment !in fixedBars
+        // Faz parte da máquina: numa polia, o pegador é sempre trocável.
+        VariationTrait.FIXED_HANDLE, VariationTrait.PAD -> equipment?.isMachine == true
+        VariationTrait.ANKLE_STRAP -> base.isCustom || base.key in legBases
+        // Na perna, só o que prende no pé ou no tornozelo.
+        else -> option.kind != TraitKind.HANDLE || base.key !in legBases || option in onFoot
+    }
 
     /** Trocar de movimento mantém o mesmo apoio quando ele existe nele. */
     fun withMovement(form: VariationForm, movement: Movement): VariationForm = detailOf(form.type)?.name.let { current ->
@@ -168,16 +188,19 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
         val catalog = base.common.firstOrNull { formOf(it).key(base.key) == key }
         val like = known.filter { it.form.type.id == form.type.id }.ifEmpty { ofMovement(form.type) }.let { all -> all.filter { it.form.equipment == form.equipment }
             .ifEmpty { all.filter { it.form.equipment?.family == form.equipment?.family } }.ifEmpty { all }.maxByOrNull { it.form.traits.likeness(form.traits) } }
+        val suggestion = MuscleRules.suggest(base.muscleRules, form.type.key, form.equipment, form.traits, like?.muscles)
         return ResolvedVariation(form, existing, catalog,
             trackingType = existing?.trackingType ?: catalog?.trackingType ?: like?.trackingType ?: TrackingType.WEIGHT_REPS,
-            muscles = existing?.muscles ?: catalog?.muscles ?: like?.let { suggested(it, form) } ?: MuscleParticipations.NONE,
-            description = existing?.description ?: catalog?.description)
+            muscles = existing?.muscles ?: catalog?.muscles ?: like?.takeIf { it.isAdjustedLike(suggestion) }?.muscles ?: suggestion?.muscles ?: like?.muscles ?: MuscleParticipations.NONE,
+            description = existing?.description ?: catalog?.description, suggestion = suggestion)
     }
 
-    /** A da mais parecida. Numa remada, o caminho do cotovelo diz mais que as outras semelhanças. */
-    private fun suggested(like: Known, form: VariationForm): MuscleParticipations = form.traits[TraitKind.ELBOW].let { elbow ->
-        if (elbow == null || base.key != RowMuscles.BASE_KEY || like.form.traits[TraitKind.ELBOW] == elbow) like.muscles else RowMuscles.suggested(like.muscles, elbow)
-    }
+    /**
+     * O ajuste da pessoa numa variação parecida vale para esta quando nada do que as separa muda a participação. Um ajuste em músculos
+     * que o app já dividiu não passa adiante.
+     */
+    private fun Known.isAdjustedLike(suggestion: SuggestedMuscles?): Boolean = isOwn && suggestion != null && muscles.groups.isNotEmpty() &&
+        muscles.groups.none { it in MuscleGroup.legacy } && MuscleRules.suggest(base.muscleRules, form.type.key, form.equipment, form.traits, null)?.muscles == suggestion.muscles
 
     private fun ofMovement(type: VariationType): List<Known> = movementOf(type).let { movement -> known.filter { it.form.type in movement } }
         .ifEmpty { known }
@@ -185,6 +208,11 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
     private fun ofType(type: VariationType): List<Known> = known.filter { it.form.type.id == type.id }.ifEmpty { known }
 
     companion object {
+        private val mixedGrip = setOf("levantamento_terra", "encolhimento", "barra_fixa")
+        private val legBases = setOf("extensao_de_joelhos", "flexao_de_joelhos", "extensao_de_quadril", "abducao_de_quadril", "aducao_de_quadril", "flexao_de_quadril", "dorsiflexao_de_tornozelo")
+        private val onFoot = setOf(VariationTrait.SINGLE_HANDLE, VariationTrait.STRAP_HANDLE)
+        private val fixedBars = setOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.SMITH, Equipment.TRAP_BAR, Equipment.MULTI_GRIP_BAR, Equipment.SAFETY_BAR)
+
         fun formOf(exercise: Exercise) = VariationForm(exercise.type, exercise.equipment, Execution.of(exercise.isUnilateral, exercise.isAlternating), exercise.traits)
         fun formOf(variation: CatalogVariation) = VariationForm(variation.type, variation.equipment, Execution.of(variation.isUnilateral, variation.isAlternating), variation.traits)
     }

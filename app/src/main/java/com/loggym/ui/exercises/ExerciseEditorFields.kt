@@ -35,6 +35,9 @@ import com.loggym.ui.components.InfoTip
 import com.loggym.ui.components.MuscleGroupOption
 import com.loggym.ui.exercises.picker.EquipmentRow
 import com.loggym.ui.exercises.picker.ExecutionRow
+import com.loggym.ui.exercises.picker.LoadModeRow
+import com.loggym.ui.exercises.picker.ParticipationSuggestion
+import com.loggym.ui.exercises.ExerciseEditorState.Companion.withMuscles
 import com.loggym.ui.exercises.picker.TraitRows
 import com.loggym.ui.exercises.picker.TypeRows
 import com.loggym.ui.theme.LogGymSpacing
@@ -53,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.logic.MuscleFactors
+import com.loggym.domain.logic.SetVolume
 import com.loggym.domain.model.*
 import com.loggym.domain.repository.SaveExerciseResult
 import com.loggym.ui.components.label
@@ -94,8 +98,10 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
             ExecutionRow(editor.execution, "exercise") { execution -> onChange { it.withExecution(execution) } }
             EquipmentField(editor, library) { equipment -> onChange { it.copy(equipment = equipment, traits = it.traits.fitting(equipment)) } }
             TraitFields(editor, library, onChange)
+            if (editor.trackingType == TrackingType.WEIGHT_REPS) LoadModeRow(editor.loadMode, editor.traits,
+                SetVolume.doubles(editor.isUnilateral, editor.isAlternating, editor.equipment), "exercise") { mode -> onChange { it.copy(loadMode = mode) } }
         }
-        MuscleFields(editor, onChange, onManageGroups)
+        MuscleFields(editor, onChange, onManageGroups) { MuscleSuggestion(editor, library, onChange) }
         NoteFields(editor, onChange)
         if (onRestoreOriginal != null) Column {
             OutlinedButton(onClick = onRestoreOriginal, modifier = Modifier.fillMaxWidth().testTag("exercise-restore")) {
@@ -153,6 +159,16 @@ private fun TraitFields(editor: ExerciseEditorState, library: ExerciseLibrary, o
     val kinds = options?.traitKinds(form) ?: TraitKind.entries.filter { it.fits(editor.equipment) }
     TraitRows(editor.traits, kinds, options?.mainTraitKinds(form) ?: kinds.filter { editor.traits[it] != null }, "exercise",
         { options?.traitOptions(form, it) ?: it.options }) { traits -> onChange { it.copy(traits = traits) } }
+}
+
+/** UX-FB-60: a participação que a combinação sugere, com o motivo, ao lado do que está marcado. */
+@Composable
+private fun ColumnScope.MuscleSuggestion(editor: ExerciseEditorState, library: ExerciseLibrary, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) {
+    val options = remember(library, editor.baseKey) { editor.baseKey?.let(library::options) } ?: return
+    val form = editor.form(options)
+    val suggestion = remember(options, form) { options.resolve(form).suggestion } ?: return
+    ParticipationSuggestion(suggestion, if (editor.hasInvalidFactor) null else editor.toMuscles(), { options.traitOptions(form, it) },
+        onTrait = { trait -> onChange { it.copy(traits = it.traits.with(trait.kind, trait)) } }) { onChange { it.withMuscles(suggestion.muscles) } }
 }
 
 /** Opcional: "Não informado" é a primeira opção da lista. */

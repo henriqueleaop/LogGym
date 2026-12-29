@@ -81,8 +81,11 @@ class SessionRepositoryImpl @Inject constructor(
 
     override suspend fun getExerciseProgress(exerciseId: Long, trackingType: TrackingType): List<com.loggym.domain.logic.ExerciseProgressPoint> {
         require(exerciseId > 0)
-        return sessionDao.getExerciseProgress(exerciseId, trackingType).map {
-            com.loggym.domain.logic.ExerciseProgressPoint(it.sessionId, it.startedAt, it.maxWeightKg, it.volumeKg, it.maxDurationSeconds)
+        val rows = sessionDao.getExerciseProgress(exerciseId, trackingType)
+        // UX-FB-60: a maior carga só se compara com treinos anotados do mesmo jeito que o último.
+        val mode = rows.lastOrNull()?.loadMode
+        return rows.map {
+            com.loggym.domain.logic.ExerciseProgressPoint(it.sessionId, it.startedAt, it.maxWeightKg.takeIf { _ -> it.loadMode == mode }, it.volumeKg, it.maxDurationSeconds)
         }
     }
 
@@ -407,6 +410,13 @@ class SessionRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Séries do último treino, para preencher o novo. Se a carga passou a ser anotada de outro jeito, vêm só as repetições (UX-FB-60). */
+    private suspend fun previousValues(exerciseId: Long, type: TrackingType, unilateral: Boolean, mode: com.loggym.domain.model.LoadMode?): List<SetValues> {
+        val sets = sessionDao.getLastCompletedSets(exerciseId, type)
+        val sameMode = sets.isEmpty() || sessionDao.getLoadMode(sets.first().sessionExerciseId) == mode
+        return sets.map { set -> set.values().fitTo(unilateral).let { if (sameMode) it else it.copy(weightKg = null, weightKgRight = null) } }
+    }
+
     /** Snapshot do exercício e séries pré-preenchidas no rascunho. Deve ser chamada dentro de uma transação. */
     private suspend fun insertDraftExercise(sessionId: Long, exercise: ExerciseEntity, target: ExerciseTarget, position: Int,
         prefillEnabled: Boolean, plannedId: Long?, note: String? = null, skipSets: Int = 0): Long {
@@ -431,11 +441,11 @@ class SessionRepositoryImpl @Inject constructor(
                 sideRestSeconds = target.sideRestSeconds,
                 primaryGroup = exercise.primaryGroup,
                 plannedId = plannedId,
+                loadMode = exercise.effectiveLoadMode,
             ),
         )
         val previous = if (exercise.prefillOverride ?: prefillEnabled) {
-            sessionDao.getLastCompletedSets(exercise.id, exercise.trackingType)
-                .map { it.values().fitTo(exercise.isUnilateral) }
+            previousValues(exercise.id, exercise.trackingType, exercise.isUnilateral, exercise.effectiveLoadMode)
         } else {
             emptyList()
         }
@@ -506,8 +516,7 @@ class SessionRepositoryImpl @Inject constructor(
                 .filter { it.exercise.exerciseId == exerciseId && it.exercise.trackingType == target.trackingType }
             if (matching.isEmpty()) return@reconcilingWrite false to null
             val previous = if (database.exerciseDao().getById(exerciseId)?.prefillOverride ?: prefillEnabled) {
-                sessionDao.getLastCompletedSets(exerciseId, target.trackingType)
-                    .map { it.values().fitTo(matching.first().exercise.isUnilateral) }
+                matching.first().exercise.let { previousValues(exerciseId, target.trackingType, it.isUnilateral, it.loadMode) }
             } else {
                 emptyList()
             }
@@ -802,7 +811,7 @@ class SessionRepositoryImpl @Inject constructor(
                 targetSets = target.targetSets, repMin = target.repMin, repMax = target.repMax, targetDurationSeconds = target.durationSeconds,
                 restSeconds = target.rest.seconds.toInt(), trackingType = exercise.trackingType, isUnilateral = exercise.isUnilateral,
                 equipment = exercise.equipment, isAlternating = exercise.isAlternating, primaryGroup = exercise.primaryGroup,
-                plannedId = sessionDao.getMissingPlannedId(sessionId, exercise.id, exercise.trackingType)))
+                plannedId = sessionDao.getMissingPlannedId(sessionId, exercise.id, exercise.trackingType), loadMode = exercise.effectiveLoadMode))
             // Valores ausentes (não zero) até a pessoa preencher; nada é inventado a partir de outro treino.
             sessionDao.insertSet(SessionSetEntity(sessionExerciseId = id, position = 0, weightKg = null, reps = null, isCompleted = true))
         }
@@ -820,7 +829,7 @@ class SessionRepositoryImpl @Inject constructor(
             if (exercise.trackingType != current.trackingType) return@withTransaction false
             if (exercise.id == current.exerciseId) return@withTransaction true
             sessionDao.updateCompletedExerciseIdentity(sessionExerciseId, exercise.id, exercise.name, exercise.muscleGroups,
-                exercise.primaryGroup, exercise.isUnilateral, exercise.isAlternating, exercise.equipment) > 0
+                exercise.primaryGroup, exercise.isUnilateral, exercise.isAlternating, exercise.equipment, exercise.effectiveLoadMode) > 0
         }
     }
 

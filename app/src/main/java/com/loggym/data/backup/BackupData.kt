@@ -76,6 +76,7 @@ internal object BackupData {
         listOf("side_rest_seconds", "set_timer_switch_seconds").forEach { key -> require(long(key) == null || long(key)!! in 0L..InputRules.REST_MAX_SECONDS) }
         listOf("confirmed_side", "set_timer_side").forEach { key -> row.values[key]?.takeIf { it != JsonNull }?.let { SetSide.valueOf(it.jsonPrimitive.content) } }
         row.values["equipment"]?.takeIf { it != JsonNull }?.let { require(Equipment.fromKey(it.jsonPrimitive.content) != null) }
+        row.values["load_mode"]?.takeIf { it != JsonNull }?.let { require(LoadMode.fromKey(it.jsonPrimitive.content) != null) { "Jeito de anotar a carga inválido" } }
         // UX-FB-25: até a v8 a cor era índice da paleta (nulo = automática); da v9 em diante, RGB obrigatório.
         for (key in listOf("color", "workout_color")) if (columns.any { it.name == key }) {
             val color = long(key)
@@ -138,6 +139,7 @@ internal object BackupData {
             if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) com.loggym.data.local.LegacyMuscleGroupConversion.convert(db)
             if (header.version < BackupFormat.BASES_SINCE) com.loggym.data.local.ExerciseBaseConversion.convert(db)
             if (header.version < BackupFormat.TRAITS_SINCE) com.loggym.data.local.ExerciseBaseConversion.separateTraits(db)
+            if (header.version < BackupFormat.LOAD_MODE_SINCE) com.loggym.data.local.HistoryVariationAlignment.run(db)
         }
     /** UX-FB-40: um arquivo sem versões começa o registro com o plano ativo dele, na data em que foi gravado. */
     fun startPlanVersions(db: SupportSQLiteDatabase, header: BackupHeader) {

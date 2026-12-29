@@ -14,14 +14,17 @@ import com.loggym.domain.model.CustomMuscleGroup
 import com.loggym.domain.model.CustomMuscleGroupId
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.LoadMode
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationDraft
 import com.loggym.domain.model.VariationType
 import com.loggym.domain.repository.*
+import com.loggym.ui.exercises.ExerciseEditorState.Companion.withMuscles
 import com.loggym.ui.exercises.picker.ExerciseLibrary
 import com.loggym.ui.exercises.picker.observeLibrary
 import com.loggym.ui.util.UiOperation
@@ -58,6 +61,8 @@ data class ExerciseEditorState(
     val newType: String? = null,
     /** UX-FB-48: pegada, posição e afins. */
     val traits: VariationTraits = VariationTraits.NONE,
+    /** UX-FB-60: como a carga é anotada; nulo segue equipamento e execução. */
+    val loadMode: LoadMode? = null,
     /** Mexidos pela pessoa: param de acompanhar a combinação escolhida. */
     val touched: Set<SuggestedField> = emptySet(),
 ) {
@@ -109,7 +114,7 @@ data class ExerciseEditorState(
     /** Exige fatores válidos ([hasInvalidFactor]). */
     fun toDraft() = ExerciseDraft(name, toMuscles(),
         description, trackingType, isUnilateral, equipment, isAlternating, baseKey, type = form(null).type.takeIf { baseKey != null },
-        newBaseName = name.takeIf { baseKey == null }, note = note, traits = traits)
+        newBaseName = name.takeIf { baseKey == null }, note = note, traits = traits, loadMode = loadMode)
 
     /** O primeiro grupo marcado é o principal. Sair do conjunto passa o principal ao próximo, que pode ser trocado. */
     fun toggleGroup(group: MuscleGroupId, hierarchy: MuscleHierarchy = MuscleHierarchy.NATIVE): ExerciseEditorState {
@@ -168,6 +173,7 @@ data class ExerciseEditorState(
             baseKey = exercise.baseKey,
             type = exercise.type,
             traits = exercise.traits,
+            loadMode = exercise.loadMode,
         ).withMuscles(exercise.muscles)
 
         /** Só a participação, para editar uma variação ainda não gravada. */
@@ -182,6 +188,10 @@ data class ExerciseEditorState(
         )
     }
 }
+
+/** UX-FB-60: [sessions] treinos feitos com a variação que está sendo mudada. */
+data class HistoryChange(val sessions: Int, val canCreate: Boolean, val canRecalculate: Boolean)
+enum class HistoryDecision { CREATE, FORWARD, RECALCULATE }
 
 /** O que o cadastro preenche sozinho a partir da combinação. */
 enum class SuggestedField { NAME, TRACKING, MUSCLES, DESCRIPTION }
@@ -268,6 +278,7 @@ class ExerciseEditorViewModel @Inject constructor(
         baseKey = savedState["variationBase"], type = VariationType(savedState["variationType"], savedState["variationTypeName"]),
         newType = savedState["variationNewType"],
         traits = VariationTraits.decode(savedState["variationTraits"] ?: ""),
+        loadMode = LoadMode.fromKey(savedState["loadMode"]),
         touched = savedState.get<ArrayList<String>>("touched").orEmpty().map(SuggestedField::valueOf).toSet(),
     )
 
@@ -284,9 +295,16 @@ class ExerciseEditorViewModel @Inject constructor(
             if (next.factors != before.factors || next.primaryGroup != before.primaryGroup) add(SuggestedField.MUSCLES)
         }
         val options = next.baseKey?.let(library.value::options)
-        val marked = next.copy(touched = before.touched + touched)
+        // UX-FB-60: quem ainda está com a participação sugerida acompanha a combinação, também numa variação que já existe.
+        val follows = next.combination != before.combination && SuggestedField.MUSCLES !in touched && !before.hasInvalidFactor &&
+            before.suggestedMuscles()?.let { it == before.toMuscles() } == true
+        val marked = (if (follows) next.suggestedMuscles()?.let { next.withMuscles(it) } ?: next else next)
+            .copy(touched = (before.touched + touched).let { if (follows) it - SuggestedField.MUSCLES else it })
         persist(if (editingId != null && next.combination != before.combination && isNamedByApp()) marked.withSuggestedName(options) else marked.withSuggestions(options))
     }
+
+    private fun ExerciseEditorState.suggestedMuscles(): MuscleParticipations? =
+        baseKey?.let(library.value::options)?.let { it.resolve(form(it)).suggestion?.muscles }
 
     private val ExerciseEditorState.combination get() = listOf(baseKey, type.id, newType, equipment, execution, traits)
 
@@ -312,6 +330,7 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["variationTypeName"] = next.type.name
         savedState["variationNewType"] = next.newType
         savedState["variationTraits"] = next.traits.encode()
+        savedState["loadMode"] = next.loadMode?.key
         savedState["touched"] = ArrayList(next.touched.map { it.name })
     }
 
@@ -333,12 +352,42 @@ class ExerciseEditorViewModel @Inject constructor(
         savedState["groupParents"] = ArrayList(custom.mapNotNull { group -> group.parent?.let { "${group.id.key}|${it.key}" } })
     }
 
-    fun save() {
+    private val _historyChange = MutableStateFlow<HistoryChange?>(null)
+
+    /** A mudança também vale para os treinos feitos? Enquanto a pessoa não responde, nada foi gravado. */
+    val historyChange = _historyChange.asStateFlow()
+    fun dismissHistoryChange() { _historyChange.value = null }
+
+    /** O que a edição de [form] pode mudar nos treinos; nulo se ela só completa ou renomeia o cadastro. */
+    private fun historyChangeOf(form: ExerciseEditorState, sessions: Int): HistoryChange? {
+        val before = original.value
+        val recalculates = form.equipment != before.equipment || form.execution != before.execution ||
+            LoadMode.effective(form.loadMode, form.traits) != LoadMode.effective(before.loadMode, before.traits)
+        // Informar o que faltava descreve melhor o mesmo exercício; trocar o que estava informado pode ser outro.
+        val restates = form.baseKey == before.baseKey && form.type.id != before.type.id || TraitKind.entries.any { before.traits[it] != null && form.traits[it] != before.traits[it] }
+        if (sessions == 0 || !recalculates && !restates) return null
+        return HistoryChange(sessions, canCreate = form.baseKey != null && form.combination != before.combination, recalculates)
+    }
+
+    /** Outra variação com o que está no formulário. O nome e a descrição da original não a descrevem. */
+    private fun ExerciseEditorState.asNew(options: VariationOptions): ExerciseDraft {
+        val source = _source.value
+        return copy(name = if (name == source?.name) VariationNames.suggest(options.base.name,
+            VariationDraft(options.base.key, type, equipment, isUnilateral, isAlternating, traits = traits)) else name,
+            description = description.takeIf { it != source?.description }.orEmpty()).toDraft()
+    }
+
+    /** Com treinos feitos e uma mudança que os alcança, a primeira chamada só pergunta ([historyChange]); a segunda traz a [decision]. */
+    fun save(decision: HistoryDecision? = null) {
         if (savedId.value != null || _load.value != EditorLoad.READY) return
         val form = state.value.let { state -> state.copy(type = state.form(state.baseKey?.let(library.value::options)).type, newType = null) }
         if (state.value.isIncomplete || conflict.value != null) return
         operations.launch {
-            finish(form, if (editingId == null) repository.createCustom(form.toDraft()) else repository.update(editingId, form.toDraft()))
+            if (editingId == null) return@launch finish(form, repository.createCustom(form.toDraft()))
+            if (decision == null) historyChangeOf(form, repository.countCompletedSessions(editingId))?.let { _historyChange.value = it; return@launch }
+            _historyChange.value = null
+            finish(form, if (decision == HistoryDecision.CREATE) repository.createCustom(form.asNew(checkNotNull(library.value.options(checkNotNull(form.baseKey)))))
+                else repository.update(editingId, form.toDraft(), recalculateHistory = decision == HistoryDecision.RECALCULATE))
         }
     }
 

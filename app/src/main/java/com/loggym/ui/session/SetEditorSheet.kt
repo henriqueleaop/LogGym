@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.loggym.R
+import com.loggym.ui.exercises.picker.labelRes
 import com.loggym.domain.model.SetSide
 import com.loggym.domain.logic.WeightFormat
 import com.loggym.domain.model.*
@@ -109,6 +110,7 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
                     Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
                         stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
                         { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
+                    exercise.loadMode?.let { com.loggym.ui.components.FormHelp(stringResource(it.labelRes()), Modifier.testTag("set-load-mode")) }
                     if (editable && hasNext) SwitchRow(stringResource(R.string.set_sheet_apply_next), applyNext, true, "set-apply-next") { applyNext = it }
                 }
                 error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

@@ -36,7 +36,11 @@ data class Exercise(
     val traits: VariationTraits = VariationTraits.NONE,
     /** UX-FB-47: nome curto quando [name] é o do catálogo ou o sugerido pelo app; nulo para o que a pessoa escreveu. */
     val shortTitle: String? = null,
+    /** UX-FB-60: escolha da pessoa; nulo segue equipamento e execução. */
+    val loadMode: LoadMode? = null,
 ) {
+    val effectiveLoadMode: LoadMode? get() = LoadMode.effective(loadMode, traits)
+
     /** Título das listas e fichas; o que falta do nome completo vai na linha de detalhes. */
     val title: String get() = shortTitle ?: name
 

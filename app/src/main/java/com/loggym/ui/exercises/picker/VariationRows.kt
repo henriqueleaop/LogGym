@@ -59,7 +59,8 @@ internal fun TraitRows(traits: VariationTraits, kinds: List<TraitKind>, main: Li
     shown.forEach { kind ->
         FormDropdownRow(stringResource(kind.labelRes()), listOf<Pair<VariationTrait?, String>>(null to none) + optionsOf(kind).ordered(kind).map { it to stringResource(it.labelRes()) },
             traits[kind], enabled = true, "$tag-trait-${kind.key}", { "variation-trait-${it?.code ?: "none"}" },
-            help = if (kind == TraitKind.ELBOW) stringResource(R.string.trait_elbow_hint) else null) { onChange(traits.with(kind, it)) }
+            help = kind.hintRes()?.let { stringResource(it) },
+            sketch = if (kind.hasSketch) ({ TraitSketch(it) }) else null) { onChange(traits.with(kind, it)) }
     }
     if (opened == null && kinds.size > main.size) FormActionRow(stringResource(R.string.trait_more), enabled = true, { opened = main.map { it.key } }, Modifier.testTag("$tag-traits-more"), icon = Icons.Filled.Add)
 }
@@ -82,6 +83,29 @@ internal fun EquipmentRow(selected: Equipment?, common: List<Equipment>, allowsN
         choosing = false
         if (option != family) onSelect(option)
     }
+}
+
+internal fun LoadMode.labelRes(): Int = when (this) {
+    LoadMode.TOTAL -> R.string.load_mode_total
+    LoadMode.PER_SIDE -> R.string.load_mode_per_side
+    LoadMode.ASSISTANCE -> R.string.load_mode_assistance
+    LoadMode.NOT_KG -> R.string.load_mode_not_kg
+}
+
+private fun LoadMode.hintRes(): Int = when (this) {
+    LoadMode.TOTAL -> R.string.load_mode_total_hint
+    LoadMode.PER_SIDE -> R.string.load_mode_per_side_hint
+    LoadMode.ASSISTANCE -> R.string.load_mode_assistance_hint
+    LoadMode.NOT_KG -> R.string.load_mode_not_kg_hint
+}
+
+/** UX-FB-60: o que a pessoa anota. Sem escolha, vale o que o equipamento e a execução pedem ([doubled]) ou a ajuda da máquina. */
+@Composable
+internal fun LoadModeRow(selected: LoadMode?, traits: VariationTraits, doubled: Boolean, tag: String, onSelect: (LoadMode?) -> Unit) {
+    val effective = LoadMode.effective(selected, traits)
+    FormDropdownRow(stringResource(R.string.load_mode_title), listOf<Pair<LoadMode?, String>>(null to stringResource(R.string.load_mode_default)) + LoadMode.entries.map { it to stringResource(it.labelRes()) }.sortedByLabel { it.second },
+        selected, enabled = true, "$tag-load", { "$tag-load-${it?.key ?: "default"}" },
+        stringResource(effective?.hintRes() ?: if (doubled) R.string.load_mode_default_doubled_hint else R.string.load_mode_default_single_hint), onSelect = onSelect)
 }
 
 @Composable

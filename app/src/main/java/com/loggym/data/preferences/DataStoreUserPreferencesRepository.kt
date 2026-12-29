@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.loggym.domain.model.MuscleClassification
 import com.loggym.domain.model.ThemeMode
 import com.loggym.domain.model.UserSettings
 import com.loggym.domain.model.WeekStart
@@ -34,6 +35,7 @@ class DataStoreUserPreferencesRepository(
     private val restSoundKey = booleanPreferencesKey("rest_sound_enabled")
     private val weekStartKey = stringPreferencesKey("week_start")
     private val workoutOrderKey = stringPreferencesKey("workout_order")
+    private val muscleClassificationKey = stringPreferencesKey("muscle_classification")
 
     override suspend fun snapshot(): PersistedPreferences {
         val data = store.data.first()
@@ -44,6 +46,7 @@ class DataStoreUserPreferencesRepository(
                 restSoundEnabled = data[restSoundKey] ?: true,
                 weekStart = WeekStart.fromKey(data[weekStartKey]),
                 workoutOrder = WorkoutOrder.fromKey(data[workoutOrderKey]),
+                muscleClassification = MuscleClassification.fromKey(data[muscleClassificationKey]),
             ),
             data[onboardingCompletedKey] ?: false,
         )
@@ -56,6 +59,7 @@ class DataStoreUserPreferencesRepository(
             it[restSoundKey] = snapshot.settings.restSoundEnabled
             it[weekStartKey] = snapshot.settings.weekStart.key
             it[workoutOrderKey] = snapshot.settings.workoutOrder.key
+            it[muscleClassificationKey] = snapshot.settings.muscleClassification.key
             it[onboardingCompletedKey] = snapshot.onboardingCompleted
         }
         Unit
@@ -67,6 +71,7 @@ class DataStoreUserPreferencesRepository(
             restSoundEnabled = it[restSoundKey] ?: true,
             weekStart = WeekStart.fromKey(it[weekStartKey]),
             workoutOrder = WorkoutOrder.fromKey(it[workoutOrderKey]),
+            muscleClassification = MuscleClassification.fromKey(it[muscleClassificationKey]),
         )
     }
     override suspend fun setThemeMode(mode: ThemeMode) = coordinator.write {
@@ -83,6 +88,9 @@ class DataStoreUserPreferencesRepository(
     }
     override suspend fun setWorkoutOrder(order: WorkoutOrder) = coordinator.write {
         store.edit { it[workoutOrderKey] = order.key }; Unit
+    }
+    override suspend fun setMuscleClassification(classification: MuscleClassification) = coordinator.write {
+        store.edit { it[muscleClassificationKey] = classification.key }; Unit
     }
 
     override val onboardingCompleted: Flow<Boolean> =

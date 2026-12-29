@@ -27,6 +27,8 @@ data class ExerciseDraft(
     val note: String? = null,
     /** UX-FB-48: nulo mantém as atuais. Mudar as de uma variação existente mantém o histórico nela. */
     val traits: com.loggym.domain.model.VariationTraits? = null,
+    /** UX-FB-60: como a carga é anotada; nulo segue equipamento e execução. */
+    val loadMode: com.loggym.domain.model.LoadMode? = null,
 ) {
     init { require(!(isUnilateral && isAlternating)) { "Unilateral e alternada são exclusivas." } }
 }
@@ -75,8 +77,14 @@ interface ExerciseRepository {
     /** A variação criada já fica salva na biblioteca. */
     suspend fun createCustom(draft: ExerciseDraft): SaveExerciseResult
 
-    /** UX-FB-21: vale para nativos e personalizados. Num nativo, só o que mudou deixa de acompanhar o catálogo. */
-    suspend fun update(exerciseId: Long, draft: ExerciseDraft): SaveExerciseResult
+    /**
+     * UX-FB-21: vale para nativos e personalizados. Num nativo, só o que mudou deixa de acompanhar o catálogo. Os treinos concluídos
+     * ficam como foram feitos, a não ser com [recalculateHistory] (UX-FB-60).
+     */
+    suspend fun update(exerciseId: Long, draft: ExerciseDraft, recalculateHistory: Boolean = false): SaveExerciseResult
+
+    /** Treinos concluídos que uma mudança de equipamento, execução ou carga poderia recalcular. */
+    suspend fun countCompletedSessions(exerciseId: Long): Int = 0
 
     /**
      * UX-FB-21: devolve um nativo aos valores do catálogo vigente, com os fatores padrão; observação e pré-preenchimento

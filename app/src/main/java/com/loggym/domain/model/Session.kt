@@ -49,7 +49,7 @@ data class SessionExercise(
     val target: ExerciseTarget,
     val sets: List<SessionSet>,
     val trackingType: TrackingType = target.trackingType,
-    /** S16: "unilateral" do exercício (0.6.1: acompanha o cadastro, inclusive em treinos já feitos). */
+    /** S16: "unilateral" do exercício quando o treino foi feito; no treino em andamento, a do cadastro. */
     val isUnilateral: Boolean = false,
     /** 0.6.1: anotação do usuário sobre o exercício neste treino. */
     val note: String? = null,
@@ -57,6 +57,8 @@ data class SessionExercise(
     val isAlternating: Boolean = false,
     /** UX-FB-35: [PlannedExercise] que originou este exercício, inclusive como substituto; nulo se acrescentado ou sem o dado. */
     val plannedId: Long? = null,
+    /** UX-FB-60: como a carga deste treino foi anotada; nulo segue equipamento e execução. */
+    val loadMode: LoadMode? = null,
 ) {
     val isPerSide: Boolean get() = isUnilateral || isAlternating
     val completedSetCount: Int get() = sets.count { it.isCompleted }

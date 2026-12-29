@@ -76,7 +76,7 @@ class MuscleGroupsViewModelTest {
         restored.requestDelete(listed.custom.single { it.id == core })
         assertEquals(MuscleGroupDialog.Delete(MuscleGroupDeletion(listed.custom.single { it.id == core }, listOf(listed.custom.single { it.name == "Oblíquos da casa" }))),
             restored.dialog.awaitFirst { it != null })
-        assertEquals(listOf("Lombar", "Parte superior das costas"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
+        assertEquals("Um grupo já dividido não aparece", listOf("Lombar", "Romboides"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
     }
 
     /** UX-FB-56: Abdutores não é mais oferecido, mas quem já criou um subgrupo dele pode editá-lo sem trocar de grupo. */

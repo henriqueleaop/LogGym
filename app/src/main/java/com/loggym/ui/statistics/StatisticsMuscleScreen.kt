@@ -28,6 +28,7 @@ import com.loggym.domain.logic.MuscleDetail
 import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.logic.MuscleWeek
 import com.loggym.domain.logic.SessionMetrics
+import com.loggym.domain.model.MuscleClassification
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.EmptyState
@@ -64,6 +65,7 @@ fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<Local
                     item(key = "window") {
                         PeriodAndPlan(state.period, state.comparison, state.today, state.weekStart, viewModel::selectPeriod, viewModel::selectVersion)
                     }
+                    if (state.classification == MuscleClassification.RECORDED) item(key = "classification") { Hint(stringResource(R.string.muscles_classification_recorded_hint)) }
                     item(key = "volume") { VolumeCard(detail, state.comparison, onHistory = { onOpenHistory(viewModel.historyRange()) }) }
                     item(key = "weeks") { WeeksCard(detail.chart, detail.weeks, column) { column = it } }
                     if (detail.parts.isNotEmpty()) item(key = "parts") { PartsCard(viewModel.group!!, detail) }

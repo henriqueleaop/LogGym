@@ -7,6 +7,7 @@ import com.loggym.data.local.entity.CustomExerciseBaseEntity
 import com.loggym.data.local.entity.ExerciseEntity
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.LastSet
+import com.loggym.domain.model.LoadMode
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -95,12 +96,19 @@ interface ExerciseDao {
     @androidx.room.Update
     suspend fun update(exercise: ExerciseEntity): Int
 
-    /** 0.6.1 e UX-FB-14: a variação acompanha o cadastro também nos treinos já feitos (volume e histórico). */
+    /**
+     * O treino em andamento acompanha o cadastro. Os concluídos só mudam com [includeCompleted], que a pessoa escolhe ao corrigir o
+     * exercício (UX-FB-60): o volume deles é refeito com o equipamento, a execução e o jeito de anotar a carga informados agora.
+     */
     @Query("""
-        UPDATE session_exercises SET is_unilateral = :isUnilateral, is_alternating = :isAlternating, equipment = :equipment
-        WHERE exercise_id = :exerciseId
+        UPDATE session_exercises SET is_unilateral = :isUnilateral, is_alternating = :isAlternating, equipment = :equipment, load_mode = :loadMode
+        WHERE exercise_id = :exerciseId AND (:includeCompleted OR session_id IN (SELECT id FROM sessions WHERE status = 'DRAFT'))
     """)
-    suspend fun setSessionsVariation(exerciseId: Long, isUnilateral: Boolean, isAlternating: Boolean, equipment: Equipment?)
+    suspend fun setSessionsVariation(exerciseId: Long, isUnilateral: Boolean, isAlternating: Boolean, equipment: Equipment?, loadMode: LoadMode?, includeCompleted: Boolean)
+
+    /** Treinos concluídos em que a variação entrou. */
+    @Query("SELECT COUNT(DISTINCT s.id) FROM sessions s INNER JOIN session_exercises se ON se.session_id = s.id WHERE s.status = 'COMPLETED' AND se.exercise_id = :exerciseId")
+    suspend fun countCompletedSessions(exerciseId: Long): Int
 
     @Query("UPDATE exercises SET prefill_override = :override WHERE id = :exerciseId")
     suspend fun updatePrefillOverride(exerciseId: Long, override: Boolean?): Int
