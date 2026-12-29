@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,6 +65,7 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
                 }
             })
     }) { padding ->
+        val common = state.common.map { it to VariationOptions.formOf(it).label() }.sortedByLabel { it.second }
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("exercise-base-list"), contentPadding = PaddingValues(bottom = LogGymSpacing.screen)) {
             if (operationFailed) item(key = "error") { OperationError(viewModel::dismissError) }
             if (state.isLoading) item(key = "loading") { LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen)) }
@@ -122,7 +124,7 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
                         trailingContent = { Icon(if (showCommon) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null) },
                         modifier = Modifier.clickable { openCommon = !showCommon }.semantics { heading(); stateDescription = label }.testTag("base-common"))
                 }
-                if (showCommon) items(state.common, key = { it.nativeKey }) { variation -> CommonRow(variation, !busy) { viewModel.saveCommon(variation) } }
+                if (showCommon) items(common, key = { it.first.nativeKey }) { (variation, label) -> CommonRow(variation, label, !busy) { viewModel.saveCommon(variation) } }
             }
         }
     }
@@ -192,13 +194,11 @@ private fun ExerciseRow(exercise: Exercise, training: ExerciseTraining?, enabled
 
 /** Combinação comum ainda não salva; o "+" a guarda como está no catálogo. */
 @Composable
-private fun CommonRow(variation: CatalogVariation, enabled: Boolean, onSave: () -> Unit) {
-    val label = VariationOptions.formOf(variation).label()
+private fun CommonRow(variation: CatalogVariation, label: String, enabled: Boolean, onSave: () -> Unit) =
     ListItem(colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         headlineContent = { Text(label) }, supportingContent = { Text(variation.muscles.labels()) },
         trailingContent = { IconButton(onSave, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget)) { Icon(Icons.Filled.Add, stringResource(R.string.base_common_save, label)) } },
         modifier = Modifier.testTag("common-${variation.nativeKey}"))
-}
 
 /** Uma variação: o que ela é e, em linhas, o que dá para fazer com ela. */
 @Composable

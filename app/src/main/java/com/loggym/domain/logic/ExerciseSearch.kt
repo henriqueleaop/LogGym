@@ -10,8 +10,6 @@ import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.VariationKey
 import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationTrait
-import java.text.Collator
-import java.util.Locale
 
 /**
  * UX-FB-33: busca de exercícios, usada pela biblioteca, pelo plano, pelo treino e pelo histórico.
@@ -171,11 +169,10 @@ object ExerciseSearch {
 
     private fun ranked(exercises: List<Exercise>, terms: List<Word>, typos: Boolean): List<Exercise> {
         class Hit(val exercise: Exercise, val rank: Int)
-        val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
         return exercises.mapNotNull { exercise ->
             val name = Phrase(exercise.name)
             rank(exercise, name, terms, typos).takeIf { it != MISS }?.let { Hit(exercise, it) }
-        }.sortedWith(compareBy<Hit> { it.rank }.thenBy { it.exercise.catalog?.order ?: 0 }.thenComparator { a, b -> collator.compare(a.exercise.name, b.exercise.name) })
+        }.sortedWith(compareBy<Hit> { it.rank }.thenBy { it.exercise.catalog?.order ?: 0 }.thenBy(alphabetical()) { it.exercise.name })
             .map { it.exercise }
     }
 

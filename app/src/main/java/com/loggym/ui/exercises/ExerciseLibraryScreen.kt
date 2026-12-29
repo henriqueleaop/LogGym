@@ -34,7 +34,7 @@ import com.loggym.ui.components.FilterRow
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.ui.components.MuscleGroupFilters
 import com.loggym.ui.components.SortMenu
-import com.loggym.ui.util.sortedByLabel
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -127,8 +127,8 @@ private fun LibraryFilters(state: ExerciseLibraryUiState, onGroup: (MuscleGroupI
     val close = { open = null }
     val equipmentTitle = stringResource(R.string.library_equipment)
     val showTitle = stringResource(R.string.library_show)
-    val shown = listOfNotNull(R.string.library_view_variations.takeIf { filter.byVariation }) + LibraryUse.entries.filter { it in filter.uses }.map { it.labelRes() }
-    val first = shown.firstOrNull()?.let { stringResource(it) }
+    val shown = listOfNotNull(stringResource(R.string.library_view_variations).takeIf { filter.byVariation }) + sortedUses().filter { it.first in filter.uses }.map { it.second }
+    val first = shown.firstOrNull()
     FilterRow(Modifier.testTag("library-filters")) {
         MuscleGroupFilters("library", state.groupFilter, state.usedGroups, onGroup)
         ClearableFilterChip("library-equipment", equipmentTitle, filter.equipment?.let { stringResource(it.labelRes()) }, stringResource(R.string.filter_clear, equipmentTitle),
@@ -143,6 +143,9 @@ private fun LibraryFilters(state: ExerciseLibraryUiState, onGroup: (MuscleGroupI
     }
 }
 
+@Composable
+private fun sortedUses(): List<Pair<LibraryUse, String>> = LibraryUse.entries.map { it to stringResource(it.labelRes()) }.sortedByLabel { it.second }
+
 /** Como ver a lista e quais entram nela. Cada toque já vale; a janela só fecha. */
 @Composable
 private fun ShowDialog(filter: LibraryFilter, onChange: (LibraryFilter) -> Unit, onDismiss: () -> Unit) = LogGymDialog(onDismiss, stringResource(R.string.library_show), spacing = 0.dp,
@@ -153,17 +156,17 @@ private fun ShowDialog(filter: LibraryFilter, onChange: (LibraryFilter) -> Unit,
     }
     Text(stringResource(R.string.library_only), Modifier.padding(top = LogGymSpacing.medium, bottom = LogGymSpacing.extraSmall).semantics { heading() },
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    LibraryUse.entries.forEach { use ->
+    sortedUses().forEach { (use, label) ->
         Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).toggleable(use in filter.uses, role = Role.Checkbox) { onChange(filter.toggled(use)) }
             .testTag("library-use-${use.name.lowercase()}"), Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
             Checkbox(use in filter.uses, onCheckedChange = null)
-            Text(stringResource(use.labelRes()), style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
 
 private fun LibrarySort.labelRes() = when (this) {
-    LibrarySort.NAME -> R.string.library_sort_name
+    LibrarySort.NAME -> R.string.sort_alphabetical
     LibrarySort.RECENT -> R.string.library_sort_recent
     LibrarySort.MOST_TRAINED -> R.string.library_sort_most
 }

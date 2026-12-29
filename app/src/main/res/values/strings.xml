@@ -525,7 +525,7 @@
     <string name="workout_order_plan">Ordem do plano</string>
     <string name="workout_order_done_last">Concluídos por último</string>
     <string name="workout_order_queue">Há mais tempo sem treinar</string>
-    <string name="workout_order_name">Alfabética</string>
+    <string name="sort_alphabetical">Alfabética</string>
     <string name="workout_never_done">Ainda não treinado</string>
     <string name="workout_done_this_week">Feito nesta semana</string>
     <string name="theme_system">Automático (sistema)</string>
@@ -1071,7 +1071,6 @@
     <string name="muscles_contributors">Exercícios que contribuíram</string>
     <string name="muscles_no_contributors">Nenhum exercício no período.</string>
     <string name="muscles_order_total">Volume total</string>
-    <string name="muscles_order_name">Alfabética</string>
     <string name="muscles_period_weeks">Semanas do período</string>
     <string name="muscles_period_months">Meses do período</string>
     <string name="muscles_period_chart_empty">Nenhuma série no período.</string>
@@ -1150,7 +1149,6 @@
     <string name="exercises_plan_deleted">%1$s (excluído)</string>
     <string name="exercises_plan_unnamed">Sem plano</string>
     <string name="exercises_workout_unnamed">Sem nome</string>
-    <string name="exercises_order_name">Nome</string>
     <string name="exercises_only_partial">Só em treino parcial</string>
     <string name="exercises_info">À direita está a melhor série de todo o histórico, e não a do último treino: a maior carga e, nela, mais repetições. Em exercícios de tempo, a maior duração.\n\nOs filtros só escolhem quais exercícios aparecem. Treinos parciais não contam para marcas e recordes.</string>
     <string name="records_best_set_info">A maior carga que você já usou em uma série concluída e, nessa carga, o maior número de repetições. Vale todo o histórico de treinos completos, e não só o último. Na série por lado, vale o melhor lado.</string>
@@ -1261,7 +1259,6 @@
     <string name="exercise_notebook_standing">Tem observação do exercício</string>
     <string name="side_left_row">Esquerdo</string>
     <string name="side_right_row">Direito</string>
-    <string name="library_sort_name">A–Z</string>
     <string name="library_sort_recent">Treinados há menos tempo</string>
     <string name="library_sort_most">Mais treinados</string>
     <string name="library_show">Mostrar</string>

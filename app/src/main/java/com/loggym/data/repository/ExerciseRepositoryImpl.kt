@@ -1,5 +1,6 @@
 package com.loggym.data.repository
 
+import com.loggym.domain.logic.sortedByLabel
 import com.loggym.domain.backup.PersistenceCoordinator
 import androidx.room.withTransaction
 import com.loggym.data.local.LogGymDatabase
@@ -41,7 +42,7 @@ class ExerciseRepositoryImpl @Inject constructor(
     private val variations = VariationStore(database)
 
     override fun observeAll(): Flow<List<Exercise>> =
-        exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() } }
+        exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() }.sortedByLabel { it.name } }
 
     override fun observeBases(): Flow<List<ExerciseBase>> = combine(exerciseDao.observeCustomBases(), exerciseDao.observeAll(),
         exerciseDao.observeBaseNotes()) { custom, exercises, rows ->

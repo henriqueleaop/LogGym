@@ -193,7 +193,8 @@ object PlanTemplates {
         ),
     )
 
-    val all: List<PlanTemplate> = listOf(fullBody, pushPullLegs, upperLower, broSplit)
+    /** O recomendado para começar, que já vem marcado, e os outros em ordem alfabética. */
+    val all: List<PlanTemplate> = listOf(fullBody, broSplit, pushPullLegs, upperLower)
 
     fun byKey(key: String): PlanTemplate? = all.firstOrNull { it.key == key }
 }

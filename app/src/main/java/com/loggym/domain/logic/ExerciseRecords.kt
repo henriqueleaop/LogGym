@@ -117,7 +117,7 @@ object ExerciseRecords {
 
     /** Todos os recordes, do mais antigo ao mais recente. */
     fun all(performed: List<PerformedExercise>): List<ExerciseRecord> = byExercise(performed).values.flatMap { records(outings(it)) }
-        .sortedWith(compareBy<ExerciseRecord> { it.startedAt }.thenBy { it.sessionId }.thenBy { it.name })
+        .sortedWith(compareBy<ExerciseRecord> { it.startedAt }.thenBy { it.sessionId }.thenBy(alphabetical()) { it.name })
 
     /** Recordes de um treino, na ordem em que os exercícios foram feitos. */
     fun ofSession(performed: List<PerformedExercise>, sessionId: Long): List<ExerciseRecord> {
@@ -139,7 +139,7 @@ object ExerciseRecords {
             lastRecord = record,
             sessionsSinceRecord = record?.let { found -> outings.size - 1 - outings.indexOfFirst { it.row.sessionId == found.sessionId } },
             reachedTopOfTarget = last.topOfTarget, muscles = last.row.muscles)
-    }.sortedWith(compareByDescending<ExerciseStanding> { it.lastStartedAt }.thenBy { it.name })
+    }.sortedWith(compareByDescending<ExerciseStanding> { it.lastStartedAt }.thenBy(alphabetical()) { it.name })
 
     /** Mais repetições em cada carga usada, da maior para a menor carga. */
     fun bestByLoad(performed: List<PerformedExercise>): List<LoadBest> {

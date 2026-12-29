@@ -1,5 +1,6 @@
 package com.loggym.ui.statistics
 
+import com.loggym.domain.logic.sortedByLabel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,8 +37,6 @@ import kotlinx.coroutines.flow.*
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
-import java.text.Collator
-import java.util.Locale
 import javax.inject.Inject
 
 enum class StatisticsTab { GENERAL, MUSCLES, EXERCISES, PLAN }
@@ -188,7 +187,7 @@ class StatisticsViewModel @Inject constructor(
         val ordered = when (selection.order) {
             ExerciseOrder.RECENT -> standings
             ExerciseOrder.LONGEST_WITHOUT_RECORD -> standings.sortedByDescending { it.sessionsSinceRecord ?: (it.sessionCount - 1) }
-            ExerciseOrder.NAME -> standings.sortedWith(compareBy(Collator.getInstance(Locale.forLanguageTag("pt-BR"))) { it.name })
+            ExerciseOrder.NAME -> standings.sortedByLabel { it.name }
         }
         return base.copy(exercises = ordered.filter { it.exerciseId in found && (it.exerciseId to it.trackingType) in inPlan },
             planOptions = plans, planFilter = plan, workoutFilter = workout,

@@ -1,5 +1,6 @@
 package com.loggym.ui.components
 
+import com.loggym.domain.logic.sortedByLabel
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -14,8 +15,6 @@ import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
-import java.text.Collator
-import java.util.Locale
 
 @StringRes
 fun MuscleGroup.labelRes(): Int = when (this) {
@@ -90,10 +89,8 @@ fun MuscleGroupId.optionLabel(): String =
     if (LocalMuscleGroups.current.isArchived(this)) stringResource(R.string.muscle_group_archived_label, label()) else label()
 
 /** Ordem alfabética do rótulo em português (acentos não mudam a posição), para filtros e seletores. */
-fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.roots, label: (MuscleGroupId) -> String): List<MuscleGroupId> {
-    val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
-    return groups.sortedWith { a, b -> collator.compare(label(a), label(b)) }
-}
+fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.roots, label: (MuscleGroupId) -> String): List<MuscleGroupId> =
+    groups.sortedByLabel(label)
 
 /** Grupo principal com os subgrupos disponíveis para escolha. */
 data class MuscleGroupOption(val group: MuscleGroupId, val subgroups: List<MuscleGroupId>)
@@ -113,8 +110,16 @@ fun rememberMuscleGroupOptions(used: Set<MuscleGroupId> = emptySet()): List<Musc
     }
 }
 
-internal fun MuscleParticipations.ordered() =
-    groups.sortedWith(compareBy<MuscleGroupId> { it != primary }.then(MuscleGroupId.order))
+/** O principal, os demais da maior para a menor participação e, no empate, em ordem alfabética. */
+internal fun MuscleParticipations.ordered(name: (MuscleGroupId) -> String): List<MuscleGroupId> =
+    groups.sortedByLabel(name).sortedWith(compareBy<MuscleGroupId> { it != primary }.thenByDescending { factors[it] })
+
+@Composable
+internal fun MuscleParticipations.ordered(): List<MuscleGroupId> {
+    val resources = LocalResources.current
+    val catalog = LocalMuscleGroups.current
+    return remember(this, resources, catalog) { ordered { it.name(resources, catalog) } }
+}
 
 /** Grupos principais separados por vírgula, com o do exercício primeiro; os subgrupos ficam nos detalhes. */
 @Composable

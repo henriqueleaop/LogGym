@@ -1,5 +1,7 @@
 package com.loggym.ui.statistics
 
+import com.loggym.domain.logic.sortedByLabel
+import java.math.BigDecimal
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -35,15 +37,19 @@ private fun MuscleOrder.labelRes() = when (this) {
     MuscleOrder.TOTAL -> R.string.muscles_order_total
     MuscleOrder.DIRECT -> R.string.muscles_direct
     MuscleOrder.INDIRECT -> R.string.muscles_indirect
-    MuscleOrder.NAME -> R.string.muscles_order_name
+    MuscleOrder.NAME -> R.string.sort_alphabetical
 }
 
-/** [rows] já vem por volume total, e essa ordem decide os empates das outras. */
-internal fun sortMuscles(rows: List<MuscleOverview>, order: MuscleOrder, name: (MuscleGroupId) -> String): List<MuscleOverview> = when (order) {
-    MuscleOrder.TOTAL -> rows
-    MuscleOrder.DIRECT -> rows.sortedByDescending { it.perWeek.direct }
-    MuscleOrder.INDIRECT -> rows.sortedByDescending { it.perWeek.indirect }
-    MuscleOrder.NAME -> rows.associateBy { it.group }.let { byGroup -> sortedMuscleGroups(byGroup.keys, name).map(byGroup::getValue) }
+/** O volume total e a meta decidem os empates das séries diretas e indiretas; o nome, os que ainda sobrarem. */
+internal fun sortMuscles(rows: List<MuscleOverview>, order: MuscleOrder, name: (MuscleGroupId) -> String): List<MuscleOverview> {
+    val byName = rows.sortedByLabel { name(it.group) }
+    val byTotal = byName.sortedWith(compareByDescending<MuscleOverview> { it.perWeek.total }.thenByDescending { it.planned ?: BigDecimal.ZERO })
+    return when (order) {
+        MuscleOrder.TOTAL -> byTotal
+        MuscleOrder.DIRECT -> byTotal.sortedByDescending { it.perWeek.direct }
+        MuscleOrder.INDIRECT -> byTotal.sortedByDescending { it.perWeek.indirect }
+        MuscleOrder.NAME -> byName
+    }
 }
 
 internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOrder, onPeriod: (StatisticsPeriod) -> Unit, onVersion: (PlanVersionSpan?) -> Unit, onOrder: (MuscleOrder) -> Unit,
@@ -54,7 +60,7 @@ internal fun LazyListScope.muscleItems(state: StatisticsUiState, order: MuscleOr
     }
     if (rows.isEmpty()) { item(key = "muscles-empty") { EmptyState(stringResource(R.string.muscles_empty)) }; return }
     item(key = "muscles") {
-        val max = rows.maxOf { maxOf(it.perWeek.total, it.planned ?: java.math.BigDecimal.ZERO) }.toFloat()
+        val max = rows.maxOf { maxOf(it.perWeek.total, it.planned ?: BigDecimal.ZERO) }.toFloat()
         val withPlan = rows.any { it.planned != null }
         val resources = LocalResources.current
         val catalog = LocalMuscleGroups.current

@@ -29,10 +29,10 @@ interface ExerciseDao {
     """)
     fun observeTraining(): Flow<List<TrainedSetRow>>
 
-    @Query("SELECT * FROM exercises ORDER BY name COLLATE NOCASE")
+    @Query("SELECT * FROM exercises ORDER BY id")
     fun observeAll(): Flow<List<ExerciseEntity>>
 
-    @Query("SELECT * FROM exercises ORDER BY name COLLATE NOCASE")
+    @Query("SELECT * FROM exercises ORDER BY id")
     suspend fun getAll(): List<ExerciseEntity>
 
     @Query("SELECT * FROM exercises WHERE id = :exerciseId")
@@ -44,7 +44,7 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE base_key = :baseKey ORDER BY id")
     suspend fun getByBase(baseKey: String): List<ExerciseEntity>
 
-    @Query("SELECT * FROM custom_exercise_bases ORDER BY name COLLATE NOCASE")
+    @Query("SELECT * FROM custom_exercise_bases ORDER BY id")
     fun observeCustomBases(): Flow<List<CustomExerciseBaseEntity>>
 
     @Query("SELECT * FROM custom_exercise_bases")

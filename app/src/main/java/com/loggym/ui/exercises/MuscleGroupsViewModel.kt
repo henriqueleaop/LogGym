@@ -1,5 +1,6 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.logic.alphabetical
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,8 +18,6 @@ import com.loggym.domain.repository.SaveMuscleGroupResult
 import com.loggym.ui.util.UiOperation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
-import java.text.Collator
-import java.util.Locale
 import javax.inject.Inject
 
 data class MuscleGroupsUiState(val isLoading: Boolean = true, val failed: Boolean = false,
@@ -71,16 +70,16 @@ class MuscleGroupsViewModel @Inject constructor(
     val operationFailed = operations.failed
     fun dismissError() = operations.dismissError()
 
-    private val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
+    private val collator = alphabetical()
     private val refresh = MutableStateFlow(0)
     val uiState: StateFlow<MuscleGroupsUiState> = refresh.flatMapLatest {
         repository.observeCustom().map { groups ->
             MuscleGroupsUiState(isLoading = false,
                 // Arquivados por último; dentro de cada parte, ordem alfabética.
-                custom = groups.sortedWith(compareBy<CustomMuscleGroup> { it.isArchived }.then { a, b -> collator.compare(a.name, b.name) }),
+                custom = groups.sortedWith(compareBy<CustomMuscleGroup> { it.isArchived }.thenBy(collator) { it.name }),
                 native = MuscleGroup.roots.map { root ->
-                    NativeGroupRow(nativeNames.nameOf(root), MuscleGroup.entries.filter { it.parent == root }.map(nativeNames::nameOf).sortedWith(collator::compare))
-                }.sortedWith { a, b -> collator.compare(a.name, b.name) })
+                    NativeGroupRow(nativeNames.nameOf(root), MuscleGroup.entries.filter { it.parent == root }.map(nativeNames::nameOf).sortedWith(collator))
+                }.sortedWith(compareBy(collator) { it.name }))
         }.onStart { emit(MuscleGroupsUiState()) }.catch { emit(MuscleGroupsUiState(isLoading = false, failed = true)) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MuscleGroupsUiState())
     fun retry() { refresh.update { it + 1 } }

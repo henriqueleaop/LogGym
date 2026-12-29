@@ -247,7 +247,7 @@ class MuscleStatistics(
                 val latest = same.maxBy { it.startedAt }
                 MuscleContributor(latest.exerciseId, latest.name, same.sumOf { it.sets.size }, hierarchy.contribution(latest.muscles, group)!!,
                     isDirect(latest.muscles, group), sum(same, group).total)
-            }.sortedWith(compareByDescending<MuscleContributor> { it.equivalentSets }.thenBy { it.name })
+            }.sortedWith(compareByDescending<MuscleContributor> { it.equivalentSets }.thenBy(alphabetical()) { it.name })
 
     companion object {
         /** Semanas do gráfico, incluindo a atual. */

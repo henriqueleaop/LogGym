@@ -20,6 +20,12 @@ enum class TraitKind(val key: String) {
 
     private val Equipment?.isPulley get() = this == Equipment.CABLE || this == Equipment.CABLES
 
+    /** UX-FB-61: as opções são degraus de uma medida e ficam na ordem dela, como fechada, média e aberta. As das outras são só nomes, em ordem alfabética. */
+    val isScale: Boolean get() = when (this) {
+        WIDTH, GRIP, ELBOW, TRUNK, FEET, STANCE, PULLEY -> true
+        HANDLE, POSITION, SUPPORT -> false
+    }
+
     companion object { fun fromKey(key: String): TraitKind? = entries.firstOrNull { it.key == key } }
 }
 
@@ -37,7 +43,7 @@ enum class VariationTrait(val kind: TraitKind, val key: String, published: Strin
     TRUNK_UPRIGHT(TraitKind.TRUNK, "upright"), INCLINED(TraitKind.TRUNK, "inclined", "position=inclined"), TRUNK_HORIZONTAL(TraitKind.TRUNK, "horizontal"),
     UNSUPPORTED(TraitKind.SUPPORT, "none"), CHEST_SUPPORTED(TraitKind.SUPPORT, "chest", "position=chest_supported"), BACK_SUPPORTED(TraitKind.SUPPORT, "back"),
     HAND_SUPPORTED(TraitKind.SUPPORT, "hand"),
-    FEET_CENTERED(TraitKind.FEET, "centered"), FEET_HIGH(TraitKind.FEET, "high"), FEET_LOW(TraitKind.FEET, "low"),
+    FEET_HIGH(TraitKind.FEET, "high"), FEET_CENTERED(TraitKind.FEET, "centered"), FEET_LOW(TraitKind.FEET, "low"),
     FEET_CLOSE(TraitKind.STANCE, "close", "feet=close"), STANCE_HIP(TraitKind.STANCE, "hip"), STANCE_SHOULDER(TraitKind.STANCE, "shoulder"),
     FEET_APART(TraitKind.STANCE, "wide", "feet=wide"),
     PULLEY_HIGH(TraitKind.PULLEY, "high"), PULLEY_MID(TraitKind.PULLEY, "mid"), PULLEY_LOW(TraitKind.PULLEY, "low");

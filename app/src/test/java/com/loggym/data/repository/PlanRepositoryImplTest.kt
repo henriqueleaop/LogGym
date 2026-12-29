@@ -46,6 +46,14 @@ class PlanRepositoryImplTest {
     }
 
     @Test
+    fun `o plano ativo vem antes e os outros em ordem alfabetica sem deslocar acentos - UX-FB-61`() = runTest {
+        val names = listOf("Zero", "Ênfase em pernas", "bro split", "Força", "Água")
+        val ids = names.map { repository.createPlan(it) }
+        repository.setActivePlan(ids.first())
+        assertEquals(listOf("Zero", "Água", "bro split", "Ênfase em pernas", "Força"), repository.observePlans().first().map { it.name })
+    }
+
+    @Test
     fun `excluir o plano ativo remove divisoes e deixa o app sem plano ativo - RF-33`() = runTest {
         val planId = repository.createFromTemplate("ppl", activate = true)
         val workoutIds = repository.observePlan(planId).first()!!.workouts.map { it.id }

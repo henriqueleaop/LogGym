@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PlanDao {
-    @Query("SELECT * FROM plans ORDER BY is_active DESC, name COLLATE NOCASE")
+    @Query("SELECT * FROM plans ORDER BY id")
     fun observePlans(): Flow<List<PlanEntity>>
 
     @Transaction

@@ -1,5 +1,6 @@
 package com.loggym.ui.components
 
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -113,7 +114,7 @@ internal fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Mo
     }
 }
 
-/** Ordem da lista em um menu: ocupa só um botão com a escolha atual ou, com [iconOnly], só um ícone. */
+/** A primeira das [options] é a que já vem escolhida; as outras seguem em ordem alfabética. Ordem da lista em um menu: ocupa só um botão com a escolha atual ou, com [iconOnly], só um ícone. */
 @Composable
 internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: String, modifier: Modifier = Modifier, iconOnly: Boolean = false, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -128,7 +129,7 @@ internal fun <T> SortMenu(options: List<Pair<T, String>>, selected: T, tag: Stri
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(open, { open = false }) {
-            options.forEach { (value, label) ->
+            (options.take(1) + options.drop(1).sortedByLabel { it.second }).forEach { (value, label) ->
                 DropdownMenuItem({ Text(label) }, { open = false; onSelect(value) }, Modifier.testTag("$tag-$value").semantics { this.selected = value == selected },
                     trailingIcon = if (value != selected) null else ({ Icon(Icons.Filled.Check, contentDescription = null) }))
             }

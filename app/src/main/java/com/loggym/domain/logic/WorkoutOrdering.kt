@@ -3,11 +3,9 @@ package com.loggym.domain.logic
 import com.loggym.domain.model.WeekStart
 import com.loggym.domain.model.Workout
 import com.loggym.domain.model.WorkoutOrder
-import java.text.Collator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 /** UX-FB-41: ordem em que a tela inicial mostra as divisões. Só exibição: as posições do plano não mudam. */
 object WorkoutOrdering {
@@ -22,6 +20,6 @@ object WorkoutOrdering {
         WorkoutOrder.PLAN -> workouts
         WorkoutOrder.DONE_LAST -> workouts.sortedBy { it.id in done }
         WorkoutOrder.QUEUE -> workouts.sortedBy { lastCompleted[it.id] ?: Instant.MIN }
-        WorkoutOrder.NAME -> Collator.getInstance(Locale.forLanguageTag("pt-BR")).let { collator -> workouts.sortedWith(compareBy(collator) { it.name.trim() }) }
+        WorkoutOrder.NAME -> workouts.sortedByLabel { it.name.trim() }
     }
 }

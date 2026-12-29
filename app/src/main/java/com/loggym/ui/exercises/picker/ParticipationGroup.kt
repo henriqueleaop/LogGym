@@ -1,5 +1,7 @@
 package com.loggym.ui.exercises.picker
 
+import androidx.compose.ui.platform.LocalResources
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,8 +49,10 @@ internal fun ParticipationGroup(selection: VariationSelection, resolved: Resolve
 /** O principal primeiro e os demais do maior para o menor; no fim, os que deixam de contar. */
 @Composable
 private fun ParticipationRows(muscles: MuscleParticipations, before: MuscleParticipations?) {
-    val order = compareBy<MuscleGroupId> { it != muscles.primary }.thenByDescending { muscles.factors[it] ?: -1 }.then(MuscleGroupId.order)
-    val groups = (muscles.groups + before?.groups.orEmpty()).sortedWith(order)
+    val resources = LocalResources.current
+    val catalog = LocalMuscleGroups.current
+    val groups = (muscles.groups + before?.groups.orEmpty()).sortedByLabel { it.name(resources, catalog) }
+        .sortedWith(compareBy<MuscleGroupId> { it != muscles.primary }.thenByDescending { muscles.factors[it] ?: -1 })
     if (groups.isEmpty()) FormHelp(stringResource(R.string.picker_no_participation), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small))
     groups.forEach { group ->
         val now = muscles.factors[group]

@@ -257,6 +257,10 @@ class StatisticsViewModelTest {
         assertEquals(listOf(MuscleGroup.CHEST, MuscleGroup.ABS, MuscleGroup.TRICEPS), sorted(MuscleOrder.DIRECT))
         assertEquals(listOf(MuscleGroup.TRICEPS, MuscleGroup.CHEST, MuscleGroup.ABS), sorted(MuscleOrder.INDIRECT))
         assertEquals(listOf(MuscleGroup.ABS, MuscleGroup.CHEST, MuscleGroup.TRICEPS), sorted(MuscleOrder.NAME))
+        // Mesmo volume: vale o nome mostrado, e não a posição do grupo no app, em que o peito é o primeiro.
+        val tied = listOf(row(MuscleGroup.CHEST, 4, 0), row(MuscleGroup.TRICEPS, 4, 0), row(MuscleGroup.ABS, 4, 0))
+        MuscleOrder.entries.forEach { order -> assertEquals(order.name, listOf(MuscleGroup.ABS, MuscleGroup.CHEST, MuscleGroup.TRICEPS),
+            sortMuscles(tied, order) { names.getValue(it as MuscleGroup) }.map { it.group }) }
     }
 
     @Test fun muscleDetailOpensTheSamePeriodInTheHistory() = runTest {

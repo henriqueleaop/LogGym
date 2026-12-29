@@ -1,5 +1,7 @@
 package com.loggym.ui.exercises.picker
 
+import com.loggym.domain.logic.sortedByLabel
+import com.loggym.domain.logic.alphabetical
 import androidx.lifecycle.SavedStateHandle
 import com.loggym.domain.logic.ExerciseSearch
 import com.loggym.domain.logic.Execution
@@ -19,9 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.text.Collator
 import java.time.Instant
-import java.util.Locale
 
 /** Pais, variações gravadas e quando cada uma foi treinada pela última vez. */
 data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exercises: List<Exercise> = emptyList(),
@@ -46,7 +46,7 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
 
     /** Variações em que [select] é verdadeiro, das treinadas há menos tempo às nunca treinadas; o resto segue a ordem alfabética. */
     fun byLastTrained(select: (Exercise) -> Boolean): List<Exercise> =
-        exercises.filter(select).sortedWith(compareByDescending<Exercise, Instant?>(nullsFirst()) { training[it.id]?.last }.thenBy { it.name })
+        exercises.filter(select).sortedWith(compareByDescending<Exercise, Instant?>(nullsFirst()) { training[it.id]?.last }.thenBy(alphabetical()) { it.name })
 
     /**
      * UX-FB-48: o que pode entrar no lugar de [exerciseId]: antes, o que já foi treinado para o mesmo músculo principal; depois,
@@ -74,11 +74,11 @@ data class ExerciseLibrary(val bases: List<ExerciseBase> = emptyList(), val exer
         variationsOf(base.key).flatMapTo(LinkedHashSet()) { listOfNotNull(it.browseGroup, it.mainGroup) } + listOfNotNull(base.mainGroup) + base.common.mapNotNull { it.muscles.primary }
 
     /** Os do usuário no meio dos nativos: sem busca, a ordem é só a alfabética. */
-    private val alphabetical by lazy { Collator.getInstance(Locale.forLanguageTag("pt-BR")).let { c -> bases.sortedWith { a, b -> c.compare(a.name, b.name) } } }
+    private val sortedBases by lazy { bases.sortedByLabel { it.name } }
 
     /** Pais da busca e do grupo; com [type], só os que têm alguma variação com esse tipo de registro. */
     fun search(query: String, group: MuscleGroupId?, hierarchy: MuscleHierarchy, type: TrackingType? = null): List<ExerciseSearch.BaseMatch> =
-        ExerciseSearch.bases(if (query.isBlank()) alphabetical else bases, exercises, query).filter { (base) ->
+        ExerciseSearch.bases(if (query.isBlank()) sortedBases else bases, exercises, query).filter { (base) ->
             (group == null || base.mainGroup == group || (hierarchy.parentOf(group) == null && base.mainGroup?.let(hierarchy::rootOf) == group) ||
                 variationsOf(base.key).any { hierarchy.matches(it, group) } ||
                 // Também acha o pai pelas variações que a pessoa ainda não salvou.

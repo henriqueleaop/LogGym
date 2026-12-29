@@ -3,8 +3,6 @@ package com.loggym.domain.logic
 import com.loggym.domain.model.PerformedExercise
 import com.loggym.domain.model.PlanSummary
 import com.loggym.domain.model.WorkoutOrigin
-import java.text.Collator
-import java.util.Locale
 
 enum class PlanStatus { ACTIVE, INACTIVE, DELETED }
 
@@ -25,7 +23,7 @@ object TrainingOrigins {
 
     /** Ativo primeiro, depois inativos e excluídos, em ordem alfabética. O nome é o atual ou, se não existe mais, o último usado. */
     fun options(performed: List<PerformedExercise>, plans: List<PlanSummary>): List<PlanOption> {
-        val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
+        val collator = alphabetical()
         val known = plans.associateBy { it.id }
         return performed.groupBy { planKey(it.origin) }.map { (key, rows) ->
             val last = rows.maxBy { it.startedAt }.origin

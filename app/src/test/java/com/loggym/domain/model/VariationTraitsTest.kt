@@ -20,7 +20,7 @@ class VariationTraitsTest {
     @Test fun `chaves publicadas nao mudam`() {
         assertEquals("width=narrow width=medium width=wide grip=pronated grip=semi_pronated grip=neutral grip=semi_supinated grip=supinated handle=straight_bar handle=v_bar " +
             "handle=rope handle=triangle handle=ring handle=single handle=swivel handle=strap elbow=tucked elbow=mid elbow=flared position=standing position=seated position=lying " +
-            "trunk=upright position=inclined trunk=horizontal support=none position=chest_supported support=back support=hand feet=centered feet=high " +
+            "trunk=upright position=inclined trunk=horizontal support=none position=chest_supported support=back support=hand feet=high feet=centered " +
             "feet=low feet=close stance=hip stance=shoulder feet=wide pulley=high pulley=mid pulley=low", VariationTrait.entries.joinToString(" ") { it.code })
     }
 
@@ -33,7 +33,7 @@ class VariationTraitsTest {
         val published = VariationTraits.decode("feet=wide")
         assertEquals(VariationTrait.FEET_APART, published[TraitKind.STANCE]); assertNull("A posição não é suposta", published[TraitKind.FEET])
         listOf("feet=low,feet=high", "feet=close,feet=wide", "feet=wide,feet=low", "stance=wide", "stance=close").forEach { assertNull(it, VariationTraits.parse(it)) }
-        assertEquals(listOf("centered", "high", "low"), TraitKind.FEET.options.map { it.key })
+        assertEquals(listOf("high", "centered", "low"), TraitKind.FEET.options.map { it.key })
         assertEquals(listOf("close", "hip", "shoulder", "wide"), TraitKind.STANCE.options.map { it.key })
     }
 
