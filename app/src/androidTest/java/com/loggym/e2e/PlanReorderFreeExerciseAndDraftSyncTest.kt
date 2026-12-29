@@ -483,8 +483,14 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
             compose.onAllNodesWithText("Supino").fetchSemanticsNodes().isNotEmpty()
         }
 
-        // Capitalização "Descanso" na prescrição do exercício.
-        compose.onNodeWithText("2 × 8–12 · Descanso 1:30").assertIsDisplayed()
+        // UX-FB-52: a meta e o descanso ficam nos detalhes, abertos pelo nome.
+        compose.onNodeWithContentDescription("Supino").performClick()
+        compose.awaitTag("session-exercise-details")
+        listOf("2" to "séries", "8–12" to "repetições", "1:30" to "descanso").forEach { (value, label) ->
+            compose.onNode(hasText(value) and hasText(label)).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithContentDescription("Fechar").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("session-exercise-details").fetchSemanticsNodes().isEmpty() }
 
         // Adiciona um exercício livre e depois remove ambos pelo menu de três pontos.
         compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("session-add-exercise"))

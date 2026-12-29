@@ -253,11 +253,12 @@ class SessionGesturesAndActionsTest {
             compose.runOnIdle { dark.value = isDark }
             compose.onNodeWithTag("exercise-header-$ex1Id").assertIsDisplayed()
             compose.onNodeWithTag("exercise-drag-$ex1Id").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Ver histórico de Supino reto").assertIsDisplayed()
+            compose.onNodeWithTag("exercise-title-$ex1Id").assertIsDisplayed()
         }
 
         // Histórico individual continua abrindo corretamente
-        compose.onNodeWithContentDescription("Ver histórico de Supino reto").performClick()
+        compose.onNodeWithContentDescription("Mais opções de Supino reto").performClick()
+        compose.onNodeWithText("Histórico e evolução").performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Nenhum treino anterior para este exercício.").fetchSemanticsNodes().isNotEmpty()
         }

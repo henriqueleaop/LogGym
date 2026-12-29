@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.domain.model.*
 import com.loggym.ui.session.SetEntry
 import com.loggym.ui.session.SetTilesRow
+import com.loggym.ui.session.TileWidth
 import com.loggym.ui.theme.LogGymTheme
 import org.junit.*
 import org.junit.Assert.*
@@ -101,10 +102,10 @@ class SessionSetTilesTest {
             val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().fullBounds()
             assertTrue("Séries lado a lado em $size/$factor", next.left >= left.right || next.top >= right.bottom)
             if (factor == 1f) assertEquals(left.top, next.top, 1f)
-            // Ao lado de uma série, o botão de adicionar tem a altura do bloco esquerdo e começa junto dele. UX-FB-52: sozinho, ele é
-            // uma faixa de 48 dp na largura toda.
+            // UX-FB-52: ao lado de uma série, o botão de adicionar é estreito e vai do topo do bloco esquerdo ao fim do direito.
+            // Sem espaço, desce como um botão pequeno.
             val add = compose.onNodeWithTag("exercise-add-1").fetchSemanticsNode().fullBounds()
-            val block = compose.onNodeWithTag("set-31-left-edit").fetchSemanticsNode().fullBounds().bottom - left.top
+            val block = compose.onNodeWithTag("set-31-right-edit").fetchSemanticsNode().fullBounds().bottom - left.top
             val beside = compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
                 ?.matches(Regex("set-\\d+-left-primary")) == true }).fetchSemanticsNodes().map { it.fullBounds() }
                 .filter { it.top < add.bottom && add.top < it.bottom }
@@ -112,7 +113,7 @@ class SessionSetTilesTest {
             shapes += beside.isEmpty()
             val density = compose.density.density
             assertEquals("Altura do + em $size/$factor", if (beside.isEmpty()) 48 * density else block, add.height, 1.5f)
-            if (beside.isEmpty()) assertEquals("Largura do + em $size/$factor", size.value * density, add.width, 1.5f)
+            assertEquals("Largura do + em $size/$factor", (if (beside.isEmpty()) TileWidth.value else 48f) * density, add.width, 1.5f)
         }
         assertEquals("As duas formas do + precisam aparecer", setOf(true, false), shapes)
         compose.onNodeWithTag("set-31-left-primary").assertContentDescriptionEquals(

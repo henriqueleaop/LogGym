@@ -1,6 +1,5 @@
 <resources>
     <string name="exercise_history_title">Histórico de %1$s</string>
-    <string name="exercise_history_open">Ver histórico de %1$s</string>
     <string name="exercise_history_close">Fechar histórico</string>
     <string name="exercise_history_empty">Nenhum treino anterior para este exercício.</string>
     <string name="exercise_history_more">Carregar mais</string>
@@ -880,8 +879,6 @@
     <string name="family_collapsed">Recolhido</string>
     <string name="side_left">Lado esquerdo</string>
     <string name="side_right">Lado direito</string>
-    <string name="side_left_letter">E</string>
-    <string name="side_right_letter">D</string>
     <string name="side_rest_next">A seguir: %1$s</string>
     <string name="set_side_title">Série %1$d · %2$s</string>
     <string name="set_side_confirmed">Confirmado</string>
@@ -1223,7 +1220,19 @@
     <string name="library_no_variations">Você ainda não tem variações. Elas aparecem aqui quando você salva uma ou a usa em um plano ou treino.</string>
     <string name="library_outside">Fora da biblioteca</string>
     <string name="session_details_menu">Ver detalhes</string>
-    <string name="session_standing_note">Ver observação de %1$s</string>
+    <plurals name="session_details_sets">
+        <item quantity="one">série</item>
+        <item quantity="other">séries</item>
+    </plurals>
+    <string name="session_details_reps">repetições</string>
+    <string name="session_details_reps_side">reps por lado</string>
+    <string name="session_details_time">por série</string>
+    <string name="session_details_time_side">por lado</string>
+    <string name="session_details_rest">descanso</string>
+    <string name="session_details_named">%1$s: %2$s</string>
+    <string name="exercise_notebook_standing">Tem observação do exercício</string>
+    <string name="side_left_row">Esquerdo</string>
+    <string name="side_right_row">Direito</string>
     <string name="library_sort_name">A–Z</string>
     <string name="library_sort_recent">Treinados há menos tempo</string>
     <string name="library_sort_most">Mais treinados</string>

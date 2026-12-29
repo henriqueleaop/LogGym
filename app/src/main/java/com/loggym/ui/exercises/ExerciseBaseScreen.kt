@@ -239,6 +239,12 @@ private fun ExerciseDetailsSheet(exercise: Exercise, lastTrained: Instant?, onHi
     }
 }
 
+@Composable
+private fun Fact(label: String, value: String) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(value, style = MaterialTheme.typography.bodyMedium)
+}
+
 /** RF-17 e RF-21: confirmação, com aviso quando o exercício está em planos. */
 @Composable
 private fun ConfirmDeleteDialog(

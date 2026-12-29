@@ -107,13 +107,6 @@ internal fun FormValueRow(title: String, value: String, enabled: Boolean, tag: S
 internal fun FormHelp(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-/** Informação só de leitura em uma folha: o nome dela em cima e o valor embaixo. */
-@Composable
-internal fun Fact(label: String, value: String, modifier: Modifier = Modifier) = Column(modifier.semantics(mergeDescendants = true) {}) {
-    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, style = MaterialTheme.typography.bodyMedium)
-}
-
 @Composable
 private fun FormRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth().then(modifier).heightIn(min = 56.dp).padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small),

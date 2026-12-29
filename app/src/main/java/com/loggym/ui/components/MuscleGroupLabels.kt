@@ -111,7 +111,7 @@ fun rememberMuscleGroupOptions(used: Set<MuscleGroupId> = emptySet()): List<Musc
     }
 }
 
-private fun MuscleParticipations.ordered() =
+internal fun MuscleParticipations.ordered() =
     groups.sortedWith(compareBy<MuscleGroupId> { it != primary }.then(MuscleGroupId.order))
 
 /** Grupos principais separados por vírgula, com o do exercício primeiro; os subgrupos ficam nos detalhes. */

@@ -83,7 +83,7 @@ class AppThemeWalkthroughTest {
             sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, SetValues(0.0, 0), true) }
         waitFor("Pular"); capture("13-session")
         val rest = runBlocking { sessions.observeDraft().first()!!.restTimer }
-        click("Ver histórico de Supino com halteres A5"); waitFor("Histórico de Supino com halteres A5")
+        click("Mais opções de Supino com halteres A5"); click("Histórico e evolução"); waitFor("Histórico de Supino com halteres A5")
         capture("14-exercise-history"); click("Fechar histórico")
         assertEquals(rest, runBlocking { sessions.observeDraft().first()!!.restTimer })
         openSet(2, "Supino com halteres A5")

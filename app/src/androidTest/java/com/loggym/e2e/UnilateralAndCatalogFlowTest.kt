@@ -463,29 +463,24 @@ class UnilateralAndCatalogFlowTest {
 
         androidx.test.espresso.Espresso.pressBack(); startWorkout()
         val row = draft().exercises.single { it.exerciseId == added.id }.id
-        compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-standing-note-$row")) }.isSuccess }
-        // A observação não ocupa o treino: um toque no ícone mostra e outro esconde.
+        compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-title-$row")) }.isSuccess }
+        // A observação não ocupa o treino: um ponto no caderninho avisa, e o texto está dentro dele.
         assertTrue(compose.onAllNodesWithText("pés no alto · furo 3").fetchSemanticsNodes().isEmpty()); capture("24-treino-sem-observacao")
-        val tip = compose.onNodeWithContentDescription("Ver observação de ${added.name}")
-        tip.performClick(); waitTag("tooltip"); compose.onNodeWithText("pés no alto · furo 3").assertIsDisplayed(); capture("24b-observacao-no-treino")
-        androidx.test.espresso.Espresso.pressBack(); compose.waitUntil(10_000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
-
-        // A folga de toque em volta do ícone continua sendo dele, e não do nome, que abre os detalhes.
-        tip.performTouchInput { click(androidx.compose.ui.geometry.Offset(-6 * density, height / 2f)) }; waitTag("tooltip")
-        assertTrue(compose.onAllNodesWithTag("session-exercise-details").fetchSemanticsNodes().isEmpty())
-        androidx.test.espresso.Espresso.pressBack(); compose.waitUntil(10_000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-notebook-$row").assert(hasStateDescription("Tem observação do exercício")).performClick(); waitTag("exercise-notebook")
+        compose.onNodeWithText("pés no alto · furo 3").assertIsDisplayed(); capture("24b-observacao-no-treino")
+        compose.onNodeWithContentDescription("Fechar anotações").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-notebook").fetchSemanticsNodes().isEmpty() }
 
         // UX-FB-52: o cabeçalho só diz "Máquina"; o tipo dela está na folha, aberta pelo nome ou pelo menu.
         fun sheetGone() = compose.waitUntil(10_000) { compose.onAllNodesWithTag("session-exercise-details").fetchSemanticsNodes().isEmpty() }
         val details = compose.onNodeWithTag("exercise-short-details-$row", useUnmergedTree = true)
         val shown = details.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
         assertTrue(shown, shown.endsWith("Máquina"))
-        val title = compose.onNodeWithTag("exercise-title-$row")
-        assertTrue(title.fetchSemanticsNode().run { touchBoundsInRoot.height >= with(layoutInfo.density) { 48.dp.toPx() } - 1f })
+        val title = compose.onNodeWithTag("exercise-title-$row").assertHeightIsAtLeast(48.dp)
         val spoken = title.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].single()
         assertTrue(spoken, "Máquina de anilhas, lados independentes" in spoken)
         title.performClick(); waitTag("session-exercise-details")
-        compose.onNodeWithText("Máquina de anilhas, lados independentes").performScrollTo().assertIsDisplayed()
+        for (label in listOf("Equipamento: Máquina de anilhas", "Equipamento: Lados independentes")) compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("pés no alto · furo 3").performScrollTo().assertIsDisplayed(); capture("24c-detalhes-no-treino")
         compose.activityRule.scenario.recreate(); waitTag("session-exercise-details")
         compose.onNodeWithTag("session-exercise-details").assertExists(); compose.clickNode("Fechar"); sheetGone()

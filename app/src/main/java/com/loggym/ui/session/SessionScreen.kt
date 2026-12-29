@@ -1,5 +1,6 @@
 package com.loggym.ui.session
 
+import com.loggym.ui.components.source
 import com.loggym.ui.components.EmptyScreen
 import com.loggym.ui.components.EmptyArt
 import com.loggym.ui.components.EmptyAction
@@ -453,7 +454,7 @@ fun SessionScreen(
                                     onReplace = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceExercise(exercise.id) },
                                     onReplaceVariation = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceVariation(exercise.id) },
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
-                                    standingNote = library.standingNote(exercise.exerciseId),
+                                    hasStandingNote = library.standingNote(exercise.exerciseId) != null,
                                 ) {
                                     SetTilesRow(exercise, state.entries, state.busy,
                                         onPrimary = { target ->
@@ -580,8 +581,8 @@ fun SessionScreen(
     }
     if (noteExercise != null) {
         val previous by viewModel.notebook.uiState.collectAsStateWithLifecycle()
-        com.loggym.ui.components.ExerciseNotebookSheet(noteExercise.name, noteExercise.note, editable = true, busy = state.busy,
-            previous = previous, showPrevious = noteExercise.exerciseId != null,
+        com.loggym.ui.components.ExerciseNotebookSheet(noteExercise.source()?.title ?: noteExercise.name, noteExercise.note, editable = true, busy = state.busy,
+            previous = previous, showPrevious = noteExercise.exerciseId != null, standingNote = library.standingNote(noteExercise.exerciseId),
             onSave = { text -> viewModel.saveNote(noteExercise.id, text); noteId = null },
             onMore = viewModel.notebook::more, onRetry = viewModel.notebook::retry, onDismiss = { noteId = null })
     }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.loggym.R
@@ -56,14 +60,26 @@ internal fun ExerciseNoteText(note: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** UX-FB-24: botão do caderninho no cabeçalho do exercício; preenchido quando há anotação. */
+/** Observação do exercício e da variação, que vale para todos os treinos. */
 @Composable
-internal fun ExerciseNotebookButton(exerciseName: String, note: String?, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun StandingNote(note: String, modifier: Modifier = Modifier) =
+    Surface(modifier.fillMaxWidth().testTag("standing-note").semantics(mergeDescendants = true) {}, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.padding(LogGymSpacing.medium), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_notebook), stringResource(R.string.ui_minha_observacao), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(note, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+
+/** UX-FB-24: botão do caderninho no cabeçalho do exercício; preenchido quando há anotação. O ponto avisa da observação ([StandingNote]). */
+@Composable
+internal fun ExerciseNotebookButton(exerciseName: String, note: String?, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    hasStandingNote: Boolean = false) {
+    val standing = stringResource(R.string.exercise_notebook_standing)
     val hasNote = !note.isNullOrBlank()
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
-        Icon(painterResource(if (hasNote) R.drawable.ic_notebook_filled else R.drawable.ic_notebook),
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.semantics { if (hasStandingNote) stateDescription = standing }) {
+        BadgedBox(badge = { if (hasStandingNote) Badge(containerColor = MaterialTheme.colorScheme.primary) }) { Icon(painterResource(if (hasNote) R.drawable.ic_notebook_filled else R.drawable.ic_notebook),
             stringResource(if (hasNote) R.string.exercise_notebook_open_with_note else R.string.exercise_notebook_open, exerciseName),
-            tint = if (hasNote) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            tint = if (hasNote) MaterialTheme.colorScheme.primary else LocalContentColor.current) }
     }
 }
 
@@ -84,12 +100,14 @@ internal fun ExerciseNotebookSheet(
     onMore: () -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    standingNote: String? = null,
 ) {
     var text by rememberSaveable(exerciseName, note) { mutableStateOf(note.orEmpty()) }
     LogGymSheet({ if (!busy) onDismiss() }, Modifier.testTag("exercise-notebook")) {
         LogGymSheetHeader(stringResource(R.string.exercise_note_title, exerciseName), stringResource(R.string.exercise_notebook_close), onDismiss, enabled = !busy)
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(LogGymSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+            if (standingNote != null) item(key = "standing") { StandingNote(standingNote) }
             item(key = "current") {
                 Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
                     Text(stringResource(R.string.exercise_notebook_current), Modifier.semantics { heading() },

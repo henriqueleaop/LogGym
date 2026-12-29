@@ -90,7 +90,7 @@ internal fun SessionExerciseBlock(
     onReplaceVariation: () -> Unit,
     onNote: () -> Unit,
     /** Observações do exercício e da variação: valem para todo treino, ao contrário da anotação do dia. */
-    standingNote: String? = null,
+    hasStandingNote: Boolean = false,
     sets: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
@@ -198,41 +198,24 @@ internal fun SessionExerciseBlock(
                         Icon(painterResource(R.drawable.ic_drag_handle), null, Modifier.offset(x = -DragDotsInset).testTag("exercise-drag-icon-${exercise.id}"),
                             tint = ExerciseReorderDefaults.handleColor(canReorder, isDragging))
                     }
-                    Column(Modifier.weight(1f)) {
-                        // UX-FB-52: a meta fica fora do toque para não disputar a área do ícone da observação.
-                        Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-                            .clickable(enabled = !busy, onClickLabel = stringResource(R.string.session_details_menu), role = Role.Button, onClick = onOpenDetails)
-                            .testTag("exercise-title-${exercise.id}")
-                            // O resumo é só visual: o leitor de tela ouve os detalhes completos.
-                            .semantics { contentDescription = listOf(title.title, title.allDetails).filter { it.isNotEmpty() }.joinToString(". ") }) {
-                            ExerciseNameText(title.title, Modifier.semantics { heading() },
-                                MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium))
-                            if (title.details.isNotEmpty()) Text(title.details, Modifier.testTag("exercise-short-details-${exercise.id}"),
-                                maxLines = when {
-                                    title.showsAll -> Int.MAX_VALUE
-                                    LocalDensity.current.fontScale > LARGE_FONT -> 2
-                                    else -> 1
-                                },
-                                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                resources.getString(R.string.session_prescription, exercise.target.summary(exercise.isPerSide),
-                                    formatRest(exercise.target.rest.seconds)),
-                                Modifier.weight(1f, fill = false),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            // A observação do exercício só aparece quando pedida: o texto inteiro aqui disputava espaço com as séries.
-                            if (standingNote != null) com.loggym.ui.components.InfoTip(stringResource(R.string.ui_minha_observacao), standingNote,
-                                Modifier.testTag("exercise-standing-note-${exercise.id}"), emphasized = true,
-                                openLabel = stringResource(R.string.session_standing_note, exercise.name))
-                        }
+                    Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small)
+                        .clickable(enabled = !busy, onClickLabel = stringResource(R.string.session_details_menu), role = Role.Button, onClick = onOpenDetails)
+                        .heightIn(min = LogGymSpacing.touchTarget)
+                        .testTag("exercise-title-${exercise.id}")
+                        // O resumo é só visual: o leitor de tela ouve os detalhes completos.
+                        .semantics { contentDescription = listOf(title.title, title.allDetails).filter { it.isNotEmpty() }.joinToString(". ") },
+                        verticalArrangement = Arrangement.Center) {
+                        ExerciseNameText(title.title, Modifier.semantics { heading() },
+                            MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium))
+                        if (title.details.isNotEmpty()) Text(title.details, Modifier.testTag("exercise-short-details-${exercise.id}"),
+                            maxLines = when {
+                                title.showsAll -> Int.MAX_VALUE
+                                LocalDensity.current.fontScale > LARGE_FONT -> 2
+                                else -> 1
+                            },
+                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (exercise.exerciseId != null) IconButton(onClick = onOpenHistory, enabled = !busy) {
-                        Icon(painterResource(R.drawable.ic_history), stringResource(R.string.exercise_history_open, exercise.name))
-                    }
-                    com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onNote,
+                    com.loggym.ui.components.ExerciseNotebookButton(exercise.name, exercise.note, enabled = !busy, onClick = onNote, hasStandingNote = hasStandingNote,
                         modifier = Modifier.testTag("exercise-notebook-${exercise.id}"))
                     Box {
                         IconButton(onClick = { menu = true }, enabled = !busy) {
@@ -244,6 +227,12 @@ internal fun SessionExerciseBlock(
                                 leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
                                 onClick = { menu = false; onOpenDetails() },
                                 modifier = Modifier.testTag("exercise-details-open-${exercise.id}"),
+                            )
+                            if (exercise.exerciseId != null) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.exercise_history_details)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_history), contentDescription = null) },
+                                onClick = { menu = false; onOpenHistory() },
+                                modifier = Modifier.testTag("exercise-history-open-${exercise.id}"),
                             )
                             if (exercise.exerciseId != null) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.replace_variation_menu)) },
@@ -282,8 +271,8 @@ internal fun SessionExerciseBlock(
 private const val LANDING_SETS_ALPHA = 0.4f
 private const val LANDING_MILLIS = 160
 
-/** Acima disso, uma linha mal mostraria a pegada. */
-private const val LARGE_FONT = 1.3f
+/** Acima disso, uma linha mal mostraria a pegada, e a folha de detalhes empilha o que ficaria lado a lado. */
+internal const val LARGE_FONT = 1.3f
 
 /** Folga do destaque em volta do conteúdo durante o arraste. O conteúdo não sai do lugar. */
 private val DragBleedX = 8.dp
