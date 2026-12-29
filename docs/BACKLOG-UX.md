@@ -32,7 +32,7 @@ A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a ant
 - A meta do plano só aparece como o traço vertical da aba Músculos, nas Estatísticas.
 - Sem nenhum treino concluído, a aba não mostra nada.
 - O traço existe só no grupo. Os subgrupos, no detalhe do músculo, não têm meta.
-- Um plano que não está ativo não tem onde ser consultado.
+- Um plano que nunca foi ativo não aparece nas Estatísticas. Os que já foram só entram como [versão de comparação](decisoes/versoes-do-plano.md).
 
 **Proposta, ainda sem aprovação**
 
