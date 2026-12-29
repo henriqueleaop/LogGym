@@ -471,10 +471,12 @@ UX-FB-47 (parte 2), 48 e 49, pedidos pelo Henrique em 28/12/2026. Branch `featur
 
 UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Plano aprovado pelo Henrique em 29/12/2026. Commits direto na `main`.
 
-- **Treino em andamento:** [uma linha resumida por exercício](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento), com os detalhes completos ao tocar no nome ou em Ver detalhes, no menu.
-- **Adicionar série:** o "+" vira uma faixa baixa na largura toda quando não cabe ao lado da última série.
+- **Cabeçalho:** [nome e uma linha](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento), sem a meta, sem o "i" e com o histórico no menu. A observação fica no caderninho, com um ponto de aviso.
+- **Séries:** fileiras "Esquerdo" e "Direito" no unilateral, e "+" estreito ao lado da última série.
+- **Detalhes:** folha com etiquetas, números em destaque e músculos em barras, ao tocar no nome ou pelo menu.
+- **Duas versões:** o Henrique recusou a primeira ao ver as capturas e escolheu este desenho em 29/12/2026.
 - **Dados e versão:** sem mudança. Room v16, backup v16, catálogo v11 e versão 1.1.0.
-- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` aprovado, com 821 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 380 testes instrumentados passaram, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. Quatro regras quebradas de propósito foram detectadas.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` aprovado, com 821 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 380 testes instrumentados passaram, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. Os resultados são da segunda versão. Sete regras quebradas de propósito, somando as duas versões, foram detectadas.
 - **Capturas conferidas:** 320 e 411 dp, claro e escuro, fontes 1× e 1,5×. TalkBack não foi testado.
 - **Homologação humana:** pendente.
 - **No backlog, sem autorização de implementação:** UX-FB-53, 54 e 55.

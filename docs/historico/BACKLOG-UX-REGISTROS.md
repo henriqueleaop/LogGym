@@ -698,6 +698,12 @@ Rhuan:
 
 > Talvez um + embaixo ou limitar em uma linha e ter reticências no final, aí se o usuario clicar, mostra o texto completo
 
+Retorno do Henrique em 29/12/2026, sobre a primeira versão:
+
+> ficou uma bosta, tanto a visualização dos detalhes como na tela do treino. esse "i" no exercício também ficu ruim.
+
+Entre dois desenhos, ele escolheu "Nome e uma linha", com a nova folha de detalhes e sem o "i".
+
 Resultado em [No treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento).
 
 As outras ideias, enviadas pelo Henrique na mesma conversa, foram registradas como UX-FB-53, 54 e 55, sem autorização de implementação:

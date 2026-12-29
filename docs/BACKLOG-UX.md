@@ -29,7 +29,7 @@ Plano aprovado pelo Henrique em 29/12/2026. Direto na `main`, sem mudança de ve
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
-| UX-FB-52 (Henrique e Rhuan) | Uma linha resumida por exercício no treino, com os detalhes completos ao tocar no nome ou no menu; "+" de série em faixa quando fica sozinho na linha | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+| UX-FB-52 (Henrique e Rhuan) | Cabeçalho do treino com nome e uma linha, sem o "i"; folha de detalhes; histórico no menu; "+" estreito ao lado das séries | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
 
 ## Implementados na 1.1.0
 

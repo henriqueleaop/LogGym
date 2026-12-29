@@ -57,18 +57,32 @@ UX-FB-51, pedido do Henrique em 28/12/2026, ao homologar a 1.1.0: "melhore a par
 
 ## No treino em andamento
 
-UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. O Henrique escolheu a linha resumida em 29/12/2026. Substitui, só nesta tela, os detalhes completos embaixo do título.
+UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Substitui, só nesta tela, os detalhes completos embaixo do título. A primeira versão, de 29/12/2026, mantinha a meta, o "i" da observação e o histórico no cabeçalho. O Henrique a recusou ao ver as capturas e escolheu este desenho no mesmo dia.
 
 > **Remada sentada**
 > Aberta · Pronada · Máquina
 
-- **O resumo tem as características, a família do equipamento e "Alternada".** Ficam só nos detalhes "de placas", "de anilhas" e "lados independentes". "Unilateral" também sai, porque os blocos E e D já mostram.
-- **Uma linha, com reticências.** Com fonte acima de 1,3×, duas.
+**Cabeçalho**
+
+- **Nome e uma linha**, com as características, a família do equipamento e "Alternada". Uma linha com reticências; com fonte acima de 1,3×, duas.
+- **Ficam só nos detalhes:** "de placas", "de anilhas", "lados independentes", "Unilateral", a meta e o descanso. As repetições e o número de séries já aparecem nos blocos.
 - **Dois exercícios do treino que ficariam iguais** mostram os detalhes completos, sem corte, quando eles os diferenciam.
-- **Detalhes completos** ao tocar no nome ou em **Ver detalhes**, no menu ⋮: características, equipamento, execução, meta, músculos e observação, com acesso a **Histórico e evolução**. A folha é só de leitura, e o que não foi informado não aparece.
-- O leitor de tela ouve os detalhes completos no próprio nome.
-- **Adicionar série:** quando o "+" não cabe ao lado da última série, ele vira uma faixa de 48 dp na largura toda, em vez de um bloco inteiro sozinho na linha.
-- Plano, histórico, biblioteca e Estatísticas não mudam. Nada muda nos dados.
+- **Só dois botões:** caderninho e menu ⋮. O histórico vai para o menu e para os detalhes.
+- **Observação sem "i":** um ponto no caderninho avisa que ela existe. O texto fica no alto do caderninho e nos detalhes.
+- O leitor de tela ouve os detalhes completos no próprio nome e a existência da observação no caderninho.
+
+**Séries**
+
+- No unilateral, "Esquerdo" e "Direito" nomeiam cada fileira, no lugar de "Série N" e das letras E e D.
+- O "+" é estreito e fica ao lado da última série. Sem espaço, desce como um botão pequeno.
+
+**Detalhes**, ao tocar no nome ou em **Ver detalhes**, no menu ⋮
+
+- Características, execução e equipamento em etiquetas; séries, repetições e descanso em destaque; observação; músculos em barras, cheia para 1 e pela metade para 0,5.
+- **Histórico e evolução** abre a folha de histórico.
+- É só leitura, e o que não foi informado não aparece.
+
+Plano, histórico, biblioteca e Estatísticas não mudam. Nada muda nos dados.
 
 ## Tela de Exercícios
 
@@ -83,7 +97,7 @@ UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. O Henrique escolheu
 
 Pedidos do Henrique em 28/12/2026, ao homologar a 1.1.0, além dos dois acima.
 
-- **Observação no treino:** a do exercício e a da variação ficam atrás de um ícone "i" ao lado da meta. O texto não ocupa mais o cabeçalho.
+- **Observação no treino:** a do exercício e a da variação ficam atrás de um ícone "i" ao lado da meta. O texto não ocupa mais o cabeçalho. Substituído na UX-FB-52: [no treino em andamento](#no-treino-em-andamento).
 - **Cor do treino:** uma bolinha antes do nome nos cartões do Início, a mesma cor do plano, do calendário e do mapa.
 - **Ordem dos treinos:** [só no Início](ordem-dos-treinos.md), e não mais em Configurações.
 
