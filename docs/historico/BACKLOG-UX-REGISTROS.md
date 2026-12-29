@@ -741,3 +741,9 @@ Rhuan:
 > Ter uma unica aba pra ver numero de serie dividido por grupo muscular, podendo alternar entre grupo pai e subgrupo
 
 Refinamento no [backlog](../BACKLOG-UX.md#volume-do-plano-ux-fb-53).
+
+### Legenda de parcial nas Estatísticas (Henrique, 29/12/2026)
+
+Registrado como UX-FB-57, sem autorização de implementação.
+
+> tirar legenda de parcial em estatísticas quando não há nenhum treino marcado como parcial
