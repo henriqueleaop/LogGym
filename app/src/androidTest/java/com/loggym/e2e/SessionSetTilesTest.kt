@@ -89,7 +89,8 @@ class SessionSetTilesTest {
                 }
             }
         }
-        for (size in listOf(320.dp, 360.dp)) for (factor in listOf(1f, 1.5f, 2f)) {
+        val shapes = mutableSetOf<Boolean>()
+        for (size in listOf(240.dp, 320.dp, 360.dp)) for (factor in listOf(1f, 1.5f, 2f)) {
             compose.runOnIdle { width.value = size; scale.value = factor }
             val left = compose.onNodeWithTag("set-31-left-primary").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).assertIsSelected()
                 .fetchSemanticsNode().fullBounds()
@@ -100,14 +101,20 @@ class SessionSetTilesTest {
             val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().fullBounds()
             assertTrue("Séries lado a lado em $size/$factor", next.left >= left.right || next.top >= right.bottom)
             if (factor == 1f) assertEquals(left.top, next.top, 1f)
-            // O botão de adicionar tem a altura do bloco esquerdo e, na mesma linha, começa junto dele.
+            // Ao lado de uma série, o botão de adicionar tem a altura do bloco esquerdo e começa junto dele. UX-FB-52: sozinho, ele é
+            // uma faixa de 48 dp na largura toda.
             val add = compose.onNodeWithTag("exercise-add-1").fetchSemanticsNode().fullBounds()
             val block = compose.onNodeWithTag("set-31-left-edit").fetchSemanticsNode().fullBounds().bottom - left.top
-            assertEquals("Altura do + em $size/$factor", block, add.height, 1.5f)
-            compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
+            val beside = compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
                 ?.matches(Regex("set-\\d+-left-primary")) == true }).fetchSemanticsNodes().map { it.fullBounds() }
-                .filter { it.top < add.bottom && add.top < it.bottom }.forEach { assertEquals("Topo do + em $size/$factor", it.top, add.top, 1.5f) }
+                .filter { it.top < add.bottom && add.top < it.bottom }
+            beside.forEach { assertEquals("Topo do + em $size/$factor", it.top, add.top, 1.5f) }
+            shapes += beside.isEmpty()
+            val density = compose.density.density
+            assertEquals("Altura do + em $size/$factor", if (beside.isEmpty()) 48 * density else block, add.height, 1.5f)
+            if (beside.isEmpty()) assertEquals("Largura do + em $size/$factor", size.value * density, add.width, 1.5f)
         }
+        assertEquals("As duas formas do + precisam aparecer", setOf(true, false), shapes)
         compose.onNodeWithTag("set-31-left-primary").assertContentDescriptionEquals(
             "Série 1, lado esquerdo, 10 repetições de 8 a 12, 15 quilogramas, confirmado")
         compose.onNodeWithTag("set-31-right-primary").assertContentDescriptionEquals(

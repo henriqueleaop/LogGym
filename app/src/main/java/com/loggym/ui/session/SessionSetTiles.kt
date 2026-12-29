@@ -15,7 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -27,6 +27,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -58,14 +60,13 @@ internal data class SetTarget(val set: SessionSet, val side: SetSide? = null)
  * S18: no unilateral cada série é uma coluna com dois blocos, esquerdo em cima e direito embaixo, cada um
  * com ação, carga e confirmação próprias. Conclusão e escrita continuam no ViewModel.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>, busy: Boolean,
     onPrimary: (SetTarget) -> Unit, onEdit: (SetTarget) -> Unit,
     onRemove: (SessionSet) -> Unit, onAdd: () -> Unit, counting: SetTarget? = null) {
     val nextId = exercise.sets.firstOrNull { !it.isCompleted }?.id
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(if (exercise.isUnilateral) LogGymSpacing.medium else LogGymSpacing.small)) {
+    val addLabel = stringResource(R.string.ui_adicionar_serie)
+    TilesFlow(if (exercise.isUnilateral) LogGymSpacing.medium else LogGymSpacing.small, tiles = {
         exercise.sets.forEachIndexed { position, set ->
             val entry = entries[set.id] ?: SetEntry.from(set)
             val locked = busy
@@ -74,26 +75,23 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
             else SetTile(exercise, set, position + 1, entry, set.id == nextId, locked,
                 { onPrimary(SetTarget(set)) }, { onEdit(SetTarget(set)) }, { onRemove(set) })
         }
-        val addLabel = stringResource(R.string.ui_adicionar_serie)
-        Column(verticalArrangement = Arrangement.spacedBy(ColumnGap)) {
-            // Mesma linha do rótulo "Série N", para o botão começar junto dos blocos.
-            if (exercise.isUnilateral) Text("", style = MaterialTheme.typography.labelMedium, modifier = Modifier.clearAndSetSemantics {})
-            Box(Modifier.width(IntrinsicSize.Max).widthIn(min = TileWidth)) {
-                // Bloco invisível: dá ao botão o tamanho dos blocos em qualquer tamanho de fonte.
-                Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
-                    TileBody(top = tileText("0", exercise.target.tileGoal()), bottom = stringResource(R.string.set_tile_weight, "0"),
-                        completed = false, current = false, busy = true, primaryLabel = "", editLabel = "", description = "", state = null,
-                        badge = if (exercise.isUnilateral) "" else null, tag = "add-size", onPrimary = {}, onEdit = {})
-                }
-                OutlinedCard(onClick = onAdd, enabled = !busy, shape = TileShape,
-                    modifier = Modifier.matchParentSize().testTag("exercise-add-${exercise.id}").semantics { contentDescription = addLabel }) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
+    }, label = {
+        // Mesma linha do rótulo "Série N", para o botão começar junto dos blocos.
+        if (exercise.isUnilateral) Text("", style = MaterialTheme.typography.labelMedium)
+    }, block = {
+        Box(Modifier.width(IntrinsicSize.Max).widthIn(min = TileWidth).clearAndSetSemantics {}) {
+            TileBody(top = tileText("0", exercise.target.tileGoal()), bottom = stringResource(R.string.set_tile_weight, "0"),
+                completed = false, current = false, busy = true, primaryLabel = "", editLabel = "", description = "", state = null,
+                badge = if (exercise.isUnilateral) "" else null, tag = "add-size", onPrimary = {}, onEdit = {})
+        }
+    }, add = {
+        OutlinedCard(onClick = onAdd, enabled = !busy, shape = TileShape,
+            modifier = Modifier.testTag("exercise-add-${exercise.id}").semantics { contentDescription = addLabel }) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
             }
         }
-    }
+    })
     // Avisos continuam textuais, fora dos blocos, para não depender só de cor.
     exercise.sets.forEachIndexed { position, set ->
         val entry = entries[set.id] ?: SetEntry.from(set)
@@ -108,6 +106,36 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
             modifier = Modifier.padding(top = LogGymSpacing.extraSmall))
     }
 }
+
+/**
+ * Séries lado a lado, quebrando a linha quando não cabem. [label] e [block] só são medidos: dão ao botão [add] a posição e o tamanho
+ * de um bloco em qualquer fonte. UX-FB-52: sem espaço ao lado da última série, ele vira uma faixa baixa na largura toda, em vez de
+ * um bloco inteiro sozinho na linha.
+ */
+@Composable
+private fun TilesFlow(rowGap: Dp, tiles: @Composable () -> Unit, label: @Composable () -> Unit, block: @Composable () -> Unit, add: @Composable () -> Unit) =
+    Layout(listOf(tiles, label, block, add), Modifier.fillMaxWidth()) { (tileItems, labelItems, blockItems, addItems), constraints ->
+        val width = constraints.maxWidth
+        val loose = Constraints(maxWidth = width)
+        val gap = LogGymSpacing.small.roundToPx()
+        val lineGap = rowGap.roundToPx()
+        var x = 0; var y = 0; var lineHeight = 0
+        val placed = tileItems.map { item ->
+            val tile = item.measure(loose)
+            if (x > 0 && x + tile.width > width) { y += lineHeight + lineGap; x = 0; lineHeight = 0 }
+            Triple(tile, x, y).also { x += tile.width + gap; lineHeight = maxOf(lineHeight, tile.height) }
+        }
+        val size = blockItems.single().measure(loose)
+        val top = labelItems.firstOrNull()?.measure(loose)?.let { it.height + ColumnGap.roundToPx() } ?: 0
+        val fits = placed.isEmpty() || x + size.width <= width
+        if (!fits) { y += lineHeight + lineGap; x = 0; lineHeight = 0 }
+        val button = addItems.single().measure(if (fits) Constraints.fixed(size.width, size.height) else Constraints.fixed(width, LogGymSpacing.touchTarget.roundToPx()))
+        val buttonY = if (fits) y + top else y
+        layout(width, maxOf(y + lineHeight, buttonY + button.height)) {
+            placed.forEach { (tile, tileX, tileY) -> tile.placeRelative(tileX, tileY) }
+            button.placeRelative(x, buttonY)
+        }
+    }
 
 /** S18: uma série unilateral. O par continua sendo uma única série, também para o leitor de tela. */
 @Composable
