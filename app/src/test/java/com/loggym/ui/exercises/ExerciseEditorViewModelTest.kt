@@ -11,6 +11,9 @@ import com.loggym.data.repository.ExerciseRepositoryImpl
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.TraitKind
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.VariationTraits
 import com.loggym.domain.repository.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -277,6 +280,31 @@ class ExerciseEditorViewModelTest {
         val saved = db.exerciseDao().getById(vm.savedId.awaitFirst { it != null }!!)!!
         assertEquals("cotovelo parado", saved.userNote)
         assertEquals(listOf("Do meu jeito", "rosca_de_biceps", null, "Com pausa", true), listOf(saved.name, saved.baseKey, saved.variationKey, saved.variationName, saved.inLibrary))
+    }
+
+    /** UX-FB-59: numa variação nova o cotovelo muda a sugestão; numa existente, completar os dados não reescreve a participação. */
+    @Test
+    fun `cotovelo e um braco ajustam a variacao nova e nao a existente`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val vm = ExerciseEditorViewModel(SavedStateHandle(mapOf("baseKey" to "remada")), repository)
+        vm.load.awaitFirst { it == EditorLoad.READY }
+        val low = vm.library.awaitFirst { it.bases.isNotEmpty() }.base("remada")!!.types.first { it.key == "baixa" }
+        val triangle = VariationTraits.of(VariationTrait.TRIANGLE)
+        vm.update { it.copy(type = low, equipment = Equipment.CABLE, isUnilateral = false, traits = triangle) }
+        vm.update { it.withExecution(com.loggym.domain.logic.Execution.UNILATERAL) }
+        assertTrue(vm.editor.value.isUnilateral); assertTrue(vm.editor.value.traits.isEmpty)
+        vm.update { it.copy(traits = VariationTraits.of(VariationTrait.SINGLE_HANDLE, VariationTrait.ELBOW_FLARED)) }
+        assertEquals(MuscleGroup.UPPER_BACK to "0,5", vm.editor.value.let { it.primaryGroup to it.factors[MuscleGroup.LATS] })
+        assertEquals("Remada baixa unilateral com cotovelo aberto com manopla individual na polia", vm.editor.value.name)
+        vm.save()
+        val id = vm.savedId.awaitFirst { it != null }!!; val saved = db.exerciseDao().getById(id)!!
+        val edit = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to id)), repository)
+        edit.load.awaitFirst { it == EditorLoad.READY }; edit.library.awaitFirst { it.bases.isNotEmpty() }
+        edit.update { it.copy(traits = it.traits.with(TraitKind.ELBOW, VariationTrait.ELBOW_TUCKED)) }
+        edit.save(); edit.savedId.awaitFirst { it != null }
+        assertEquals(saved.muscles, db.exerciseDao().getById(id)!!.muscles)
+        assertEquals("elbow=tucked,handle=single", db.exerciseDao().getById(id)!!.traits.encode())
+        assertEquals(triangle, vm.editor.value.copy(editingId = 1, isUnilateral = false, traits = triangle).withExecution(com.loggym.domain.logic.Execution.UNILATERAL).traits)
     }
 
     @Test

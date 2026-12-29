@@ -76,20 +76,27 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
 
     /** Características que o tipo não diz e que existem neste equipamento. As já informadas aparecem sempre. */
     fun traitKinds(form: VariationForm): List<TraitKind> = TraitKind.entries.filter { kind ->
-        form.traits[kind] != null || kind.fits(form.equipment) && kind !in base.typeInfo[form.type.id]?.impliedKinds.orEmpty()
+        form.traits[kind] != null || kind.fits(form.equipment) && kind !in base.typeInfo[form.type.id]?.impliedKinds.orEmpty() && when (kind) {
+            TraitKind.WIDTH -> !form.execution.isUnilateral
+            TraitKind.ELBOW -> base.isCustom || kind in base.traitKinds
+            else -> true
+        }
     }
 
     /** Parte de [traitKinds] que fica à vista; o resto é "Mais características". */
     fun mainTraitKinds(form: VariationForm): List<TraitKind> = traitKinds(form).filter { it in base.traitKinds || form.traits[it] != null }
 
-    /** Sem as opções que são outro tipo do mesmo exercício. */
+    /** Sem as opções que são outro tipo do mesmo exercício nem, num braço só, as que pedem as duas mãos. */
     fun traitOptions(form: VariationForm, kind: TraitKind): List<VariationTrait> =
-        kind.options.filter { it in form.traits || it !in base.typeInfo[form.type.id]?.otherTypes.orEmpty() }
+        kind.options.filter { it in form.traits || it !in base.typeInfo[form.type.id]?.otherTypes.orEmpty() && !(it.isTwoHanded && form.execution.isUnilateral) }
 
     /** Trocar de movimento mantém o mesmo apoio quando ele existe nele. */
     fun withMovement(form: VariationForm, movement: Movement): VariationForm = detailOf(form.type)?.name.let { current ->
         withType(form, movement.types.firstOrNull { current != null && detailOf(it)?.name == current } ?: movement.types.first())
     }
+
+    fun withExecution(form: VariationForm, execution: Execution): VariationForm =
+        form.copy(execution = execution, traits = if (execution.isUnilateral && !form.execution.isUnilateral) form.traits.forOneArm() else form.traits)
 
     /** Trocar só o apoio não mexe no equipamento nem na execução. */
     fun withDetail(form: VariationForm, type: VariationType): VariationForm = form.copy(type = type)
@@ -163,8 +170,13 @@ class VariationOptions(val base: ExerciseBase, val own: List<Exercise>) {
             .ifEmpty { all.filter { it.form.equipment?.family == form.equipment?.family } }.ifEmpty { all }.maxByOrNull { it.form.traits.likeness(form.traits) } }
         return ResolvedVariation(form, existing, catalog,
             trackingType = existing?.trackingType ?: catalog?.trackingType ?: like?.trackingType ?: TrackingType.WEIGHT_REPS,
-            muscles = existing?.muscles ?: catalog?.muscles ?: like?.muscles ?: MuscleParticipations.NONE,
+            muscles = existing?.muscles ?: catalog?.muscles ?: like?.let { suggested(it, form) } ?: MuscleParticipations.NONE,
             description = existing?.description ?: catalog?.description)
+    }
+
+    /** A da mais parecida. Numa remada, o caminho do cotovelo diz mais que as outras semelhanças. */
+    private fun suggested(like: Known, form: VariationForm): MuscleParticipations = form.traits[TraitKind.ELBOW].let { elbow ->
+        if (elbow == null || base.key != RowMuscles.BASE_KEY || like.form.traits[TraitKind.ELBOW] == elbow) like.muscles else RowMuscles.suggested(like.muscles, elbow)
     }
 
     private fun ofMovement(type: VariationType): List<Known> = movementOf(type).let { movement -> known.filter { it.form.type in movement } }

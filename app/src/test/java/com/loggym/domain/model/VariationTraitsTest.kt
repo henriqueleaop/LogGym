@@ -19,7 +19,8 @@ class VariationTraitsTest {
     /** Estão no banco e nos backups: mudar uma delas perderia a característica de quem já informou. */
     @Test fun `chaves publicadas nao mudam`() {
         assertEquals("width=narrow width=medium width=wide grip=pronated grip=semi_pronated grip=neutral grip=semi_supinated grip=supinated handle=straight_bar handle=v_bar " +
-            "handle=rope handle=triangle handle=ring position=standing position=seated position=lying position=inclined position=chest_supported feet=centered feet=high " +
+            "handle=rope handle=triangle handle=ring handle=single handle=swivel handle=strap elbow=tucked elbow=mid elbow=flared position=standing position=seated position=lying " +
+            "trunk=upright position=inclined trunk=horizontal support=none position=chest_supported support=back support=hand feet=centered feet=high " +
             "feet=low feet=close stance=hip stance=shoulder feet=wide pulley=high pulley=mid pulley=low", VariationTrait.entries.joinToString(" ") { it.code })
     }
 
@@ -34,6 +35,31 @@ class VariationTraitsTest {
         listOf("feet=low,feet=high", "feet=close,feet=wide", "feet=wide,feet=low", "stance=wide", "stance=close").forEach { assertNull(it, VariationTraits.parse(it)) }
         assertEquals(listOf("centered", "high", "low"), TraitKind.FEET.options.map { it.key })
         assertEquals(listOf("close", "hip", "shoulder", "wide"), TraitKind.STANCE.options.map { it.key })
+    }
+
+    /** UX-FB-59: sentado, inclinado e com o peito apoiado ao mesmo tempo; o que já estava gravado muda só de característica. */
+    @Test fun `posicao, inclinacao e apoio sao independentes`() {
+        val all = VariationTraits.of(VariationTrait.SEATED, VariationTrait.INCLINED, VariationTrait.CHEST_SUPPORTED)
+        assertEquals("position=chest_supported,position=inclined,position=seated", all.encode()); assertEquals(all, VariationTraits.parse(all.encode()))
+        assertEquals(listOf(VariationTrait.SEATED, VariationTrait.INCLINED, VariationTrait.CHEST_SUPPORTED), listOf(TraitKind.POSITION, TraitKind.TRUNK, TraitKind.SUPPORT).map { all[it] })
+        val published = VariationTraits.decode("position=chest_supported")
+        assertEquals(VariationTrait.CHEST_SUPPORTED, published[TraitKind.SUPPORT])
+        assertNull("A posição não é suposta", published[TraitKind.POSITION]); assertNull(published[TraitKind.TRUNK])
+        assertEquals(VariationTrait.INCLINED, VariationTraits.decode("position=inclined")[TraitKind.TRUNK])
+        assertNotEquals("Sem apoio é uma resposta", VariationTraits.NONE, VariationTraits.of(VariationTrait.UNSUPPORTED))
+        listOf("position=lying,position=seated", "position=chest_supported,support=back", "position=inclined,trunk=upright", "support=chest", "trunk=inclined").forEach { assertNull(it, VariationTraits.parse(it)) }
+        assertEquals(listOf("standing", "seated", "lying"), TraitKind.POSITION.options.map { it.key })
+        assertEquals(listOf("none", "chest", "back", "hand"), TraitKind.SUPPORT.options.map { it.key })
+    }
+
+    /** UX-FB-59: a mão não diz por onde o cotovelo passa. */
+    @Test fun `pegada e cotovelo sao independentes e um braco dispensa o que e das duas maos`() {
+        val row = VariationTraits.of(VariationTrait.WIDE, VariationTrait.PRONATED, VariationTrait.ELBOW_TUCKED)
+        assertEquals(VariationTrait.ELBOW_TUCKED, row[TraitKind.ELBOW]); assertEquals(row, VariationTraits.parse("elbow=tucked,grip=pronated,width=wide"))
+        assertNull(VariationTraits.of(VariationTrait.NARROW, VariationTrait.NEUTRAL)[TraitKind.ELBOW])
+        assertEquals("elbow=tucked,grip=pronated", row.forOneArm().encode())
+        listOf(VariationTrait.TRIANGLE, VariationTrait.V_BAR, VariationTrait.STRAIGHT_BAR).forEach { assertTrue(it.name, VariationTraits.of(it).forOneArm().isEmpty) }
+        listOf(VariationTrait.SINGLE_HANDLE, VariationTrait.ROPE, VariationTrait.RING).forEach { assertEquals(VariationTraits.of(it), VariationTraits.of(it).forOneArm()) }
     }
 
     @Test fun `uma por tipo, nulo volta a nao informado e o equipamento limita`() {
@@ -60,5 +86,8 @@ class VariationTraitsTest {
         assertEquals("Leg press 45° com pés altos na máquina", VariationNames.suggest("Leg press", draft("45°", Equipment.MACHINE, VariationTrait.FEET_HIGH)))
         assertEquals("Leg press 45° com pés baixos e afastados na máquina", VariationNames.suggest("Leg press", draft("45°", Equipment.MACHINE, VariationTrait.FEET_APART, VariationTrait.FEET_LOW)))
         assertEquals("Leg press 45° com pés na largura dos ombros na máquina", VariationNames.suggest("Leg press", draft("45°", Equipment.MACHINE, VariationTrait.STANCE_SHOULDER)))
+        assertEquals("Remada baixa com pegada neutra com cotovelo rente ao corpo com manopla individual na polia",
+            VariationNames.suggest("Remada", draft("Baixa", Equipment.CABLE, VariationTrait.NEUTRAL, VariationTrait.ELBOW_TUCKED, VariationTrait.SINGLE_HANDLE)))
+        assertEquals("Remada alta sentada inclinada com peito apoiado", VariationNames.suggest("Remada", draft("Alta", null, VariationTrait.CHEST_SUPPORTED, VariationTrait.INCLINED, VariationTrait.SEATED)))
     }
 }

@@ -48,7 +48,8 @@ internal fun TraitRows(traits: VariationTraits, kinds: List<TraitKind>, main: Li
     val none = stringResource(R.string.trait_none)
     (if (all) kinds else main).forEach { kind ->
         FormDropdownRow(stringResource(kind.labelRes()), listOf<Pair<VariationTrait?, String>>(null to none) + optionsOf(kind).map { it to stringResource(it.labelRes()) },
-            traits[kind], enabled = true, "$tag-trait-${kind.key}", { "variation-trait-${it?.code ?: "none"}" }) { onChange(traits.with(kind, it)) }
+            traits[kind], enabled = true, "$tag-trait-${kind.key}", { "variation-trait-${it?.code ?: "none"}" },
+            help = if (kind == TraitKind.ELBOW) stringResource(R.string.trait_elbow_hint) else null) { onChange(traits.with(kind, it)) }
     }
     if (!all && kinds.size > main.size) FormActionRow(stringResource(R.string.trait_more), enabled = true, { all = true }, Modifier.testTag("$tag-traits-more"), icon = Icons.Filled.Add)
 }

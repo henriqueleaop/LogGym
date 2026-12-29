@@ -194,15 +194,71 @@ class ExercisePickerTest {
         assertEquals(listOf(1L, 2L), listOf(existing(VariationTrait.PRONATED, VariationTrait.WIDE), existing(VariationTrait.WIDE, VariationTrait.SEMI_PRONATED)))
         assertNull(existing(VariationTrait.WIDE)); assertNull("Não informado não é pronada", existing())
         assertEquals("remada_cavalinho_com_apoio_de_peito", options.resolve(plain).catalog!!.nativeKey)
-        // As que combinam com o exercício ficam à vista; a posição o tipo já diz, e pegador só existe em polia e máquina.
-        assertEquals(listOf(TraitKind.WIDTH, TraitKind.GRIP, TraitKind.HANDLE), options.mainTraitKinds(plain))
-        assertEquals(listOf(TraitKind.FEET, TraitKind.STANCE), options.traitKinds(plain) - options.mainTraitKinds(plain).toSet())
+        // As que combinam com o exercício ficam à vista; o apoio o tipo já diz, e pegador só existe em polia e máquina.
+        assertEquals(listOf(TraitKind.WIDTH, TraitKind.GRIP, TraitKind.HANDLE, TraitKind.ELBOW), options.mainTraitKinds(plain))
+        assertEquals(listOf(TraitKind.POSITION, TraitKind.FEET, TraitKind.STANCE), options.traitKinds(plain) - options.mainTraitKinds(plain).toSet())
         assertFalse(TraitKind.HANDLE in options.traitKinds(plain.copy(equipment = Equipment.BARBELL)))
         assertTrue(TraitKind.PULLEY in options.traitKinds(plain.copy(equipment = Equipment.CABLE)))
         // Uma rosca direta com pegada neutra seria a martelo.
         val curls = VariationOptions(curl, emptyList())
         val direct = VariationForm(curl.types.first { it.key == "direta" }, Equipment.CABLE, Execution.BILATERAL)
         assertEquals(listOf(VariationTrait.SEMI_PRONATED, VariationTrait.SEMI_SUPINATED, VariationTrait.SUPINATED), curls.traitOptions(direct, TraitKind.GRIP))
+    }
+
+    private val rows = VariationOptions(NativeExercises.basesByKey.getValue("remada"), emptyList())
+    private fun row(key: String, equipment: Equipment, execution: Execution = Execution.BILATERAL, vararg traits: VariationTrait) =
+        VariationForm(rows.types.first { it.key == key }, equipment, execution, VariationTraits.of(*traits))
+    private fun back(form: VariationForm) = rows.resolve(form).muscles.let { m -> listOf(MuscleGroup.LATS, MuscleGroup.UPPER_BACK, MuscleGroup.TRAPS_MID_LOWER).map { m.factors[it] } }
+
+    /** UX-FB-59: o caso central da revisão. */
+    @Test fun `remada unilateral na polia aceita manopla, pegada neutra e cotovelo rente e nao oferece triangulo`() {
+        val plain = row("baixa", Equipment.CABLE, Execution.UNILATERAL)
+        assertEquals("remada_baixa_unilateral_na_polia", rows.resolve(plain).catalog!!.nativeKey)
+        assertEquals(listOf(TraitKind.GRIP, TraitKind.HANDLE, TraitKind.ELBOW, TraitKind.SUPPORT), rows.mainTraitKinds(plain))
+        assertFalse("Não há abertura com uma mão", TraitKind.WIDTH in rows.traitKinds(plain))
+        val handles = rows.traitOptions(plain, TraitKind.HANDLE)
+        assertTrue(VariationTrait.SINGLE_HANDLE in handles); assertFalse(VariationTrait.TRIANGLE in handles); assertFalse(VariationTrait.V_BAR in handles)
+        assertTrue(VariationTrait.TRIANGLE in rows.traitOptions(plain.copy(execution = Execution.BILATERAL), TraitKind.HANDLE))
+        // Quem já informou continua vendo o que informou.
+        assertTrue(VariationTrait.TRIANGLE in rows.traitOptions(plain.copy(traits = VariationTraits.of(VariationTrait.TRIANGLE)), TraitKind.HANDLE))
+        val central = rows.resolve(row("baixa", Equipment.CABLE, Execution.UNILATERAL, VariationTrait.NEUTRAL, VariationTrait.SINGLE_HANDLE, VariationTrait.ELBOW_TUCKED, VariationTrait.SEATED, VariationTrait.CHEST_SUPPORTED))
+        assertNull(central.catalog); assertEquals(MuscleGroup.LATS, central.muscles.primary)
+        assertEquals(mapOf(MuscleGroup.LATS to 100, MuscleGroup.UPPER_BACK to 50, MuscleGroup.TRAPS_MID_LOWER to 50, MuscleGroup.REAR_DELTS to 50, MuscleGroup.BICEPS to 50), central.muscles.factors)
+        // Passar para um braço larga o triângulo e a abertura e mantém o resto.
+        assertEquals(VariationTraits.of(VariationTrait.NEUTRAL), rows.withExecution(row("baixa", Equipment.CABLE, Execution.BILATERAL, VariationTrait.TRIANGLE, VariationTrait.NARROW, VariationTrait.NEUTRAL), Execution.UNILATERAL).traits)
+    }
+
+    /** UX-FB-59: quem muda a sugestão é o cotovelo informado, com os perfis que o catálogo já tem. A pegada não muda nada. */
+    @Test fun `o cotovelo informado muda a participacao sugerida das remadas e a pegada nao`() {
+        val expected = mapOf(VariationTrait.ELBOW_TUCKED to listOf(100, 50, 50), VariationTrait.ELBOW_MID to listOf(100, 100, 50), VariationTrait.ELBOW_FLARED to listOf(50, 100, 100))
+        rows.base.common.forEach { variation -> expected.forEach { (elbow, factors) ->
+            val form = VariationOptions.formOf(variation); val told = form.copy(traits = form.traits.with(TraitKind.ELBOW, elbow))
+            assertEquals("${variation.name} $elbow", factors, back(told))
+            assertEquals(variation.name, variation.muscles.factors[MuscleGroup.LOWER_BACK], rows.resolve(told).muscles.factors[MuscleGroup.LOWER_BACK])
+            assertEquals("Sem informar, nada muda", variation.muscles, rows.resolve(form).muscles)
+        } }
+        fun catalog(key: String) = NativeExercises.byKey.getValue(key).muscles
+        listOf("remada_baixa" to VariationTrait.ELBOW_TUCKED, "remada_sentada_na_maquina" to VariationTrait.ELBOW_MID, "remada_cavalinho_com_apoio_de_peito" to VariationTrait.ELBOW_FLARED, "remada_curvada" to VariationTrait.ELBOW_MID)
+            .forEach { (key, elbow) -> assertEquals(key, catalog(key), com.loggym.domain.logic.RowMuscles.suggested(catalog(key), elbow)) }
+        // Neutra e fechada não obriga a rente; pronada pode ser rente.
+        listOf(arrayOf(VariationTrait.NEUTRAL, VariationTrait.NARROW), arrayOf(VariationTrait.PRONATED)).forEach { hand ->
+            expected.forEach { (elbow, factors) -> assertEquals(factors, back(row("baixa", Equipment.CABLE, Execution.BILATERAL, *hand, elbow))) } }
+        // Só as remadas perguntam.
+        NativeExercises.bases.filter { it.key != "remada" && !it.isRetired }.forEach { base -> VariationOptions(base, emptyList()).let { options ->
+            base.common.forEach { assertFalse(base.key, TraitKind.ELBOW in options.traitKinds(VariationOptions.formOf(it))) } } }
+        // A participação ajustada numa variação com o mesmo cotovelo vale para a parecida.
+        val mine = MuscleParticipations(mapOf(MuscleGroup.LATS to 100, MuscleGroup.BICEPS to 25), MuscleGroup.LATS)
+        val form = row("baixa", Equipment.CABLE, Execution.BILATERAL, VariationTrait.ELBOW_TUCKED)
+        val own = Exercise(1, "Minha", mine, null, null, true, equipment = Equipment.CABLE, baseKey = "remada", type = form.type, traits = form.traits)
+        assertEquals(mine, VariationOptions(rows.base, listOf(own)).resolve(form.copy(traits = form.traits.with(TraitKind.GRIP, VariationTrait.NEUTRAL))).muscles)
+    }
+
+    /** UX-FB-59: o tipo só esconde o que ele mesmo diz. */
+    @Test fun `apoio e perguntado onde o tipo nao o diz`() {
+        fun kinds(key: String) = rows.traitKinds(row(key, Equipment.MACHINE)).filter { it in setOf(TraitKind.POSITION, TraitKind.TRUNK, TraitKind.SUPPORT) }
+        assertEquals(listOf(TraitKind.TRUNK, TraitKind.SUPPORT), kinds("sentada")); assertEquals(listOf(TraitKind.TRUNK, TraitKind.SUPPORT), kinds("baixa"))
+        assertEquals(listOf(TraitKind.POSITION), kinds("cavalinho_com_apoio")); assertEquals(emptyList<TraitKind>(), kinds("curvada"))
+        assertFalse("Com o peito apoiado é outro tipo", VariationTrait.CHEST_SUPPORTED in rows.traitOptions(row("cavalinho", Equipment.MACHINE), TraitKind.SUPPORT))
     }
 
     /** UX-FB-58. */

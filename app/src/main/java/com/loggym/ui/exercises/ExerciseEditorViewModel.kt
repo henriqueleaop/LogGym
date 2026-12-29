@@ -64,6 +64,10 @@ data class ExerciseEditorState(
     val execution: Execution get() = Execution.of(isUnilateral, isAlternating)
     fun form(options: VariationOptions?) = VariationForm(newType?.let { text -> options?.typeNamed(text) ?: VariationType(null, text) } ?: type, equipment, execution, traits)
 
+    /** Numa variação existente, muda só o que a pessoa tocou. */
+    fun withExecution(next: Execution): ExerciseEditorState = copy(isUnilateral = next.isUnilateral, isAlternating = next.isAlternating,
+        traits = if (editingId == null && next.isUnilateral && !isUnilateral) traits.forOneArm() else traits)
+
     /** Passa para outro pai. Uma variação nova assume a combinação sugerida; uma existente só muda de lugar. */
     fun withBase(options: VariationOptions?, suggested: VariationForm? = null): ExerciseEditorState = when {
         options == null -> copy(baseKey = null, type = VariationType.SINGLE, newType = null)

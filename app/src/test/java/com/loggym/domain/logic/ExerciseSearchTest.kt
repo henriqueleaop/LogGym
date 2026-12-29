@@ -122,6 +122,21 @@ class ExerciseSearchTest {
         assertEquals(listOf(3L), ExerciseSearch.search(all, "leg press baixo junto").map { it.id })
     }
 
+    /** UX-FB-59: a manopla e o triângulo são pegadores diferentes. */
+    @Test
+    fun `manopla, cotovelo e apoio sao encontrados`() {
+        fun mine(id: Long, vararg traits: com.loggym.domain.model.VariationTrait) = Exercise(id, "Remada $id", MuscleParticipations.NONE, null, null, true, isUnilateral = true,
+            equipment = Equipment.CABLE, traits = com.loggym.domain.model.VariationTraits.of(*traits))
+        val all = listOf(mine(1, com.loggym.domain.model.VariationTrait.SINGLE_HANDLE, com.loggym.domain.model.VariationTrait.ELBOW_TUCKED), mine(2, com.loggym.domain.model.VariationTrait.TRIANGLE, com.loggym.domain.model.VariationTrait.ELBOW_FLARED),
+            mine(3, com.loggym.domain.model.VariationTrait.SWIVEL_HANDLE, com.loggym.domain.model.VariationTrait.CHEST_SUPPORTED), mine(4, com.loggym.domain.model.VariationTrait.UNSUPPORTED))
+        fun ids(query: String) = ExerciseSearch.search(all, "remada $query").map { it.id }
+        listOf("manopla", "estribo", "D handle", "d-handle").forEach { assertEquals(it, listOf(1L, 3L, 4L), ids(it)) }
+        assertEquals(listOf(listOf(2L), listOf(1L), listOf(2L), listOf(3L)), listOf("triângulo", "rente", "aberta", "apoiada").map(::ids))
+        // Na biblioteca, a de um braço na polia aparece; a de triângulo, não.
+        find("remada estribo").let { found -> assertTrue("Remada baixa unilateral na polia" in found); assertFalse(NativeExercises.byKey.getValue("remada_baixa").name in found) }
+        assertFalse("Não polui quem digita puxada", "Remada baixa unilateral na polia" in find("puxad"))
+    }
+
     private fun bases(query: String, own: List<Exercise> = emptyList(), extra: List<ExerciseBase> = emptyList()) =
         ExerciseSearch.bases(NativeExercises.bases + extra, own, query)
 

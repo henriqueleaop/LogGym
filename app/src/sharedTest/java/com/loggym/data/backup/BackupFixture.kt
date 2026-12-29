@@ -106,6 +106,7 @@ private fun publishedNative(line: String, catalogVersion: Int): String? {
         ("muscle_groups" to JsonPrimitive(factors(then))).takeIf { data["muscle_groups"]?.jsonPrimitive?.content == factors(now) },
         ("primary_group" to JsonPrimitive(then.primaryGroup.key)).takeIf { data["primary_group"]?.jsonPrimitive?.contentOrNull == now.primaryGroup.key },
         ("equipment" to (then.equipment?.key?.let(::JsonPrimitive) ?: JsonNull)).takeIf { "equipment" in data && data["equipment"]?.jsonPrimitive?.contentOrNull == now.equipment?.key },
+        ("traits" to JsonPrimitive(then.traits.encode())).takeIf { data["traits"]?.jsonPrimitive?.content == now.traits.encode() },
         ("base_key" to JsonPrimitive(then.catalog.parentKey)).takeIf { data["base_key"]?.jsonPrimitive?.content == now.catalog.parentKey },
         ("variation_key" to JsonPrimitive(then.catalog.type.key)).takeIf { data["base_key"] != null && data["variation_key"]?.jsonPrimitive?.contentOrNull == now.catalog.type.key },
     )

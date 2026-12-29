@@ -431,6 +431,25 @@ class BackupEngineTest {
         assertEquals(VariationTraits.of(VariationTrait.FEET_LOW, VariationTrait.FEET_APART), db.exerciseDao().getById(both)!!.toDomain().traits)
     }
 
+    /** UX-FB-59: um arquivo do catálogo v11 traz a remada de um braço com triângulo e o apoio como posição; entra sem perder nada. */
+    @Test fun bodySupportElbowAndHandleSurviveTheBackup() = runBlocking {
+        fixture()
+        val type = NativeExercises.byKey.getValue("remada_baixa").catalog.type
+        suspend fun row(name: String, vararg traits: VariationTrait) = (exercises.createCustom(ExerciseDraft(name, MuscleParticipations.of(MuscleGroup.LATS),
+            equipment = Equipment.CABLE, isUnilateral = true, baseKey = "remada", type = type, traits = VariationTraits.of(*traits))) as SaveExerciseResult.Saved).exerciseId
+        val native = db.withTransaction { com.loggym.data.repository.VariationStore(db).native("remada_baixa_unilateral_na_polia", inLibrary = true) }.id
+        val supported = row("Remada apoiada", VariationTrait.CHEST_SUPPORTED)
+        val before = db.exerciseDao().getAll(); val old = exported(BackupMode.FULL)
+        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(11)))) }) }
+        engine.file(old, "import").readText().let { assertTrue("\"traits\":\"handle=triangle\"" in it); assertTrue("\"traits\":\"position=chest_supported\"" in it) }
+        val all = arrayOf(VariationTrait.NEUTRAL, VariationTrait.SINGLE_HANDLE, VariationTrait.ELBOW_TUCKED, VariationTrait.SEATED, VariationTrait.INCLINED, VariationTrait.CHEST_SUPPORTED)
+        val complete = row("Remada completa", *all); val new = exported(BackupMode.FULL)
+        assertTrue(engine.restore(old)); assertEquals(before, db.exerciseDao().getAll())
+        assertTrue(db.exerciseDao().getById(native)!!.traits.isEmpty)
+        assertEquals(VariationTrait.CHEST_SUPPORTED, db.exerciseDao().getById(supported)!!.toDomain().traits[TraitKind.SUPPORT])
+        assertTrue(engine.restore(new)); assertEquals(VariationTraits.of(*all), db.exerciseDao().getById(complete)!!.toDomain().traits)
+    }
+
     private fun olderCatalogReceivesTheReviewedMuscles(version: Int, key: String = "levantamento_terra") = runBlocking {
         fixture()
         val native = NativeExercises.byKey.getValue(key); val old = native.asOf(version).muscles

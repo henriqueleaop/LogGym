@@ -216,10 +216,12 @@ internal object BackupData {
                 // outro exercício também pode: a sincronização espera ele ficar livre.
                 val edited=Converters.decodeOverrides(c.text("overrides"))
                 val factors=Converters.decodeFactors(c.text("muscle_groups"))
+                // Sem características no arquivo, a conversão já usou as do catálogo vigente.
+                val traits=(if (header.version < BackupFormat.TRAITS_SINCE) NativeExercises.byKey.getValue(native.key) else native).traits
                 require(c.text("tracking_type")==native.trackingType.key &&
                     (NativeField.NAME in edited || c.text("name")==native.name || ExerciseNames.comparisonKey(native.name) in exerciseNames) &&
                     (NativeField.DESCRIPTION in edited || c.optionalText("description")==native.description) &&
-                    (NativeField.TRAITS in edited || c.text("traits")==native.traits.encode()) &&
+                    (NativeField.TRAITS in edited || c.text("traits")==traits.encode()) &&
                     (NativeField.MUSCLES in edited || if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) factors.keys==native.muscleGroups
                         else factors==native.muscles.factors && c.optionalText("primary_group")==native.primaryGroup.key)) { "Exercício nativo diferente do catálogo" }
             } else require(c.optionalText("native_key")==null)

@@ -53,6 +53,8 @@ data class NativeExercise(
     val beforeReview: Classification? = null,
     /** UX-FB-56: participação da v11, antes de separar braquial, braquiorradial, manguito rotador e abdutores. */
     val beforeSplit: Classification? = null,
+    /** UX-FB-59: características das v9 a v11, quando um exercício de um braço trazia o pegador de duas mãos do bilateral. */
+    val traitsBeforeHandles: VariationTraits? = null,
 ) {
     data class Classification(val muscleGroups: Set<MuscleGroup>, val fullGroups: Set<MuscleGroup>)
     data class Published(val name: String, val muscleGroups: Set<MuscleGroup>)
@@ -71,7 +73,8 @@ data class NativeExercise(
             else -> beforeEvidence ?: beforeReview ?: beforeSplit
         }
         val classified = if (earlier == null) this else copy(muscleGroups = earlier.muscleGroups, fullGroups = earlier.fullGroups)
-        val grouped = if (version >= PARTS_SINCE || beforeParts == null) classified else classified.copy(muscleGroups = beforeParts, fullGroups = emptySet())
+        val handled = if (version >= SPLIT_SINCE || traitsBeforeHandles == null) classified else classified.copy(traits = traitsBeforeHandles)
+        val grouped = if (version >= PARTS_SINCE || beforeParts == null) handled else handled.copy(muscleGroups = beforeParts, fullGroups = emptySet())
         val named = if (version >= RENAMED_SINCE || published == null) grouped
             else grouped.copy(name = published.name, muscleGroups = published.muscleGroups, fullGroups = emptySet())
         val varied = if (version >= BASES_SINCE || beforeBases == null) named else named.copy(equipment = beforeBases.equipment,
@@ -123,6 +126,7 @@ object NativeExercises {
      * UX-FB-50: a v10 revê a participação muscular por evidência; nada mais muda.
      * UX-FB-50: a v11 corrige a v10 (remadas pela abertura dos cotovelos, reto femoral, terra e roscas); a v10 chegou a ser instalada.
      * UX-FB-56: a v12 separa braquial, braquiorradial, tibial e manguito rotador, e a abdução deixa de contar em dois grupos.
+     * UX-FB-59: na mesma v12, ainda não publicada, dois exercícios de um braço deixam de trazer um pegador de duas mãos.
      */
     const val CATALOG_VERSION = 12
 
@@ -164,7 +168,7 @@ object NativeExercises {
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
     val all: List<NativeExercise> = run {
-        rows("exercises.tsv", 27).sortedBy { it[13].toInt() }.map { row ->
+        rows("exercises.tsv", 28).sortedBy { it[13].toInt() }.map { row ->
             val base = baseRows.getValue(row[1])
             val type = if (row[2].isEmpty()) VariationType(row[0], row[3]) else VariationType(row[2], typeNames.getValue(row[1] to row[2]))
             val equipment = row[8].takeIf { it.isNotEmpty() }?.let(Equipment::valueOf)
@@ -195,6 +199,7 @@ object NativeExercises {
                 beforeEvidence = classification(row[24]),
                 beforeReview = classification(row[25]),
                 beforeSplit = classification(row[26]),
+                traitsBeforeHandles = row[27].takeIf { it.isNotEmpty() }?.let(VariationTraits::decode),
             )
         }
     }
@@ -229,7 +234,7 @@ object NativeExercises {
 
     /** O que cada tipo da v8 que dizia a característica virou na v9 (Remada › Baixa supinada virou Remada › Baixa, com pegada supinada). */
     val traitsOfOldTypes: Map<NativeExercise.Placement, Pair<String, VariationTraits>> = all.filter { it.typeBeforeTraits != null }
-        .associate { NativeExercise.Placement(it.catalog.parentKey, it.typeBeforeTraits!!) to (it.catalog.type.key!! to it.traits) }
+        .associate { NativeExercise.Placement(it.catalog.parentKey, it.typeBeforeTraits!!) to (it.catalog.type.key!! to (it.traitsBeforeHandles ?: it.traits)) }
 
     /**
      * UX-FB-47: nome curto de um nativo que mantém o nome do catálogo ou de uma variação de pai do catálogo com o nome que o app

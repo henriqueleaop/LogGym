@@ -37,7 +37,8 @@ object VariationNames {
     private fun traits(traits: VariationTraits, feminine: Boolean): String {
         val grip = listOfNotNull(traits[TraitKind.WIDTH], traits[TraitKind.GRIP]).joinToString(" e ") { word(it, feminine) }
         val feet = listOfNotNull(traits[TraitKind.FEET], traits[TraitKind.STANCE]).joinToString(" e ") { word(it, feminine) }
-        return listOfNotNull(traits[TraitKind.POSITION]?.let { word(it, feminine) }, grip.ifEmpty { null }?.let { "com pegada $it" },
+        return listOfNotNull(traits[TraitKind.POSITION]?.let { word(it, feminine) }, traits[TraitKind.TRUNK]?.let { word(it, feminine) },
+            traits[TraitKind.SUPPORT]?.let { word(it, feminine) }, grip.ifEmpty { null }?.let { "com pegada $it" }, traits[TraitKind.ELBOW]?.let { "com cotovelo " + word(it, feminine) },
             traits[TraitKind.HANDLE]?.let { "com " + word(it, feminine) }, feet.ifEmpty { null }?.let { "com pés $it" }).joinToString(" ")
     }
 
@@ -55,11 +56,22 @@ object VariationNames {
         VariationTrait.ROPE -> "corda"
         VariationTrait.TRIANGLE -> "triângulo"
         VariationTrait.RING -> "argola"
+        VariationTrait.SINGLE_HANDLE -> "manopla individual"
+        VariationTrait.SWIVEL_HANDLE -> "manopla giratória"
+        VariationTrait.STRAP_HANDLE -> "alça de nylon"
+        VariationTrait.ELBOW_TUCKED -> "rente ao corpo"
+        VariationTrait.ELBOW_MID -> "intermediário"
+        VariationTrait.ELBOW_FLARED -> "aberto"
         VariationTrait.STANDING -> "em pé"
         VariationTrait.SEATED -> if (feminine) "sentada" else "sentado"
         VariationTrait.LYING -> if (feminine) "deitada" else "deitado"
         VariationTrait.INCLINED -> if (feminine) "inclinada" else "inclinado"
+        VariationTrait.TRUNK_UPRIGHT -> "com tronco ereto"
+        VariationTrait.TRUNK_HORIZONTAL -> "com tronco na horizontal"
+        VariationTrait.UNSUPPORTED -> "sem apoio"
         VariationTrait.CHEST_SUPPORTED -> "com peito apoiado"
+        VariationTrait.BACK_SUPPORTED -> "com costas apoiadas"
+        VariationTrait.HAND_SUPPORTED -> "com mão apoiada"
         VariationTrait.FEET_CENTERED -> "centralizados"
         VariationTrait.FEET_HIGH -> "altos"
         VariationTrait.FEET_LOW -> "baixos"

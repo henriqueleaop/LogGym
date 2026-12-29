@@ -188,7 +188,8 @@ class SessionMigrationTest {
                 (1,'Remada baixa na polia','back=100','back','d',0,'remada_baixa','cable',0,'','remada','baixa',NULL,1), (2,'Minha baixa supinada','back=100','back',NULL,1,NULL,'machine',0,'','remada','baixa_supinada',NULL,1),
                 (3,'Minha baixa','back=100','back',NULL,1,NULL,'machine',0,'','remada','baixa',NULL,1), (4,'Cavalinho','back=100','back',NULL,1,NULL,'machine',0,'','remada','cavalinho_com_apoio',NULL,1),
                 (5,'Barra','back=100','back',NULL,1,NULL,'band',0,'','barra_fixa','supinada',NULL,1), (6,'Livre','back=100','back',NULL,1,NULL,'cable',0,'','remada',NULL,'Supinada',1),
-                (7,'Puxada editada','back=100','back','d',0,'puxada_frontal_supinada','machine',0,'name,equipment','puxada_vertical','supinada',NULL,1)""")
+                (7,'Puxada editada','back=100','back','d',0,'puxada_frontal_supinada','machine',0,'name,equipment','puxada_vertical','supinada',NULL,1),
+                (8,'Minha baixa de um braço','back=100','back',NULL,1,NULL,'machine',1,'','remada','baixa',NULL,1)""")
             execSQL("INSERT INTO plans (id,name,is_active,created_at) VALUES (1,'Plano',0,1000)")
             execSQL("INSERT INTO workouts (id,plan_id,name,position,color) VALUES (1,1,'A',0,1)")
             execSQL("INSERT INTO workout_exercises (id,workout_id,exercise_id,position,target_sets,rep_min,rep_max,rest_seconds) VALUES (1,1,2,0,3,8,12,90), (2,1,3,1,3,8,12,90)")
@@ -202,9 +203,11 @@ class SessionMigrationTest {
             val bare = open(callback = false)
             val rows = bare.exerciseDao().getAll().associateBy { it.id }
             assertEquals(mapOf(1L to ("baixa" to "handle=triangle"), 2L to ("baixa" to "grip=supinated"), 3L to ("baixa" to "handle=triangle"), 4L to ("cavalinho_com_apoio" to ""),
-                5L to ("tradicional" to "grip=supinated"), 6L to (null to ""), 7L to ("frontal" to "grip=supinated")), rows.mapValues { it.value.variationKey to it.value.traits.encode() })
+                5L to ("tradicional" to "grip=supinated"), 6L to (null to ""), 7L to ("frontal" to "grip=supinated"),
+                // UX-FB-59: o triângulo é do exercício de dois braços.
+                8L to ("baixa" to "")), rows.mapValues { it.value.variationKey to it.value.traits.encode() })
             assertEquals("Supinada", rows.getValue(6).variationName)
-            assertEquals(7, rows.values.map { it.combination }.toSet().size)
+            assertEquals(8, rows.values.map { it.combination }.toSet().size)
             assertEquals(listOf("Minha baixa supinada", "Minha baixa"), listOf(2L, 3L).map { rows.getValue(it).name })
             val before = SessionRepositoryImpl(bare, bare.sessionDao(), bare.planDao(), Clock.systemUTC(), com.loggym.FakeUserPreferences()).observeSession(1).first()!!
             assertEquals(listOf(2L, 3L), before.exercises.map { it.exerciseId })

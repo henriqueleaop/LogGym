@@ -301,6 +301,21 @@ class NativeCatalogSyncTest {
         assertEquals(rows, dao.getAll().associateBy { it.id })
     }
 
+    /** UX-FB-59: a remada de um braço deixa de dizer triângulo, com o mesmo id e o mesmo treino; o que a pessoa informou fica. */
+    @Test fun `pegador errado do catalogo sai sem tocar no historico nem no que foi informado`() = runTest {
+        val dao = database.exerciseDao(); val row = idOf("remada_baixa_unilateral_na_polia"); val triceps = idOf("triceps_unilateral_na_polia"); val original = dao.getById(row)!!
+        completedSession(1, row, unilateral = true)
+        db.execSQL("UPDATE exercises SET traits = 'handle=triangle' WHERE id = $row")
+        db.execSQL("UPDATE exercises SET traits = 'handle=straight_bar', overrides = 'traits' WHERE id = $triceps")
+        val told = dao.getById(triceps)!!; val before = sessions.observeSession(1).first()!!.exercises.single()
+        repeat(2) {
+            NativeCatalogSync.sync(db)
+            assertEquals(original, dao.getById(row)); assertEquals("", dao.getById(row)!!.traits.encode()); assertEquals(told, dao.getById(triceps))
+            val after = sessions.observeSession(1).first()!!.exercises.single()
+            assertEquals(row, after.exerciseId); assertEquals(before.sets, after.sets)
+        }
+    }
+
     /** Um nativo editado que ficou igual a outro continua separado, com o próprio histórico. */
     @Test fun `combinacao repetida muda so o tipo de quem foi editado`() = runTest {
         val dao = database.exerciseDao(); val barbell = idOf("supino_reto"); val dumbbells = idOf("supino_reto_halteres")

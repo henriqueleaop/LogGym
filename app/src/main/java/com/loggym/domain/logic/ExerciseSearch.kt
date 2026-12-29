@@ -8,6 +8,7 @@ import com.loggym.domain.model.ExerciseCatalogInfo
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationTrait
 import java.text.Collator
 import java.util.Locale
@@ -88,14 +89,20 @@ object ExerciseSearch {
         Trait("supinado underhand", "pegada_supinada", also = { VariationTrait.SUPINATED in it.traits }),
         Trait("pronado overhand", "pegada_pronada", also = { VariationTrait.PRONATED in it.traits }),
         Trait("neutro neutral", "pegada_neutra", also = { VariationTrait.NEUTRAL in it.traits }),
-        Trait("aberto wide", "pegada_aberta", also = { VariationTrait.WIDE in it.traits }),
+        Trait("aberto wide", "pegada_aberta", also = { VariationTrait.WIDE in it.traits || VariationTrait.ELBOW_FLARED in it.traits }),
         Trait("fechado close narrow", "pegada_fechada", also = { VariationTrait.NARROW in it.traits }),
         Trait("semipronado", also = { VariationTrait.SEMI_PRONATED in it.traits }),
         Trait("semissupinado semisupinado", also = { VariationTrait.SEMI_SUPINATED in it.traits }),
         Trait("triangulo", also = { VariationTrait.TRIANGLE in it.traits }),
         Trait("v", also = { VariationTrait.V_BAR in it.traits }),
         Trait("argola", also = { VariationTrait.RING in it.traits }),
-        Trait("apoiado apoio", also = { VariationTrait.CHEST_SUPPORTED in it.traits }),
+        Trait("apoiado apoio", also = { exercise -> exercise.traits[TraitKind.SUPPORT].let { it != null && it != VariationTrait.UNSUPPORTED } }),
+        // Num braço só na polia, sem pegador informado, a manopla é uma escolha possível; o triângulo, não.
+        Trait("manopla estribo dhandle", also = { exercise -> exercise.traits[TraitKind.HANDLE].let { handle ->
+            if (handle == null) exercise.isUnilateral && exercise.equipment == Equipment.CABLE else handle == VariationTrait.SINGLE_HANDLE || handle == VariationTrait.SWIVEL_HANDLE } }),
+        Trait("alca nylon", also = { VariationTrait.STRAP_HANDLE in it.traits }),
+        Trait("rente", also = { VariationTrait.ELBOW_TUCKED in it.traits }),
+        Trait("intermediario", also = { VariationTrait.ELBOW_MID in it.traits }),
         Trait("alto", also = { VariationTrait.PULLEY_HIGH in it.traits || VariationTrait.FEET_HIGH in it.traits }),
         Trait("medio", also = { VariationTrait.PULLEY_MID in it.traits || VariationTrait.MEDIUM in it.traits }),
         Trait("baixo", also = { VariationTrait.PULLEY_LOW in it.traits || VariationTrait.FEET_LOW in it.traits }),
@@ -105,7 +112,7 @@ object ExerciseSearch {
     )
 
     /** Expressões de duas palavras que equivalem a uma do vocabulário. */
-    private val expressions = setOf("singlearm", "onearm", "singleleg", "oneleg", "pesocorporal")
+    private val expressions = setOf("singlearm", "onearm", "singleleg", "oneleg", "pesocorporal", "dhandle")
     private val connectives = setOf("a", "o", "as", "os", "e", "de", "da", "do", "das", "dos", "em", "na", "no", "nas", "nos",
         "com", "para", "por", "the", "with", "on", "and")
     private val separators = Regex("[^a-z0-9]+")

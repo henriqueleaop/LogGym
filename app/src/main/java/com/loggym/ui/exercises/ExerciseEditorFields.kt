@@ -91,7 +91,7 @@ internal fun ExerciseEditorFields(editor: ExerciseEditorState,
                 TrackingType.entries.map { it to stringResource(if (it == TrackingType.TIME) R.string.ui_tempo_segundos else R.string.ui_carga_e_repeticoes) },
                 editor.trackingType, enabled = editor.editingId == null, "exercise-tracking", { "exercise-tracking-${it.key}" },
                 stringResource(R.string.exercise_tracking_help)) { type -> onChange { it.copy(trackingType = type) } }
-            ExecutionRow(editor.execution, "exercise") { execution -> onChange { it.copy(isUnilateral = execution.isUnilateral, isAlternating = execution.isAlternating) } }
+            ExecutionRow(editor.execution, "exercise") { execution -> onChange { it.withExecution(execution) } }
             EquipmentField(editor, library) { equipment -> onChange { it.copy(equipment = equipment, traits = it.traits.fitting(equipment)) } }
             TraitFields(editor, library, onChange)
         }

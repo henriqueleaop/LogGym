@@ -6,7 +6,7 @@ mergulho	Mergulho	CHEST	Dips	false
 pullover	Pullover	CHEST		false	handle
 puxada_vertical	Puxada	BACK	Puxada alta;Pulldown	false	width,grip,handle
 barra_fixa	Barra fixa	BACK	Pull-up	false	width,grip
-remada	Remada	BACK	Row	false	width,grip,handle
+remada	Remada	BACK	Row	false	width,grip,handle,elbow,support
 encolhimento	Encolhimento	TRAPS	Shrug;Trapézio	false	grip
 extensao_lombar	Extensão lombar	BACK		false	
 desenvolvimento	Desenvolvimento	SHOULDERS	Shoulder press	false	grip,width

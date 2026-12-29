@@ -2,10 +2,12 @@ package com.loggym.domain.model
 
 /**
  * UX-FB-48: o que se ajusta dentro de um mesmo movimento, na ordem em que aparece na tela. UX-FB-58: [FEET] é a altura dos pés na
- * plataforma e [STANCE], a distância entre eles; uma não diz nada sobre a outra.
+ * plataforma e [STANCE], a distância entre eles; uma não diz nada sobre a outra. UX-FB-59: o mesmo vale para [POSITION], [TRUNK] e
+ * [SUPPORT], e para a mão ([WIDTH], [GRIP]) e o caminho do cotovelo ([ELBOW]).
  */
 enum class TraitKind(val key: String) {
-    WIDTH("width"), GRIP("grip"), HANDLE("handle"), POSITION("position"), FEET("feet"), STANCE("stance"), PULLEY("pulley");
+    WIDTH("width"), GRIP("grip"), HANDLE("handle"), ELBOW("elbow"), POSITION("position"), TRUNK("trunk"), SUPPORT("support"),
+    FEET("feet"), STANCE("stance"), PULLEY("pulley");
 
     val options: List<VariationTrait> get() = VariationTrait.entries.filter { it.kind == this }
 
@@ -28,13 +30,20 @@ enum class VariationTrait(val kind: TraitKind, val key: String, published: Strin
     SEMI_SUPINATED(TraitKind.GRIP, "semi_supinated"), SUPINATED(TraitKind.GRIP, "supinated"),
     STRAIGHT_BAR(TraitKind.HANDLE, "straight_bar"), V_BAR(TraitKind.HANDLE, "v_bar"), ROPE(TraitKind.HANDLE, "rope"),
     TRIANGLE(TraitKind.HANDLE, "triangle"), RING(TraitKind.HANDLE, "ring"),
+    SINGLE_HANDLE(TraitKind.HANDLE, "single"), SWIVEL_HANDLE(TraitKind.HANDLE, "swivel"), STRAP_HANDLE(TraitKind.HANDLE, "strap"),
+    ELBOW_TUCKED(TraitKind.ELBOW, "tucked"), ELBOW_MID(TraitKind.ELBOW, "mid"), ELBOW_FLARED(TraitKind.ELBOW, "flared"),
     STANDING(TraitKind.POSITION, "standing"), SEATED(TraitKind.POSITION, "seated"), LYING(TraitKind.POSITION, "lying"),
-    INCLINED(TraitKind.POSITION, "inclined"), CHEST_SUPPORTED(TraitKind.POSITION, "chest_supported"),
+    // "Inclinado", "Peito apoiado", "Afastados" e "Próximos" saíram em outra característica: o código publicado continua o mesmo.
+    TRUNK_UPRIGHT(TraitKind.TRUNK, "upright"), INCLINED(TraitKind.TRUNK, "inclined", "position=inclined"), TRUNK_HORIZONTAL(TraitKind.TRUNK, "horizontal"),
+    UNSUPPORTED(TraitKind.SUPPORT, "none"), CHEST_SUPPORTED(TraitKind.SUPPORT, "chest", "position=chest_supported"), BACK_SUPPORTED(TraitKind.SUPPORT, "back"),
+    HAND_SUPPORTED(TraitKind.SUPPORT, "hand"),
     FEET_CENTERED(TraitKind.FEET, "centered"), FEET_HIGH(TraitKind.FEET, "high"), FEET_LOW(TraitKind.FEET, "low"),
-    // Publicadas quando altura e abertura eram uma característica só: o código continua o mesmo.
     FEET_CLOSE(TraitKind.STANCE, "close", "feet=close"), STANCE_HIP(TraitKind.STANCE, "hip"), STANCE_SHOULDER(TraitKind.STANCE, "shoulder"),
     FEET_APART(TraitKind.STANCE, "wide", "feet=wide"),
     PULLEY_HIGH(TraitKind.PULLEY, "high"), PULLEY_MID(TraitKind.PULLEY, "mid"), PULLEY_LOW(TraitKind.PULLEY, "low");
+
+    /** Pede as duas mãos: não é oferecido num exercício de um braço. */
+    val isTwoHanded: Boolean get() = this == TRIANGLE || this == V_BAR
 
     val code: String = published ?: "${kind.key}=$key"
 
@@ -61,6 +70,11 @@ data class VariationTraits private constructor(private val byKind: Map<TraitKind
 
     /** Sem o que não existe neste equipamento. */
     fun fitting(equipment: Equipment?) = VariationTraits(byKind.filterKeys { it.fits(equipment) })
+
+    /** Ao passar para um braço de cada vez: não há distância entre as mãos, e o pegador de duas mãos fica por informar. */
+    fun forOneArm(): VariationTraits = with(TraitKind.WIDTH, null).let { traits ->
+        if (traits[TraitKind.HANDLE].let { it != null && (it.isTwoHanded || it == VariationTrait.STRAIGHT_BAR) }) traits.with(TraitKind.HANDLE, null) else traits
+    }
 
     /** Quantas são iguais, menos as que divergem; escolhe a variação mais parecida. */
     fun likeness(other: VariationTraits): Int = TraitKind.entries.sumOf { kind ->

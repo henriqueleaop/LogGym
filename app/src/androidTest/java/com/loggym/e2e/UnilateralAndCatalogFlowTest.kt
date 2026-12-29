@@ -350,6 +350,29 @@ class UnilateralAndCatalogFlowTest {
         assertEquals("Leg press 45° com pés baixos e afastados na máquina", draft().exercises.last().name)
     }
 
+    /** UX-FB-59: o caso central da revisão, da escolha ao treino. */
+    @Test fun oneArmRowTakesHandleElbowAndSupportTogether() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa unilateral"); compose.hideKeyboard()
+        compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type"); capture("31-remada-unilateral")
+        compose.onNodeWithTag("variation-trait-width").assertDoesNotExist()
+        compose.onNodeWithTag("variation-trait-handle").performScrollTo().assert(hasText("Não informado")).performClick()
+        waitTag("variation-trait-handle=single"); compose.onNodeWithTag("variation-trait-handle=triangle").assertDoesNotExist(); capture("32-pegadores")
+        compose.onNodeWithTag("variation-trait-handle=single").performClick(); compose.waitForIdle()
+        compose.chooseOption("variation-trait-grip", "variation-trait-grip=neutral")
+        compose.chooseOption("variation-trait-elbow", "variation-trait-elbow=tucked")
+        compose.chooseOption("variation-trait-support", "variation-trait-position=chest_supported")
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Caminho do cotovelo")).assert(hasText("Rente ao corpo"))
+        compose.onNodeWithTag("variation-trait-support").performScrollTo().assert(hasText("Apoio do corpo")).assert(hasText("Peito apoiado")); capture("33-cotovelo-e-apoio")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val added = items().last().exercise
+        assertEquals("elbow=tucked,grip=neutral,handle=single,position=chest_supported", added.traits.encode())
+        assertTrue(added.isUnilateral); assertEquals(100 to 50, added.muscles.factors[MuscleGroup.LATS] to added.muscles.factors[MuscleGroup.UPPER_BACK])
+        compose.waitForNode("Neutra · Manopla individual · Cotovelo rente · Peito apoiado · Polia · Unilateral"); capture("34-remada-no-plano")
+    }
+
     /**
      * UX-FB-48: a remada cavalinho com apoio aberta e pronada e a semipronada são variações diferentes. Trocar abre na atual, mostra a
      * última carga e não deixa trocar por ela mesma.

@@ -81,7 +81,7 @@ class SeedDataTest {
         assertEquals(moved.size, moved.entries.map { Triple(it.key.baseKey, it.value.first, it.value.second) }.toSet().size)
         assertEquals("baixa" to VariationTraits.of(VariationTrait.SUPINATED), moved[NativeExercise.Placement("remada", "baixa_supinada")])
         NativeExercises.all.filter { it.typeBeforeTraits != null }.forEach { native ->
-            assertEquals(native.key, native.catalog.type.key to native.traits, moved[NativeExercise.Placement(native.catalog.parentKey, native.typeBeforeTraits!!)])
+            assertEquals(native.key, native.catalog.type.key to native.asOf(9).traits, moved[NativeExercise.Placement(native.catalog.parentKey, native.typeBeforeTraits!!)])
             assertEquals(native.key, native.typeBeforeTraits, native.asOf(8).catalog.type.key)
             assertEquals("Mudou de pai e de tipo: a conversão não saberia em que ordem", null, native.beforeRegroup)
         }
@@ -195,7 +195,7 @@ class SeedDataTest {
         assertEquals(72, corrected.size); assertTrue(corrected.none { it.isRetired })
         assertEquals(163, changed.size); assertTrue(changed.none { it.isRetired })
         NativeExercises.all.forEach { native -> val old = native.asOf(9)
-            assertEquals(native, old.copy(muscleGroups = native.muscleGroups, fullGroups = native.fullGroups)) }
+            assertEquals(native, old.copy(traits = native.traits, muscleGroups = native.muscleGroups, fullGroups = native.fullGroups)) }
     }
 
     /** UX-FB-56: só estes mudam na v12, e só no que diz o plano aprovado. */
@@ -225,6 +225,15 @@ class SeedDataTest {
         less.forEach { assertTrue(it.name, "martelo" in it.name); assertEquals(it.name, MuscleGroup.BRACHIALIS, it.primaryGroup); assertEquals(it.name, 50, hierarchy.contribution(it.muscles, MuscleGroup.BICEPS)) }
         assertEquals(listOf(MuscleGroup.GLUTES, MuscleGroup.TIBIALIS, MuscleGroup.BICEPS),
             listOf("abducao_de_quadril", "dorsiflexao_de_tornozelo", "rosca_de_biceps").map { NativeExercises.basesByKey.getValue(it).mainGroup })
+    }
+
+    /** UX-FB-59: triângulo e barra reta vinham do exercício bilateral. O app não diz qual é o pegador: a pessoa informa. */
+    @Test
+    fun `exercicios de um braco nao trazem pegador de duas maos`() {
+        val changed = NativeExercises.all.filter { it.traits != it.asOf(11).traits }
+        assertEquals(mapOf("remada_baixa_unilateral_na_polia" to "handle=triangle", "triceps_unilateral_na_polia" to "handle=straight_bar"), changed.associate { it.key to it.asOf(11).traits.encode() })
+        changed.forEach { assertTrue(it.key, it.traits.isEmpty); assertEquals(it, it.asOf(11).copy(traits = it.traits)) }
+        assertTrue(NativeExercises.available.filter { it.isUnilateral }.none { native -> native.traits.all.any { it.isTwoHanded || it == VariationTrait.STRAIGHT_BAR } })
     }
 
     /** O volume dos treinos já feitos depende do equipamento e da execução: nem a v6 nem a v7 mudam o que cada um conta. */
