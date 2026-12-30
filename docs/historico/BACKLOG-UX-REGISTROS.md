@@ -792,3 +792,11 @@ O desenho citado é o da aba Volume (UX-FB-53). Os outros dois pedidos viraram U
 > essa tela também ta horrosa, corrige aí da melhor maneira possível. aah, atualmente também eu não consigo colocar, por exemplo "Rosca Martelo no Scott" '-'
 
 O print mostrava a tela do exercício Supino. Viraram UX-FB-64 e UX-FB-65. Resultado em [tela do exercício e Onde](../decisoes/tela-do-exercicio-e-onde.md).
+
+### Desenhos da pegada e dos equipamentos, e cotovelo (Henrique, 30/12/2026)
+
+> os elementos visuais da orientação da pegada estão esquisitos. também não daria pra fazer algo semelhante com os equipamentos?
+
+> a abertura da pegada em relação ao caminho do cotovelo ta estranho. uma pegada fechada neutra já não implica cotovelo indo até o quadril na remada baixa?
+
+Viraram UX-FB-66 e UX-FB-67. Resultado em [regras de participação](../decisoes/regras-de-participacao.md) e [cotovelo deduzido da pegada](../decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada).

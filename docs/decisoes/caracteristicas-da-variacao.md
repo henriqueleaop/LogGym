@@ -59,13 +59,24 @@ UX-FB-58, pedido do Henrique em 29/12/2026. Antes havia uma característica só,
 - **Nada se perde.** "Afastados" e "Próximos" passam a ser abertura, com os mesmos códigos gravados (`feet=wide` e `feet=close`), e a posição fica sem informar. Os treinos feitos continuam nas mesmas variações. As opções novas usam `stance=hip` e `stance=shoulder`. Room e backup continuam na v16, e as assinaturas do catálogo não mudam.
 - **Na linha de detalhes:** "Pés baixos · Afastados · Máquina".
 
+### Cotovelo deduzido da pegada
+
+UX-FB-67, pedido do Henrique em 30/12/2026. Substitui, na remada, a regra de nunca deduzir o cotovelo pela pegada.
+
+- **Pegada fechada e neutra, ou triângulo, já vale como cotovelo rente.** O campo mostra "Rente ao corpo, pela pegada", o dorsal é o principal e o app deixa de perguntar.
+- **É dedução, não registro.** Nada é gravado: a variação continua a mesma, com o mesmo histórico. Informar outro caminho vale mais.
+- **Só as duas juntas.** Só fechada, só neutra, fechada pronada ou triângulo com pegada aberta continuam sem dizer o cotovelo, e o app pergunta.
+- **Rente não quer dizer até o quadril.** O cotovelo rente pode terminar no quadril ou no abdômen, e a Direção da puxada continua à parte. As duas direções dão a mesma participação. Puxar ao peito desfaz a dedução.
+- **Evidência baixa.** É a trajetória usual da pegada, não uma medida. O app diz isso em Por que esses músculos?.
+- **Variações com participação já gravada não mudam.** Usar a participação sugerida aplica a regra nova.
+
 ### Apoio, cotovelo e manopla
 
 UX-FB-59, pedido do Henrique em 29/12/2026, a partir da mesma revisão externa.
 
 - **Posição, inclinação e apoio são independentes.** Uma remada pode ser sentada, inclinada e com o peito apoiado. Antes, uma opção excluía as outras. "Sem apoio" é uma resposta, diferente de "Não informado".
 - **O tipo só esconde o que ele mesmo diz.** Baixa e Sentada já dizem a posição, mas perguntam o apoio. Cavalinho com apoio já diz o apoio, mas não a posição.
-- **O cotovelo é separado da pegada.** É o ângulo do braço com o tronco: até cerca de 30° é rente, até 60° é intermediário e, acima disso, aberto. Pegada neutra ou fechada não obriga a rente, e pronada pode ser rente.
+- **O cotovelo é separado da pegada.** É o ângulo do braço com o tronco: até cerca de 30° é rente, até 60° é intermediário e, acima disso, aberto. Só neutra ou só fechada não obriga a rente, e pronada pode ser rente. Fechada e neutra juntas [já valem como rente](#cotovelo-deduzido-da-pegada).
 - **O cotovelo informado muda a participação sugerida** de uma variação nova, com os [três perfis que o catálogo já tinha](participacao-muscular.md#remadas). A lombar continua a do tipo. Sem informar, nada muda, e a pessoa pode editar.
 - **Numa variação que já existe, completar o cotovelo não reescreve a participação**, porque isso mudaria as estatísticas de treinos feitos.
 - **Manopla individual, giratória e alça de nylon** são pegadores próprios. Num exercício de um braço, triângulo, barra V e abertura da pegada não são oferecidos. Ao passar para um braço, uma variação nova larga essas opções e a barra reta.

@@ -565,3 +565,14 @@ UX-FB-64 e 65, pedidos pelo Henrique em 29/12/2026. Mesma branch, também para a
 - **Verificação em 29/12/2026, no Windows 11:** suíte JVM com 903 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 406 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 405 aprovados e 1 falha, de um teste que procurava o lápis retirado da linha. Ajustado o teste, ele passou, junto com os fluxos da biblioteca, da escolha guiada e do histórico. Depois da suíte completa mudou só como os músculos aparecem nas variações comuns; ela não foi repetida inteira. Capturas conferidas em claro com fonte 1× e em escuro com 1,5×.
 - **Mutação manual:** 12 regras quebradas, todas detectadas.
 - **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Desenhos e cotovelo pela pegada
+
+UX-FB-66 e 67, pedidos pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Desenhos:** [orientação da pegada refeita e um desenho para cada equipamento](decisoes/regras-de-participacao.md). Pegador fixo da máquina e Apoio almofadado, que não tinham desenho, ganharam o seu.
+- **Remada:** [pegada fechada e neutra já vale como cotovelo rente](decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada), sem pergunta.
+- **Dados:** Room, backup e catálogo ficam nas mesmas versões. A dedução não é gravada.
+- **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 904 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 407 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 406 aprovados e 1 falha, `PrescriptionClearAndPrefillFlowTest`, que não achou a opção Tempo ao abrir o menu do tipo de registro. Repetido duas vezes no mesmo código, passou nas duas; a causa da intermitência não foi investigada. Capturas conferidas em claro 1,0× e escuro 1,5×.
+- **Mutação manual:** 4 regras quebradas, todas detectadas.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).

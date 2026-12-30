@@ -39,6 +39,8 @@ Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi diret
 | UX-FB-63 (Henrique) | Meta e descanso editáveis durante o treino, com a opção de mudar também o plano | [Meta no treino](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-63-meta-e-descanso-durante-o-treino) |
 | UX-FB-64 (Henrique) | Tela do exercício em cartões, com a última carga em cada variação e as ações nos detalhes | [Tela do exercício](decisoes/tela-do-exercicio-e-onde.md#ux-fb-64-tela-do-exercício) |
 | UX-FB-65 (Henrique) | Jeito e lugar combinados na Rosca e na Flexão de braços, como Martelo no banco Scott | [Martelo no banco Scott](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) |
+| UX-FB-66 (Henrique) | Desenhos da orientação da pegada refeitos e um desenho para cada equipamento | [Características e equipamentos](decisoes/regras-de-participacao.md) |
+| UX-FB-67 (Henrique) | Pegada fechada e neutra já vale como cotovelo rente na remada, sem perguntar | [Cotovelo deduzido da pegada](decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada) |
 
 ## Implementados na 1.1.0
 

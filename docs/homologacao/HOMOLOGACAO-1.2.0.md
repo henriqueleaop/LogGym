@@ -1,6 +1,6 @@
 # Homologação: 1.2.0
 
-Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 65. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
+Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 67. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
 
 **Antes, exporte um backup.** Um backup feito na 1.2.0 não abre nas versões anteriores.
 
@@ -24,5 +24,7 @@ Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 65. Regras em [outro
 | V16 | Em Exercícios, abra Supino e toque numa variação | Linha limpa, com a última carga; histórico, editar e, nas suas, excluir ficam nos detalhes |
 | V17 | Adicione Rosca a um treino, com Variação em Martelo e Onde em Banco Scott | O nome vira Rosca martelo Scott, e o braquial é o principal |
 | V18 | Volte, escolha Direta no Banco Scott e a orientação de pegada Neutra | A Variação passa a Martelo, na mesma variação do passo anterior |
+| V19 | Numa Remada, abra Orientação da pegada e depois Equipamento | Cada opção tem um desenho que se reconhece sem ler o nome |
+| V20 | Na Remada baixa, deixe o Pegador em Triângulo e depois troque por Barra reta | Com triângulo, o cotovelo aparece como Rente ao corpo, pela pegada, sem pergunta. Com barra reta, o app pergunta |
 
 Registro da homologação (responsável, data e observações): _pendente_

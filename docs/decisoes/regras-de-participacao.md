@@ -40,6 +40,7 @@ UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão exter
 **Na tela**
 
 - Nas remadas, pegada bem aberta ou supinada é só um indício do caminho do braço. O cotovelo e a direção, quando informados, valem mais que ela.
+- Pegada fechada e neutra, ou triângulo, [já vale como cotovelo rente](caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada).
 - Se falta a característica que decide a conta, o app faz **uma pergunta**, como "Por onde passa o seu cotovelo?". "Não sei" mantém a sugestão, com confiança menor.
 - **Por que esses músculos?** mostra o motivo de cada regra e se a evidência é alta, média ou baixa.
 - A participação ajustada pela pessoa nunca é trocada. **Usar a participação sugerida** volta à regra.
@@ -69,7 +70,10 @@ UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão exter
 **Estado:** aceito. São 28 características, todas opcionais. [Lista completa](caracteristicas-da-variacao.md#todas-as-características).
 
 - Cada exercício mostra só as que fazem sentido nele. As outras não aparecem, e isso é diferente de "Não informado".
-- **Desenhos próprios** ajudam a escolher cotovelo, orientação da pegada, pegador e posição e abertura dos pés.
+- **Desenhos próprios** ajudam a escolher cotovelo, orientação da pegada, pegador, posição e abertura dos pés e, desde a UX-FB-66, o equipamento.
+  - **Pegada:** as duas mãos como a pessoa as vê. Palma para baixo mostra o dorso; palma para cima, os dedos; neutra, a mão de lado, com o polegar em cima. Antes eram traços girados com um ponto no polegar, difíceis de ler.
+  - **Equipamento:** um desenho para cada um dos 18 da lista.
+  - **Cores:** o que diferencia a opção fica na cor principal, e o resto, na secundária. O leitor de tela lê só o nome.
 - **Equipamentos novos:** trap bar, barra multipegadas, barra safety, landmine e suspensão. Antes, a trap bar era "Barra".
 - **Catálogo:** 31 variações novas e 8 que voltam a ser oferecidas. São 327 em 38 exercícios; a [UX-FB-65](tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) acrescenta uma.
 - **Compostos e Isolados** entram em Exercícios › Mostrar. O critério é quantas articulações se movem, e não quais músculos contam como diretos.

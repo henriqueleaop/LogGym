@@ -2,7 +2,7 @@
 
 Como o LogGym organiza músculos, exercícios e variações, quais combinações existem e o que cada uma muda na conta das séries.
 
-- **Vale para** a versão 1.2.0, com o catálogo v12. Tabelas tiradas em 29/12/2026 das [regras do app](../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv), pelo mesmo cálculo que ele usa. Se as regras mudarem, este documento precisa ser refeito.
+- **Vale para** a versão 1.2.0, com o catálogo v12. Tabelas tiradas em 30/12/2026 das [regras do app](../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv), pelo mesmo cálculo que ele usa. Se as regras mudarem, este documento precisa ser refeito.
 - **Decisões por trás:** [regras de participação](decisoes/regras-de-participacao.md), [características](decisoes/caracteristicas-da-variacao.md) e [séries diretas](decisoes/musculos-e-series-diretas.md).
 
 | Quero saber | Vá para |
@@ -345,8 +345,8 @@ O **equipamento** só muda a ativação em dois casos: no pullover tradicional, 
 **Pegador**
 
 - **Opções:** Alça de nylon · Apoio almofadado · Argola · Barra longa angulada · Barra longa reta · Barra multipegadas · Barra neutra aberta · Barra reta · Barra V · Barra W · Braçadeira · Corda · Corda simples · Manopla giratória · Manopla individual · Par de manoplas · Pegador fixo da máquina · Tornozeleira · Triângulo
-- **Muda a participação em:** nenhum exercício
-- **Só separa o histórico em:** Abdominal, Abdução de quadril, Adução de quadril, Barra fixa, Cadeira extensora, Crucifixo, Crucifixo inverso, Desenvolvimento, Elevação frontal, Elevação lateral, Encolhimento, Escápulas, Face pull, Flexão de quadril, Flexora, Glúteo coice, Levantamento terra, Pullover, Punho e antebraço, Puxada, Remada, Remada alta, Rosca, Rotação de ombro, Supino, Tibial, Tríceps
+- **Muda a participação em:** Remada
+- **Só separa o histórico em:** Abdominal, Abdução de quadril, Adução de quadril, Barra fixa, Cadeira extensora, Crucifixo, Crucifixo inverso, Desenvolvimento, Elevação frontal, Elevação lateral, Encolhimento, Escápulas, Face pull, Flexão de quadril, Flexora, Glúteo coice, Levantamento terra, Pullover, Punho e antebraço, Puxada, Remada alta, Rosca, Rotação de ombro, Supino, Tibial, Tríceps
 
 **Pontas dos pés**
 
@@ -2343,9 +2343,9 @@ Como ler cada ficha:
 
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
-| Abertura da pegada | À vista | Fechada · Média · **Aberta** |
-| Orientação da pegada | À vista | Pronada · Semipronada · Neutra · **Semissupinada** · **Supinada** · Gira durante o movimento |
-| Pegador | À vista | Alça de nylon · Apoio almofadado · Argola · Barra longa angulada · Barra longa reta · Barra multipegadas · Barra neutra aberta · Barra reta · Barra V · Barra W · Braçadeira · Corda · Corda simples · Manopla giratória · Manopla individual · Par de manoplas · Pegador fixo da máquina · Triângulo |
+| Abertura da pegada | À vista | **Fechada** · Média · **Aberta** |
+| Orientação da pegada | À vista | Pronada · Semipronada · **Neutra** · **Semissupinada** · **Supinada** · Gira durante o movimento |
+| Pegador | À vista | Alça de nylon · Apoio almofadado · Argola · Barra longa angulada · Barra longa reta · Barra multipegadas · Barra neutra aberta · Barra reta · Barra V · Barra W · Braçadeira · Corda · Corda simples · Manopla giratória · Manopla individual · Par de manoplas · Pegador fixo da máquina · **Triângulo** |
 | Caminho do cotovelo | À vista | **Rente ao corpo** · **Intermediário** · **Aberto** |
 | Direção da puxada | À vista | **Ao quadril** · **Ao abdômen** · **Ao peito** · **Ao rosto** |
 | Apoio do corpo | À vista | Antebraço apoiado · Banco Scott · Braço apoiado · **Costas apoiadas** · Joelho apoiado · **Mão apoiada** · **Mão e joelho apoiados** · **Peito apoiado** · Quadril apoiado · **Sem apoio** |
@@ -2358,7 +2358,7 @@ Como ler cada ficha:
 | Trajeto da máquina | Mais características | Convergente · Divergente · Reto |
 | Amplitude | Mais características | Completa · Parado (isometria) · Parcial, músculo alongado · Parcial, músculo encurtado · Parcial, no meio |
 
-**O app pergunta, se não estiver informado:** caminho do cotovelo.
+**O app pergunta, se não estiver informado:** caminho do cotovelo. Pegada fechada e neutra, ou triângulo, já vale como cotovelo rente, e aí não pergunta.
 
 **Como a participação fica**
 
@@ -2368,7 +2368,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Romboides** · Dorsais | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Trapézio médio e inferior |
 | Abertura da pegada: aberta<br>Caminho do cotovelo: aberto<br>Direção da puxada: ao peito ou ao rosto | **Romboides** · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar · Ombro posterior |
-| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril | **Dorsais** | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Romboides · Trapézio médio e inferior |
+| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril<br>Abertura da pegada: fechada + Orientação da pegada: neutra | **Dorsais** | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Romboides · Trapézio médio e inferior |
 | Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais** · Romboides | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Trapézio médio e inferior |
 | Caminho do cotovelo: aberto + Direção da puxada: ao peito | **Romboides** · Ombro posterior · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar |
 | Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior** · Romboides · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar |
@@ -2397,13 +2397,25 @@ Como ler cada ficha:
 | Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior** · Romboides · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais |
 | *Em qualquer linha acima:* Inclinação do tronco: inclinado ou horizontal + Apoio do corpo: sem apoio | — | + Lombar |
 
-*Cavalinho*
+*Cavalinho (Barra)*
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Romboides** · Dorsais | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Trapézio médio e inferior |
 | Abertura da pegada: aberta<br>Caminho do cotovelo: aberto<br>Direção da puxada: ao peito ou ao rosto | **Romboides** · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar · Ombro posterior |
-| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril | **Dorsais** | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Romboides · Trapézio médio e inferior |
+| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril<br>Abertura da pegada: fechada + Orientação da pegada: neutra | **Dorsais** | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Romboides · Trapézio médio e inferior |
+| Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais** · Romboides | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Trapézio médio e inferior |
+| Caminho do cotovelo: aberto + Direção da puxada: ao peito | **Romboides** · Ombro posterior · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar |
+| Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior** · Romboides · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar |
+| *Em qualquer linha acima:* Apoio do corpo: costas apoiadas, mão apoiada ou mão e joelho apoiados | — | sai Lombar |
+
+*Cavalinho (Landmine (barra ancorada))*
+
+| Com | Conta 1 (principal em negrito) | Conta 0,5 |
+| --- | --- | --- |
+| Nada informado | **Romboides** · Dorsais | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Trapézio médio e inferior |
+| Abertura da pegada: aberta<br>Caminho do cotovelo: aberto<br>Direção da puxada: ao peito ou ao rosto | **Romboides** · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar · Ombro posterior |
+| Orientação da pegada: semissupinada ou supinada<br>Pegador: triângulo<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril<br>Abertura da pegada: fechada + Orientação da pegada: neutra | **Dorsais** | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Romboides · Trapézio médio e inferior |
 | Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais** · Romboides | Bíceps · Braquial · Braquiorradial · Lombar · Ombro posterior · Trapézio médio e inferior |
 | Caminho do cotovelo: aberto + Direção da puxada: ao peito | **Romboides** · Ombro posterior · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar |
 | Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior** · Romboides · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Lombar |
@@ -2414,7 +2426,7 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Romboides** · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Ombro posterior |
-| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril | **Dorsais** | Bíceps · Braquial · Braquiorradial · Ombro posterior · Romboides · Trapézio médio e inferior |
+| Orientação da pegada: semissupinada ou supinada<br>Pegador: triângulo<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril<br>Abertura da pegada: fechada + Orientação da pegada: neutra | **Dorsais** | Bíceps · Braquial · Braquiorradial · Ombro posterior · Romboides · Trapézio médio e inferior |
 | Caminho do cotovelo: intermediário<br>Direção da puxada: ao abdômen | **Romboides** · Dorsais | Bíceps · Braquial · Braquiorradial · Ombro posterior · Trapézio médio e inferior |
 | Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais** · Romboides | Bíceps · Braquial · Braquiorradial · Ombro posterior · Trapézio médio e inferior |
 | Caminho do cotovelo: aberto + Direção da puxada: ao peito | **Romboides** · Ombro posterior · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais |
@@ -2426,7 +2438,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Romboides** · Dorsais | Bíceps · Braquial · Braquiorradial · Ombro posterior · Trapézio médio e inferior |
 | Abertura da pegada: aberta<br>Caminho do cotovelo: aberto<br>Direção da puxada: ao peito ou ao rosto | **Romboides** · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Ombro posterior |
-| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril | **Dorsais** | Bíceps · Braquial · Braquiorradial · Ombro posterior · Romboides · Trapézio médio e inferior |
+| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril<br>Abertura da pegada: fechada + Orientação da pegada: neutra | **Dorsais** | Bíceps · Braquial · Braquiorradial · Ombro posterior · Romboides · Trapézio médio e inferior |
 | Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais** · Romboides | Bíceps · Braquial · Braquiorradial · Ombro posterior · Trapézio médio e inferior |
 | Caminho do cotovelo: aberto + Direção da puxada: ao peito | **Romboides** · Ombro posterior · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais |
 | Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior** · Romboides · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais |
@@ -2437,7 +2449,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Romboides** · Dorsais | Bíceps · Braquial · Braquiorradial · Ombro posterior · Trapézio médio e inferior |
 | Abertura da pegada: aberta<br>Caminho do cotovelo: aberto<br>Direção da puxada: ao peito ou ao rosto | **Romboides** · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais · Ombro posterior |
-| Orientação da pegada: semissupinada ou supinada<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril | **Dorsais** | Bíceps · Braquial · Braquiorradial · Ombro posterior · Romboides · Trapézio médio e inferior |
+| Orientação da pegada: semissupinada ou supinada<br>Pegador: triângulo<br>Caminho do cotovelo: rente ao corpo<br>Direção da puxada: ao quadril<br>Abertura da pegada: fechada + Orientação da pegada: neutra | **Dorsais** | Bíceps · Braquial · Braquiorradial · Ombro posterior · Romboides · Trapézio médio e inferior |
 | Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais** · Romboides | Bíceps · Braquial · Braquiorradial · Ombro posterior · Trapézio médio e inferior |
 | Caminho do cotovelo: aberto + Direção da puxada: ao peito | **Romboides** · Ombro posterior · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais |
 | Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior** · Romboides · Trapézio médio e inferior | Bíceps · Braquial · Braquiorradial · Dorsais |
@@ -2452,10 +2464,12 @@ Como ler cada ficha:
 | Cavalinho com apoio | **Romboides 1**, principal; Trapézio médio e inferior 1; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Dorsais 0,5; Ombro posterior 0,5 | Com o peito apoiado e os pegadores afastados, o meio das costas trabalha mais. | Média |
 | Cavalinho · Curvada · Pendlay | **Romboides 1**, principal; Dorsais 1; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Lombar 0,5; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Sem apoio, a lombar segura o tronco enquanto dorsal e romboides puxam. | Média |
 | Orientação da pegada: semissupinada ou supinada | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com a palma para cima, o cotovelo tende a passar perto do corpo. Informe o caminho para confirmar. | Baixa |
+| Pegada fechada e neutra, ou triângulo | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com pegada fechada e neutra, como no triângulo, o cotovelo passa rente ao corpo: o dorsal é o principal. | Baixa |
 | Abertura da pegada: aberta | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Com as mãos afastadas, o cotovelo costuma abrir. Informe o caminho para confirmar. | Baixa |
 | Direção da puxada: ao quadril | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Puxar ao quadril leva o braço para trás junto ao corpo: é ação do dorsal. | Média |
 | Direção da puxada: ao abdômen | **Romboides 1**, principal; Dorsais 1; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Puxar ao abdômen divide o trabalho entre dorsal e romboides. | Baixa |
 | Direção da puxada: ao peito ou ao rosto | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Puxar ao peito ou ao rosto abre o cotovelo e leva o trabalho ao meio das costas. | Média |
+| Pegada fechada e neutra, ou triângulo + Direção da puxada: ao abdômen | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com pegada fechada e neutra, puxar ao abdômen mantém o cotovelo rente ao corpo: o dorsal é o principal. | Baixa |
 | Caminho do cotovelo: rente ao corpo | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Cotovelo rente ao corpo: o dorsal é o principal, seja qual for a posição da mão. | Média |
 | Caminho do cotovelo: intermediário | **Romboides 1**, principal; Dorsais 1; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Cotovelo a meio caminho: dorsal e romboides trabalham por igual. | Baixa |
 | Caminho do cotovelo: aberto | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Cotovelo aberto: romboides e trapézio médio trabalham direto e o dorsal só ajuda. | Média |
