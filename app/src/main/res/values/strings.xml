@@ -272,7 +272,7 @@
     <string name="muscle_group_hamstrings_biarticular">Posteriores biarticulares</string>
     <string name="muscle_group_biceps_femoris_short">Bíceps femoral, cabeça curta</string>
     <string name="muscle_group_adductor_magnus">Adutor magno</string>
-    <string name="muscle_group_adductors_other">Outros adutores</string>
+    <string name="muscle_group_adductors_other">Adutores longo e curto</string>
 
     <!-- Textos compartilhados pelas telas -->
     <string name="ui_exercicios">Exercícios</string>

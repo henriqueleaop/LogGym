@@ -147,17 +147,18 @@ class MuscleRulesTest {
     @Test fun `a cabeca longa do triceps segue a posicao do braco sem sumir`() {
         assertEquals(mapOf(TRICEPS_LATERAL_MEDIAL to 100, TRICEPS_LONG to 100), factors("extensao_de_triceps", "polia", CABLE, ARM_SIDE))
         assertEquals(TRICEPS_LONG, primary("extensao_de_triceps", "frances", CABLE, ARM_OVERHEAD))
-        for (equipment in listOf(CABLE, DUMBBELL)) assertEquals(50, factors("extensao_de_triceps", "coice", equipment, ARM_BEHIND)[TRICEPS_LONG])
+        for (equipment in listOf(CABLE, DUMBBELL)) assertEquals(TRICEPS_LATERAL_MEDIAL to 100, suggest("extensao_de_triceps", "coice", equipment, ARM_BEHIND).muscles.let { it.primary to it.factors[TRICEPS_LONG] })
+        assertEquals("Atrás do corpo, nem o francês tem a cabeça longa como principal", TRICEPS_LATERAL_MEDIAL, primary("extensao_de_triceps", "frances", CABLE, ARM_BEHIND))
     }
 
     /** R17, R18 e R19: pés, trilho e encosto convivem; quem muda a conta é a profundidade. */
     @Test fun `leg press so muda pela profundidade`() {
         val plain = factors("leg_press", "45", MACHINE)
-        assertEquals(mapOf(VASTI to 100, GLUTE_MAX to 50, ADDUCTOR_MAGNUS to 50), plain)
+        assertEquals(mapOf(VASTI to 100, GLUTE_MAX to 100, ADDUCTOR_MAGNUS to 100), plain)
         for (feet in listOf(FEET_LOW, FEET_HIGH, FEET_CENTERED)) for (stance in listOf(FEET_CLOSE, FEET_APART)) for (back in listOf(BACKREST_90, BACKREST_MID, BACKREST_RECLINED))
             assertEquals(plain, factors("leg_press", "45", MACHINE_PLATES, feet, stance, back))
-        assertEquals(100, factors("leg_press", "45", MACHINE, FEET_LOW, FEET_APART, DEPTH_DEEP)[GLUTE_MAX])
-        assertFalse(ADDUCTOR_MAGNUS in factors("leg_press", "45", MACHINE, DEPTH_PARTIAL))
+        assertEquals(plain, factors("leg_press", "45", MACHINE, FEET_LOW, FEET_APART, DEPTH_DEEP))
+        assertEquals(mapOf(VASTI to 100, GLUTE_MAX to 50, ADDUCTOR_MAGNUS to 50), factors("leg_press", "45", MACHINE, DEPTH_PARTIAL))
         assertEquals(listOf(TraitKind.DEPTH), suggest("leg_press", "45", MACHINE).asks)
     }
 
@@ -170,7 +171,7 @@ class MuscleRulesTest {
     /** R21. */
     @Test fun `bulgaro responde a passada e ao tronco`() {
         fun of(vararg traits: VariationTrait) = suggest("agachamento_bulgaro", "tradicional", DUMBBELLS, *traits).muscles.let { Triple(it.primary, it.factors[VASTI], it.factors[GLUTE_MAX]) }
-        assertEquals(Triple(GLUTE_MAX, 50, 100), of(STEP_LONG, INCLINED)); assertEquals(Triple(VASTI, 100, 50), of(STEP_SHORT, TRUNK_UPRIGHT))
+        assertEquals(Triple(GLUTE_MAX, 100, 100), of(STEP_LONG, INCLINED)); assertEquals(Triple(VASTI, 100, 100), of(STEP_SHORT, TRUNK_UPRIGHT))
         assertEquals(Triple(VASTI, 100, 100), of()); assertEquals(Triple(GLUTE_MAX, 100, 100), of(STEP_LONG))
     }
 
@@ -178,7 +179,8 @@ class MuscleRulesTest {
     @Test fun `panturrilha depende do joelho e o tibial e outro musculo`() {
         val both = mapOf(GASTROCNEMIUS to 100, SOLEUS to 100)
         assertEquals(both, factors("panturrilha", "leg_press_horizontal", MACHINE)); assertEquals(both, factors("panturrilha", "em_pe", MACHINE, KNEE_STRAIGHT))
-        assertEquals(mapOf(SOLEUS to 100), factors("panturrilha", "sentada", MACHINE)); assertEquals(50, factors("panturrilha", "sentada", MACHINE, KNEE_MODERATE)[GASTROCNEMIUS])
+        assertEquals(mapOf(SOLEUS to 100), factors("panturrilha", "sentada", MACHINE)); assertEquals(both, factors("panturrilha", "sentada", MACHINE, KNEE_MODERATE))
+        assertEquals(mapOf(SOLEUS to 100), factors("panturrilha", "em_pe", MACHINE, KNEE_BENT))
         assertEquals(mapOf(TIBIALIS to 100), factors("dorsiflexao_de_tornozelo", "tib_bar", PLATE))
     }
 
@@ -219,6 +221,31 @@ class MuscleRulesTest {
         for (handle in listOf(SINGLE_HANDLE, SWIVEL_HANDLE, STRAP_HANDLE)) assertEquals(known, factors("remada", "baixa", CABLE, ELBOW_TUCKED, handle))
         val machine = factors("supino", "reto", MACHINE)
         for (kind in Equipment.entries.filter { it.isMachine }) assertEquals(machine, factors("supino", "reto", kind))
+    }
+
+    /** UX-FB-68: sem estudo que mostre um músculo parado, a característica não o tira da conta. */
+    @Test fun `angulo, polia e escapulas nao zeram quem ainda ajuda`() {
+        val flat = factors("supino", "reto", BARBELL)
+        assertEquals(flat, factors("supino", "declinado", BARBELL)); assertEquals(50, flat[CHEST_UPPER])
+        assertEquals(mapOf(FRONT_DELTS to 100, CHEST_UPPER to 100, CHEST_MID_LOWER to 50, TRICEPS_LATERAL_MEDIAL to 50), factors("supino", "inclinado", BARBELL, BENCH_60))
+        assertEquals("Quase em pé é um desenvolvimento, que também não conta o resto do peito", mapOf(FRONT_DELTS to 100, CHEST_UPPER to 50, TRICEPS_LATERAL_MEDIAL to 50),
+            factors("supino", "inclinado", BARBELL, BENCH_90))
+        assertEquals(mapOf(CHEST_MID_LOWER to 100, CHEST_UPPER to 50, FRONT_DELTS to 50), factors("crucifixo", "crossover", CABLES, PULLEY_HIGH))
+        for ((base, type, scapula) in listOf(Triple("face_pull", "tradicional", SCAPULA_ACTIVE), Triple("crucifixo_inverso", "em_pe", SCAPULA_FIXED))) suggest(base, type, CABLE, scapula).let {
+            assertEquals(base, mapOf(REAR_DELTS to 100, RHOMBOIDS to 50, TRAPS_MID_LOWER to 50), it.muscles.factors); assertTrue("$base diz por que não muda", it.reasons.size > 1) }
+        assertEquals(mapOf(HIP_FLEXORS to 100, RECTUS_ABDOMINIS to 50, OBLIQUES to 50), factors("abdominal", "pernas_na_barra_fixa", BODYWEIGHT, MOTION_HIP))
+    }
+
+    /** UX-FB-68: o mesmo estudo vale igual para exercícios parecidos. */
+    @Test fun `maquinas de agachar, adutora, puxada inclinada e martelo seguem os estudos`() {
+        for (type in listOf("hack", "pendulo", "v_squat")) {
+            assertEquals(type, factors("agachamento", "livre", BARBELL), factors("agachamento", type, MACHINE))
+            assertEquals(type, 50, factors("agachamento", type, MACHINE, DEPTH_PARTIAL)[GLUTE_MAX])
+        }
+        suggest("aducao_de_quadril", "cadeira_adutora", MACHINE).muscles.let { assertEquals(ADDUCTORS_OTHER, it.primary); assertEquals(mapOf(ADDUCTORS_OTHER to 100, ADDUCTOR_MAGNUS to 50), it.factors) }
+        assertEquals(factors("puxada_vertical", "frontal", CABLE) + (REAR_DELTS to 50), factors("puxada_vertical", "frontal", CABLE, INCLINED))
+        assertEquals(mapOf(BRACHIALIS to 100, BRACHIORADIALIS to 100, BICEPS to 50), factors("rosca_de_biceps", "martelo", DUMBBELLS))
+        assertEquals(50, factors("rosca_de_biceps", "direta", BARBELL)[BRACHIORADIALIS])
     }
 
     private fun rule(id: String, factor: Int, primary: MuscleGroup? = null, priority: Int = 10, isProfile: Boolean = false, group: MuscleGroup = LATS) =

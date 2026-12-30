@@ -209,7 +209,7 @@ class StatisticsTabsFlowTest {
             val legs = plans.addWorkout(plans.observeActivePlan().first()!!.id, "Legs")
             fun native(key: String) = com.loggym.data.seed.NativeExercises.byKey.getValue(key).let {
                 ExerciseChoice.New(VariationDraft(it.catalog.parentKey, it.catalog.type, it.equipment, it.isUnilateral, it.isAlternating, muscles = it.muscles, traits = it.traits)) }
-            listOf("agachamento_livre" to 4, "cadeira_abdutora" to 3, "rosca_martelo" to 3, "leg_press" to 2).forEach { (key, sets) -> plans.addExerciseToWorkout(legs, native(key), target(sets)) }
+            listOf("agachamento_livre" to 4, "cadeira_abdutora" to 3, "rosca_martelo" to 3, "hiperextensao_lombar" to 2).forEach { (key, sets) -> plans.addExerciseToWorkout(legs, native(key), target(sets)) }
             assertTrue(sessions.startSession(legs) is StartSessionResult.Started)
             val draft = sessions.observeDraft().first()!!
             draft.exercises.flatMap { it.sets }.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(20.0, 10), true) }
@@ -222,7 +222,7 @@ class StatisticsTabsFlowTest {
         compose.onNodeWithTag("muscle-abductors").assertDoesNotExist()
         compose.onNodeWithTag("muscle-glutes").performScrollTo().performClick(); compose.awaitTag("muscle-volume")
         compose.onNodeWithTag("muscle-total", useUnmergedTree = true).assert(hasText("8")); capture("61-gluteos")
-        // Agachamento 4 e abdução 3 diretas; leg press 2 × 0,5 indireta.
+        // Agachamento 4 e abdução 3 diretas; hiperextensão lombar 2 × 0,5 indireta.
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-parts")); capture("62-gluteos-partes")
         compose.onNodeWithTag("muscle-detail").performScrollToNode(hasTestTag("muscle-contributors"))
         fun sum(series: String, value: String) = compose.onNode(hasText(value) and hasText("Séries", substring = true) and hasAnyAncestor(hasTestTag("contributors-$series"))).assertExists()

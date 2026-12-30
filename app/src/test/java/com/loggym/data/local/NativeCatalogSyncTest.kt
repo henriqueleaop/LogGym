@@ -214,7 +214,7 @@ class NativeCatalogSyncTest {
 
         NativeCatalogSync.sync(db)
 
-        assertEquals("biceps=50,brachialis=100,brachioradialis=50" to "brachialis", groups("native_key = 'rosca_martelo'"))
+        assertEquals("biceps=50,brachialis=100,brachioradialis=100" to "brachialis", groups("native_key = 'rosca_martelo'"))
         assertEquals("glute_med_min=100" to "glute_med_min", groups("native_key = 'cadeira_abdutora'"))
         assertEquals(edited, groups("native_key = 'rosca_martelo_com_corda_na_polia'"))
         assertEquals("glute_med_min=50,abductors=100" to "abductors", groups("id = 7100"))

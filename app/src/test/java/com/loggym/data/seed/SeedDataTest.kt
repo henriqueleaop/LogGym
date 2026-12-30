@@ -154,7 +154,7 @@ class SeedDataTest {
             assertTrue(native.key, native.muscles.groups.none { group -> group in native.muscles.groups.mapNotNull { (it as MuscleGroup).parent } })
         }
         // Só ficam sem exercício os que o app já dividiu e as cabeças do bíceps, que nenhum estudo separa por tipo de rosca.
-        assertEquals(MuscleGroup.legacy.filter { it.parent != null }.toSet() + setOf(MuscleGroup.BICEPS_LONG, MuscleGroup.BICEPS_SHORT, MuscleGroup.ADDUCTORS_OTHER),
+        assertEquals(MuscleGroup.legacy.filter { it.parent != null }.toSet() + setOf(MuscleGroup.BICEPS_LONG, MuscleGroup.BICEPS_SHORT),
             MuscleGroup.entries.filter { it.parent != null }.toSet() - NativeExercises.available.flatMap { it.muscles.groups }.toSet())
     }
 
@@ -178,7 +178,7 @@ class SeedDataTest {
         // O reto femoral quase não cresce quando quadril e joelho estendem juntos: só conta onde o quadril fica parado.
         listOf("leg_press", "agachamento_bulgaro", "afundo_e_passada", "subida_no_banco").flatMap(::of).forEach { assertNull(it.name, it.muscles.factors[MuscleGroup.RECTUS_FEMORIS]) }
         assertTrue(of("extensao_de_joelhos").all { it.muscles.factors[MuscleGroup.RECTUS_FEMORIS] == 100 })
-        assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 50, "ADDUCTOR_MAGNUS" to 50), factors("leg_press"))
+        assertEquals(MuscleGroup.VASTI to mapOf("VASTI" to 100, "GLUTE_MAX" to 100, "ADDUCTOR_MAGNUS" to 100), factors("leg_press"))
         // Cotovelo aberto leva o trabalho do dorsal para o meio das costas; junto ao corpo, o contrário.
         fun row(key: String) = factors(key).second.let { listOf(it["LATS"], it["RHOMBOIDS"], it["TRAPS_MID_LOWER"]) }
         listOf("remada_sentada_na_maquina_com_pegada_aberta", "remada_baixa_com_pegada_aberta_na_polia", "remada_cavalinho_com_apoio_de_peito").forEach { assertEquals(it, listOf(50, 100, 100), row(it)) }

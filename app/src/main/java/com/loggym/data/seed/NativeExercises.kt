@@ -141,6 +141,7 @@ object NativeExercises {
      * UX-FB-59: na mesma v12, ainda não publicada, dois exercícios de um braço deixam de trazer um pegador de duas mãos.
      * UX-FB-60: também na v12, toda participação segue `muscle_rules.tsv`, entram os movimentos de escápula, pegada e quadril que
      * faltavam, e trap bar, safety bar, landmine e suspensão viram equipamento.
+     * UX-FB-68: ainda na v12, as regras seguem a revisão científica: 39 variações mudam de participação.
      */
     const val CATALOG_VERSION = 12
 
