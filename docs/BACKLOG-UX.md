@@ -44,6 +44,8 @@ Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi diret
 | UX-FB-66 (Henrique) | Desenhos da orientação da pegada refeitos e um desenho para cada equipamento | [Características e equipamentos](decisoes/regras-de-participacao.md) |
 | UX-FB-67 (Henrique) | Pegada fechada e neutra já vale como cotovelo rente na remada, sem perguntar | [Cotovelo deduzido da pegada](decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada) |
 | UX-FB-68 (Henrique) | Regras de participação corrigidas por uma revisão científica independente, e os quatro planos prontos completos | [Revisão científica](decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68) |
+| UX-FB-71 (Henrique) | Blocos de série visíveis no tema claro: brancos com contorno, como os cartões | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+| UX-FB-72 (Henrique) | Ajustes e Backup sem explicações à vista: elas ficam no "i", e os avisos de segurança continuam na tela | [Explicações](decisoes/configuracoes-e-janelas.md#explicações-e-avisos) |
 
 ## Implementados na 1.1.0
 

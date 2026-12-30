@@ -143,6 +143,8 @@ UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Substitui, só nest
 
 - No unilateral, "Esquerdo" e "Direito" nomeiam cada fileira, no lugar de "Série N" e das letras E e D.
 - O "+" é estreito e fica ao lado da última série. Sem espaço, desce como um botão pequeno.
+- **Cores no tema claro (UX-FB-71, 30/12/2026):** os tons usados nos blocos quase não se distinguiam do fundo da tela (contraste de 1,02 a 1,10). A série pendente agora é branca com contorno, como os cartões; a concluída tem contorno azul; o "+" tem só o contorno. A paleta do app não mudou.
+- **Série atual:** o contorno azul cerca o bloco inteiro, nos dois temas. Antes, cercava só as repetições. O resto do tema escuro não muda.
 
 **Detalhes**, ao tocar no nome ou em **Ver detalhes**, no menu ⋮
 

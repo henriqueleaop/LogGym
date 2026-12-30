@@ -587,3 +587,15 @@ UX-FB-68, aprovada pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2
 - **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 907 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 407 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 406 aprovados e 1 falha, de um teste que somava o glúteo com o valor antigo do leg press. Ajustado o teste, a classe dele passou inteira (11 casos).
 - **Mutação manual:** 14 regras e 2 planos quebrados, todos detectados.
 - **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md). **Falta a revisão por profissional de educação física.**
+
+### Cores do treino e textos de Ajustes
+
+UX-FB-71 e UX-FB-72, pedidas pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Blocos de série no tema claro:** brancos com contorno, como os cartões; o contorno da série atual cerca o bloco inteiro, nos dois temas. [Regra](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento).
+- **Ajustes, backup automático e Exportar:** as explicações vão para o "i"; os avisos de segurança e de arquivos apagados continuam à vista. [Regra](decisoes/configuracoes-e-janelas.md#explicações-e-avisos).
+- **Dados:** nada muda em Room, backup ou catálogo.
+- **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 907 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 409 casos em um emulador Android 17 (API 37), 320 × 640 dp: 407 aprovados e 2 falhas.
+- **As duas falhas:** o "i" de "Início da semana" recebia o toque da linha, e foi retirado; e um teste da evolução do exercício falhava quando criava dois treinos no mesmo segundo, o que já podia acontecer antes, e agora os separa por um minuto. Depois dos ajustes, as nove classes ligadas à mudança passaram inteiras, com 46 casos. A suíte de tela completa não foi repetida.
+- **Mutação manual:** contorno, posição do "i" e aviso de criptografia quebrados, todos detectados.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).

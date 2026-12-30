@@ -806,3 +806,11 @@ Viraram UX-FB-66 e UX-FB-67. Resultado em [regras de participação](../decisoes
 > agora gere um .md contendo absolutamente tudo pro meu gpt avaliar se o sistema está realmente coerente com o que há de maior respaldo científico
 
 O Henrique trouxe a revisão e aprovou aplicar tudo o que foi aceito dela: cerca de 20 regras e os quatro planos prontos. Virou a UX-FB-68. Resultado, com o que não foi adotado, em [revisão científica](../decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68). As ideias que ficaram para depois são a UX-FB-69 e a UX-FB-70.
+
+### Cores do treino e textos de Ajustes (Henrique, 30/12/2026)
+
+> essa coloração ta muito estranha no tema claro.
+
+> a tela de configurações ta com textos explicativos demais, em especial na tela de backup. passá-los pra tooltips, a não ser que seja um aviso realmente importante se segurança ou coisa do tipo
+
+Viraram UX-FB-71 e UX-FB-72. Resultado em [no treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) e [explicações e avisos](../decisoes/configuracoes-e-janelas.md#explicações-e-avisos).

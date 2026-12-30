@@ -498,6 +498,8 @@ UX-FB-60, com as regras corrigidas pela UX-FB-68.
 | RF-312 | Participação de hoje ou do dia | [StatisticsSource](../app/src/main/java/com/loggym/ui/statistics/StatisticsSource.kt), [StatisticsDataTest](../app/src/sharedTest/java/com/loggym/data/repository/StatisticsDataTest.kt) |
 | UX-FB-60 | Backup v17 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
 | UX-FB-68 | Planos prontos com posterior de coxa, abdômen e ombro posterior | [PlanTemplates](../app/src/main/java/com/loggym/data/seed/PlanTemplates.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt) |
+| UX-FB-71 | Blocos de série com contorno no tema claro | [SessionSetTiles](../app/src/main/java/com/loggym/ui/session/SessionSetTiles.kt), [SessionSetTilesTest](../app/src/androidTest/java/com/loggym/e2e/SessionSetTilesTest.kt) |
+| UX-FB-72 | Explicações de Ajustes e Backup no "i", avisos à vista | [FormRows](../app/src/main/java/com/loggym/ui/components/FormRows.kt), [AutoBackupScreenTest](../app/src/androidTest/java/com/loggym/e2e/AutoBackupScreenTest.kt), [BackupSettingsTest](../app/src/androidTest/java/com/loggym/e2e/BackupSettingsTest.kt) |
 
 Decisão: [regras de participação](decisoes/regras-de-participacao.md). Homologação pendente.
 

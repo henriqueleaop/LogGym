@@ -1,6 +1,6 @@
 # Homologação: 1.2.0
 
-Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 68. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
+Situação: **pendente**. Reúne as UX-FB-52, 53, 56, 58 a 68, 71 e 72. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
 
 **Antes, exporte um backup.** Um backup feito na 1.2.0 não abre nas versões anteriores.
 
@@ -28,5 +28,7 @@ Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 68. Regras em [outro
 | V20 | Na Remada baixa, deixe o Pegador em Triângulo e depois troque por Barra reta | Com triângulo, o cotovelo aparece como Rente ao corpo, pela pegada, sem pergunta. Com barra reta, o app pergunta |
 | V21 | Adicione Leg press a um treino, abra a participação e toque em Por que esses músculos? | Vastos, Glúteo máximo e Adutor magno com 1, e o motivo |
 | V22 | Crie um plano a partir do Full Body 3x | B começa com Levantamento terra romeno, e C tem Cadeira flexora |
+| V23 | No tema claro, abra um treino com séries feitas e por fazer | Cada bloco se destaca do fundo; a série atual tem o contorno azul inteiro |
+| V24 | Em Ajustes e em Backup automático, toque nos "i" e depois nas opções | O "i" abre a explicação sem mudar nada; tocar na linha muda a opção; os avisos de criptografia e de cópias apagadas estão à vista |
 
 Registro da homologação (responsável, data e observações): _pendente_
