@@ -59,10 +59,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -78,6 +80,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,6 +157,8 @@ fun PlanEditorScreen(
     val library by viewModel.library.collectAsStateWithLifecycle()
     val pick by viewModel.picker.state.collectAsStateWithLifecycle()
     val effectiveFocusWorkoutId = focusWorkoutId ?: viewModel.focusWorkoutId
+    var showsVolume by rememberSaveable { mutableStateOf(false) }
+    val tabs = rememberSaveableStateHolder()
 
     LaunchedEffect(state) {
         if (state == PlanEditorUiState.NotFound) onBack()
@@ -196,15 +201,23 @@ fun PlanEditorScreen(
         }
         Column(Modifier.padding(padding)) {
             if (operationFailed) OperationError(viewModel::dismissError)
-            PlanContent(
-                plan = plan,
-                focusWorkoutId = effectiveFocusWorkoutId,
-                busy = busy,
-                hasOpenDialog = dialog != null || pick != null,
-                onEditExercise = onEditExercise,
-                viewModel = viewModel,
-                modifier = Modifier.fillMaxSize(),
-            )
+            PrimaryTabRow(if (showsVolume) 1 else 0) {
+                Tab(!showsVolume, { showsVolume = false }, Modifier.testTag("plan-tab-workouts"), unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(stringResource(R.string.plan_tab_workouts), maxLines = 1) })
+                Tab(showsVolume, { showsVolume = true }, Modifier.testTag("plan-tab-volume"), unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(stringResource(R.string.plan_tab_volume), maxLines = 1) })
+            }
+            // Cada aba volta como estava: rolagem, divisão em foco e linhas abertas.
+            tabs.SaveableStateProvider(showsVolume) {
+                if (showsVolume) PlanVolumeContent(plan, Modifier.fillMaxSize())
+                else PlanContent(
+                    plan = plan,
+                    focusWorkoutId = effectiveFocusWorkoutId,
+                    busy = busy,
+                    hasOpenDialog = dialog != null || pick != null,
+                    onEditExercise = onEditExercise,
+                    viewModel = viewModel,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 

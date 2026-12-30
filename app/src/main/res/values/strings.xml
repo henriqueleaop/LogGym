@@ -1257,6 +1257,32 @@
     <string name="durations_average">média %1$s</string>
     <string name="durations_hint">Treinos parciais não entram.</string>
     <string name="muscles_per_week">Séries por semana</string>
+    <string name="plan_tab_workouts">Treinos</string>
+    <string name="plan_tab_volume">Volume</string>
+    <string name="plan_volume_groups">Grupos</string>
+    <string name="plan_volume_subgroups">Subgrupos</string>
+    <string name="plan_volume_show_label">Mostrar</string>
+    <string name="plan_volume_whole">Plano inteiro</string>
+    <string name="plan_volume_only">Só %1$s</string>
+    <string name="plan_volume_title">Séries por músculo</string>
+    <plurals name="plan_volume_total_plan">
+        <item quantity="one">%d série no plano</item>
+        <item quantity="many">%d séries no plano</item>
+        <item quantity="other">%d séries no plano</item>
+    </plurals>
+    <plurals name="plan_volume_total_workout">
+        <item quantity="one">%d série no treino</item>
+        <item quantity="many">%d séries no treino</item>
+        <item quantity="other">%d séries no treino</item>
+    </plurals>
+    <string name="plan_volume_empty">Adicione exercícios em Treinos para ver as séries de cada músculo.</string>
+    <string name="plan_volume_no_muscles">Nenhum destes exercícios tem músculo informado.</string>
+    <string name="plan_volume_row">%1$s, %2$s séries: %3$s diretas e %4$s indiretas</string>
+    <string name="plan_volume_math">%1$d × %2$s = %3$s</string>
+    <string name="plan_volume_show">mostrar os exercícios</string>
+    <string name="plan_volume_hide">esconder os exercícios</string>
+    <string name="plan_volume_open">Exercícios à mostra</string>
+    <string name="plan_volume_closed">Exercícios escondidos</string>
     <string name="muscles_direct">Diretas</string>
     <string name="muscles_indirect">Indiretas</string>
     <string name="muscles_plan_mark">Plano</string>

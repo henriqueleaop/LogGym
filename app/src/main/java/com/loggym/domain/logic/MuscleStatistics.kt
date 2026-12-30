@@ -72,6 +72,9 @@ data class MuscleSets(val direct: BigDecimal, val indirect: BigDecimal) {
     }
 }
 
+/** Séries equivalentes: [factor] em centésimos, sem arredondar. */
+internal fun equivalent(sets: Int, factor: Int): BigDecimal = BigDecimal.valueOf(sets.toLong() * factor, 2)
+
 /** Uma coluna do gráfico. */
 data class MuscleWeek(val start: LocalDate, val sets: MuscleSets,
     /** Meta semanal dos dias da coluna; nula nas colunas por mês, porque a meta é por semana, e nos dias sem registro. */
@@ -235,11 +238,7 @@ class MuscleStatistics(
 
     private fun inside(range: ClosedRange<LocalDate>) = performed.filter { days.getValue(it) in range }
 
-    /** UX-FB-56: direta é a série em que o músculo é o principal ou participa por inteiro, tanto quanto ele. */
-    private fun isDirect(muscles: MuscleParticipations, group: MuscleGroupId): Boolean {
-        val factor = hierarchy.contribution(muscles, group) ?: return false
-        return factor == MuscleParticipations.FULL || muscles.primary.let { it == group || (it != null && hierarchy.parentOf(it) == group) }
-    }
+    private fun isDirect(muscles: MuscleParticipations, group: MuscleGroupId): Boolean = hierarchy.isDirect(muscles, group)
 
     private fun sum(rows: List<PerformedExercise>, group: MuscleGroupId): MuscleSets = rows.fold(MuscleSets.ZERO) { sum, row ->
         val sets = equivalent(row.sets.size, hierarchy.contribution(row.muscles, group) ?: return@fold sum)
@@ -274,7 +273,5 @@ class MuscleStatistics(
 
         /** Acima disso as colunas de um período escolhido são meses. */
         const val MAX_WEEKS = 26
-
-        private fun equivalent(sets: Int, factor: Int): BigDecimal = BigDecimal.valueOf(sets.toLong() * factor, 2)
     }
 }

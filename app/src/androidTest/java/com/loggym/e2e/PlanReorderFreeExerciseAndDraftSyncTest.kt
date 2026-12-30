@@ -220,6 +220,9 @@ class PlanReorderFreeExerciseAndDraftSyncTest {
 
         // 2) Arrasta o primeiro item (Supino) continuamente até o final da divisão, passando por 3 itens
         // sem perder o gesto e verificando placeholder + contenção estrita dentro da divisão A.
+        // Em tela pequena a última linha ficaria na faixa que rola a lista: começa com a divisão no topo.
+        compose.onNode(hasScrollAction()).performScrollToIndex(1)
+        compose.waitForIdle()
         compose.onNodeWithTag("plan-exercise-drag-${itemIdsA[0]}").performTouchInput {
             holdHandle()
             // Até a última linha, ainda dentro do card: além dele o exercício iria para a divisão seguinte (UX-FB-32).

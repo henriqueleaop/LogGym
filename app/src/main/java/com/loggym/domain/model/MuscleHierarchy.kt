@@ -16,6 +16,12 @@ class MuscleHierarchy(custom: List<CustomMuscleGroup> = emptyList()) {
     fun contribution(muscles: MuscleParticipations, group: MuscleGroupId): Int? =
         muscles.factors.filterKeys { it == group || parentOf(it) == group }.values.maxOrNull()?.takeIf { it > 0 }
 
+    /** UX-FB-56: direta é a série em que o músculo é o principal ou participa por inteiro, tanto quanto ele. */
+    fun isDirect(muscles: MuscleParticipations, group: MuscleGroupId): Boolean {
+        val factor = contribution(muscles, group) ?: return false
+        return factor == MuscleParticipations.FULL || muscles.primary.let { it == group || (it != null && parentOf(it) == group) }
+    }
+
     /** Grupos em que o exercício conta, com os principais dos subgrupos marcados. */
     fun contributing(muscles: MuscleParticipations): Set<MuscleGroupId> =
         muscles.groups.filter { muscles.contribution(it) != null }.flatMapTo(LinkedHashSet()) { listOf(rootOf(it), it) }
