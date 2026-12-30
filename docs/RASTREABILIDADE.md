@@ -518,3 +518,12 @@ Decisão: [ordem das listas](decisoes/ordem-das-listas.md). Homologação penden
 | UX-FB-62 | Opção no backup v17 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
 
 Decisão: [outro lado, meta no treino e volume do plano](decisoes/lado-meta-e-volume-do-plano.md). Homologação pendente.
+
+## Tela do exercício e Onde
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-317 | Tela do exercício em cartões, com as ações nos detalhes | [ExerciseBaseScreen](../app/src/main/java/com/loggym/ui/exercises/ExerciseBaseScreen.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt), [HistoryInsightsFlowTest](../app/src/androidTest/java/com/loggym/e2e/HistoryInsightsFlowTest.kt) |
+| RF-318 | Jeito e lugar combinados | [VariationOptions](../app/src/main/java/com/loggym/domain/logic/VariationOptions.kt), [ExerciseBase](../app/src/main/java/com/loggym/domain/model/ExerciseBase.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+
+Decisão: [tela do exercício e Onde](decisoes/tela-do-exercicio-e-onde.md). Homologação pendente.

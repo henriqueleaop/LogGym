@@ -110,11 +110,13 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | --- | --- | --- |
 | **Exercício** | O movimento. São 38 na biblioteca | Remada |
 | **Tipo** | O jeito de fazer | Curvada, Baixa, Serrote |
+| **Onde** | O lugar ou apoio, quando não define o tipo | Rosca martelo no Banco Scott |
 | **Equipamento** | O que gera a carga. São 23, contando os detalhes da máquina | Polia |
 | **Execução** | Bilateral, unilateral ou alternada | Unilateral |
 | **Características** | Ajustes finos, todos opcionais. São 28, com 137 opções | Cotovelo rente, puxada ao quadril |
 
 - **A mesma combinação é sempre a mesma variação**, com um histórico só. Mudar qualquer parte dá outra variação, com histórico próprio.
+- **Na Rosca e na Flexão de braços, Variação e Onde se combinam.** Martelo no Banco Scott e Scott com a pegada neutra são a mesma variação. [Regra](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott).
 - **"Não informado" é diferente de qualquer opção.** O app não supõe a pegada nem o cotovelo.
 - **Cada exercício mostra só as características que fazem sentido nele.** As principais ficam à vista, e as outras, em "Mais características".
 - **Limites automáticos:** altura da polia e caminho do cabo só aparecem com polia; pegador, com polia, máquina, landmine ou elástico; trajeto, com máquina; abertura da pegada, fora do unilateral.
@@ -122,8 +124,8 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 
 **Quantas combinações existem**
 
-- **327 variações prontas**, com nome, descrição e participação.
-- **62.327.131.644 combinações possíveis**, só com os tipos, equipamentos e execuções comuns. O número é grande porque cada característica pode ficar em branco ou receber qualquer opção; muitas não fazem sentido na prática, e o app não impede.
+- **328 variações prontas**, com nome, descrição e participação.
+- **60.039.556.164 combinações possíveis**, só com os tipos, equipamentos e execuções comuns. O número é grande porque cada característica pode ficar em branco ou receber qualquer opção; muitas não fazem sentido na prática, e o app não impede.
 - **Poucas ativações diferentes.** A última coluna mostra quantas participações distintas saem de tudo isso.
 
 | Exercício | Grupo | Tipos | Variações prontas | Combinações possíveis | Ativações diferentes |
@@ -146,7 +148,7 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | [Escápulas](#escápulas) | Trapézio | 5 | 6 | 45.904.320 | 5 |
 | [Extensão lombar](#extensão-lombar) | Costas | 2 | 3 | 2.160 | 3 |
 | [Face pull](#face-pull) | Ombros | 1 | 1 | 5.045.040 | 4 |
-| [Flexão de braços](#flexão-de-braços) | Peito | 5 | 7 | 64.512 | 12 |
+| [Flexão de braços](#flexão-de-braços) | Peito | 5 | 7 | 51.072 | 12 |
 | [Flexão de quadril](#flexão-de-quadril) | Flexores do quadril | 2 | 3 | 7.920 | 1 |
 | [Flexora](#flexora) | Posteriores de coxa | 4 | 8 | 39.552 | 1 |
 | [Glúteo coice](#glúteo-coice) | Glúteos | 2 | 5 | 17.472 | 2 |
@@ -160,13 +162,13 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | [Puxada](#puxada) | Costas | 2 | 9 | 1.170.892.800 | 2 |
 | [Remada](#remada) | Costas | 10 | 23 | 33.156.739.200 | 12 |
 | [Remada alta](#remada-alta) | Ombros | 1 | 3 | 780.000 | 1 |
-| [Rosca](#rosca) | Bíceps | 9 | 26 | 12.921.237.180 | 3 |
+| [Rosca](#rosca) | Bíceps | 9 | 27 | 10.633.675.140 | 3 |
 | [Rotação de ombro](#rotação-de-ombro) | Ombros | 3 | 5 | 570.276 | 2 |
 | [Subida no banco](#subida-no-banco) | Quadríceps | 1 | 2 | 21.120 | 2 |
 | [Supino](#supino) | Peito | 5 | 18 | 139.069.440 | 11 |
 | [Tibial](#tibial) | Tibial anterior | 4 | 6 | 32.208 | 1 |
 | [Tríceps](#tríceps) | Tríceps | 6 | 18 | 14.004.421.344 | 3 |
-| **Total: 38** |  |  | **327** | **62.327.131.644** |  |
+| **Total: 38** |  |  | **328** | **60.039.556.164** |  |
 
 ## 4. O que muda a ativação
 
@@ -1570,6 +1572,9 @@ Como ler cada ficha:
 | Declinada | Peso corporal | Bilateral |
 | Diamante | Peso corporal | Bilateral |
 
+- **Variação e Onde se combinam.** Tradicional e Diamante são o jeito de fazer; os outros tipos da tabela são o lugar. Qualquer jeito vale em qualquer lugar, como Flexão diamante declinada.
+- Fora do lugar comum, o jeito é a característica dele (Diamante, abertura da pegada fechada): na participação, valem as linhas dessa característica no tipo do lugar.
+
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
 | Abertura da pegada | À vista | **Fechada** · Média · Aberta |
@@ -1581,7 +1586,14 @@ Como ler cada ficha:
 
 **Como a participação fica**
 
-*Tradicional · Joelhos apoiados*
+*Tradicional*
+
+| Com | Conta 1 (principal em negrito) | Conta 0,5 |
+| --- | --- | --- |
+| Nada informado | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
+| *Em qualquer linha acima:* Escápulas: vão e voltam até o fim | + Serrátil anterior | — |
+
+*Joelhos apoiados*
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
@@ -2536,12 +2548,15 @@ Como ler cada ficha:
 | Direta | Barra · Barra W · Dois halteres · Máquina · Polia · Um halter | Bilateral · Unilateral · Alternada |
 | Martelo | Dois halteres · Polia | Bilateral · Alternada |
 | Inclinada | Dois halteres | Bilateral · Alternada |
-| Scott | Barra · Barra W · Máquina · Um halter | Bilateral · Unilateral |
+| Scott | Barra · Barra W · Dois halteres · Máquina · Um halter | Bilateral · Unilateral |
 | Concentrada | Um halter | Unilateral |
 | Spider | Dois halteres | Bilateral |
 | Inversa | Barra · Barra W · Polia | Bilateral |
 | Bayesian | Polia | Unilateral |
 | Polia alta | Duas polias | Bilateral |
+
+- **Variação e Onde se combinam.** Direta, Martelo e Inversa são o jeito de fazer; os outros tipos da tabela são o lugar. Qualquer jeito vale em qualquer lugar, como Rosca inversa na polia alta.
+- Fora do lugar comum, o jeito é a característica dele (Martelo, orientação da pegada neutra; Inversa, orientação da pegada pronada): na participação, valem as linhas dessa característica no tipo do lugar.
 
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
@@ -2601,7 +2616,7 @@ Como ler cada ficha:
 | Orientação da pegada: semipronada ou neutra | **Braquial 1**, principal; Bíceps 0,5; Braquiorradial 0,5 | Com a mão neutra, o braquial é o principal; bíceps e braquiorradial ajudam. | Média |
 | Orientação da pegada: pronada | **Braquiorradial 1**, principal; Braquial 1; Bíceps 0,5 | Com a palma para baixo, o bíceps perde força e o braquiorradial assume, junto do braquial. | Média |
 
-<details><summary>As 26 variações prontas do catálogo</summary>
+<details><summary>As 27 variações prontas do catálogo</summary>
 
 | Variação | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
@@ -2631,6 +2646,7 @@ Como ler cada ficha:
 | Scott · Supinada · Barra | **Bíceps** · Braquial | Braquiorradial |
 | Inversa · Barra W | **Braquiorradial** · Braquial | Bíceps |
 | Inclinada · Neutra · Dois halteres | **Braquial** | Bíceps · Braquiorradial |
+| Scott · Neutra · Dois halteres | **Braquial** | Bíceps · Braquiorradial |
 
 </details>
 

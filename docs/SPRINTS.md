@@ -554,3 +554,14 @@ UX-FB-53, 62 e 63, pedidos pelo Henrique em 29/12/2026. Mesma branch.
 - **Verificação em 29/12/2026, no Windows 11:** suíte JVM com 898 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Na primeira rodada, um teste de backup passou do limite de 5 s com os emuladores ligados; sozinho e na suíte repetida, passou. Suíte de tela com 405 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 403 aprovados e 2 falhas de arraste na tela do plano. As abas novas tomaram 48 dp da lista, e o ponto de soltar caiu na faixa que rola a tela. Os dois testes passaram a rolar antes de arrastar, e as duas classes foram aprovadas por inteiro nos dois emuladores (14 casos em cada). A suíte de tela completa não foi repetida depois desse ajuste, que só mudou os testes. No APK 1.2.0 final passaram `SessionRepositoryTest`, `PlanVolumeFlowTest` e os dois fluxos de treino novos (66 casos).
 - **Mutação manual:** 18 regras quebradas. Os testes detectaram 17; a restante (reduzir a meta não apaga uma série com um lado feito) ganhou um teste, que passou a detectá-la.
 - **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Tela do exercício e Onde
+
+UX-FB-64 e 65, pedidos pelo Henrique em 29/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Tela do exercício:** [cartões por assunto](decisoes/tela-do-exercicio-e-onde.md#ux-fb-64-tela-do-exercício), última carga em cada variação e ações nos detalhes, sem lápis e lixeira nas linhas.
+- **Martelo no Scott:** [Variação e Onde](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) são dois campos na Rosca e na Flexão de braços, com todas as combinações.
+- **Dados:** Room, backup e catálogo ficam nas mesmas versões. Uma variação nova no catálogo v12, ainda não publicado: 328 oferecidas, 698 no total.
+- **Verificação em 29/12/2026, no Windows 11:** suíte JVM com 903 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 406 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 405 aprovados e 1 falha, de um teste que procurava o lápis retirado da linha. Ajustado o teste, ele passou, junto com os fluxos da biblioteca, da escolha guiada e do histórico. Depois da suíte completa mudou só como os músculos aparecem nas variações comuns; ela não foi repetida inteira. Capturas conferidas em claro com fonte 1× e em escuro com 1,5×.
+- **Mutação manual:** 12 regras quebradas, todas detectadas.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).

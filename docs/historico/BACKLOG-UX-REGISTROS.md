@@ -786,3 +786,9 @@ Implementado na 1.2.0: [volume do plano](../decisoes/lado-meta-e-volume-do-plano
 > tem que ter alguma opção (ativa por default) para que quando eu marco a (…) de um exercício unilateral de um lado, o outro já fica pré-preenchido com o mesmo tanto de carga e reps. como faço pra editar o descanso / range de um exercício no treino em andamento? não está intuitivo (…). além disso, implemente o mockup que seu fork criou. tudo isso vai entrar na 1.2.0.
 
 O desenho citado é o da aba Volume (UX-FB-53). Os outros dois pedidos viraram UX-FB-62 e UX-FB-63. Resultado em [outro lado, meta no treino e volume do plano](../decisoes/lado-meta-e-volume-do-plano.md).
+
+### Tela do exercício e martelo no Scott (Henrique, 29/12/2026)
+
+> essa tela também ta horrosa, corrige aí da melhor maneira possível. aah, atualmente também eu não consigo colocar, por exemplo "Rosca Martelo no Scott" '-'
+
+O print mostrava a tela do exercício Supino. Viraram UX-FB-64 e UX-FB-65. Resultado em [tela do exercício e Onde](../decisoes/tela-do-exercicio-e-onde.md).

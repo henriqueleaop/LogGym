@@ -15,7 +15,7 @@ UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão exter
 **Decisão.** [`muscle_rules.tsv`](../../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv) tem 219 regras. Cada uma diz o exercício, o tipo, a condição, o efeito, a prioridade, a confiança, a evidência e o motivo em português.
 
 - Uma regra de **perfil** dá a participação do movimento. As demais mudam só o que a característica muda.
-- A mesma conta gera o catálogo inteiro e a sugestão de uma combinação que ninguém cadastrou. Um teste confere as 697 linhas.
+- A mesma conta gera o catálogo inteiro e a sugestão de uma combinação que ninguém cadastrou. Um teste confere todas as linhas.
 - Duas regras de mesma prioridade não podem discordar. Um teste percorre mais de 50 mil combinações e não encontra nenhuma.
 - Num tipo criado pela pessoa, valem a variação mais parecida e as regras das características. Num exercício criado por ela, não há sugestão.
 - Tudo roda no aparelho, sem internet.
@@ -71,7 +71,7 @@ UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão exter
 - Cada exercício mostra só as que fazem sentido nele. As outras não aparecem, e isso é diferente de "Não informado".
 - **Desenhos próprios** ajudam a escolher cotovelo, orientação da pegada, pegador e posição e abertura dos pés.
 - **Equipamentos novos:** trap bar, barra multipegadas, barra safety, landmine e suspensão. Antes, a trap bar era "Barra".
-- **Catálogo:** 31 variações novas e 8 que voltam a ser oferecidas. São 327 em 38 exercícios.
+- **Catálogo:** 31 variações novas e 8 que voltam a ser oferecidas. São 327 em 38 exercícios; a [UX-FB-65](tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) acrescenta uma.
 - **Compostos e Isolados** entram em Exercícios › Mostrar. O critério é quantas articulações se movem, e não quais músculos contam como diretos.
 
 ## 4. O que o número da carga quer dizer

@@ -1,6 +1,6 @@
 # Homologação: 1.2.0
 
-Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 63. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
+Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 65. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
 
 **Antes, exporte um backup.** Um backup feito na 1.2.0 não abre nas versões anteriores.
 
@@ -21,5 +21,8 @@ Situação: **pendente**. Reúne as UX-FB-52, 53, 56 e 58 a 63. Regras em [outro
 | V13 | Mude o equipamento de um exercício com treinos feitos | O app pergunta se cria outra variação, corrige daqui para a frente ou recalcula |
 | V14 | Percorra as listas de escolha | Ordem alfabética, salvo medidas como Fechada, Média e Aberta |
 | V15 | Exporte e restaure um backup | Tudo volta, inclusive Repetir no outro lado |
+| V16 | Em Exercícios, abra Supino e toque numa variação | Linha limpa, com a última carga; histórico, editar e, nas suas, excluir ficam nos detalhes |
+| V17 | Adicione Rosca a um treino, com Variação em Martelo e Onde em Banco Scott | O nome vira Rosca martelo Scott, e o braquial é o principal |
+| V18 | Volte, escolha Direta no Banco Scott e a orientação de pegada Neutra | A Variação passa a Martelo, na mesma variação do passo anterior |
 
 Registro da homologação (responsável, data e observações): _pendente_

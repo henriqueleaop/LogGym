@@ -502,7 +502,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-194 | Em exercício unilateral, cada lado é exibido, editado, confirmado e corrigido separadamente. A série é concluída e contada uma vez, quando os dois lados estão confirmados. |
 | RF-195 | Confirmar o primeiro lado inicia o descanso entre lados; confirmar o segundo inicia o descanso entre séries, exceto na última série do treino. |
 | RF-196 | Descanso entre lados vazio ou zero desativa o intervalo. |
-| RF-197 | Exercícios personalizados têm ações diretas de editar e excluir na biblioteca. No plano, a linha edita a meta e o menu edita o cadastro. |
+| RF-197 | Exercícios personalizados podem ser editados e excluídos na biblioteca, pelos detalhes (RF-317). No plano, a linha edita a meta e o menu edita o cadastro. |
 | RF-198 | Após reordenar, o exercício movido permanece à vista e é destacado por instantes, somente se a nova ordem foi gravada. |
 | RF-199 | Ao concluir a última série, o tempo do treino para enquanto a pergunta de finalizar está aberta, e é esse tempo que define a duração salva. Continuar treinando o retoma. |
 | RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, pelo lápis ou, desde a S20, pelo toque no círculo da cor. |
@@ -699,5 +699,7 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-314 | Ao confirmar um lado de um exercício unilateral de repetições, a carga e as repetições vão ao outro lado da mesma série, que continua por confirmar. A opção fica em Ajustes, vem ligada e pode ser trocada em cada série. O que a pessoa digitou no outro lado e um lado confirmado não mudam. Substitui a RF-230. |
 | RF-315 | Durante o treino, a pessoa pode mudar séries, faixa de repetições, carga ou tempo e descanso de um exercício. A mudança vale para o treino de hoje e, se ela pedir, também para o plano. Séries feitas nunca saem, e um descanso em andamento passa a durar o novo tempo. |
 | RF-316 | A tela do plano mostra as séries por músculo, em grupos ou subgrupos, do plano inteiro ou de uma divisão, com os exercícios que contam para cada um. Não depende de treinos feitos. |
+| RF-317 | A tela do exercício agrupa as variações salvas, as fora da biblioteca e as comuns. Cada variação mostra o que a diferencia e a última carga; histórico, observação, editar e excluir ficam nos detalhes, abertos pelo toque na linha. |
+| RF-318 | Na Rosca e na Flexão de braços, o jeito de fazer e o lugar são escolhidos em campos separados e se combinam livremente. A mesma combinação é sempre a mesma variação, por qualquer caminho. |
 
 Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](docs/decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](docs/decisoes/ordem-das-listas.md). Os RF-314 a RF-316 estão em [outro lado, meta no treino e volume do plano](docs/decisoes/lado-meta-e-volume-do-plano.md).

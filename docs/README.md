@@ -74,6 +74,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.2.0 | [Regras de participação, músculos e carga](decisoes/regras-de-participacao.md) | [Implementação](implementacao/UX-FB-60-IMPLEMENTACAO.md), [antes e depois](implementacao/UX-FB-60-ANTES-E-DEPOIS.md) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
 | 1.2.0 | [Ordem das listas](decisoes/ordem-das-listas.md) | [Sprints](SPRINTS.md#ordem-das-listas) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
 | 1.2.0 | [Outro lado, meta no treino e volume do plano](decisoes/lado-meta-e-volume-do-plano.md) | [Sprints](SPRINTS.md#outro-lado-meta-no-treino-e-volume-do-plano) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
+| 1.2.0 | [Tela do exercício e Onde](decisoes/tela-do-exercicio-e-onde.md) | [Sprints](SPRINTS.md#tela-do-exercício-e-onde) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
 
 ## Manutenção
 

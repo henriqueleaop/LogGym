@@ -37,6 +37,8 @@ Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi diret
 | UX-FB-61 (Henrique) | Listas em ordem alfabética em todo o app, com as exceções registradas; "Alfabética" como nome único da opção | [Ordem das listas](decisoes/ordem-das-listas.md) |
 | UX-FB-62 (Henrique) | Ao marcar um lado, carga e repetições vão ao outro, com opção em Ajustes ligada por padrão | [Repetir no outro lado](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado) |
 | UX-FB-63 (Henrique) | Meta e descanso editáveis durante o treino, com a opção de mudar também o plano | [Meta no treino](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-63-meta-e-descanso-durante-o-treino) |
+| UX-FB-64 (Henrique) | Tela do exercício em cartões, com a última carga em cada variação e as ações nos detalhes | [Tela do exercício](decisoes/tela-do-exercicio-e-onde.md#ux-fb-64-tela-do-exercício) |
+| UX-FB-65 (Henrique) | Jeito e lugar combinados na Rosca e na Flexão de braços, como Martelo no banco Scott | [Martelo no banco Scott](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) |
 
 ## Implementados na 1.1.0
 
