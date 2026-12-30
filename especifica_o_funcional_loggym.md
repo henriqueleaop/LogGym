@@ -556,7 +556,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-227 | Cada grupo do exercício tem uma participação de 0 a 1, com até duas casas. O padrão é 1 para o principal e 0,5 para os demais. |
 | RF-228 | O filtro de grupo do histórico inclui os exercícios em que o grupo participa e mostra séries equivalentes e volume atribuído (valores × participação), junto com as séries feitas. Vale para treinos já feitos, sem mudar o que foi registrado. |
 | RF-229 | O seletor de período do histórico mostra início e fim legíveis em telas estreitas e com fonte grande. |
-| RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. |
+| RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. *Substituída pela RF-314.* |
 
 [Contrato S21](docs/decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.
 
@@ -696,5 +696,8 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-311 | Ao mudar um exercício com treinos feitos, a pessoa escolhe entre criar outra variação, corrigir daqui para a frente ou recalcular os treinos. Substitui a mudança automática dos RF-181 e RF-220. |
 | RF-312 | Estatísticas usa a participação de hoje, com a opção de usar a do dia de cada treino. |
 | RF-313 | As listas aparecem em ordem alfabética do português, sem que acentos desloquem o nome, salvo quando a ordem é uma medida, uma data, um número, a relevância da busca ou a definida pela pessoa. |
+| RF-314 | Ao confirmar um lado de um exercício unilateral de repetições, a carga e as repetições vão ao outro lado da mesma série, que continua por confirmar. A opção fica em Ajustes, vem ligada e pode ser trocada em cada série. O que a pessoa digitou no outro lado e um lado confirmado não mudam. Substitui a RF-230. |
+| RF-315 | Durante o treino, a pessoa pode mudar séries, faixa de repetições, carga ou tempo e descanso de um exercício. A mudança vale para o treino de hoje e, se ela pedir, também para o plano. Séries feitas nunca saem, e um descanso em andamento passa a durar o novo tempo. |
+| RF-316 | A tela do plano mostra as séries por músculo, em grupos ou subgrupos, do plano inteiro ou de uma divisão, com os exercícios que contam para cada um. Não depende de treinos feitos. |
 
-Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](docs/decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](docs/decisoes/ordem-das-listas.md).
+Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](docs/decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](docs/decisoes/ordem-das-listas.md). Os RF-314 a RF-316 estão em [outro lado, meta no treino e volume do plano](docs/decisoes/lado-meta-e-volume-do-plano.md).

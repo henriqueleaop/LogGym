@@ -9,7 +9,6 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real e comparação entre lados | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
-| UX-FB-53 (Henrique e Rhuan) | **Volume do plano**: séries por músculo em uma aba na tela do plano, alternando entre grupo e subgrupo | [Refinado em 29/12/2026](#volume-do-plano-ux-fb-53). Falta aprovar o desenho |
 | UX-FB-54 (Henrique) | **Escolher a contagem de séries**: fracionada ou única, por grupo ou subgrupo | O 0,5 já existe pela participação muscular, e a aba Plano já conta só pelo músculo principal. Definir as telas que seguem a preferência e o efeito no backup. O pedido fala em "antagonistas"; quem conta 0,5 hoje são os auxiliares |
 | UX-FB-55 (Henrique) | **Bi-set, drop-set e outros métodos** | Fora do escopo pela seção 18 da especificação. Exige decisão, Room, backup, descanso e regra de volume |
 
@@ -23,48 +22,9 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-### Volume do plano (UX-FB-53)
-
-**Pedido:** ver quantas séries o plano tem para cada músculo, enquanto ele é montado. O Rhuan sugeriu a tela de edição do plano, em uma única aba, com a troca entre grupo e subgrupo.
-
-**O que falta hoje**
-
-- A meta do plano só aparece como o traço vertical da aba Músculos, nas Estatísticas.
-- Sem nenhum treino concluído, a aba não mostra nada.
-- O traço existe só no grupo. Os subgrupos, no detalhe do músculo, não têm meta.
-- Um plano que nunca foi ativo não aparece nas Estatísticas. Os que já foram só entram como [versão de comparação](decisoes/versoes-do-plano.md).
-
-**Proposta, ainda sem aprovação**
-
-- Duas abas na tela do plano: **Treinos**, a lista atual, e **Volume**.
-- Em Volume, uma linha por músculo com o total de séries e a barra de diretas e indiretas da aba Músculos. No alto, a escolha entre **Grupos** e **Subgrupos**.
-- Vale para qualquer plano, ativo ou não, sem depender de treinos feitos, e acompanha cada edição.
-- A conta é a das Estatísticas: séries × participação e, no grupo, a maior participação entre os subgrupos.
-
-Exemplo: o treino Legs da captura, com 19 séries e a participação do catálogo.
-
-| Grupo | Séries | Subgrupos |
-| --- | --- | --- |
-| Quadríceps | 9 | Vastos 9, Reto femoral 3 |
-| Glúteos | 7,5 | Glúteo máximo 4,5; Glúteo médio e mínimo 4,5 |
-| Panturrilhas | 4 | Gastrocnêmio 4, Sóleo 4 |
-| Posteriores de coxa | 3 | — |
-| Adutores | 3 | — |
-
-Com a [UX-FB-56](decisoes/musculos-e-series-diretas.md), a abdução conta só em Glúteos, e a linha de Abdutores deixa de existir.
-
-**A definir**
-
-- **Período:** a soma é de uma volta por todas as divisões. Só equivale a uma semana para quem faz cada divisão uma vez.
-- **Por divisão:** mostrar só o plano inteiro ou também cada treino.
-- **Contagem:** com auxiliares em 0,5, como nas Estatísticas, ou só pelo principal. Depende da UX-FB-54.
-- **Exercício marcado só no grupo:** no modo Subgrupos, aparece como "sem subgrupo", como já é no detalhe do músculo.
-
-Sem mudança prevista em Room, backup ou catálogo.
-
 ## Implementado, à espera de homologação
 
-Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-52 foi direto na `main`; as UX-FB-56, 58, 59, 60 e 61 estão na branch `feature/ux-fb-56-musculos`. A 58 e a 59 foram pedidas pelo Henrique ao testar a 56, e a 60 completa a revisão externa que ele enviou.
+Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi direto na `main`; as demais estão na branch `feature/ux-fb-56-musculos`. A 58 e a 59 foram pedidas pelo Henrique ao testar a 56, e a 60 completa a revisão externa que ele enviou. [Roteiro de homologação](homologacao/HOMOLOGACAO-1.2.0.md).
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
@@ -73,7 +33,10 @@ Planos aprovados pelo Henrique em 29/12/2026, sem mudança de versão. A UX-FB-5
 | UX-FB-58 (Henrique) | Posição e abertura dos pés separadas, no leg press e nos agachamentos | [Posição e abertura dos pés](decisoes/caracteristicas-da-variacao.md#posição-e-abertura-dos-pés) |
 | UX-FB-59 (Henrique) | Apoio do corpo separado da posição, caminho do cotovelo nas remadas e manopla individual | [Apoio, cotovelo e manopla](decisoes/caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla) |
 | UX-FB-60 (Henrique) | Participação calculada pelas características da variação, músculos reorganizados, 28 características, novos equipamentos, o que o número da carga representa e pergunta antes de mexer em treinos feitos | [Regras de participação](decisoes/regras-de-participacao.md) |
+| UX-FB-53 (Henrique e Rhuan) | Aba Volume na tela do plano, com séries por músculo em grupos ou subgrupos | [Volume do plano](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano) |
 | UX-FB-61 (Henrique) | Listas em ordem alfabética em todo o app, com as exceções registradas; "Alfabética" como nome único da opção | [Ordem das listas](decisoes/ordem-das-listas.md) |
+| UX-FB-62 (Henrique) | Ao marcar um lado, carga e repetições vão ao outro, com opção em Ajustes ligada por padrão | [Repetir no outro lado](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado) |
+| UX-FB-63 (Henrique) | Meta e descanso editáveis durante o treino, com a opção de mudar também o plano | [Meta no treino](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-63-meta-e-descanso-durante-o-treino) |
 
 ## Implementados na 1.1.0
 

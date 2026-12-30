@@ -33,6 +33,7 @@ UX-FB-61, pedido do Henrique em 29/12/2026: listas em ordem alfabética, salvo q
 | Características à vista | Pegada, pegador, corpo, pés e carga | São poucas, e as que andam juntas ficam lado a lado |
 | Músculos de um exercício | Principal e, depois, da maior para a menor participação | O número é a informação |
 | Músculos, exercícios e divisões em Estatísticas | Pelo número ou pela data; Alfabética no menu | Responde "o que treinei mais" |
+| Volume do plano | Músculos, do maior para o menor, com empate alfabético; exercícios e divisões, a do plano | Mostra primeiro o que o plano mais treina. Os exercícios ficam como na aba Treinos |
 | Variações da pessoa | Treinadas há menos tempo | A de hoje costuma ser uma das últimas |
 | Busca | Relevância e, no empate, o mais comum primeiro | "Supino" traz Supino reto com barra antes de Supino convergente. A ordem alfabética foi testada aqui e piorou os resultados |
 | Exercícios de um treino, divisões de um plano e séries | A definida pela pessoa | É a ordem de execução |

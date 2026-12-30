@@ -740,4 +740,49 @@ Rhuan:
 
 > Ter uma unica aba pra ver numero de serie dividido por grupo muscular, podendo alternar entre grupo pai e subgrupo
 
-Refinamento no [backlog](../BACKLOG-UX.md#volume-do-plano-ux-fb-53).
+Refinamento registrado no backlog em 29/12/2026, antes da implementação:
+
+**Pedido:** ver quantas séries o plano tem para cada músculo, enquanto ele é montado. O Rhuan sugeriu a tela de edição do plano, em uma única aba, com a troca entre grupo e subgrupo.
+
+**O que falta hoje**
+
+- A meta do plano só aparece como o traço vertical da aba Músculos, nas Estatísticas.
+- Sem nenhum treino concluído, a aba não mostra nada.
+- O traço existe só no grupo. Os subgrupos, no detalhe do músculo, não têm meta.
+- Um plano que nunca foi ativo não aparece nas Estatísticas. Os que já foram só entram como [versão de comparação](../decisoes/versoes-do-plano.md).
+
+**Proposta daquele momento**
+
+- Duas abas na tela do plano: **Treinos**, a lista atual, e **Volume**.
+- Em Volume, uma linha por músculo com o total de séries e a barra de diretas e indiretas da aba Músculos. No alto, a escolha entre **Grupos** e **Subgrupos**.
+- Vale para qualquer plano, ativo ou não, sem depender de treinos feitos, e acompanha cada edição.
+- A conta é a das Estatísticas: séries × participação e, no grupo, a maior participação entre os subgrupos.
+
+Exemplo: o treino Legs da captura, com 19 séries e a participação do catálogo.
+
+| Grupo | Séries | Subgrupos |
+| --- | --- | --- |
+| Quadríceps | 9 | Vastos 9, Reto femoral 3 |
+| Glúteos | 7,5 | Glúteo máximo 4,5; Glúteo médio e mínimo 4,5 |
+| Panturrilhas | 4 | Gastrocnêmio 4, Sóleo 4 |
+| Posteriores de coxa | 3 | — |
+| Adutores | 3 | — |
+
+Com a [UX-FB-56](../decisoes/musculos-e-series-diretas.md), a abdução conta só em Glúteos, e a linha de Abdutores deixa de existir.
+
+**A definir**
+
+- **Período:** a soma é de uma volta por todas as divisões. Só equivale a uma semana para quem faz cada divisão uma vez.
+- **Por divisão:** mostrar só o plano inteiro ou também cada treino.
+- **Contagem:** com auxiliares em 0,5, como nas Estatísticas, ou só pelo principal. Depende da UX-FB-54.
+- **Exercício marcado só no grupo:** no modo Subgrupos, aparece como "sem subgrupo", como já é no detalhe do músculo.
+
+Sem mudança prevista em Room, backup ou catálogo.
+
+Implementado na 1.2.0: [volume do plano](../decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano).
+
+### Outro lado, meta no treino e volume (Henrique, 29/12/2026)
+
+> tem que ter alguma opção (ativa por default) para que quando eu marco a (…) de um exercício unilateral de um lado, o outro já fica pré-preenchido com o mesmo tanto de carga e reps. como faço pra editar o descanso / range de um exercício no treino em andamento? não está intuitivo (…). além disso, implemente o mockup que seu fork criou. tudo isso vai entrar na 1.2.0.
+
+O desenho citado é o da aba Volume (UX-FB-53). Os outros dois pedidos viraram UX-FB-62 e UX-FB-63. Resultado em [outro lado, meta no treino e volume do plano](../decisoes/lado-meta-e-volume-do-plano.md).

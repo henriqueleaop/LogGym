@@ -51,6 +51,8 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 
 ## UX-FB-29: repetições no outro lado
 
+> Substituída na 1.2.0 pela [UX-FB-62](lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado): carga e repetições vão ao outro lado ao marcar, com opção em Ajustes.
+
 - Na folha de um lado do exercício unilateral há a opção **"Usar estas repetições no outro lado"**. As repetições vão só para o outro lado da **mesma série**, que continua por confirmar e pode ser editado.
 - Os pontos em aberto do backlog seguiram as sugestões registradas nele:
   - vem ligada quando o outro lado está sem repetições, e desligada quando já tem;

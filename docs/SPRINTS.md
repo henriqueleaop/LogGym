@@ -527,7 +527,7 @@ UX-FB-60, pedido pelo Henrique em 29/12/2026: concluir tudo o que faltava da rev
 - **Músculos:** Romboides, Serrátil anterior, Flexores do quadril, Adutor magno, cabeça curta do bíceps femoral, rotadores do ombro, pronadores e supinador ganham linha própria. Estatísticas também mostra os músculos por função.
 - **Variações:** 28 características, cinco equipamentos novos, 39 variações a mais nas escolhas, desenhos nas opções e filtro de compostos e isolados.
 - **Carga e histórico:** a pessoa diz o que o número representa, e o app pergunta antes de mexer em treinos feitos.
-- **Dados:** Room **v17**, backup **v17** e catálogo v12, ainda não publicado. A versão continua 1.1.0.
+- **Dados:** Room **v17**, backup **v17** e catálogo v12, ainda não publicado. Sai na 1.2.0.
 - **Item por item, com o que ficou de fora:** [implementação](implementacao/UX-FB-60-IMPLEMENTACAO.md).
 - **Verificação em 29/12/2026, no Windows 11:** 885 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 399 testes instrumentados passaram em uma rodada, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. As 20 mutações foram detectadas. [Rodadas anteriores e o que falhou nelas](implementacao/UX-FB-60-IMPLEMENTACAO.md#verificação).
 - **Homologação humana:** pendente.
@@ -540,3 +540,17 @@ UX-FB-61, pedido pelo Henrique em 29/12/2026, durante a UX-FB-60. Mesma branch.
 - **Dados:** só exibição. Nada muda em Room, backup ou catálogo.
 - **Verificação:** junto com a UX-FB-60. Seis mutações detectadas. A ordem alfabética também foi testada nos empates da busca e piorou os resultados; ali continua o mais comum primeiro.
 - **Homologação humana:** pendente.
+
+### Outro lado, meta no treino e volume do plano
+
+UX-FB-53, 62 e 63, pedidos pelo Henrique em 29/12/2026. Mesma branch.
+
+- **Outro lado:** marcar um lado leva [carga e repetições ao outro](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado), com opção em Ajustes ligada por padrão.
+- **Meta no treino:** séries, faixa e descanso [mudam sem sair do treino](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-63-meta-e-descanso-durante-o-treino), pelo menu, pelos detalhes ou pelo cartão do descanso. O plano só muda se a pessoa pedir.
+- **Volume:** aba na tela do plano com as [séries por músculo](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano), em grupos ou subgrupos.
+- **Documento novo:** [variações e ativação muscular](VARIACOES-E-ATIVACAO.md), com todas as combinações que mudam a participação.
+- **Dados:** Room v17 não muda. A opção de Ajustes entra no backup v17, ainda não publicado.
+- **Versão:** 1.2.0 (versionCode 18), ainda não publicada. Reúne também as UX-FB-52, 56 e 58 a 61. O Henrique definiu em 29/12/2026 que tudo sai nela.
+- **Verificação em 29/12/2026, no Windows 11:** suíte JVM com 898 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Na primeira rodada, um teste de backup passou do limite de 5 s com os emuladores ligados; sozinho e na suíte repetida, passou. Suíte de tela com 405 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 403 aprovados e 2 falhas de arraste na tela do plano. As abas novas tomaram 48 dp da lista, e o ponto de soltar caiu na faixa que rola a tela. Os dois testes passaram a rolar antes de arrastar, e as duas classes foram aprovadas por inteiro nos dois emuladores (14 casos em cada). A suíte de tela completa não foi repetida depois desse ajuste, que só mudou os testes. No APK 1.2.0 final passaram `SessionRepositoryTest`, `PlanVolumeFlowTest` e os dois fluxos de treino novos (66 casos).
+- **Mutação manual:** 18 regras quebradas. Os testes detectaram 17; a restante (reduzir a meta não apaga uma série com um lado feito) ganhou um teste, que passou a detectá-la.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
