@@ -41,8 +41,8 @@ class SeedDataTest {
     @Test
     fun `catalogo oferece 38 exercicios pai de forca e nenhuma chave publicada se perde - UX-FB-30 e UX-FB-42`() {
         val all = NativeExercises.available
-        assertEquals(327, all.size)
-        assertEquals(697, NativeExercises.all.size)
+        assertEquals(328, all.size)
+        assertEquals(698, NativeExercises.all.size)
         assertEquals(658 to 357, NativeExercises.all.filter { it.catalogVersion <= 7 }.let { old -> old.size to old.count { !it.asOf(7).isRetired } })
         assertEquals(655, NativeExercises.all.count { it.catalogVersion <= 5 })
         assertEquals(421, NativeExercises.all.filter { it.catalogVersion <= 5 }.count { !it.asOf(5).isRetired })

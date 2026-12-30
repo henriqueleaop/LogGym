@@ -209,6 +209,84 @@ class ExercisePickerTest {
         assertTrue(VariationTrait.MIXED in pulls.traitOptions(VariationForm(pulls.types.first { it.key == "convencional" }, Equipment.BARBELL, Execution.BILATERAL), TraitKind.GRIP))
     }
 
+    private val curls = VariationOptions(curl, emptyList())
+    private fun VariationOptions.start(style: String) = base.types.first { it.key == style }.let { type -> VariationOptions.formOf(base.common.first { it.type == type }) }
+    private fun VariationOptions.at(style: String, place: String, from: VariationForm = start(style)) =
+        movements().first { it.style?.key == style }.let { movement -> withPlace(from, movement, movement.places.first { it.type.key == place }) }
+
+    /** UX-FB-65: o pedido literal, "Rosca Martelo no Scott". */
+    @Test fun `martelo no scott e uma variacao so venha de onde vier`() {
+        val hammer = curls.at("martelo", "scott")
+        assertEquals("rosca_martelo_scott_com_halteres", curls.resolve(hammer).catalog!!.nativeKey)
+        assertEquals(listOf("scott", VariationTraits.of(VariationTrait.NEUTRAL), Equipment.DUMBBELLS), listOf(hammer.type.key, hammer.traits, hammer.equipment))
+        // Escolher a pegada neutra no Scott chega à mesma, que passa a aparecer como Martelo.
+        val scott = curls.at("direta", "scott", curls.start("martelo").copy(type = curl.types.first { it.key == "direta" }, traits = VariationTraits.NONE))
+        assertEquals(listOf(Equipment.DUMBBELLS, null), listOf(scott.equipment, scott.traits[TraitKind.GRIP]))
+        assertNotEquals("Sem a mão neutra, o principal volta a ser o bíceps", curls.resolve(hammer).muscles, curls.resolve(scott).muscles)
+        assertEquals("Direta", curls.movementOf(scott).name)
+        val neutral = scott.copy(traits = scott.traits.with(TraitKind.GRIP, VariationTrait.NEUTRAL))
+        assertEquals(hammer.key(curl.key), neutral.key(curl.key)); assertEquals("Martelo", curls.movementOf(neutral).name)
+        assertEquals(curls.resolve(hammer).muscles, curls.resolve(neutral).muscles)
+        // Trocar o jeito fica no banco; voltar a "Livre" é a martelo comum, sem dizer a pegada duas vezes.
+        val movements = curls.movements()
+        assertEquals("scott" to VariationTrait.PRONATED, curls.withMovement(hammer, movements.first { it.name == "Inversa" }).let { it.type.key to it.traits[TraitKind.GRIP] })
+        assertEquals("scott" to null, curls.withMovement(hammer, movements.first { it.name == "Direta" }).let { it.type.key to it.traits[TraitKind.GRIP] })
+        assertEquals("rosca_martelo", curls.resolve(curls.at("martelo", "martelo", hammer)).catalog!!.nativeKey)
+        // O que não é do jeito fica como estava.
+        assertEquals(VariationTrait.SUPINATED, curls.at("direta", "inclinada", curls.start("direta").copy(traits = VariationTraits.of(VariationTrait.SUPINATED))).traits[TraitKind.GRIP])
+        // Trocar de equipamento não desfaz o Martelo.
+        assertEquals("Martelo", curls.movementOf(curls.withEquipment(hammer, Equipment.CABLE)).name)
+    }
+
+    @Test fun `buscar rosca martelo no scott abre a escolha ja pronta`() {
+        val library = library()
+        picker.open(); picker.pick(library.found("Rosca Martelo no Scott"), library)
+        val options = library.options(curl.key)!!
+        assertEquals("Rosca martelo Scott", curl.titleOf(selection.form(options).type, selection.form(options).traits))
+        assertEquals("Martelo", options.movementOf(selection.form(options)).name)
+    }
+
+    @Test fun `todo jeito combina com toda posicao e continua nela`() {
+        assertEquals(setOf("flexao_de_bracos", "rosca_de_biceps"), NativeExercises.bases.filter { base -> base.typeInfo.values.any { it.axis != null } }.map { it.key }.toSet())
+        val titles = listOf("rosca_de_biceps", "flexao_de_bracos").flatMap { key ->
+            val options = VariationOptions(NativeExercises.basesByKey.getValue(key), emptyList())
+            val movements = options.movements()
+            assertEquals(key, if (key == "rosca_de_biceps") listOf("Direta", "Martelo", "Inversa") else listOf("Tradicional", "Diamante"), movements.map { it.name })
+            movements.flatMap { movement -> movement.places.map { place ->
+                val form = options.withPlace(options.start(movement.style!!.key!!), movement, place)
+                val where = "${movement.name} em ${place.name}"
+                assertEquals(where, movement.name to place.type, options.movementOf(form).name to form.type)
+                assertTrue(where, form.equipment in options.equipments(form) && form.execution in options.executions(form, form.equipment))
+                // Trocar o jeito não tira da posição.
+                movements.forEach { other -> options.withMovement(form, other).let { next ->
+                    assertEquals("$where para ${other.name}", other.name to (if (place.type == movement.style) other.style else place.type), options.movementOf(next).name to next.type) } }
+                options.base.titleOf(form.type, form.traits)
+            } }
+        }
+        assertEquals("Dois lugares com o mesmo nome", titles.size, titles.toSet().size)
+        assertTrue(titles.toString(), titles.containsAll(listOf("Rosca martelo Scott", "Rosca inversa Scott", "Rosca martelo inclinada", "Rosca martelo na polia alta", "Rosca martelo Bayesian",
+            "Flexão diamante com joelhos apoiados", "Flexão diamante declinada")))
+        assertTrue(titles.maxOf { it.length } <= 45)
+    }
+
+    @Test fun `equipamento comum do martelo na posicao nao inventa barra nem polia`() {
+        assertEquals(setOf<Equipment?>(Equipment.DUMBBELL, Equipment.DUMBBELLS), curls.equipments(curls.at("martelo", "scott")).toSet())
+        assertTrue(Equipment.BARBELL in curls.equipments(curls.at("direta", "scott")))
+        assertEquals(setOf(Equipment.CABLE, Equipment.CABLES).intersect(curls.equipments(curls.at("martelo", "polia_alta")).toSet()), curls.equipments(curls.at("martelo", "polia_alta")).toSet())
+    }
+
+    @Test fun `nome do app para martelo no scott diz as duas coisas`() {
+        val form = curls.at("martelo", "scott").copy(equipment = Equipment.KETTLEBELL)
+        fun draft(name: VariationForm) = VariationDraft(curl.key, name.type, name.equipment, false, false, traits = name.traits)
+        assertEquals("Rosca martelo Scott com kettlebell", curl.suggestName(draft(form)))
+        assertTrue(curl.isSuggestedName("Rosca martelo Scott com kettlebell (2)", draft(form)))
+        // O nome que a versão anterior dava continua sendo do app.
+        assertTrue(curl.isSuggestedName(com.loggym.domain.logic.VariationNames.suggest(curl.name, draft(form)), draft(form)))
+        assertFalse(curl.isSuggestedName("Scott da Smart", draft(form)))
+        assertEquals("Martelo Scott", curl.typeLabel(form.type, form.traits)); assertEquals("Scott", curl.typeLabel(form.type, VariationTraits.NONE))
+        assertEquals("Rosca martelo Scott", NativeExercises.byKey.getValue("rosca_martelo_scott_unilateral_com_halter").catalog.title)
+    }
+
     private val rows = VariationOptions(NativeExercises.basesByKey.getValue("remada"), emptyList())
     private fun row(key: String, equipment: Equipment, execution: Execution = Execution.BILATERAL, vararg traits: VariationTrait) =
         VariationForm(rows.types.first { it.key == key }, equipment, execution, VariationTraits.of(*traits))
@@ -342,8 +420,8 @@ class ExercisePickerTest {
             val options = VariationOptions(base, emptyList())
             base.common.forEach { variation ->
                 val execution = Execution.of(variation.isUnilateral, variation.isAlternating)
-                assertTrue(variation.nativeKey, variation.type.id in options.types.map { it.id } && variation.equipment in options.equipments(variation.type) &&
-                    execution in options.executions(variation.type, variation.equipment))
+                assertTrue(variation.nativeKey, variation.type.id in options.types.map { it.id } && variation.equipment in options.equipments(VariationOptions.formOf(variation)) &&
+                    execution in options.executions(VariationOptions.formOf(variation), variation.equipment))
             }
             assertEquals(base.key, base.common.size == 1, options.isSingle)
         }
@@ -374,8 +452,8 @@ class ExercisePickerTest {
         fun own(id: Long, equipment: Equipment) = Exercise(id, "Leg $id", MuscleParticipations.of(MuscleGroup.QUADS), null, null, true, equipment = equipment,
             baseKey = legPress.key, type = type, traits = native.traits)
         val options = VariationOptions(legPress, listOf(own(1, Equipment.MACHINE), own(2, Equipment.MACHINE_PLATES)))
-        assertEquals(1, options.equipments(type).count { it?.isMachine == true })
         val plain = com.loggym.domain.logic.VariationForm(type, Equipment.MACHINE, Execution.BILATERAL, native.traits)
+        assertEquals(1, options.equipments(plain).count { it?.isMachine == true })
         assertEquals(1L, options.resolve(plain).existing!!.id)
         assertEquals(2L, options.resolve(plain.copy(equipment = Equipment.MACHINE_PLATES)).existing!!.id)
         // Uma máquina ainda sem histórico herda a participação da máquina, e não de outro equipamento.
@@ -384,7 +462,7 @@ class ExercisePickerTest {
         // Com outro tipo que também usa máquina, os detalhes ficam; sem máquina nele, vale o equipamento comum.
         legPress.types.forEach { other ->
             val next = options.withType(plain.copy(equipment = Equipment.MACHINE_PLATES), other)
-            assertEquals(if (Equipment.MACHINE in options.equipments(other)) Equipment.MACHINE_PLATES else options.equipments(other).first(), next.equipment)
+            assertEquals(if (Equipment.MACHINE in options.equipments(plain.copy(type = other))) Equipment.MACHINE_PLATES else options.equipments(plain.copy(type = other)).first(), next.equipment)
         }
     }
 

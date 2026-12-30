@@ -145,11 +145,12 @@ private fun BaseFields(editor: ExerciseEditorState, library: ExerciseLibrary, is
 
 @Composable
 private fun VariationField(options: VariationOptions, editor: ExerciseEditorState, enabled: Boolean, onChange: ((ExerciseEditorState) -> ExerciseEditorState) -> Unit) =
-    TypeRows(options, editor.form(options).type, editor.newType, enabled, "exercise-variation", onNewType = { text -> onChange { it.copy(newType = text) } },
+    TypeRows(options, editor.form(options), editor.newType, enabled, "exercise-variation", onNewType = { text -> onChange { it.copy(newType = text) } },
         // Só uma variação nova acompanha o que é comum no tipo; numa existente, muda apenas o que a pessoa tocou.
-        onMovement = { movement -> onChange { options.withMovement(it.form(options), movement).let { next ->
-            it.copy(type = next.type, traits = if (it.editingId == null) next.traits else it.traits, newType = null) } } },
-        onDetail = { type -> onChange { it.copy(type = type) } })
+        onMovement = { movement -> onChange { val form = it.form(options)
+            if (it.editingId == null) options.withMovement(form, movement).let { next -> it.copy(type = next.type, traits = next.traits, newType = null) }
+            else options.restyled(form, movement, options.placeIn(movement, form)).let { next -> it.copy(type = next.type, traits = next.traits, newType = null) } } },
+        onPlace = { movement, place -> onChange { options.restyled(it.form(options), movement, place).let { next -> it.copy(type = next.type, traits = next.traits) } } })
 
 /** UX-FB-48: opcionais. Completar uma variação já treinada mantém o histórico nela. */
 @Composable
@@ -174,7 +175,7 @@ private fun ColumnScope.MuscleSuggestion(editor: ExerciseEditorState, library: E
 /** Opcional: "Não informado" é a primeira opção da lista. */
 @Composable
 private fun EquipmentField(editor: ExerciseEditorState, library: ExerciseLibrary, onSelect: (Equipment?) -> Unit) {
-    val common = remember(library, editor.baseKey, editor.type) { editor.baseKey?.let(library::options)?.equipments(editor.type)?.filterNotNull() }
+    val common = remember(library, editor.baseKey, editor.type, editor.traits) { editor.baseKey?.let(library::options)?.let { it.equipments(editor.form(it)) }?.filterNotNull() }
     EquipmentRow(editor.equipment, common?.takeIf { it.isNotEmpty() } ?: usualEquipments, allowsNone = true, loaded = editor.trackingType == TrackingType.WEIGHT_REPS,
         bilateral = editor.execution == Execution.BILATERAL, "exercise", onSelect)
 }

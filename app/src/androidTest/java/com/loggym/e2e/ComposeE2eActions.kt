@@ -133,6 +133,15 @@ internal fun ComposeTestRule.openBase(name: String, list: String = "exercise-lib
     waitForIdle()
 }
 
+/** Detalhes de uma variação na tela do exercício e, a partir deles, a edição. */
+internal fun ComposeTestRule.openVariation(id: Long) {
+    awaitTag("exercise-row-$id"); onNodeWithTag("exercise-row-$id").performSemanticsAction(SemanticsActions.OnClick); awaitTag("exercise-details")
+}
+
+internal fun ComposeTestRule.editVariation(id: Long) {
+    openVariation(id); onNodeWithTag("exercise-details-edit").performScrollTo().performClick()
+}
+
 /** Uma variação do catálogo, como a escolha guiada a entrega; o app só a grava quando ela é usada ou salva. */
 /** O resumo da variação fica fixo acima do botão ou, com pouca altura, no fim da folha. */
 internal fun ComposeTestRule.assertVariation(title: String, details: String?, situation: String) {

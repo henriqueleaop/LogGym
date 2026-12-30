@@ -90,7 +90,7 @@ internal fun ExerciseLibraryContent(viewModel: ExerciseLibraryViewModel, listSta
             else state.groups.forEach { (base, variations) ->
                 // O pai fica no topo enquanto as variações dele passam.
                 stickyHeader(key = "group-${base.key}") { GroupHeader(base, variations) { onOpenBase(base.key, null) } }
-                items(variations, key = { it.id }) { VariationRow(it, state.library.training[it.id]) { onOpenBase(base.key, it.id) } }
+                items(variations, key = { it.id }) { VariationRow(it, base, state.library.training[it.id]) { onOpenBase(base.key, it.id) } }
             }
         }
     }
@@ -107,10 +107,10 @@ private fun GroupHeader(base: ExerciseBase, variations: List<Exercise>, onOpen: 
 }
 
 @Composable
-private fun VariationRow(exercise: Exercise, training: ExerciseTraining?, onOpen: () -> Unit) = ListItem(
+private fun VariationRow(exercise: Exercise, base: ExerciseBase, training: ExerciseTraining?, onOpen: () -> Unit) = ListItem(
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     // O pai já está no cabeçalho; um nome dado pela pessoa aparece inteiro.
-    headlineContent = { ExerciseNameText(if (exercise.shortTitle == null) exercise.name else exercise.labelInBase(), style = MaterialTheme.typography.bodyLarge) },
+    headlineContent = { ExerciseNameText(if (exercise.shortTitle == null) exercise.name else exercise.labelInBase(base), style = MaterialTheme.typography.bodyLarge) },
     supportingContent = {
         Column {
             Text(training.label(exercise))

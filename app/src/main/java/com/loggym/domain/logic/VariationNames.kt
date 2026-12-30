@@ -11,14 +11,14 @@ import com.loggym.domain.model.VariationTraits
  * É gravado com a variação, como os nomes do catálogo, e pode ser editado.
  */
 object VariationNames {
-    fun suggest(baseName: String, draft: VariationDraft): String {
+    fun suggest(baseName: String, draft: VariationDraft, title: String = title(baseName, draft.type.name)): String {
         val feminine = isFeminine(baseName)
         val execution = when {
             draft.isUnilateral -> "unilateral"
             draft.isAlternating -> if (feminine) "alternada" else "alternado"
             else -> ""
         }
-        return ExerciseNames.clean(listOf(title(baseName, draft.type.name), execution, traits(draft.traits, feminine),
+        return ExerciseNames.clean(listOf(title, execution, traits(draft.traits, feminine),
             // "Levantamento terra com trap bar" já diz a barra.
             equipment(draft.equipment, draft.traits).takeUnless { draft.equipment == Equipment.TRAP_BAR && draft.type.name.equals("Trap bar", ignoreCase = true) }.orEmpty()).joinToString(" "))
     }
@@ -28,9 +28,11 @@ object VariationNames {
         "$baseName " + typeName.orEmpty().replaceFirstChar { it.lowercase() }.takeUnless { it == "tradicional" }.orEmpty())
 
     /** Verdadeiro para o que [suggest] e [unique] deram, e não para o que a pessoa escreveu. */
-    fun isSuggested(name: String, baseName: String, draft: VariationDraft): Boolean = suggest(baseName, draft).let { suggested ->
+    fun isSuggested(name: String, baseName: String, draft: VariationDraft): Boolean = isUnique(name, suggest(baseName, draft))
+
+    /** [name] é [suggested] ou o que [unique] fez dele. */
+    fun isUnique(name: String, suggested: String): Boolean =
         name == suggested || name.startsWith("$suggested (") && name.removePrefix("$suggested (").removeSuffix(")").toIntOrNull() != null
-    }
 
     /** [name] ou "Nome (2)", "Nome (3)"… quando já existe outro igual. */
     fun unique(name: String, isTaken: (String) -> Boolean): String =

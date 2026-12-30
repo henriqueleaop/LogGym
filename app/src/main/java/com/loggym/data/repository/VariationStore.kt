@@ -100,7 +100,7 @@ internal class VariationStore(private val database: LogGymDatabase) {
             val row = insertNative(native, inLibrary, note)
             return if (row.muscles == draft.muscles) row else row.withMuscles(draft.muscles).also { exercises.update(it) }
         }
-        return save(ExerciseEntity(name = uniqueName(VariationNames.suggest(baseName, draft)), muscleGroups = draft.muscles.factors,
+        return save(ExerciseEntity(name = uniqueName(NativeExercises.basesByKey[draft.baseKey]?.suggestName(draft) ?: VariationNames.suggest(baseName, draft)), muscleGroups = draft.muscles.factors,
             description = draft.description?.trim()?.ifEmpty { null }, isCustom = true, nativeKey = null, trackingType = draft.trackingType,
             isUnilateral = draft.isUnilateral, equipment = draft.equipment, isAlternating = draft.isAlternating,
             primaryGroup = draft.muscles.primary, baseKey = draft.baseKey, variationKey = type.key,

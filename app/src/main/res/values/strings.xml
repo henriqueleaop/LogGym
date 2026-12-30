@@ -1111,8 +1111,6 @@
         <item>Grafite</item>
     </string-array>
     <string name="set_timer_start_for">Iniciar cronômetro da série %1$d de %2$s</string>
-    <string name="exercise_edit_action">Editar %1$s</string>
-    <string name="exercise_delete_action">Excluir %1$s</string>
     <string name="family_expanded">Aberto</string>
     <string name="family_collapsed">Recolhido</string>
     <string name="side_left">Lado esquerdo</string>
@@ -1462,7 +1460,10 @@
     <string name="base_rename">Renomear exercício</string>
     <string name="base_name_taken">Já existe um exercício com este nome.</string>
     <string name="base_create_variation">Criar variação</string>
-    <string name="base_saved_title">Variações salvas</string>
+    <string name="base_saved_title">Suas variações</string>
+    <string name="base_create">Criar</string>
+    <string name="base_untrained">Sem treinos</string>
+    <string name="exercise_details_open">ver detalhes</string>
     <string name="base_saved_empty">Nenhuma ainda. Ao adicionar este exercício a um treino, dá para escolher entre as variações comuns.</string>
     <string name="base_common_title">Variações comuns (%1$d)</string>
     <string name="base_common_hint">Prontas para usar. Salve as que você faz.</string>

@@ -11,7 +11,9 @@ import com.loggym.domain.model.RuleConfidence
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.ExerciseBase
+import com.loggym.domain.model.VariationAxis
 import com.loggym.domain.model.VariationDetail
+import com.loggym.domain.model.titleOf
 import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationKey
 import com.loggym.domain.model.VariationTrait
@@ -187,7 +189,7 @@ object NativeExercises {
             val code = if ('=' in option) option else "$kind=$option"
             requireNotNull(VariationTrait.fromCode(code)) { "Característica desconhecida: $code" }
         }) }
-    private val variationRows = rows("variations.tsv", 8)
+    private val variationRows = rows("variations.tsv", 10)
     private val typeRows: List<Pair<String, VariationType>> = variationRows.map { it[0] to VariationType(it[1], it[2]) }
     /** Apoio das elevações de pernas, por pai e tipo. */
     private val details: Map<String, Map<String, VariationDetail>> = variationRows.filter { it[3].isNotEmpty() }.groupBy { it[0] }
@@ -195,11 +197,18 @@ object NativeExercises {
     private val typeNames = typeRows.associate { (base, type) -> (base to type.key!!) to type.name!! }
 
     private val typeInfo: Map<String, Map<String, VariationTypeInfo>> = variationRows.groupBy { it[0] }.mapValues { (base, types) ->
-        types.associate { (_, key, name, _, _, _, title, hidden) ->
-            val (options, kinds) = keys(hidden).partition { '=' in it }
-            key to VariationTypeInfo(title.ifEmpty { VariationNames.title(baseRows.getValue(base).name, name) },
-                kinds.mapTo(HashSet()) { requireNotNull(TraitKind.fromKey(it)) }, options.mapTo(HashSet()) { requireNotNull(VariationTrait.fromCode(it)) })
+        types.associate { row ->
+            val (options, kinds) = keys(row[7]).partition { '=' in it }
+            val baseName = baseRows.getValue(base).name
+            row[1] to VariationTypeInfo(row[6].ifEmpty { VariationNames.title(baseName, row[2]) }, baseName,
+                kinds.mapTo(HashSet()) { requireNotNull(TraitKind.fromKey(it)) }, options.mapTo(HashSet()) { requireNotNull(VariationTrait.fromCode(it)) }, axis(row[8], row[9]))
         }
+    }
+
+    private fun axis(style: String, place: String): VariationAxis? = when {
+        place.isEmpty() -> null
+        style.isEmpty() -> VariationAxis.Position(place)
+        else -> VariationAxis.Style(style.takeIf { it != "*" }?.let { requireNotNull(VariationTrait.fromCode(it)) }, place)
     }
 
     /** Inclui os retirados: as chaves publicadas continuam válidas. */
@@ -222,7 +231,7 @@ object NativeExercises {
                 equipment = equipment,
                 isAlternating = alternating,
                 catalog = ExerciseCatalogInfo(row[1], base.name, base.mainGroup, row[9].split(',').toSet(), list(row[10]), base.aliases, row[13].toInt(), type,
-                    title = typeInfo[row[1]]?.get(row[2])?.title ?: row[3]),
+                    title = typeInfo[row[1]]?.titleOf(row[2], VariationTraits.decode(row[22])) ?: row[3]),
                 published = row[15].takeIf { it.isNotEmpty() }?.let { NativeExercise.Published(it, groups(row[16])) },
                 retiredSince = row[14].takeIf { it.isNotEmpty() }?.toInt(),
                 beforeBases = if (row[17].isEmpty() && row[18].isEmpty()) null else NativeExercise.Variation(
@@ -285,7 +294,7 @@ object NativeExercises {
         val base = basesByKey[row.baseKey] ?: return null
         val typeName = row.variationName ?: row.variationKey?.let { typeName(row.baseKey, it) }
         val draft = VariationDraft(row.baseKey, VariationType(row.variationKey, typeName), row.equipment, row.isUnilateral, row.isAlternating, traits = row.traits)
-        return if (row.name != VariationNames.suggest(base.name, draft)) null else base.titleOf(draft.type)
+        return if (row.name != base.suggestName(draft) && row.name != VariationNames.suggest(base.name, draft)) null else base.titleOf(draft.type, draft.traits)
     }
 
     /** Nome do tipo gravado pela chave, inclusive no pai em que ele estava até a v7; nulo quando não existe neste pai. */
@@ -293,10 +302,6 @@ object NativeExercises {
         ?: byKey[typeKey]?.takeIf { (it.beforeRegroup?.baseKey == baseKey || it.catalog.parentKey == baseKey) && (it.catalog.type.key == typeKey || it.beforeRegroup?.typeKey == typeKey) }?.name
 
     private const val EQUIPMENT = "equipment:"
-
-    private operator fun List<String>.component6() = this[5]
-    private operator fun List<String>.component7() = this[6]
-    private operator fun List<String>.component8() = this[7]
 
     private fun NativeExercise.toCatalogVariation() = CatalogVariation(key, name, catalog.type, equipment, isUnilateral, isAlternating,
         muscles, trackingType, description, catalog, traits)

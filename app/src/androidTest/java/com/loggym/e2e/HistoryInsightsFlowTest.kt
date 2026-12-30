@@ -119,6 +119,8 @@ class HistoryInsightsFlowTest {
         capture("08-biblioteca")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("panturrilha s17"); compose.hideKeyboard()
         compose.openBase("Panturrilha S17"); compose.awaitTag("exercise-base-list")
+        // UX-FB-64: a última carga fica na linha; o resto abre com um toque nela.
+        compose.onNode(hasText("Panturrilha S17") and hasClickAction()).assert(hasText("60 kg", substring = true)); capture("08b-exercicio")
         compose.onNode(hasText("Panturrilha S17") and hasClickAction()).performClick()
         waitTag("exercise-details-history")
         compose.onNodeWithTag("exercise-details-history").performScrollTo().performClick()

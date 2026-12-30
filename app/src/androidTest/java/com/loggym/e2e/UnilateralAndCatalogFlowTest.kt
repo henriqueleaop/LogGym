@@ -224,13 +224,16 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(setOf(bench, row, plank), runBlocking { exercises.observeAll().first() }.map { it.id }.toSet())
 
         compose.openBase("Supino"); waitTag("exercise-row-$bench"); capture("08-pai-aberto")
+        // UX-FB-64: as comuns ficam recolhidas quando já há salvas e, abertas, juntam por tipo com os músculos uma vez.
+        compose.onNodeWithTag("base-common").performClick(); compose.waitForNode("Convergente")
+        compose.onAllNodesWithText("Peito, Ombros, Tríceps").assertCountEquals(1); capture("08a-variacoes-comuns")
+        compose.onNodeWithTag("base-common").performClick()
         // UX-FB-21: o nativo também pode ser editado, mas nunca excluído.
-        compose.onNodeWithTag("exercise-edit-$bench").assertExists()
-        assertTrue(compose.onAllNodesWithTag("exercise-delete-$bench").fetchSemanticsNodes().isEmpty())
         compose.activityRule.scenario.recreate(); waitTag("exercise-row-$bench")
         // Sair da biblioteca não tira do plano: a variação só muda de lugar na tela do pai.
         compose.onNodeWithTag("exercise-row-$bench").performClick()
         compose.waitForNode("Exercício nativo")
+        compose.onNodeWithTag("exercise-details-edit").assertExists(); compose.onNodeWithTag("exercise-details-delete").assertDoesNotExist()
         // A observação abre por cima dos detalhes e volta a eles; o contador alinha com a borda do campo.
         compose.onNodeWithTag("exercise-details-note").performScrollTo().performClick(); waitTag("user-note-field")
         compose.onNodeWithTag("user-note-field").performTextReplacement("furo 3"); capture("08c-observacao")
@@ -252,11 +255,10 @@ class UnilateralAndCatalogFlowTest {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("barra supino")
         compose.hideKeyboard(); waitTag("base-supino"); capture("09-busca")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("serrote")
-        compose.hideKeyboard(); compose.openBase("Serrote S18"); waitTag("exercise-edit-$row")
-        compose.onNodeWithTag("exercise-edit-$row").assertContentDescriptionEquals("Editar Serrote S18").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
-        compose.onNodeWithTag("exercise-delete-$row").assertContentDescriptionEquals("Excluir Serrote S18").assertWidthIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
-        compose.clickNode("Cancelar")
-        compose.onNodeWithTag("exercise-edit-$row").performClick()
+        compose.hideKeyboard(); compose.openBase("Serrote S18"); waitTag("exercise-row-$row")
+        compose.onNodeWithTag("exercise-row-$row").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)); compose.openVariation(row)
+        compose.onNodeWithTag("exercise-details-delete").performScrollTo().performClick(); compose.clickNode("Cancelar")
+        compose.editVariation(row)
         waitName("Serrote S18")
     }
 
@@ -316,6 +318,15 @@ class UnilateralAndCatalogFlowTest {
         compose.waitUntil(10_000) { items().size == 4 }
         val created = items().last().exercise
         assertEquals(listOf("Rosca martelo com kettlebell", "rosca_de_biceps", Equipment.KETTLEBELL, false), listOf(created.name, created.baseKey, created.equipment, created.inLibrary))
+
+        // UX-FB-65: o jeito e a posição se combinam; a execução e o equipamento ficam nos comuns das duas coisas.
+        picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type")
+        compose.chooseOption("variation-type", "variation-type-martelo"); compose.onNodeWithTag("variation-type-detail").assert(hasText("Livre"))
+        choose("variation-type-detail"); waitTag("variation-detail-scott"); capture("20d-onde")
+        choose("variation-detail-scott"); status("Rosca martelo Scott", "Dois halteres", NEW); capture("20e-martelo-no-scott")
+        compose.onNodeWithTag("variation-type").assert(hasText("Martelo")); compose.onNodeWithTag("variation-type-detail").assert(hasText("Banco Scott"))
+        compose.chooseOption("variation-type", "variation-type-direta"); status("Rosca Scott", "Dois halteres", NEW)
+        androidx.test.espresso.Espresso.pressBack(); waitTag("exercise-picker-list"); androidx.test.espresso.Espresso.pressBack()
 
         // A mesma combinação é o mesmo exercício; outro equipamento é outro.
         picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type")
@@ -646,7 +657,7 @@ class UnilateralAndCatalogFlowTest {
 
         search("Puxador S20", runBlocking { baseOf(custom) })
         compose.openBase("Puxador S20")
-        waitTag("exercise-edit-$custom"); compose.onNodeWithTag("exercise-edit-$custom").performClick()
+        compose.editVariation(custom)
         waitName("Puxador S20")
         val equipment = compose.onNodeWithTag("exercise-equipment")
         equipment.performScrollTo().assertTextContains("Polia").performClick(); waitTag("exercise-equipment-option-cables")

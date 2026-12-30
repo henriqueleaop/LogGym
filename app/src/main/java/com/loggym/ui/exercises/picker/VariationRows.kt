@@ -13,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import com.loggym.R
 import com.loggym.domain.logic.Execution
 import com.loggym.domain.logic.Movement
+import com.loggym.domain.logic.Place
+import com.loggym.domain.logic.VariationForm
 import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.*
 import com.loggym.ui.components.*
@@ -32,16 +34,16 @@ internal fun List<VariationTrait>.ordered(kind: TraitKind): List<VariationTrait>
 
 /** O tipo padrão, os outros em ordem alfabética e, no fim, "Nova", que abre o nome livre ([newType]) abaixo da linha. */
 @Composable
-internal fun TypeRows(options: VariationOptions, selected: VariationType, newType: String?, enabled: Boolean, rowTag: String,
-    onNewType: (String) -> Unit, onMovement: (Movement) -> Unit, onDetail: (VariationType) -> Unit) {
+internal fun TypeRows(options: VariationOptions, selected: VariationForm, newType: String?, enabled: Boolean, rowTag: String,
+    onNewType: (String) -> Unit, onMovement: (Movement) -> Unit, onPlace: (Movement, Place) -> Unit) {
     val standard = stringResource(R.string.picker_standard_type)
-    val movements = remember(options, selected, newType == null) { options.movements(selected.takeIf { newType == null }).sortedByLabel { it.name.orEmpty() } }
-    val current = movements.firstOrNull { newType == null && selected in it }
+    val movements = remember(options, selected, newType == null) { options.movements(selected.type.takeIf { newType == null }).sortedByLabel { it.name.orEmpty() } }
+    val current = movements.firstOrNull { newType == null && options.isIn(selected, it) }
     FormDropdownRow(stringResource(R.string.picker_type), movements.map { it to (it.name ?: standard) } + (null to stringResource(R.string.picker_new_type)),
         current, enabled, rowTag, { "variation-type-${it?.id ?: "new"}" }, isAction = { it == null }) { if (it == null) onNewType("") else onMovement(it) }
-    if (current != null && current.types.size > 1) FormDropdownRow(stringResource(R.string.detail_support),
-        current.types.map { it to (options.detailOf(it)?.name ?: it.name.orEmpty()) }.sortedByLabel { it.second }, current.types.first { it.id == selected.id }, enabled,
-        "$rowTag-detail", { "variation-detail-${it.id}" }, onSelect = onDetail)
+    if (current != null && current.places.size > 1) FormDropdownRow(stringResource(R.string.detail_support),
+        current.places.map { it to (it.name ?: it.type.name.orEmpty()) }.sortedByLabel { it.second }, current.places.first { it.type.id == selected.type.id }, enabled,
+        "$rowTag-detail", { "variation-detail-${it.type.id}" }) { onPlace(current, it) }
     if (newType != null) SupportedField(stringResource(R.string.picker_new_type_hint), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small)) {
         NameField(newType, { onNewType(it.take(VariationType.MAX_LENGTH)) }, Modifier.testTag("variation-type-name"), label = stringResource(R.string.picker_new_type_name))
     }

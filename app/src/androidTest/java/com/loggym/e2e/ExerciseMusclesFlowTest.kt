@@ -362,8 +362,8 @@ class ExerciseMusclesFlowTest {
     }
 
     private fun openEditor() {
-        if (compose.onAllNodesWithTag("exercise-edit-$pulldown").fetchSemanticsNodes().isEmpty()) find(PULLDOWN)
-        compose.onNodeWithTag("exercise-edit-$pulldown").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        if (compose.onAllNodesWithTag("exercise-row-$pulldown").fetchSemanticsNodes().isEmpty()) find(PULLDOWN)
+        compose.editVariation(pulldown)
         compose.awaitTag("exercise-muscles-choose")
     }
 

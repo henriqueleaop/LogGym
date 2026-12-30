@@ -85,7 +85,7 @@ data class ExerciseEditorState(
     fun withSuggestions(options: VariationOptions?): ExerciseEditorState {
         if (options == null || editingId != null) return this
         val resolved = options.resolve(form(options))
-        val name = resolved.catalog?.name ?: VariationNames.suggest(options.base.name,
+        val name = resolved.catalog?.name ?: options.base.suggestName(
             VariationDraft(options.base.key, resolved.form.type, equipment, isUnilateral, isAlternating, traits = traits))
         return copy(
             name = if (SuggestedField.NAME in touched) this.name else name,
@@ -96,9 +96,9 @@ data class ExerciseEditorState(
 
     /** O nome que o app deu a uma variação existente continua descrevendo a combinação; um digitado nunca muda. */
     fun withSuggestedName(options: VariationOptions?): ExerciseEditorState = if (options == null || SuggestedField.NAME in touched) this
-        else copy(name = VariationNames.suggest(options.base.name, draftIn(options)))
+        else copy(name = options.base.suggestName(draftIn(options)))
 
-    fun hasSuggestedName(options: VariationOptions): Boolean = VariationNames.isSuggested(name, options.base.name, draftIn(options))
+    fun hasSuggestedName(options: VariationOptions): Boolean = options.base.isSuggestedName(name, draftIn(options))
 
     private fun draftIn(options: VariationOptions) =
         VariationDraft(options.base.key, form(options).type, equipment, isUnilateral, isAlternating, traits = traits)
@@ -372,7 +372,7 @@ class ExerciseEditorViewModel @Inject constructor(
     /** Outra variação com o que está no formulário. O nome e a descrição da original não a descrevem. */
     private fun ExerciseEditorState.asNew(options: VariationOptions): ExerciseDraft {
         val source = _source.value
-        return copy(name = if (name == source?.name) VariationNames.suggest(options.base.name,
+        return copy(name = if (name == source?.name) options.base.suggestName(
             VariationDraft(options.base.key, type, equipment, isUnilateral, isAlternating, traits = traits)) else name,
             description = description.takeIf { it != source?.description }.orEmpty()).toDraft()
     }
