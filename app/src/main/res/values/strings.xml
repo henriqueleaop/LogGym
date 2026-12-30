@@ -5,16 +5,13 @@
     <string name="exercise_history_more">Carregar mais</string>
     <string name="exercise_history_occurrence">Ocorrência nesta sessão: %1$d</string>
     <string name="backup_incompatible_version">Versão de backup incompatível. Gere um novo arquivo com a versão atual do LogGym.</string>
-    <string name="backup_title">Backup e restauração</string>
     <string name="backup_help">Completo: tudo, inclusive histórico e treino em andamento.\n\nSem histórico: planos, exercícios e configurações.</string>
     <string name="backup_info">Sobre backup e restauração</string>
-    <string name="backup_understood">Entendi</string>
     <string name="backup_plaintext">Este arquivo não está criptografado. Quem tiver acesso a ele poderá ler seus dados.</string>
     <string name="backup_export">Exportar backup</string>
     <string name="backup_export_action">Exportar</string>
     <string name="backup_format">Tipo do arquivo</string>
-    <string name="backup_format_loggym_help">Arquivo do LogGym.</string>
-    <string name="backup_format_txt_help">Texto, para abrir em outros apps. O conteúdo é o mesmo.</string>
+    <string name="backup_format_help">.loggym é o arquivo do LogGym. .txt é texto, para abrir em outros apps. O conteúdo é o mesmo.</string>
     <string name="backup_import">Importar backup</string>
     <string name="backup_full">Completo</string>
     <string name="backup_without_history">Sem histórico</string>
@@ -96,9 +93,9 @@
     <string name="auto_backup_picker_missing">Não há um seletor de arquivos disponível neste aparelho.</string>
     <string name="auto_backup_choose_title">Onde gravar?</string>
     <string name="auto_backup_choose_folder">Em uma pasta</string>
-    <string name="auto_backup_choose_folder_help">Indicado para o armazenamento do aparelho. Permite guardar cópias anteriores.</string>
+    <string name="auto_backup_choose_folder_help">Para o armazenamento do aparelho. Guarda cópias anteriores.</string>
     <string name="auto_backup_choose_file">Em um arquivo único</string>
-    <string name="auto_backup_choose_file_help">Para serviços que não oferecem pastas, como o Google Drive. O mesmo arquivo é atualizado a cada backup.</string>
+    <string name="auto_backup_choose_file_help">Para o Google Drive e outros serviços sem pastas. Atualiza sempre o mesmo arquivo.</string>
     <string name="auto_backup_when">Quando gravar</string>
     <string name="auto_backup_after_workout">Após finalizar um treino</string>
     <string name="auto_backup_every_change">A cada alteração</string>
@@ -125,8 +122,7 @@
     <string name="auto_backup_unmetered_help">Em geral, Wi-Fi. Não vale para “Fazer backup agora”.</string>
     <string name="auto_backup_charging">Só com o aparelho carregando</string>
     <string name="auto_backup_charging_help">Não vale para “Fazer backup agora”.</string>
-    <string name="auto_backup_privacy_full">O arquivo não é criptografado e contém seus treinos, anotações e o treino em andamento. Quem tiver acesso ao destino poderá ler tudo.</string>
-    <string name="auto_backup_privacy_without_history">O arquivo não é criptografado e contém seus planos, exercícios, anotações e configurações. Quem tiver acesso ao destino poderá ler tudo.</string>
+    <string name="auto_backup_privacy">O arquivo não é criptografado. Quem tiver acesso ao destino poderá ler tudo.</string>
     <string name="auto_backup_confirm_restored">Gravar dados atuais</string>
     <string name="auto_backup_replace">Substituir arquivo</string>
     <string name="auto_backup_replace_title">Substituir o arquivo existente?</string>
@@ -719,7 +715,6 @@
     </plurals>
     <string name="sheet_close">Fechar</string>
     <string name="settings_week_start">Início da semana</string>
-    <string name="settings_week_start_help">Vale para o histórico e as estatísticas.</string>
     <string name="week_start_sunday">Domingo</string>
     <string name="week_start_monday">Segunda-feira</string>
     <string name="week_start_tuesday">Terça-feira</string>
@@ -874,7 +869,6 @@
     <string name="plan_apply_to_draft_reorder">A ordem dos exercícios de %1$s foi alterada. Deseja atualizar a ordem também no treino atual?</string>
     <string name="plan_apply_to_draft_rename">A divisão foi renomeada para %1$s. Deseja atualizar o nome também no treino atual?</string>
     <string name="rest_sound_label">Som ao concluir descanso</string>
-    <string name="rest_sound_help">Toca um aviso curto quando o tempo termina.</string>
     <string name="rest_skipped_feedback">Descanso pulado.</string>
     <string name="session_finished_feedback">Treino concluído.</string>
     <string name="session_discarded_feedback">Treino descartado.</string>

@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,6 +20,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.FormActionRow
 import com.loggym.ui.components.FormGroup
+import com.loggym.ui.components.InfoTip
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
 import com.loggym.domain.backup.*
@@ -35,7 +35,6 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
     var chooseMode by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(BackupMode.FULL) }
     var format by rememberSaveable { mutableStateOf(BackupFileFormat.LOGGYM) }
-    var showInfo by rememberSaveable { mutableStateOf(false) }
     var destinationToken by rememberSaveable { mutableStateOf<String?>(null) }
     var importPicker by rememberSaveable { mutableStateOf(false) }
     val output = rememberLauncherForActivityResult(CreateBackupFile()) { uri ->
@@ -51,23 +50,17 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
         }
     }
     val locked = state.busy || state.step in setOf(BackupStep.DESTINATION, BackupStep.PREVIEW) || importPicker
-    SideEffect { onNavigationLock(locked || chooseMode || showInfo) }
+    SideEffect { onNavigationLock(locked || chooseMode) }
     BackHandler(locked) { if (!state.busy && !importPicker && state.step != BackupStep.DESTINATION) cancel() }
     FormGroup(stringResource(R.string.settings_data), action = {
-        IconButton(onClick = { showInfo = true }) { Icon(Icons.Outlined.Info, stringResource(R.string.backup_info), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        InfoTip(stringResource(R.string.settings_data), stringResource(R.string.backup_help) + "\n\n" + stringResource(R.string.backup_plaintext),
+            openLabel = stringResource(R.string.backup_info))
     }) {
         automatic()
         FormActionRow(stringResource(R.string.backup_export), enabled && !locked,
             { mode = BackupMode.FULL; format = BackupFileFormat.LOGGYM; chooseMode = true })
         FormActionRow(stringResource(R.string.backup_import), enabled && !locked, { importPicker = true; input.launch(arrayOf("*/*")) })
         BackupFeedback(state)
-    }
-    if (showInfo) LogGymDialog(
-        onDismissRequest = { showInfo = false },
-        title = stringResource(R.string.backup_title),
-        confirmButton = { DialogAction(stringResource(R.string.backup_understood), { showInfo = false }) },
-    ) {
-        BackupExplanation()
     }
     if (chooseMode) LogGymDialog(
         onDismissRequest = { chooseMode = false },
@@ -77,7 +70,10 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
     ) {
         Text(stringResource(R.string.auto_backup_content), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         BackupModeChoice(mode, enabled = true) { mode = it }
-        Text(stringResource(R.string.backup_format), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+            Text(stringResource(R.string.backup_format), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            InfoTip(stringResource(R.string.backup_format), stringResource(R.string.backup_format_help))
+        }
         BackupFormatChoice(format, enabled = true) { format = it }
         Text(stringResource(R.string.backup_plaintext), style = MaterialTheme.typography.bodySmall)
     }
@@ -116,10 +112,4 @@ private fun BackupFeedback(state: BackupState) {
             else -> R.string.backup_failed
         }), feedback, color = MaterialTheme.colorScheme.error)
     }
-}
-
-@Composable
-private fun BackupExplanation() {
-    Text(stringResource(R.string.backup_help))
-    Text(stringResource(R.string.backup_plaintext))
 }

@@ -40,11 +40,11 @@ internal fun FormGroup(title: String, action: (@Composable () -> Unit)? = null, 
     }
 }
 
-/** A linha inteira alterna. */
+/** A linha inteira alterna. [help] fica à vista; [info] só aparece ao tocar no "i" (UX-FB-72). */
 @Composable
-internal fun FormSwitchRow(title: String, help: String, checked: Boolean, enabled: Boolean, tag: String, onChange: (Boolean) -> Unit) =
+internal fun FormSwitchRow(title: String, help: String?, checked: Boolean, enabled: Boolean, tag: String, info: String? = null, onChange: (Boolean) -> Unit) =
     FormRow(Modifier.testTag(tag).toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
-        FormText(title, enabled, Modifier.weight(1f)) { FormHelp(help) }
+        FormText(title, enabled, Modifier.weight(1f), info = info) { help?.let { FormHelp(it) } }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 
@@ -56,7 +56,7 @@ internal fun FormActionRow(title: String, enabled: Boolean, onClick: () -> Unit,
     val erases = destructive && enabled
     FormRow(modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
         leading?.invoke()
-        FormText(title, enabled, Modifier.weight(1f), if (erases) MaterialTheme.colorScheme.error else null, details)
+        FormText(title, enabled, Modifier.weight(1f), if (erases) MaterialTheme.colorScheme.error else null, details = details)
         Icon(icon, contentDescription = null, tint = if (erases) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -115,8 +115,16 @@ private fun FormRow(modifier: Modifier, content: @Composable RowScope.() -> Unit
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium), content = content)
 
 @Composable
-private fun FormText(title: String, enabled: Boolean, modifier: Modifier, color: Color? = null, details: @Composable ColumnScope.() -> Unit) = Column(modifier) {
-    Text(title, style = MaterialTheme.typography.bodyLarge,
-        color = color ?: if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+private fun FormText(title: String, enabled: Boolean, modifier: Modifier, color: Color? = null, info: String? = null,
+    details: @Composable ColumnScope.() -> Unit) = Column(modifier) {
+    TitleWithInfo(title, info, color ?: if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, atEnd = true)
     details()
 }
+
+/** O "i" vem logo após o título ou, com [atEnd], na ponta da linha: onde a linha inteira é tocável, ele não fica sob o dedo de quem a aciona. */
+@Composable
+internal fun TitleWithInfo(title: String, info: String?, color: Color = Color.Unspecified, atEnd: Boolean = false) =
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+        Text(title, Modifier.weight(1f, fill = atEnd), style = MaterialTheme.typography.bodyLarge, color = color)
+        info?.let { InfoTip(title, it) }
+    }

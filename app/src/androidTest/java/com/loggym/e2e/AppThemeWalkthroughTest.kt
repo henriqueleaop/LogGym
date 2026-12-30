@@ -75,7 +75,9 @@ class AppThemeWalkthroughTest {
         click("Força e estabilidade"); waitFor("Detalhes do treino"); capture("08-history-detail"); back()
         tab("settings"); waitFor("Geral"); capture("09-settings")
         compose.scrollToNode("Apagar dados"); capture("10-backup")
-        click("Sobre backup e restauração"); capture("11-backup-info"); click("Entendi")
+        click("Sobre backup e restauração"); capture("11-backup-info"); click("Fechar explicação: Backup")
+        click("Backup automático"); waitFor("Quando gravar"); capture("11b-auto-backup")
+        compose.scrollToNode("Condições"); capture("11c-auto-backup-end"); back()
         click("Exportar backup"); capture("12-export-dialog"); back()
         tab("home"); click("Retomar"); waitFor("Editar série 1 de Supino com halteres A5")
         val draft = runBlocking { sessions.observeDraft().first()!! }

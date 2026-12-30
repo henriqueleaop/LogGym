@@ -197,6 +197,26 @@ class AutoBackupScreenTest {
         assertNotNull("desligar conserva o destino", config.destination)
     }
 
+    /** UX-FB-72: explicação só ao tocar no "i", sem acionar a linha; o que envolve segurança ou apagar arquivos fica à vista. */
+    @Test fun explanationsWaitForATapWhileWarningsStayVisible() {
+        withDestination(); open()
+        compose.onNodeWithText("O arquivo não é criptografado. Quem tiver acesso ao destino poderá ler tudo.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("As mais antigas são apagadas ao passar do limite.").performScrollTo().assertIsDisplayed()
+        val before = config
+        mapOf("Gravar automaticamente" to "Grava um arquivo de backup", "A cada alteração" to "Alterações seguidas são reunidas",
+            "Em intervalos" to "O Android pode adiar", "Completo" to "Tudo, inclusive histórico", "Sem histórico" to "Planos, exercícios e configurações.",
+            "Tipo do arquivo" to "O atual segue a regra das cópias anteriores.", "Só com o aparelho carregando" to "Não vale para").forEach { (subject, text) ->
+            val explanation = hasText(text, substring = true)
+            compose.onNode(explanation).assertDoesNotExist()
+            val info = compose.onNodeWithTag("info-$subject", useUnmergedTree = true)
+            info.performScrollTo().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(explanation).fetchSemanticsNodes().isNotEmpty() }
+            info.performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
+        }
+        assertEquals("ler a explicação não muda a opção", before, config); assertTrue(controller.calls.isEmpty())
+    }
+
     @Test fun fileNameIsValidatedBeforeSaving() {
         withDestination(); open()
         compose.clickNode("Alterar nome")
