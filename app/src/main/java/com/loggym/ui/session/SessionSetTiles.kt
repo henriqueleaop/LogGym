@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -15,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -40,6 +43,7 @@ import com.loggym.domain.model.SetSide
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.loggym.domain.logic.SetValues
 import com.loggym.domain.model.*
+import com.loggym.ui.theme.LocalLogGymDarkTheme
 import com.loggym.ui.theme.LogGymSpacing
 
 internal val TileWidth = 76.dp
@@ -86,7 +90,9 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
             Text(stringResource(it), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
     }, add = {
-        Surface(onClick = onAdd, enabled = !busy, shape = TileShape, color = MaterialTheme.colorScheme.surfaceContainer,
+        val dark = LocalLogGymDarkTheme.current
+        Surface(onClick = onAdd, enabled = !busy, shape = TileShape, color = if (dark) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+            border = if (dark) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.testTag("exercise-add-${exercise.id}").semantics { contentDescription = addLabel }) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
@@ -244,29 +250,42 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
     }
 }
 
-/** Bloco de duas áreas usado pela série bilateral e por cada lado da unilateral. */
+/**
+ * Bloco de duas áreas usado pela série bilateral e por cada lado da unilateral. UX-FB-71: no claro, os tons de container quase não se
+ * distinguem do fundo da tela; ali o bloco é branco com contorno, como os cartões.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TileBody(top: AnnotatedString, bottom: String, completed: Boolean, current: Boolean, busy: Boolean,
     primaryLabel: String, editLabel: String, description: String, state: String?, tag: String,
     onPrimary: () -> Unit, onEdit: () -> Unit, compact: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalLogGymDarkTheme.current
     val topColor by animateColorAsState(when {
         completed -> scheme.primary
         current -> scheme.primaryContainer
-        else -> scheme.surfaceContainerHigh
+        dark -> scheme.surfaceContainerHigh
+        else -> scheme.surface
     }, tween(150), label = "set-top")
     val topContent = when {
         completed -> scheme.onPrimary
         current -> scheme.onPrimaryContainer
         else -> scheme.onSurfaceVariant
     }
-    val bottomColor = if (completed || current) scheme.secondaryContainer else scheme.surfaceContainer
+    val bottomColor = when {
+        completed || current -> if (dark) scheme.secondaryContainer else scheme.primaryContainer
+        dark -> scheme.surfaceContainer
+        else -> scheme.surface
+    }
+    val outline = when {
+        current && !completed -> BorderStroke(2.dp, scheme.primary)
+        dark -> null
+        else -> BorderStroke(1.dp, if (completed) scheme.primary else scheme.outlineVariant)
+    }
     val bottomContent = if (completed || current) scheme.onSecondaryContainer else scheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().then(if (outline == null) Modifier else Modifier.border(outline, TileShape))) {
         Surface(color = topColor, contentColor = topContent,
             shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-            border = if (current && !completed) BorderStroke(2.dp, scheme.primary) else null,
             modifier = Modifier.fillMaxWidth()) {
             // Interação dentro do Surface para o ripple respeitar o recorte e o feedback visual aparecer ao segurar.
             Box(Modifier.fillMaxWidth().heightIn(min = if (compact) 56.dp else 64.dp)
@@ -296,7 +315,7 @@ private fun TileBody(top: AnnotatedString, bottom: String, completed: Boolean, c
                 }
             }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.fillMaxWidth().height(2.dp).then(if (dark) Modifier else Modifier.background(if (completed) scheme.primary else scheme.outlineVariant)))
         Surface(color = bottomColor, contentColor = bottomContent,
             shape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp),
             modifier = Modifier.fillMaxWidth()) {

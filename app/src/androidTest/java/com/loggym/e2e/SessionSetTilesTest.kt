@@ -4,9 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,6 +28,7 @@ import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import java.time.Duration
+import kotlin.math.abs
 
 /** S11: blocos de série com alvos de 48 dp, estados acessíveis e ações separadas. */
 @RunWith(AndroidJUnit4::class)
@@ -66,6 +73,39 @@ class SessionSetTilesTest {
         compose.onNodeWithText("8/8–12", substring = false).assertExists()
         compose.onAllNodesWithText("22,5 kg").assertCountEquals(2)
         compose.runOnIdle { assertEquals(listOf("primary-12", "edit-12", "add", "remove-13"), events) }
+    }
+
+    /** UX-FB-71: no claro, os tons de container somem no fundo da tela; o contorno é que separa cada bloco. */
+    @Test fun everyTileStandsOutFromTheBackgroundInTheLightTheme() {
+        val sets = listOf(SessionSet(11, 0, 22.5, 8, true), SessionSet(12, 1, 22.5, 8, false), SessionSet(13, 2, 22.5, 8, false))
+        val exercise = SessionExercise(1, 2, "Supino", MuscleParticipations.NONE, 0, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(37)), sets)
+        lateinit var scheme: ColorScheme
+        compose.setContent {
+            LogGymTheme(darkTheme = false) {
+                scheme = MaterialTheme.colorScheme
+                Surface(Modifier.testTag("sample"), color = scheme.background) {
+                    Column(Modifier.width(400.dp)) { SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, false, {}, {}, {}, {}) }
+                }
+            }
+        }
+        val sample = compose.onNodeWithTag("sample"); val image = sample.captureToImage().toPixelMap()
+        val origin = sample.fetchSemanticsNode().positionInRoot
+        fun assertColor(what: String, expected: Color, x: Float, y: Float) {
+            val actual = image[(x - origin.x).toInt(), (y - origin.y).toInt()]
+            assertTrue("$what: esperado $expected, veio $actual", listOf(actual.red - expected.red, actual.green - expected.green, actual.blue - expected.blue).all { abs(it) < 0.02f })
+        }
+        fun assertTile(what: String, tag: String, outline: Color, inside: Color) {
+            val at = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().fullBounds()
+            assertColor("$what: contorno", outline, at.left + 0.5f, at.center.y)
+            assertColor("$what: fundo", inside, at.left + 8, at.center.y + at.height / 4)
+        }
+        assertTile("concluída, repetições", "set-11-primary", scheme.primary, scheme.primary)
+        assertTile("concluída, carga", "set-11-edit", scheme.primary, scheme.primaryContainer)
+        for (half in listOf("primary", "edit")) {
+            assertTile("atual, $half", "set-12-$half", scheme.primary, scheme.primaryContainer)
+            assertTile("pendente, $half", "set-13-$half", scheme.outlineVariant, scheme.surface)
+        }
+        assertTile("adicionar", "exercise-add-1", scheme.outlineVariant, scheme.background)
     }
 
     /** S18: cada série unilateral é uma coluna, esquerdo em cima e direito embaixo, com ações e leitura próprias. */
