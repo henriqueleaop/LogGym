@@ -78,6 +78,7 @@ internal fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Bool
             .selectable(selected == equipment, role = Role.RadioButton) { onSelect(equipment) }.testTag("$tag-option-${equipment?.key ?: "none"}"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RadioButton(selected == equipment, onClick = null)
+            EquipmentSketch(equipment)
             Text(stringResource(equipment?.labelRes() ?: R.string.picker_no_equipment), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         Column(Modifier.selectableGroup()) {

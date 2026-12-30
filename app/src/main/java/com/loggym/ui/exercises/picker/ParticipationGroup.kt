@@ -90,7 +90,7 @@ private fun ParticipationQuestion(kind: TraitKind, options: List<VariationTrait>
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(Modifier.heightIn(min = LogGymSpacing.touchTarget).padding(horizontal = LogGymSpacing.medium, vertical = LogGymSpacing.extraSmall),
                         Arrangement.spacedBy(LogGymSpacing.small), Alignment.CenterVertically) {
-                        if (kind.hasSketch) TraitSketch(option)
+                        if (kind.hasSketch) TraitSketch(kind, option)
                         Text(stringResource(option.labelRes()), style = MaterialTheme.typography.labelLarge)
                     }
                 }
