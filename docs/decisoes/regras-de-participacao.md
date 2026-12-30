@@ -3,6 +3,7 @@
 UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão externa que ele enviou, com atenção às mudanças da variação que alteram a participação e à organização dos músculos. Completa a [UX-FB-56](musculos-e-series-diretas.md), a 58 e a 59.
 
 - Resultado por exercício: [antes e depois](../implementacao/UX-FB-60-ANTES-E-DEPOIS.md) e [planilha com as 697 variações](../implementacao/UX-FB-60-CATALOGO.csv).
+- **Todas as combinações e o efeito de cada uma:** [variações e ativação muscular](../VARIACOES-E-ATIVACAO.md).
 - O que foi feito e o que ficou de fora, item por item: [implementação](../implementacao/UX-FB-60-IMPLEMENTACAO.md).
 
 ## 1. A participação vem de regras, não do nome
