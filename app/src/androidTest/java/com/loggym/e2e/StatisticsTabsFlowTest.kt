@@ -436,7 +436,9 @@ class StatisticsTabsFlowTest {
 
     /** RF-276 e RF-277: comparação com o primeiro treino e o anterior, sem zero solto, e o treino de cada ponto. */
     @Test fun progressComparesWorkoutsAndNamesEachPoint() {
-        runBlocking { train(push, null) { press to List(3) { 45.0 to 12 } } }
+        val latest = runBlocking { train(push, null) { press to List(3) { 45.0 to 12 } } }
+        // O gráfico posiciona por segundo: dois treinos criados no mesmo segundo cairiam no mesmo ponto.
+        database.openHelper.writableDatabase.execSQL("UPDATE sessions SET started_at = started_at + 60000, finished_at = finished_at + 60000 WHERE id = $latest")
         tab("statistics"); compose.awaitTag("week-card")
         compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
         scrollTo("standing-$press"); compose.onNodeWithTag("standing-$press").performClick(); compose.awaitTag("exercise-progress")
