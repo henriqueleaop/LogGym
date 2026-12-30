@@ -1,6 +1,6 @@
 # Arquitetura e contratos de dados
 
-Referência do código 1.1.0, que inclui a [S21](decisoes/S21-exercicios-grupos-backup.md), a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
+Referência do código 1.2.0, que inclui a [S21](decisoes/S21-exercicios-grupos-backup.md), a [S17](decisoes/S17-melhorias-backlog.md), a [S18](decisoes/S18-refinamentos-treino-catalogo.md), a [S19](decisoes/S19-backup-automatico.md), a [S20](decisoes/S20-anotacoes-cores-divisoes.md) e as [duas polias](decisoes/duas-polias.md). A [especificação funcional](../especifica_o_funcional_loggym.md) preserva os requisitos originais e [as decisões](decisoes/) registram suas evoluções.
 
 ## Camadas
 
@@ -144,7 +144,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 | Sem versão definida | v14 | v14 | Exercícios pai e variações, catálogo v6; o arquivo leva só os exercícios gravados |
 | Sem versão definida | v15 | v15 | Observação do exercício pai (`exercise_base_notes`), detalhes da máquina e catálogo v8, com mais subgrupos e só exercícios de força |
 | 1.1.0 | v16 | v16 | Características da variação (`exercises.traits`) e catálogo v11, com a [participação muscular revista](decisoes/participacao-muscular.md) |
-| Sem versão definida | v17 | v17 | Jeito de anotar a carga (`load_mode`) e catálogo v12, com [músculos separados](decisoes/musculos-e-series-diretas.md) e [regras de participação](decisoes/regras-de-participacao.md) |
+| 1.2.0 | v17 | v17 | Jeito de anotar a carga (`load_mode`) e catálogo v12, com [músculos separados](decisoes/musculos-e-series-diretas.md) e [regras de participação](decisoes/regras-de-participacao.md); no backup, também a participação usada nas Estatísticas e [Repetir no outro lado](decisoes/lado-meta-e-volume-do-plano.md) |
 
 - [Banco](../app/src/main/java/com/loggym/data/local/LogGymDatabase.kt), [migrações](../app/src/main/java/com/loggym/data/local/Migrations.kt) e [esquemas exportados](../app/schemas/com.loggym.data.local.LogGymDatabase/) cobrem a sequência 1→17, sem fallback destrutivo.
 - [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) exporta formato v17 e importa v2–v17 (cores de v2–v8 convertidas por `LegacyWorkoutColorConversion` e grupos de v2–v9 por `LegacyMuscleGroupConversion`, as mesmas regras das migrações 9→10 e 10→11; exercícios de v2–v13 por `ExerciseBaseConversion`, a mesma regra da 13→14; a lista de tabelas depende da versão); [BackupColumns](../app/src/main/java/com/loggym/data/backup/BackupColumns.kt) declara colunas e defaults compatíveis. O v1 público é incompatível; a recuperação privada do undo legado continua prevista.
