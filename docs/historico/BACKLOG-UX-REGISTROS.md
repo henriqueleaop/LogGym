@@ -781,6 +781,12 @@ Sem mudança prevista em Room, backup ou catálogo.
 
 Implementado na 1.2.0: [volume do plano](../decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano).
 
+### Legenda de parcial nas Estatísticas (Henrique, 29/12/2026)
+
+Registrado como UX-FB-57, sem autorização de implementação.
+
+> tirar legenda de parcial em estatísticas quando não há nenhum treino marcado como parcial
+
 ### Outro lado, meta no treino e volume (Henrique, 29/12/2026)
 
 > tem que ter alguma opção (ativa por default) para que quando eu marco a (…) de um exercício unilateral de um lado, o outro já fica pré-preenchido com o mesmo tanto de carga e reps. como faço pra editar o descanso / range de um exercício no treino em andamento? não está intuitivo (…). além disso, implemente o mockup que seu fork criou. tudo isso vai entrar na 1.2.0.

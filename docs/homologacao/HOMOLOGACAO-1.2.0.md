@@ -1,6 +1,6 @@
 # Homologação: 1.2.0
 
-Situação: **pendente**. Reúne as UX-FB-52, 53, 56, 58 a 68, 71 e 72. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
+Situação: **lançamento autorizado pelo Henrique em 30/12/2026**, sem resultado por passo. Reúne as UX-FB-52, 53, 56, 58 a 68, 71 e 72. Regras em [outro lado, meta e volume](../decisoes/lado-meta-e-volume-do-plano.md), [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [ordem das listas](../decisoes/ordem-das-listas.md).
 
 **Antes, exporte um backup.** Um backup feito na 1.2.0 não abre nas versões anteriores.
 
@@ -31,4 +31,4 @@ Situação: **pendente**. Reúne as UX-FB-52, 53, 56, 58 a 68, 71 e 72. Regras e
 | V23 | No tema claro, abra um treino com séries feitas e por fazer | Cada bloco se destaca do fundo; a série atual tem o contorno azul inteiro |
 | V24 | Em Ajustes e em Backup automático, toque nos "i" e depois nas opções | O "i" abre a explicação sem mudar nada; tocar na linha muda a opção; os avisos de criptografia e de cópias apagadas estão à vista |
 
-Registro da homologação (responsável, data e observações): _pendente_
+Registro da homologação: o Henrique testou as versões parciais no emulador em 29 e 30/12/2026, com os pedidos que viraram correções, e autorizou o lançamento da 1.2.0 em 30/12/2026. Ele não informou resultado por passo. TalkBack, Google Drive real e a revisão das participações por profissional de educação física seguem sem registro.
