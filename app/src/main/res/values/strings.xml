@@ -737,6 +737,8 @@
     <string name="theme_dark">Escuro</string>
     <string name="prefill_label">Usar valores do último treino</string>
     <string name="prefill_help">Vale para os próximos treinos.</string>
+    <string name="mirror_sides_label">Repetir no outro lado</string>
+    <string name="mirror_sides_help">Nos unilaterais, ao marcar um lado, o outro já vem com a mesma carga e as mesmas repetições.</string>
     <string name="create_exercise">Cadastrar exercício</string>
     <string name="clear_exercise_named">Limpar séries de %1$s</string>
     <string name="clear_exercise_help">Apaga valores e marcações deste exercício. O histórico não muda.</string>
@@ -759,7 +761,7 @@
     <string name="set_sheet_reps">Repetições</string>
     <string name="set_sheet_weight">Carga (kg)</string>
     <string name="set_sheet_duration">Duração (s)</string>
-    <string name="set_sheet_copy_reps">Usar estas repetições no outro lado</string>
+    <string name="set_sheet_mirror">Repetir carga e repetições no outro lado</string>
     <string name="set_sheet_apply_next">Usar esta carga nas próximas séries</string>
     <string name="set_sheet_clear">Limpar</string>
     <string name="set_sheet_save">Salvar</string>
@@ -1454,6 +1456,12 @@
     <string name="library_no_variations">Você ainda não tem variações. Elas aparecem aqui quando você salva uma ou a usa em um plano ou treino.</string>
     <string name="library_outside">Fora da biblioteca</string>
     <string name="session_details_menu">Ver detalhes</string>
+    <string name="session_target_edit">Editar meta e descanso</string>
+    <string name="session_target_edit_of">Editar meta e descanso de %1$s</string>
+    <string name="session_target_plan">Mudar também no plano</string>
+    <string name="session_target_plan_help">Desligado, vale só para o treino de hoje.</string>
+    <string name="session_target_saved">Meta alterada neste treino.</string>
+    <string name="session_target_saved_plan">Meta alterada neste treino e no plano.</string>
     <plurals name="session_details_sets">
         <item quantity="one">série</item>
         <item quantity="other">séries</item>

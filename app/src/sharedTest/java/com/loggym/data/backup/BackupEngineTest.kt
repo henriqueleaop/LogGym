@@ -874,7 +874,7 @@ class BackupEngineTest {
             sessions.saveSetAndSetCompleted(sessions.observeDraft().first()!!.exercises.single { it.id == added }.sets.single().id, SetValues(20.0, 10), true)
         }
         sessions.finishSession(session, partial = true)
-        preferences.setMuscleClassification(MuscleClassification.RECORDED)
+        preferences.setMuscleClassification(MuscleClassification.RECORDED); preferences.setMirrorSidesEnabled(false)
         val before = sessions.observeSession(session).first()!!; val volume = sessions.observeHistory().first().first { it.id == session }.volumeKg
         val full = exported(BackupMode.FULL); val old = exported(BackupMode.FULL)
         // Um arquivo da versão anterior: sem os campos novos e com a polia que o treino guardava antes da 0.9.
@@ -882,14 +882,16 @@ class BackupEngineTest {
             val rewritten = rewriteBackupHeader(file.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(16))) }
             file.writeBytes(rewritten) }
         engine.file(old, "import").let { file -> file.writeBytes(rewriteBackupRows(file.readBytes()) { line -> if ("\"recordType\":\"session_exercises\"" in line) line.replace("\"equipment\":\"cables\"", "\"equipment\":\"cable\"") else line }) }
-        preferences.setMuscleClassification(MuscleClassification.CURRENT); exercises.update(exercise, ExerciseDraft("Leg press da casa", equipment = Equipment.MACHINE_PLATES), recalculateHistory = true)
+        preferences.setMuscleClassification(MuscleClassification.CURRENT); preferences.setMirrorSidesEnabled(true); exercises.update(exercise, ExerciseDraft("Leg press da casa", equipment = Equipment.MACHINE_PLATES), recalculateHistory = true)
         assertTrue(engine.restore(full))
         assertEquals(before, sessions.observeSession(session).first()); assertEquals(volume, sessions.observeHistory().first().first { it.id == session }.volumeKg)
         assertEquals(LoadMode.PER_SIDE, db.exerciseDao().getById(exercise)!!.loadMode); assertEquals(MuscleClassification.RECORDED, preferences.snapshot().settings.muscleClassification)
+        assertFalse(preferences.snapshot().settings.mirrorSidesEnabled)
         assertTrue(engine.restore(old))
         val opened = sessions.observeSession(session).first()!!
         assertEquals(Equipment.CABLES, opened.exercises.single { it.exerciseId == native }.equipment)
         assertTrue(opened.exercises.all { it.loadMode == null }); assertEquals(MuscleClassification.CURRENT, preferences.snapshot().settings.muscleClassification)
+        assertTrue(preferences.snapshot().settings.mirrorSidesEnabled)
         assertEquals(before.exercises.map { it.sets }, opened.exercises.map { it.sets })
     }
 }

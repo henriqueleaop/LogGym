@@ -53,6 +53,7 @@ class SettingsViewModel @Inject constructor(private val preferences: UserPrefere
     fun retry() { refresh.update { it + 1 } }
     fun setTheme(mode: ThemeMode) = operations.launch { preferences.setThemeMode(mode) }
     fun setPrefill(enabled: Boolean) = operations.launch { preferences.setPrefillEnabled(enabled) }
+    fun setMirrorSides(enabled: Boolean) = operations.launch { preferences.setMirrorSidesEnabled(enabled) }
     fun setWeekStart(weekStart: WeekStart) = operations.launch { preferences.setWeekStart(weekStart) }
     fun setRestSound(enabled: Boolean) = operations.launch { preferences.setRestSoundEnabled(enabled) }
 }

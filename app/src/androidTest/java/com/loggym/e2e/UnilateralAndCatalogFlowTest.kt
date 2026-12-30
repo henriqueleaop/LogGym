@@ -115,42 +115,79 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("set-${sets[0]}-left-primary").assertIsNotSelected()
     }
 
-    /** UX-FB-29: a opção vem ligada só com o outro lado vazio, some no segundo lado e só vale ao confirmar. */
-    @Test fun confirmingASideCanFillTheRepsOfTheOther() {
+    /** UX-FB-62: o toque rápido já preenche o outro lado; na folha a escolha é da série, e o que foi digitado no outro lado fica. */
+    @Test fun confirmingASideFillsTheOtherWithTheSameValues() {
         runBlocking {
             sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id)
-            draft().exercises[0].sets.forEachIndexed { i, set -> sessions.updateSetValues(set.id, SetValues(15.0, if (i == 0) null else 10)) }
+            draft().exercises[0].sets.forEachIndexed { i, set -> sessions.updateSetValues(set.id, SetValues(15.0, 10, sidesSplit = true, weightKgRight = 12.0, repsRight = 6 + i)) }
         }
         val sets = draft().exercises[0].sets.map { it.id }
-        fun reps(index: Int) = draft().exercises[0].sets[index].let { it.reps to if (it.sidesSplit) it.repsRight else it.reps }
+        fun right(index: Int) = draft().exercises[0].sets[index].let { if (it.sidesSplit) it.weightKgRight to it.repsRight else it.weightKg to it.reps }
         tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
-        compose.onNodeWithTag("set-${sets[0]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-left")
-        compose.onNodeWithTag("set-${sets[0]}-reps").performTextReplacement("9")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
-        capture("20-repeticoes-outro-lado")
-        compose.onNodeWithText("Confirmar lado").performClick()
+        compose.onNodeWithTag("set-${sets[0]}-left-primary").performScrollTo().performClick()
         compose.waitUntil(10_000) { draft().exercises[0].sets[0].confirmedSide == SetSide.LEFT }
-        assertEquals(9 to 9, reps(0)); assertEquals(10 to 10, reps(1))
-        compose.waitForIdle(); capture("21-outro-lado-preenchido")
-        // O segundo lado não tem a quem copiar.
+        assertEquals(15.0 to 10, right(0)); assertEquals(12.0 to 7, right(1))
+        compose.waitForIdle(); capture("20-outro-lado-preenchido")
+        // O segundo lado não tem a quem repetir.
         compose.onNodeWithTag("set-${sets[0]}-right-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-right")
-        compose.onNodeWithTag("set-${sets[0]}-reps").assertTextContains("9")
-        compose.onNodeWithTag("set-copy-reps").assertDoesNotExist()
+        compose.onNodeWithTag("set-${sets[0]}-reps").assertTextContains("10"); compose.onNodeWithTag("set-mirror").assertDoesNotExist()
         compose.onNodeWithText("Confirmar lado").performClick()
         compose.waitUntil(10_000) { draft().exercises[0].sets[0].isCompleted }
 
-        // Com repetições no outro lado, a opção vem desligada; salvar não copia, confirmar com ela ligada substitui.
-        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
-        compose.onNodeWithTag("set-${sets[1]}-reps").performTextReplacement("7")
+        // Digitar em um lado e salvar não preenche nada; depois disso, marcar o outro não apaga o que foi digitado.
+        compose.onNodeWithTag("set-${sets[1]}-right-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-right")
+        compose.onNodeWithTag("set-mirror").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)); capture("21-folha-outro-lado")
+        compose.onNodeWithTag("set-${sets[1]}-reps").performTextReplacement("5")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText("Salvar").performClick()
-        compose.waitUntil(10_000) { reps(1) == (7 to 10) }
-        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
-        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick()
+        compose.waitUntil(10_000) { right(1) == (12.0 to 5) }
+        assertEquals(10, draft().exercises[0].sets[1].reps)
+        compose.onNodeWithTag("set-${sets[1]}-left-primary").performScrollTo().performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].sets[1].confirmedSide == SetSide.LEFT }
+        assertEquals(12.0 to 5, right(1))
+
+        // Desligada em Ajustes, a opção também nasce desligada na folha.
+        androidx.test.espresso.Espresso.pressBack(); tab("settings"); waitTag("settings-mirror-sides")
+        compose.onNodeWithTag("settings-mirror-sides").performScrollTo().assertIsOn().performClick()
+        compose.waitUntil(10_000) { runBlocking { !preferences.settings.first().mirrorSidesEnabled } }
+        compose.onNodeWithTag("settings-mirror-sides").assertIsOff(); capture("24-ajustes-outro-lado")
+        tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
+        compose.onNodeWithTag("set-${sets[2]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[2]}-left")
+        compose.onNodeWithTag("set-mirror").performScrollTo().assertIsOff()
         compose.onNodeWithText("Confirmar lado").performClick()
-        compose.waitUntil(10_000) { reps(1) == (7 to 7) }
+        compose.waitUntil(10_000) { draft().exercises[0].sets[2].confirmedSide == SetSide.LEFT }
+        assertEquals(12.0 to 8, right(2))
+    }
+
+    /** UX-FB-63: descanso e faixa mudam sem sair do treino, pelo menu, pelos detalhes e pelo próprio descanso. */
+    @Test fun targetAndRestCanBeChangedDuringTheWorkout() {
+        startWorkout()
+        val row = draft().exercises[0]
+        runBlocking { row.sets.forEach { sessions.updateSetValues(it.id, SetValues(15.0, 10)) } }
+        fun plan() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises[0].target }
+        compose.onNodeWithContentDescription("Mais opções de Serrote S18").performClick(); capture("22-menu")
+        compose.onNodeWithTag("exercise-target-edit-${row.id}").performClick(); waitTag("target-sheet"); capture("23-meta-no-treino")
+        compose.onNodeWithTag("target-update-plan").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("target-rest-120").performScrollTo().performClick(); compose.onNodeWithTag("target-save").performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].target.rest.seconds == 120L }
+        assertEquals(90L, plan().rest.seconds)
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("target-sheet").fetchSemanticsNodes().isEmpty() }
+
+        // Pelos detalhes, e também no plano.
+        compose.onNodeWithTag("exercise-title-${row.id}").performClick(); waitTag("session-details-edit-target"); capture("24-detalhes")
+        compose.onNodeWithTag("session-details-edit-target").assertHeightIsAtLeast(48.dp).performClick(); waitTag("target-save")
+        compose.onNodeWithTag("target-update-plan").performScrollTo().performClick().assertIsOn()
+        compose.onNodeWithTag("target-reps-6-8").performScrollTo().performClick(); capture("25-meta-e-plano"); compose.onNodeWithTag("target-save").performClick()
+        compose.waitUntil(10_000) { plan() == draft().exercises[0].target }
+        assertEquals(listOf<Any?>(6, 8, 120L), (plan() as ExerciseTarget.Repetitions).let { listOf(it.repMin, it.repMax, it.rest.seconds) })
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("target-sheet").fetchSemanticsNodes().isEmpty() }
+
+        // Com o descanso correndo, o lápis dele leva ao mesmo exercício e o novo tempo já vale.
+        compose.onNodeWithTag("set-${row.sets[0].id}-left-primary").performScrollTo().performClick(); waitTag("rest-edit"); capture("26-descanso")
+        compose.onNodeWithTag("rest-edit").assertHeightIsAtLeast(48.dp).performClick(); waitTag("target-side-rest-30"); capture("27-meta-pelo-descanso")
+        // Já abre na parte do descanso, sem rolar.
+        compose.onNodeWithTag("target-side-rest-30").assertIsDisplayed().performClick(); compose.onNodeWithTag("target-save").performClick()
+        compose.waitUntil(10_000) { draft().restTimer?.let { Duration.between(it.startedAt, it.endsAt).seconds } == 30L }
     }
 
     @Test fun timedSideStopsIntoTheSideRestAndFinishingWarnsAboutHalfSets() {

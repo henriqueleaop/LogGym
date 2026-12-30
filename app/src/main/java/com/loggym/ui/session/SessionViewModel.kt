@@ -19,7 +19,12 @@ import com.loggym.domain.repository.DraftTimerRecord
 import com.loggym.domain.repository.DraftTimerStore
 import com.loggym.domain.repository.ExerciseRepository
 import com.loggym.domain.repository.InMemoryDraftTimerStore
+import com.loggym.domain.repository.PlanRepository
 import com.loggym.domain.repository.SessionRepository
+import com.loggym.domain.repository.UserPreferencesRepository
+import com.loggym.ui.plans.TargetForm
+import com.loggym.ui.plans.TargetFormError
+import com.loggym.ui.plans.TargetFormResult
 import com.loggym.domain.rest.NoOpRestTimerController
 import com.loggym.domain.rest.RestTimerController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -107,6 +112,10 @@ data class SideEntry(val weight: String = "", val reps: String = "", val duratio
 internal fun SideValues.isIncomplete(type: TrackingType): Boolean =
     if (type == TrackingType.TIME) durationSeconds == null else weightKg == null || reps == null
 
+/** UX-FB-63: meta e descanso de um exercício do treino em andamento. [planItemId] é o lugar dele no plano; nulo quando não está lá. */
+data class SessionTargetEdit(val sessionExerciseId: Long, val exerciseName: String, val form: TargetForm, val error: TargetFormError? = null,
+    val planItemId: Long? = null, val updatePlan: Boolean = false, val startsAtRest: Boolean = false)
+
 enum class SessionDialog { FINISH, DISCARD, CLEAR_EXERCISE, REMOVE_EXERCISE }
 
 enum class SessionExitOutcome { BACK, FINISHED, DISCARDED }
@@ -135,6 +144,7 @@ data class SessionUiState(
     val setTimerPhase: com.loggym.domain.logic.SetTimer.Phase? = null,
     /** S16: id do treino finalizado, para o resumo na Home. */
     val finishedSessionId: Long? = null,
+    val targetEdit: SessionTargetEdit? = null,
 ) {
     /** S16: todas as séries concluídas e completas — o próximo passo natural é finalizar. */
     val allDone: Boolean get() = session?.let { s ->
@@ -159,6 +169,8 @@ class SessionViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     private val restTimerController: RestTimerController = NoOpRestTimerController,
     private val soundPlayer: com.loggym.domain.rest.RestSoundPlayer = com.loggym.domain.rest.NoOpRestSoundPlayer,
+    private val preferences: UserPreferencesRepository? = null,
+    private val planRepository: PlanRepository? = null,
 ) : ViewModel() {
     private val persistenceContext = persistence.context()
 
@@ -532,6 +544,14 @@ class SessionViewModel @Inject constructor(
         persistence.edit { editNow(setId, transform) }
     }
 
+    /** UX-FB-62: lados que a pessoa preencheu à mão neste treino. Marcar o outro lado não troca o que ela escreveu. */
+    private val typedSides = mutableSetOf<Pair<Long, SetSide>>()
+    private val mirrorSides = (preferences?.settings?.map { it.mirrorSidesEnabled }?.catch { emit(true) } ?: flowOf(true))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Se, ao marcar [side], o outro lado recebe a mesma carga e as mesmas repetições. */
+    fun mirrorsByDefault(setId: Long, side: SetSide): Boolean = mirrorSides.value && (setId to side.other) !in typedSides
+
     /**
      * S18: digitação em um lado. Nada é confirmado. Com [propagateWeight], a carga vai para o mesmo lado das próximas
      * séries pendentes; um lado oposto ainda sem carga recebe a sugestão.
@@ -541,6 +561,7 @@ class SessionViewModel @Inject constructor(
             val (exercise, set) = find(setId) ?: return@edit
             if (!exercise.isUnilateral || set.isConfirmed(side)) return@edit
             val weighted = exercise.trackingType == TrackingType.WEIGHT_REPS
+            if (state.value.entries[setId]?.side(side) != value) typedSides += setId to side
             editNow(setId) { entry ->
                 if (entry.side(side) == value) entry
                 else entry.withSide(side, value).let { if (weighted) it.suggestingWeight(side, set.confirmedSide) else it }
@@ -653,20 +674,21 @@ class SessionViewModel @Inject constructor(
 
     /**
      * S18: confirma um lado, com [value] (folha de edição) ou com o que já está no bloco (toque rápido). O repositório
-     * grava confirmação, carga das próximas séries, repetições do outro lado ([copyReps]) e descanso em uma só operação; repetir o toque não tem efeito.
+     * grava confirmação, carga das próximas séries, os valores do outro lado e descanso em uma só operação; repetir o toque não tem efeito.
+     * [mirror] nulo segue [mirrorsByDefault].
      */
-    fun confirmSide(id: Long, side: SetSide, value: SideEntry? = null, propagateWeight: Boolean = false, copyReps: Boolean = false) {
+    fun confirmSide(id: Long, side: SetSide, value: SideEntry? = null, propagateWeight: Boolean = false, mirror: Boolean? = null) {
         operation {
             val (exercise, set) = find(id) ?: return@operation
             if (!exercise.isUnilateral || set.isConfirmed(side)) return@operation
             val text = value ?: state.value.entries[id]?.side(side) ?: return@operation
             val values = parseSide(id, text, exercise.trackingType) ?: return@operation
-            commitSide(exercise, id, side, text, values, propagateWeight, copyReps)
+            commitSide(exercise, id, side, text, values, propagateWeight, mirror ?: mirrorsByDefault(id, side))
         }
     }
 
     private suspend fun commitSide(exercise: SessionExercise, id: Long, side: SetSide, text: SideEntry, values: SideValues,
-        propagateWeight: Boolean, copyReps: Boolean) {
+        propagateWeight: Boolean, mirror: Boolean) {
         state.update { current ->
             val entry = current.entries[id] ?: return@update current
             if (entry.side(side) == text) current else current.copy(entries = current.entries +
@@ -674,13 +696,16 @@ class SessionViewModel @Inject constructor(
         }
         // Grava antes o que estiver digitado no outro lado e nas demais séries; texto inválido ali não impede este lado.
         exercise.sets.forEach { debounces.remove(it.id)?.cancel(); save(it.id) }
-        val confirmed = repository.confirmSide(id, side, values, propagateWeight, copyReps)
+        val confirmed = repository.confirmSide(id, side, values, propagateWeight, mirror)
         showCommitted()
-        // Uma carga ainda inválida no outro lado mantém o texto digitado; as repetições copiadas precisam entrar nele.
-        if (confirmed && copyReps && text.reps.isNotBlank()) state.update { current ->
+        // Um texto ainda inválido no outro lado não foi gravado; os valores repetidos precisam entrar nele.
+        if (confirmed && mirror) state.update { current ->
             val entry = current.entries[id]?.takeIf { it.dirty } ?: return@update current
             if (find(id)?.second?.isConfirmed(side.other) != false) return@update current
-            current.copy(entries = current.entries + (id to entry.withSide(side.other, entry.side(side.other).copy(reps = text.reps))))
+            val other = entry.side(side.other)
+            val filled = entry.withSide(side.other, other.copy(weight = text.weight.ifBlank { other.weight }, reps = text.reps.ifBlank { other.reps }))
+            val isValid = runCatching { filled.values(exercise.trackingType) }.isSuccess
+            current.copy(entries = current.entries + (id to if (isValid) filled.copy(savedRevision = filled.revision, error = null) else filled))
         }
         state.update { it.copy(message = if (values.isIncomplete(exercise.trackingType)) R.string.incomplete_set_warning else null) }
     }
@@ -707,6 +732,50 @@ class SessionViewModel @Inject constructor(
             })
         }
         if (screenActive) restartTicker() else tick()
+    }
+
+    /** UX-FB-63: abre a meta do exercício. O plano só entra como opção se a divisão ainda tiver este exercício. */
+    fun openTargetEdit(sessionExerciseId: Long, startsAtRest: Boolean = false) {
+        val session = state.value.session ?: return
+        val exercise = session.exercises.firstOrNull { it.id == sessionExerciseId } ?: return
+        if (!persistence.canEdit || state.value.busy || state.value.exitReady) return
+        state.update { it.copy(targetEdit = SessionTargetEdit(exercise.id, exercise.name, TargetForm.from(exercise.target, exercise.isUnilateral),
+            startsAtRest = startsAtRest), error = null) }
+        viewModelScope.launch(persistenceContext) {
+            val itemId = try { planItemOf(session, exercise) } catch (error: Exception) { if (error is CancellationException) throw error; null }
+            state.update { current -> current.copy(targetEdit = current.targetEdit?.let { if (it.sessionExerciseId == sessionExerciseId) it.copy(planItemId = itemId) else it }) }
+        }
+    }
+
+    private suspend fun planItemOf(session: Session, exercise: SessionExercise): Long? {
+        val planId = session.sourcePlanId ?: return null
+        val exerciseId = exercise.exerciseId ?: return null
+        return planRepository?.observePlan(planId)?.first()?.workouts?.firstOrNull { it.id == session.sourceWorkoutId }
+            ?.exercises?.firstOrNull { it.exercise.id == exerciseId && it.exercise.trackingType == exercise.trackingType }?.id
+    }
+
+    fun updateTargetEdit(transform: (TargetForm) -> TargetForm) {
+        state.update { it.copy(targetEdit = it.targetEdit?.let { edit -> edit.copy(form = transform(edit.form), error = null) }) }
+    }
+    fun setTargetEditUpdatesPlan(enabled: Boolean) { state.update { it.copy(targetEdit = it.targetEdit?.copy(updatePlan = enabled)) } }
+    fun closeTargetEdit() { if (!state.value.busy) state.update { it.copy(targetEdit = null) } }
+
+    /** A folha só fecha com tudo gravado: se o plano falhar, salvar de novo repete as duas gravações com o mesmo resultado. */
+    fun saveTargetEdit() {
+        val edit = state.value.targetEdit ?: return
+        val target = when (val result = edit.form.validate()) {
+            is TargetFormResult.Invalid -> { state.update { it.copy(targetEdit = edit.copy(error = result.error)) }; return }
+            is TargetFormResult.Valid -> result.target
+        }
+        operation {
+            cancelDebounces()
+            if (!flush()) return@operation
+            check(repository.updateSessionExerciseTarget(edit.sessionExerciseId, target)) { "O exercício não pertence a um rascunho." }
+            val planItem = edit.planItemId?.takeIf { edit.updatePlan }
+            if (planItem != null) checkNotNull(planRepository).updateWorkoutExercise(planItem, target)
+            showCommitted()
+            state.update { it.copy(targetEdit = null, message = if (planItem != null) R.string.session_target_saved_plan else R.string.session_target_saved) }
+        }
     }
 
     fun add(exerciseId: Long) = operation {

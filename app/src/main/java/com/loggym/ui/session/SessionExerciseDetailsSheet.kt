@@ -9,6 +9,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,13 +51,23 @@ import com.loggym.ui.util.formatRest
 
 /** UX-FB-52: tudo o que o cabeçalho do treino resume, só para leitura. O que não foi informado não aparece. */
 @Composable
-internal fun SessionExerciseDetailsSheet(exercise: SessionExercise, standingNote: String?, onHistory: () -> Unit, onDismiss: () -> Unit) =
+internal fun SessionExerciseDetailsSheet(exercise: SessionExercise, standingNote: String?, onEditTarget: () -> Unit, onHistory: () -> Unit, onDismiss: () -> Unit) =
     LogGymSheet(onDismiss, Modifier.testTag("session-exercise-details")) {
         LogGymSheetHeader(exercise.source()?.title ?: exercise.name, stringResource(R.string.ui_fechar), onDismiss)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = LogGymSpacing.small, bottom = LogGymSpacing.small)) {
             Column(Modifier.padding(horizontal = LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
                 Characteristics(exercise)
-                Goal(exercise)
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.picker_target), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                        val label = stringResource(R.string.session_target_edit)
+                        TextButton(onEditTarget, Modifier.heightIn(min = LogGymSpacing.touchTarget).testTag("session-details-edit-target").semantics { contentDescription = label }) {
+                            Icon(Icons.Filled.Edit, null, Modifier.size(18.dp))
+                            Text(stringResource(R.string.ui_editar), Modifier.padding(start = LogGymSpacing.small))
+                        }
+                    }
+                    Goal(exercise)
+                }
                 if (standingNote != null) StandingNote(standingNote)
                 Muscles(exercise)
             }

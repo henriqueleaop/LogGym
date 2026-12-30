@@ -38,8 +38,8 @@ import java.math.BigDecimal
 
 /** Valores digitados na folha; só chegam ao ViewModel ao salvar, concluir ou fechar. */
 internal data class SetDraft(val weight: String, val reps: String, val duration: String, val applyWeightToNext: Boolean,
-    /** UX-FB-29: só vale ao confirmar o lado; salvar ou fechar não preenche o outro. */
-    val copyRepsToOther: Boolean = false) {
+    /** UX-FB-62: só vale ao confirmar o lado; salvar ou fechar não preenche o outro. Nulo quando a folha não oferece a escolha. */
+    val mirrorToOther: Boolean? = null) {
     val side: SideEntry get() = SideEntry(weight, reps, duration)
 }
 
@@ -53,17 +53,17 @@ internal data class SetDraft(val weight: String, val reps: String, val duration:
 internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: Int, entry: SideEntry, busy: Boolean,
     applyWeightDefault: Boolean, onDismiss: (SetDraft) -> Unit, onSave: (SetDraft) -> Unit, onComplete: (SetDraft) -> Unit,
     onUncomplete: () -> Unit, onRemove: () -> Unit, onStartTimer: ((SetDraft) -> Unit)? = null, side: SetSide? = null,
-    copyRepsDefault: Boolean = false) {
+    mirrorDefault: Boolean = false) {
     val timed = exercise.trackingType == TrackingType.TIME
     val done = if (side == null) set.isCompleted else set.isConfirmed(side)
     var weight by remember(set.id, side, done) { mutableStateOf(entry.weight) }
     var reps by remember(set.id, side, done) { mutableStateOf(entry.reps) }
     var duration by remember(set.id, side, done) { mutableStateOf(entry.duration) }
     var applyNext by remember(set.id, side) { mutableStateOf(applyWeightDefault) }
-    var copyReps by remember(set.id, side) { mutableStateOf(copyRepsDefault) }
+    var mirror by remember(set.id, side) { mutableStateOf(mirrorDefault) }
     // Com o outro lado já confirmado não há o que preencher.
-    val canCopyReps = side != null && !timed && !done && !set.isConfirmed(side.other)
-    fun current() = SetDraft(weight, reps, duration, applyNext, canCopyReps && copyReps)
+    val canMirror = side != null && !timed && !done && !set.isConfirmed(side.other)
+    fun current() = SetDraft(weight, reps, duration, applyNext, mirror.takeIf { canMirror })
     val draft = current()
     val error = try { draft.side.values(exercise.trackingType); null }
         catch (e: IllegalArgumentException) { (e as? SetInputException)?.messageId ?: R.string.invalid_weight }
@@ -105,12 +105,12 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
                     Stepper(reps, { reps = it }, stringResource(R.string.set_reps_field, index),
                         stringResource(R.string.set_sheet_reps), editable, KeyboardType.Number,
                         { step(reps, -1, 0) }, { step(reps, 1, 0) }, "set-${set.id}-reps")
-                    if (canCopyReps) SwitchRow(stringResource(R.string.set_sheet_copy_reps), copyReps, !busy, "set-copy-reps") { copyReps = it }
                     SectionTitle(stringResource(R.string.set_sheet_weight))
                     Stepper(weight, { weight = it }, stringResource(R.string.set_weight_field, index),
                         stringResource(R.string.set_sheet_weight), editable, KeyboardType.Decimal,
                         { stepWeight(weight, BigDecimal("-2.5")) }, { stepWeight(weight, BigDecimal("2.5")) }, "set-${set.id}-weight")
                     exercise.loadMode?.let { com.loggym.ui.components.FormHelp(stringResource(it.labelRes()), Modifier.testTag("set-load-mode")) }
+                    if (canMirror) SwitchRow(stringResource(R.string.set_sheet_mirror), mirror, !busy, "set-mirror") { mirror = it }
                     if (editable && hasNext) SwitchRow(stringResource(R.string.set_sheet_apply_next), applyNext, true, "set-apply-next") { applyNext = it }
                 }
                 error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -152,11 +152,14 @@ internal fun SetEditorSheet(exercise: SessionExercise, set: SessionSet, index: I
 
 /** A linha inteira alterna, e o leitor de tela anuncia o texto junto com o estado. */
 @Composable
-private fun SwitchRow(text: String, checked: Boolean, enabled: Boolean, tag: String, onChange: (Boolean) -> Unit) =
+internal fun SwitchRow(text: String, checked: Boolean, enabled: Boolean, tag: String, help: String? = null, onChange: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).testTag(tag)
         .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+            if (help != null) Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Switch(checked, onCheckedChange = null, enabled = enabled)
     }
 

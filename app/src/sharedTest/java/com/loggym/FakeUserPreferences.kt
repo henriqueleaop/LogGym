@@ -21,5 +21,6 @@ open class FakeUserPreferences : UserPreferencesRepository {
     override suspend fun setWeekStart(weekStart: WeekStart) { settings.value = settings.value.copy(weekStart = weekStart) }
     override suspend fun setWorkoutOrder(order: WorkoutOrder) { settings.value = settings.value.copy(workoutOrder = order) }
     override suspend fun setMuscleClassification(classification: MuscleClassification) { settings.value = settings.value.copy(muscleClassification = classification) }
+    override suspend fun setMirrorSidesEnabled(enabled: Boolean) { settings.value = settings.value.copy(mirrorSidesEnabled = enabled) }
     override suspend fun setOnboardingCompleted() { onboardingCompleted.value = true }
 }

@@ -99,6 +99,12 @@ interface SessionRepository {
     /** UX-FB-05: atualiza a prescrição do exercício no rascunho preservando séries já concluídas. */
     suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget): Boolean
 
+    /**
+     * UX-FB-63: muda séries, faixa e descansos de uma ocorrência do treino em andamento, sem tocar no plano nem nas séries feitas.
+     * Um descanso deste exercício que ainda esteja correndo passa a durar o novo tempo, contado do mesmo início.
+     */
+    suspend fun updateSessionExerciseTarget(sessionExerciseId: Long, target: ExerciseTarget): Boolean = false
+
     /** UX-FB-05: remove o exercício do rascunho em andamento. */
     suspend fun removeExerciseFromDraft(sessionId: Long, exerciseId: Long): Boolean
 
@@ -116,11 +122,11 @@ interface SessionRepository {
      * S18: confirma um lado de uma série unilateral do rascunho, com os valores executados. O primeiro lado inicia o
      * descanso entre lados; o segundo conclui a série (uma única vez) e inicia o descanso normal. Tudo em uma transação.
      * Com [propagateWeight], a carga também vai para o mesmo lado das próximas séries pendentes do exercício.
-     * Com [copyReps] (UX-FB-29), as repetições também preenchem o outro lado desta série, que continua por confirmar.
+     * Com [mirror] (UX-FB-62), a carga e as repetições também preenchem o outro lado desta série, que continua por confirmar.
      * Repetir a confirmação não tem efeito: retorna false, sem reiniciar o descanso.
      */
     suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean = false,
-        copyReps: Boolean = false): Boolean = false
+        mirror: Boolean = false): Boolean = false
 
     /** S18: desfaz a confirmação de um lado, preservando os valores e o outro lado; a série volta a pendente. */
     suspend fun unconfirmSide(setId: Long, side: SetSide): Boolean = false

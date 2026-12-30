@@ -238,4 +238,16 @@ class BackupFormatTest {
         for (value in listOf("\"outra\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Classificação muscular inválida") {
             read(editBackupText(bytes, field, "\"muscleClassification\":$value")) }
     }
+
+    /** UX-FB-62: repetir no outro lado também entra na v17; ausente ou nula vale ligada, e um arquivo v16 não a tem. */
+    @Test fun v17CarriesMirrorSidesAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, mirrorSidesEnabled = false)), emptySequence()) }.toByteArray()
+        val field = "\"mirrorSidesEnabled\":false"
+        assertEquals(false, read(bytes).preferences.mirrorSidesEnabled)
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"mirrorSidesEnabled\":null"),
+            rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(16))) })) assertTrue(read(edited).preferences.mirrorSidesEnabled ?: true)
+        for (value in listOf("\"false\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Preenchimento do outro lado inválido") {
+            read(editBackupText(bytes, field, "\"mirrorSidesEnabled\":$value")) }
+    }
 }

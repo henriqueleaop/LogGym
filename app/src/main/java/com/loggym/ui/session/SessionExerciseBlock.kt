@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
@@ -83,6 +84,7 @@ internal fun SessionExerciseBlock(
     highlighted: Boolean,
     onMove: (Int) -> Unit,
     onOpenDetails: () -> Unit,
+    onEditTarget: () -> Unit,
     onOpenHistory: () -> Unit,
     onClear: () -> Unit,
     onRemove: () -> Unit,
@@ -227,6 +229,12 @@ internal fun SessionExerciseBlock(
                                 leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
                                 onClick = { menu = false; onOpenDetails() },
                                 modifier = Modifier.testTag("exercise-details-open-${exercise.id}"),
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.session_target_edit)) },
+                                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                                onClick = { menu = false; onEditTarget() },
+                                modifier = Modifier.testTag("exercise-target-edit-${exercise.id}"),
                             )
                             if (exercise.exerciseId != null) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.exercise_history_details)) },

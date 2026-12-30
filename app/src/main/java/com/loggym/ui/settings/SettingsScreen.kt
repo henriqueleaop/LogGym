@@ -52,6 +52,8 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
                 FormGroup(stringResource(R.string.settings_training)) {
                     FormSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
                         !blocked, "settings-prefill", viewModel::setPrefill)
+                    FormSwitchRow(stringResource(R.string.mirror_sides_label), stringResource(R.string.mirror_sides_help), settings.mirrorSidesEnabled,
+                        !blocked, "settings-mirror-sides", viewModel::setMirrorSides)
                     FormSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,
                         !blocked, "settings-rest-sound", viewModel::setRestSound)
                 }

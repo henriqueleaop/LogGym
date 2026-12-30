@@ -275,7 +275,7 @@ class SessionRepositoryImpl @Inject constructor(
         clearedIn?.let(restTimerController::onRestCleared)
     }
 
-    override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, copyReps: Boolean): Boolean {
+    override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, mirror: Boolean): Boolean {
         var notice: RestNotice? = null
         val confirmed = coordinator.write {
             database.withTransaction {
@@ -283,7 +283,7 @@ class SessionRepositoryImpl @Inject constructor(
                 if (sessionDao.countDraftExercise(exercise.id) == 0 || !exercise.isUnilateral) return@withTransaction false
                 val before = requireNotNull(sessionDao.getSet(setId))
                 if (before.isCompleted || before.confirmedSide == side) return@withTransaction false
-                val completes = recordSide(exercise, before, side, values, copyReps)
+                val completes = recordSide(exercise, before, side, values, mirror)
                 if (propagateWeight && exercise.trackingType == TrackingType.WEIGHT_REPS) {
                     sessionDao.getSessionExercisesWithSets(exercise.sessionId).first { it.exercise.id == exercise.id }.sets
                         .filter { it.position > before.position && !it.isCompleted }
@@ -299,11 +299,11 @@ class SessionRepositoryImpl @Inject constructor(
 
     /** Grava o lado executado e a confirmação; retorna true se a série ficou completa. Dentro de uma transação. */
     private suspend fun recordSide(exercise: SessionExerciseEntity, set: SessionSetEntity, side: SetSide, values: SideValues,
-        copyReps: Boolean = false): Boolean {
+        mirror: Boolean = false): Boolean {
         val completes = set.confirmedSide == side.other
         val next = set.values().withSide(side, values)
             .let { if (exercise.trackingType == TrackingType.WEIGHT_REPS) it.suggestingWeight(side, set.confirmedSide) else it }
-            .let { if (copyReps && exercise.trackingType == TrackingType.WEIGHT_REPS) it.copyingReps(side, set.confirmedSide) else it }
+            .let { if (mirror) it.mirroring(side, set.confirmedSide) else it }
         next.validate(exercise.trackingType, unilateral = true)
         saveValues(set.id, next)
         check(sessionDao.updateSetCompleted(set.id, completes, clock.instant().takeIf { completes }, side.takeUnless { completes }) > 0)
@@ -508,14 +508,26 @@ class SessionRepositoryImpl @Inject constructor(
         sessionId: Long,
         exerciseId: Long,
         target: ExerciseTarget,
-    ): Boolean {
+    ): Boolean = writeTarget(target) {
+        if (sessionDao.countDraft(sessionId) == 0) emptyList()
+        else sessionDao.getSessionExercisesWithSets(sessionId).filter { it.exercise.exerciseId == exerciseId && it.exercise.trackingType == target.trackingType }
+    }
+
+    override suspend fun updateSessionExerciseTarget(sessionExerciseId: Long, target: ExerciseTarget): Boolean = writeTarget(target) {
+        val sessionId = sessionDao.getDraftId() ?: return@writeTarget emptyList()
+        sessionDao.getSessionExercisesWithSets(sessionId).filter { it.exercise.id == sessionExerciseId && it.exercise.trackingType == target.trackingType }
+    }
+
+    /** Aplica [target] às ocorrências encontradas, todas do mesmo exercício e do mesmo rascunho; false se não houver nenhuma. */
+    private suspend fun writeTarget(target: ExerciseTarget, find: suspend () -> List<com.loggym.data.local.relation.SessionExerciseWithSets>): Boolean {
         val prefillEnabled = preferences.settings.first().prefillEnabled
-        return reconcilingWrite {
-            if (sessionDao.countDraft(sessionId) == 0) return@reconcilingWrite false to null
-            val matching = sessionDao.getSessionExercisesWithSets(sessionId)
-                .filter { it.exercise.exerciseId == exerciseId && it.exercise.trackingType == target.trackingType }
-            if (matching.isEmpty()) return@reconcilingWrite false to null
-            val previous = if (database.exerciseDao().getById(exerciseId)?.prefillOverride ?: prefillEnabled) {
+        var notice: RestNotice? = null
+        var clearedIn: Long? = null
+        val updated = coordinator.write { database.withTransaction {
+            val matching = find().ifEmpty { return@withTransaction false }
+            val sessionId = matching.first().exercise.sessionId
+            val exerciseId = matching.first().exercise.exerciseId
+            val previous = if (exerciseId != null && database.exerciseDao().getById(exerciseId)?.prefillOverride ?: prefillEnabled) {
                 matching.first().exercise.let { previousValues(exerciseId, target.trackingType, it.isUnilateral, it.loadMode) }
             } else {
                 emptyList()
@@ -533,7 +545,9 @@ class SessionRepositoryImpl @Inject constructor(
                 val sortedSets = item.sets.sortedBy { it.position }
                 when {
                     target.targetSets > sortedSets.size -> {
+                        // Sem um treino anterior com tantas séries, a nova repete a última deste, como no botão de adicionar.
                         val template = SetPrefill.build(target.targetSets, previous).drop(sortedSets.size)
+                            .map { if (it == SetValues.EMPTY) sortedSets.lastOrNull()?.values() ?: it else it }
                         val nextPosition = (sortedSets.lastOrNull()?.position ?: -1) + 1
                         sessionDao.insertSets(
                             template.mapIndexed { offset, values ->
@@ -562,8 +576,28 @@ class SessionRepositoryImpl @Inject constructor(
                     }
                 }
             }
-            true to sessionId
-        }
+            if (reconcileTimers(sessionId)) clearedIn = sessionId
+            else matching.forEach { item -> retimeRest(sessionId, item, target)?.let { notice = it } }
+            true
+        } }
+        send(notice)
+        clearedIn?.let(restTimerController::onRestCleared)
+        return updated
+    }
+
+    /** Ajusta o descanso que está correndo por causa de [item]. Deve ser chamada dentro de uma transação, com a meta já gravada. */
+    private suspend fun retimeRest(sessionId: Long, item: com.loggym.data.local.relation.SessionExerciseWithSets, target: ExerciseTarget): RestNotice? {
+        val session = sessionDao.getSessionEntity(sessionId) ?: return null
+        val startedAt = session.restStartedAt ?: return null
+        val now = clock.instant()
+        if (item.sets.none { it.id == session.restSetId } || session.restEndsAt?.isAfter(now) != true) return null
+        val sides = session.restBetweenSides
+        val before = if (sides) item.exercise.sideRest() else item.exercise.restSeconds
+        val after = if (sides) item.exercise.copy(sideRestSeconds = target.sideRestSeconds).sideRest() else target.rest.seconds.toInt()
+        if (before == after) return null
+        val timer = RestTimer.start(startedAt, Duration.ofSeconds(after.toLong()))?.takeIf { it.endsAt.isAfter(now) }
+        sessionDao.updateRest(sessionId, timer?.startedAt, timer?.endsAt, sides && timer != null, session.restSetId.takeIf { timer != null })
+        return RestNotice(sessionId, session.workoutName, item.exercise.exerciseName, timer, if (sides) TimerKind.SIDES else TimerKind.REST)
     }
 
     override suspend fun removeExerciseFromDraft(sessionId: Long, exerciseId: Long): Boolean {

@@ -1,5 +1,6 @@
 package com.loggym.ui.session
 
+import com.loggym.R
 import com.loggym.ui.exercises.picker.choose
 import com.loggym.ui.exercises.picker.libraryOf
 import com.loggym.ui.exercises.picker.target
@@ -110,31 +111,101 @@ class SessionViewModelTest {
         vm.editSide(10, SetSide.LEFT, SideEntry("99", "99")); vm.confirmSide(10, SetSide.LEFT); runCurrent()
         assertEquals(1, repository.sides.size)
         vm.confirmSide(10, SetSide.RIGHT, SideEntry("12", "9"), propagateWeight = true); runCurrent()
-        assertEquals(SideCall(10, SetSide.RIGHT, SideValues(12.0, 9), true), repository.sides.last())
+        assertEquals(SideCall(10, SetSide.RIGHT, SideValues(12.0, 9), true, true), repository.sides.last())
         vm.unconfirmSide(10, SetSide.LEFT); runCurrent()
         assertEquals(SetSide.RIGHT, repository.draft.value!!.exercises[0].sets[0].confirmedSide)
     }
-    /** UX-FB-29: as repetições do outro lado aparecem já preenchidas, por confirmar; o toque rápido e o salvar não copiam. */
-    @Test fun repsReachTheOtherSideOnlyWhenConfirmingWithTheOption() = runTest(dispatcher) {
-        unilateral()
-        vm.editSide(12, SetSide.LEFT, SideEntry("15", "9")); runCurrent()
-        assertEquals("", vm.uiState.value.entries[12L]!!.side(SetSide.RIGHT).reps)
+    private fun side(set: Long, side: SetSide) = vm.uiState.value.entries[set]!!.side(side)
+
+    /** UX-FB-62: marcar um lado, até no toque rápido, deixa o outro com a mesma carga e as mesmas repetições, por confirmar. */
+    @Test fun confirmingASideFillsTheOtherWithTheSameWeightAndReps() = runTest(dispatcher) {
+        // O treino anterior trouxe outros números no lado direito: valem os de agora.
+        unilateral(SessionSet(10, 0, 15.0, 10, false, sidesSplit = true, weightKgRight = 12.0, repsRight = 6), SessionSet(12, 1, null, null, false))
         vm.confirmSide(10, SetSide.LEFT); runCurrent()
-        assertFalse(repository.sides.single().copyReps)
-        vm.confirmSide(12, SetSide.LEFT, SideEntry("15", "9"), copyReps = true); runCurrent()
-        assertEquals(SideCall(12, SetSide.LEFT, SideValues(15.0, 9), false, true), repository.sides.last())
-        assertEquals("9", vm.uiState.value.entries[12L]!!.side(SetSide.RIGHT).reps)
-        assertFalse(vm.uiState.value.dirty)
-        val set = repository.draft.value!!.exercises.flatMap { it.sets }.single { it.id == 12L }
-        assertEquals(listOf(SetSide.LEFT, false), listOf(set.confirmedSide, set.isCompleted))
+        assertEquals(SideCall(10, SetSide.LEFT, SideValues(15.0, 10), false, true), repository.sides.single())
+        assertEquals(SideEntry("15", "10"), side(10, SetSide.RIGHT)); assertFalse(vm.uiState.value.dirty)
+        repository.draft.value!!.exercises[0].sets.let { sets ->
+            assertEquals(listOf(SetSide.LEFT, false), listOf(sets[0].confirmedSide, sets[0].isCompleted)); assertEquals(null, sets[1].reps) }
+        // Fechar a série pelo outro lado não devolve nada ao primeiro.
+        vm.confirmSide(10, SetSide.RIGHT, SideEntry("14", "9")); runCurrent()
+        assertEquals(SideEntry("15", "10"), side(10, SetSide.LEFT))
+        // Só digitar sugere a carga ao lado vazio, como antes, e não as repetições; a escolha feita na folha vale mais que a opção.
+        vm.editSide(12, SetSide.RIGHT, SideEntry("20", "8")); runCurrent()
+        assertEquals(SideEntry("20", ""), side(12, SetSide.LEFT))
+        vm.confirmSide(12, SetSide.RIGHT, SideEntry("20", "8"), mirror = false); runCurrent()
+        assertFalse(repository.sides.last().mirror); assertEquals("", side(12, SetSide.LEFT).reps)
     }
-    @Test fun copiedRepsAreNotLostWhenTheOtherSideHasAnInvalidWeight() = runTest(dispatcher) {
+    @Test fun mirroringFollowsTheSettingAndNeverReplacesWhatWasTypedInTheOtherSide() = runTest(dispatcher) {
+        val preferences = com.loggym.FakeUserPreferences()
+        unilateral(SessionSet(10, 0, 15.0, 10, false), SessionSet(12, 1, 15.0, 10, false))
+        vm = store.retain(SessionViewModel(repository, clock, persistence, draftTimerStore, preferences = preferences)); runCurrent()
+        vm.editSide(10, SetSide.RIGHT, SideEntry("12", "8")); runCurrent()
+        assertEquals(listOf(false, true, true), listOf(vm.mirrorsByDefault(10, SetSide.LEFT), vm.mirrorsByDefault(10, SetSide.RIGHT), vm.mirrorsByDefault(12, SetSide.LEFT)))
+        vm.confirmSide(10, SetSide.LEFT); runCurrent()
+        assertEquals(SideEntry("12", "8"), side(10, SetSide.RIGHT))
+        preferences.setMirrorSidesEnabled(false); runCurrent()
+        assertFalse(vm.mirrorsByDefault(12, SetSide.LEFT))
+        vm.confirmSide(12, SetSide.LEFT, SideEntry("20", "5")); runCurrent()
+        assertFalse(repository.sides.last().mirror); assertEquals("10", side(12, SetSide.RIGHT).reps)
+    }
+    @Test fun mirroredValuesReplaceATextThatCouldNotBeSaved() = runTest(dispatcher) {
         unilateral()
-        vm.editSide(10, SetSide.RIGHT, SideEntry("abc", "4")); runCurrent()
-        vm.confirmSide(10, SetSide.LEFT, SideEntry("15", "9"), copyReps = true); runCurrent()
-        assertEquals(SideEntry("abc", "9"), vm.uiState.value.entries[10L]!!.side(SetSide.RIGHT))
-        vm.editSide(10, SetSide.RIGHT, SideEntry("12", "9")); advanceTimeBy(600); runCurrent()
-        assertEquals(9, repository.draft.value!!.exercises[0].sets[0].repsRight ?: repository.draft.value!!.exercises[0].sets[0].reps)
+        vm.editSide(10, SetSide.RIGHT, SideEntry("abc", "4")); advanceTimeBy(600); runCurrent()
+        assertNotNull(vm.uiState.value.entries[10L]!!.error)
+        vm.confirmSide(10, SetSide.LEFT, SideEntry("15", "9"), mirror = true); runCurrent()
+        assertEquals(SideEntry("15", "9"), side(10, SetSide.RIGHT))
+        assertNull(vm.uiState.value.entries[10L]!!.error); assertFalse(vm.uiState.value.dirty)
+        // Sem repetições no lado marcado, só a carga vai; o texto inválido continua à espera de correção.
+        unilateral()
+        vm.editSide(10, SetSide.RIGHT, SideEntry("abc", "4")); vm.confirmSide(10, SetSide.LEFT, SideEntry("", "9"), mirror = true); runCurrent()
+        assertEquals(SideEntry("abc", "9"), side(10, SetSide.RIGHT)); assertTrue(vm.uiState.value.dirty)
+    }
+
+    private class Plans(private val plan: Plan) : com.loggym.domain.repository.PlanRepository by java.lang.reflect.Proxy.newProxyInstance(
+        Plans::class.java.classLoader, arrayOf(com.loggym.domain.repository.PlanRepository::class.java), { _, method, _ -> error("Não utilizado: ${method.name}") }
+    ) as com.loggym.domain.repository.PlanRepository {
+        val saved = mutableListOf<Pair<Long, ExerciseTarget>>()
+        var fails = false
+        override fun observePlan(planId: Long): Flow<Plan?> = flowOf(plan.takeIf { it.id == planId })
+        override suspend fun updateWorkoutExercise(workoutExerciseId: Long, target: ExerciseTarget) { check(!fails) { "Falha simulada" }; saved += workoutExerciseId to target }
+    }
+    private fun TestScope.withPlan(): Plans {
+        val target = ExerciseTarget.Repetitions(1, 8, 12, Duration.ofSeconds(30))
+        val plans = Plans(Plan(5, "Plano", true, listOf(Workout(6, 5, "A", 0, listOf(
+            WorkoutExercise(70, Exercise(1, "Halter", MuscleParticipations.NONE, null, null, true, TrackingType.WEIGHT_REPS), 0, target))))))
+        repository.draft.value = repository.draft.value!!.copy(sourcePlanId = 5, sourceWorkoutId = 6)
+        vm = store.retain(SessionViewModel(repository, clock, persistence, draftTimerStore, planRepository = plans)); runCurrent()
+        return plans
+    }
+
+    /** UX-FB-63: a meta muda no treino; no plano, só quando a pessoa pede. O que estava digitado é gravado antes. */
+    @Test fun targetEditChangesTheWorkoutAndThePlanOnlyWhenAsked() = runTest(dispatcher) {
+        val plans = withPlan()
+        vm.edit(10) { it.copy(weight = "31") }
+        vm.openTargetEdit(1); runCurrent()
+        vm.uiState.value.targetEdit!!.let { assertEquals(listOf<Any?>("Halter", 70L, false, "8", "12", 30), listOf(it.exerciseName, it.planItemId, it.updatePlan, it.form.repMin, it.form.repMax, it.form.validate().let { v -> (v as com.loggym.ui.plans.TargetFormResult.Valid).target.rest.seconds.toInt() })) }
+        vm.updateTargetEdit { it.copy(repMin = "20") }; vm.saveTargetEdit(); runCurrent()
+        assertNotNull(vm.uiState.value.targetEdit!!.error); assertTrue(repository.targets.isEmpty())
+        vm.updateTargetEdit { it.copy(repMin = "6", repMax = "10") }; assertNull(vm.uiState.value.targetEdit!!.error)
+        vm.saveTargetEdit(); runCurrent()
+        val expected = ExerciseTarget.Repetitions(1, 6, 10, Duration.ofSeconds(30))
+        assertEquals(listOf(1L to expected), repository.targets); assertTrue(plans.saved.isEmpty())
+        assertEquals(31.0, repository.updates[10L]!!.weightKg!!, 0.0)
+        assertNull(vm.uiState.value.targetEdit); assertEquals(R.string.session_target_saved, vm.uiState.value.message)
+        assertEquals(expected, vm.uiState.value.session!!.exercises[0].target)
+        // Pedindo o plano: se ele falhar, a folha continua aberta e salvar de novo completa.
+        vm.openTargetEdit(1); runCurrent(); vm.setTargetEditUpdatesPlan(true); plans.fails = true
+        vm.saveTargetEdit(); runCurrent()
+        assertNotNull(vm.uiState.value.targetEdit); assertTrue(plans.saved.isEmpty())
+        plans.fails = false; vm.saveTargetEdit(); runCurrent()
+        assertEquals(listOf(70L to expected), plans.saved); assertEquals(R.string.session_target_saved_plan, vm.uiState.value.message)
+    }
+    @Test fun targetEditOffersThePlanOnlyWhenTheExerciseIsStillThere() = runTest(dispatcher) {
+        withPlan()
+        vm.openTargetEdit(2); runCurrent()
+        assertNull(vm.uiState.value.targetEdit!!.planItemId)
+        vm.closeTargetEdit(); assertNull(vm.uiState.value.targetEdit)
+        vm.openTargetEdit(99); runCurrent(); assertNull(vm.uiState.value.targetEdit)
     }
     @Test fun failedOrInvalidSideConfirmationKeepsTheTypedText() = runTest(dispatcher) {
         unilateral()
@@ -805,7 +876,7 @@ class SessionViewModelTest {
         assertTrue(vm.uiState.value.entries.isEmpty())
     }
 
-    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean, val copyReps: Boolean = false)
+    private data class SideCall(val setId: Long, val side: SetSide, val values: SideValues, val propagate: Boolean, val mirror: Boolean = false)
 
     private class FakeRepository : SessionRepository {
         override suspend fun getExerciseHistoryPage(exerciseId: Long, trackingType: TrackingType, cursor: ExerciseHistoryCursor?) = ExerciseHistoryPage(emptyList(), null)
@@ -889,6 +960,13 @@ class SessionViewModelTest {
             return nextSessionExerciseId++
         }
         override suspend fun updateExerciseTargetInDraft(sessionId: Long, exerciseId: Long, target: ExerciseTarget) = false
+        val targets = mutableListOf<Pair<Long, ExerciseTarget>>()
+        override suspend fun updateSessionExerciseTarget(sessionExerciseId: Long, target: ExerciseTarget): Boolean {
+            check(!failWrites)
+            targets += sessionExerciseId to target
+            draft.value = draft.value!!.let { it.copy(exercises = it.exercises.map { e -> if (e.id == sessionExerciseId) e.copy(target = target) else e }) }
+            return true
+        }
         override suspend fun removeExerciseFromDraft(sessionId: Long, exerciseId: Long) = false
         override suspend fun removeSessionExercise(sessionId: Long, sessionExerciseId: Long): Boolean {
             check(!failWrites)
@@ -918,13 +996,13 @@ class SessionViewModelTest {
                 durationSecondsRight = values.durationSecondsRight) }
         }
         val sides = mutableListOf<SideCall>()
-        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, copyReps: Boolean): Boolean {
+        override suspend fun confirmSide(setId: Long, side: SetSide, values: SideValues, propagateWeight: Boolean, mirror: Boolean): Boolean {
             check(!failWrites)
-            sides += SideCall(setId, side, values, propagateWeight, copyReps)
+            sides += SideCall(setId, side, values, propagateWeight, mirror)
             changeSet(setId) { set ->
                 val next = SetValues(set.weightKg, set.reps, set.durationSeconds, set.sidesSplit, set.weightKgRight, set.repsRight,
                     set.durationSecondsRight).withSide(side, values)
-                    .let { if (copyReps) it.copyingReps(side, set.confirmedSide) else it }
+                    .let { if (mirror) it.mirroring(side, set.confirmedSide) else it }
                 val done = set.confirmedSide == side.other
                 set.copy(weightKg = next.weightKg, reps = next.reps, durationSeconds = next.durationSeconds, sidesSplit = next.sidesSplit,
                     weightKgRight = next.weightKgRight, repsRight = next.repsRight, durationSecondsRight = next.durationSecondsRight,

@@ -39,12 +39,15 @@ class UserPreferencesTest {
         first.setRestSoundEnabled(false)
         first.setThemeMode(com.loggym.domain.model.ThemeMode.DARK)
         first.setPrefillEnabled(false)
+        assertTrue(first.settings.first().mirrorSidesEnabled); first.setMirrorSidesEnabled(false)
         first.setOnboardingCompleted()
         val reopened = DataStoreUserPreferencesRepository(context)
         assertTrue(reopened.onboardingCompleted.first())
         assertEquals(com.loggym.domain.model.ThemeMode.DARK, reopened.settings.first().themeMode)
         assertFalse(reopened.settings.first().prefillEnabled)
-        assertFalse(reopened.settings.first().restSoundEnabled)
+        assertFalse(reopened.settings.first().restSoundEnabled); assertFalse(reopened.settings.first().mirrorSidesEnabled)
+        val saved = reopened.snapshot(); assertFalse(saved.settings.mirrorSidesEnabled)
+        reopened.setMirrorSidesEnabled(true); reopened.replace(saved); assertFalse(reopened.settings.first().mirrorSidesEnabled)
     }
 
     /** UX-FB-31: sem valor ou com valor desconhecido vale segunda; a escolha volta em outra instância e na substituição. */

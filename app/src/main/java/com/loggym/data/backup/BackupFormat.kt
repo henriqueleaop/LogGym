@@ -19,7 +19,7 @@ import java.security.MessageDigest
 /**
  * [restSoundEnabled] nulo: arquivo anterior à v8, que não informa a preferência; o valor do aparelho é mantido.
  * [weekStart] ausente ou nulo (sempre, em arquivo anterior à v11): vale [WeekStart.DEFAULT].
- * [workoutOrder] segue a mesma regra e existe a partir da v13; [muscleClassification], a partir da v17.
+ * [workoutOrder] segue a mesma regra e existe a partir da v13; [muscleClassification] e [mirrorSidesEnabled], a partir da v17.
  * [autoCompleteEnabled]: a conclusão automática foi removida; o campo continua no formato para que v2–v8 sigam
  * compatíveis, é gravado como falso e ignorado na importação.
  */
@@ -27,7 +27,8 @@ import java.security.MessageDigest
 data class BackupPreferences(val theme: String, val prefillEnabled: Boolean, val autoCompleteEnabled: Boolean = false,
     val restSoundEnabled: Boolean? = null, val weekStart: String? = WeekStart.DEFAULT.key,
     val workoutOrder: String? = WorkoutOrder.DEFAULT.key,
-    val muscleClassification: String? = com.loggym.domain.model.MuscleClassification.DEFAULT.key)
+    val muscleClassification: String? = com.loggym.domain.model.MuscleClassification.DEFAULT.key,
+    val mirrorSidesEnabled: Boolean? = true)
 class IncompatibleBackupVersion : IllegalArgumentException("Versão de backup incompatível")
 @Serializable
 data class BackupHeader(val magic: String = "LOGGYM_BACKUP", val version: Int = BackupFormat.VERSION,
@@ -183,7 +184,7 @@ object BackupFormat {
                     require(data.jsonObject.keys == setOf("magic", "version", "mode", "createdAt", "appVersion", "catalog", "floors", "preferences", "previousOnboarding"))
                     require(data.jsonObject.getValue("preferences").jsonObject.keys -
                         setOfNotNull("weekStart".takeIf { version >= WEEK_START_SINCE }, "workoutOrder".takeIf { version >= WORKOUT_ORDER_SINCE },
-                            "muscleClassification".takeIf { version >= LOAD_MODE_SINCE }) ==
+                            "muscleClassification".takeIf { version >= LOAD_MODE_SINCE }, "mirrorSidesEnabled".takeIf { version >= LOAD_MODE_SINCE }) ==
                         setOfNotNull("theme", "prefillEnabled", "autoCompleteEnabled".takeUnless { legacyUndo }, "restSoundEnabled".takeIf { version >= 8 }))
                     val fields = data.jsonObject
                     for (key in listOf("magic", "mode", "appVersion", "catalog")) require(fields.getValue(key).jsonPrimitive.isString)
@@ -202,6 +203,9 @@ object BackupFormat {
                     }
                     prefs["muscleClassification"]?.takeIf { it != JsonNull }?.let {
                         require(it.jsonPrimitive.isString && com.loggym.domain.model.MuscleClassification.entries.any { mode -> mode.key == it.jsonPrimitive.content }) { "Classificação muscular inválida" }
+                    }
+                    prefs["mirrorSidesEnabled"]?.takeIf { it != JsonNull }?.let {
+                        require(it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null }) { "Preenchimento do outro lado inválido" }
                     }
                     require(fields.getValue("previousOnboarding").let { it == JsonNull || it.jsonPrimitive.let { p -> !p.isString && p.booleanOrNull != null } })
                     metadata = json.decodeFromJsonElement<BackupHeader>(data)

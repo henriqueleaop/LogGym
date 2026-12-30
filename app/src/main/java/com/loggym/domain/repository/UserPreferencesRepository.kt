@@ -18,6 +18,7 @@ interface UserPreferencesRepository {
     suspend fun setWeekStart(weekStart: WeekStart) = Unit
     suspend fun setWorkoutOrder(order: WorkoutOrder) = Unit
     suspend fun setMuscleClassification(classification: MuscleClassification)
+    suspend fun setMirrorSidesEnabled(enabled: Boolean)
     /** RF-08: o onboarding só aparece até ser concluído. */
     val onboardingCompleted: Flow<Boolean>
 

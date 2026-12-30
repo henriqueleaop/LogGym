@@ -231,7 +231,7 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
         else LogGymSheetHeader(if (direct) stringResource(R.string.replace_variation_menu) else options.base.name, leaveLabel, picker::leave, enabled = !busy,
             subtitle = if (direct) options.base.name else rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
         if (onTarget) TargetStep(selection.target, selection.targetError, { transform -> picker.change { it.copy(target = transform(it.target), targetError = null) } },
-            rules.confirmLabel(), "variation-confirm", !busy, Modifier.weight(1f, fill = false), onConfirm)
+            rules.confirmLabel(), "variation-confirm", !busy, Modifier.weight(1f, fill = false), onConfirm = onConfirm)
         else {
             val space = Modifier.weight(1f, fill = false)
             // Com letra grande, o resumo fixo tomaria o lugar das opções: nesse caso ele rola junto.
