@@ -49,20 +49,22 @@ internal fun TypeRows(options: VariationOptions, selected: VariationForm, newTyp
     }
 }
 
-/** Todas opcionais. As de [main] ficam à vista; as outras de [kinds], em "Mais características", depois delas e em ordem alfabética. */
+/** Todas opcionais. Em [presumed], o que as outras já dizem, no lugar de "Não informado". As de [main] ficam à vista; as outras de [kinds], em "Mais características", depois delas e em ordem alfabética. */
 @Composable
 internal fun TraitRows(traits: VariationTraits, kinds: List<TraitKind>, main: List<TraitKind>, tag: String, optionsOf: (TraitKind) -> List<VariationTrait>,
-    onChange: (VariationTraits) -> Unit) {
+    presumed: Map<TraitKind, VariationTrait> = emptyMap(), onChange: (VariationTraits) -> Unit) {
     // As que estavam à vista ao abrir o resto: informar uma das outras não a tira do lugar.
     var opened by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val none = stringResource(R.string.trait_none)
     val resources = LocalResources.current
     val shown = opened?.let { first -> kinds.partition { it.key in first }.let { (before, rest) -> before + rest.sortedByLabel { resources.getString(it.labelRes()) } } } ?: main
     shown.forEach { kind ->
-        FormDropdownRow(stringResource(kind.labelRes()), listOf<Pair<VariationTrait?, String>>(null to none) + optionsOf(kind).ordered(kind).map { it to stringResource(it.labelRes()) },
+        val guess = presumed[kind]
+        val unset = guess?.let { stringResource(R.string.trait_presumed_by_grip, stringResource(it.labelRes())) } ?: none
+        FormDropdownRow(stringResource(kind.labelRes()), listOf<Pair<VariationTrait?, String>>(null to unset) + optionsOf(kind).ordered(kind).map { it to stringResource(it.labelRes()) },
             traits[kind], enabled = true, "$tag-trait-${kind.key}", { "variation-trait-${it?.code ?: "none"}" },
             help = kind.hintRes()?.let { stringResource(it) },
-            sketch = if (kind.hasSketch) ({ TraitSketch(kind, it) }) else null) { onChange(traits.with(kind, it)) }
+            sketch = if (kind.hasSketch) ({ TraitSketch(kind, it ?: guess) }) else null) { onChange(traits.with(kind, it)) }
     }
     if (opened == null && kinds.size > main.size) FormActionRow(stringResource(R.string.trait_more), enabled = true, { opened = main.map { it.key } }, Modifier.testTag("$tag-traits-more"), icon = Icons.Filled.Add)
 }

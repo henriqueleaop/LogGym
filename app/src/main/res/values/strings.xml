@@ -360,7 +360,7 @@
     <string name="trait_kind_grip">Orientação da pegada</string>
     <string name="trait_kind_handle">Pegador</string>
     <string name="trait_kind_elbow">Caminho do cotovelo</string>
-    <string name="trait_elbow_hint">Rente, o braço passa junto ao tronco. Aberto, afasta-se dele. Não depende da pegada.</string>
+    <string name="trait_elbow_hint">Rente, o braço passa junto ao tronco. Aberto, afasta-se dele.</string>
     <string name="trait_kind_position">Posição do corpo</string>
     <string name="trait_kind_trunk">Inclinação do tronco</string>
     <string name="trait_kind_support">Apoio do corpo</string>
@@ -617,6 +617,8 @@
     <string name="trait_assist_partner_full">Com ajuda de outra pessoa</string>
     <string name="trait_more">Mais características</string>
     <string name="trait_none">Não informado</string>
+    <!-- UX-FB-67: "Rente ao corpo, pela pegada". -->
+    <string name="trait_presumed_by_grip">%1$s, pela pegada</string>
     <string name="detail_support">Onde</string>
     <string name="ui_informe_uma_duracao_em_segundos_maior_que_zero">Informe uma duração em segundos maior que zero.</string>
     <string name="ui_informe_a_quantidade_de_series">Informe a quantidade de séries.</string>

@@ -90,6 +90,26 @@ class MuscleRulesTest {
         assertTrue(unknown.confidence < suggest("remada", "baixa", CABLE, NEUTRAL, ELBOW_TUCKED).confidence)
     }
 
+    /** UX-FB-67: o triângulo, ou a pegada fechada e neutra, já diz por onde passa o cotovelo; informar outro caminho vale mais. */
+    @Test fun `pegada fechada e neutra ja vale como cotovelo rente`() {
+        for ((type, equipment) in listOf("baixa" to CABLE, "sentada" to MACHINE, "cavalinho" to BARBELL, "cavalinho_com_apoio" to MACHINE)) {
+            val tucked = factors("remada", type, equipment, ELBOW_TUCKED)
+            for (grip in listOf(listOf(NARROW, NEUTRAL), listOf(TRIANGLE))) for (pull in listOf(null, PULL_HIP, PULL_ABDOMEN)) {
+                val found = suggest("remada", type, equipment, *(grip + listOfNotNull(pull)).toTypedArray()); val label = "$type $grip $pull"
+                assertEquals(label, tucked, found.muscles.factors); assertEquals(label, LATS, found.muscles.primary)
+                assertEquals(label, mapOf(TraitKind.ELBOW to ELBOW_TUCKED), found.presumed); assertEquals(label, emptyList<TraitKind>(), found.asks)
+            }
+        }
+        val told = suggest("remada", "baixa", CABLE, TRIANGLE, ELBOW_FLARED)
+        assertEquals(RHOMBOIDS, told.muscles.primary); assertTrue(told.presumed.isEmpty())
+        assertTrue("O que a pessoa disse não é dedução", suggest("remada", "baixa", CABLE, TRIANGLE, ELBOW_TUCKED).presumed.isEmpty())
+        // Fechada sem ser neutra, neutra sem ser fechada, ou puxada ao peito: não dá para deduzir.
+        for (unsure in listOf(listOf(NARROW), listOf(NEUTRAL), listOf(NARROW, PRONATED), listOf(TRIANGLE, PULL_CHEST), listOf(TRIANGLE, WIDE))) {
+            val found = suggest("remada", "baixa", CABLE, *unsure.toTypedArray())
+            assertTrue("$unsure", found.presumed.isEmpty()); assertEquals("$unsure", listOf(TraitKind.ELBOW), found.asks)
+        }
+    }
+
     /** R08 e R09. */
     @Test fun `puxada e barra sao do latissimo em qualquer pegada`() {
         for (grip in listOf(PRONATED, NEUTRAL, SEMI_SUPINATED, SUPINATED)) {

@@ -159,7 +159,7 @@ private fun TraitFields(editor: ExerciseEditorState, library: ExerciseLibrary, o
     val form = editor.form(options)
     val kinds = options?.traitKinds(form) ?: TraitKind.entries.filter { it.fits(editor.equipment) }
     TraitRows(editor.traits, kinds, options?.mainTraitKinds(form) ?: kinds.filter { editor.traits[it] != null }, "exercise",
-        { options?.traitOptions(form, it) ?: it.options }) { traits -> onChange { it.copy(traits = traits) } }
+        { options?.traitOptions(form, it) ?: it.options }, remember(options, form) { options?.resolve(form)?.suggestion?.presumed.orEmpty() }) { traits -> onChange { it.copy(traits = traits) } }
 }
 
 /** UX-FB-60: a participação que a combinação sugere, com o motivo, ao lado do que está marcado. */

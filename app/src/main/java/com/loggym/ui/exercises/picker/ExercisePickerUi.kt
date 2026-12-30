@@ -325,7 +325,8 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
         val equipments = options.equipments(form)
         EquipmentRow(form.equipment, equipments.filterNotNull(), allowsNone = null in equipments || form.equipment == null, loaded = trackingType == TrackingType.WEIGHT_REPS,
             bilateral = form.execution == Execution.BILATERAL, "variation") { equipment -> onChange { it.with(options.withEquipment(it.form(options), equipment)).copy(newType = it.newType) } }
-        TraitRows(form.traits, options.traitKinds(form), options.mainTraitKinds(form), "variation", { options.traitOptions(form, it) }) { traits -> onChange { it.copy(traits = traits.encode()) } }
+        TraitRows(form.traits, options.traitKinds(form), options.mainTraitKinds(form), "variation", { options.traitOptions(form, it) },
+            remember(options, form) { options.resolve(form).suggestion?.presumed.orEmpty() }) { traits -> onChange { it.copy(traits = traits.encode()) } }
         ExecutionRow(form.execution, "variation") { execution -> onChange { it.with(options.withExecution(it.form(options), execution)).copy(newType = it.newType) } }
     }
 }

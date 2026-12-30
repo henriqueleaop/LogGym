@@ -52,10 +52,13 @@ object MuscleRules {
                 else -> written.values.any { it.rule === rule }
             }
         }.sortedBy { it.priority }
-        val asks = profile?.asks.orEmpty().filter { traits[it] == null }
+        // Só vale enquanto a conta final é a da regra: puxar ao peito, por exemplo, desfaz a dedução.
+        val presumed = changes.filter { rule -> rule.primary == main && rule.factors.all { (group, factor) -> factors[group] == factor } }
+            .flatMap { it.presumes }.filter { traits[it.kind] == null }.associateBy { it.kind }
+        val asks = profile?.asks.orEmpty().filter { traits[it] == null && it !in presumed }
         val confidence = (explaining.filter { it.isProfile || it.factors.isNotEmpty() }.ifEmpty { listOfNotNull(profile) }).minOfOrNull { it.confidence }
             ?: RuleConfidence.LOW
-        return SuggestedMuscles(MuscleParticipations(factors, main), explaining.map { it.reason }.distinct(), if (asks.isEmpty()) confidence else confidence.lowered, asks)
+        return SuggestedMuscles(MuscleParticipations(factors, main), explaining.map { it.reason }.distinct(), if (asks.isEmpty()) confidence else confidence.lowered, asks, presumed)
     }
 
     /** Regras que se contradizem na mesma combinação; vazio no catálogo publicado. */

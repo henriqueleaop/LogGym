@@ -174,13 +174,16 @@ object NativeExercises {
         require(rules.distinctBy { it.id }.size == rules.size) { "Regra de participação repetida" }
     }.groupBy { it.baseKey }
 
+    /** A última coluna diz o que o perfil pergunta ou, nas outras regras, o que a combinação já deixa deduzir. */
     private fun rule(row: List<String>): MuscleRule {
+        val isProfile = row[5].startsWith("=")
         val effects = keys(row[5].removePrefix("="))
         return MuscleRule(id = row[0], baseKey = row[2], typeKeys = if (row[3] == "*") emptySet() else keys(row[3]).toSet(), conditions = list(row[4]).map(::condition),
-            isProfile = row[5].startsWith("="),
+            isProfile = isProfile,
             factors = effects.associateTo(LinkedHashMap()) { MuscleGroup.valueOf(it.substringBefore(':')) to it.substringAfter(':').removeSuffix("!").toInt() },
             primary = effects.singleOrNull { it.endsWith("!") }?.let { MuscleGroup.valueOf(it.substringBefore(':')) }, priority = row[6].toInt(),
-            confidence = RuleConfidence.valueOf(row[7]), evidence = keys(row[8]), reason = row[9], asks = kinds(row[10]).toList())
+            confidence = RuleConfidence.valueOf(row[7]), evidence = keys(row[8]), reason = row[9], asks = if (isProfile) kinds(row[10]).toList() else emptyList(),
+            presumes = if (isProfile) emptyList() else keys(row[10]).map { requireNotNull(VariationTrait.fromCode(it)) { "Característica desconhecida: $it" } })
     }
 
     private fun condition(text: String): RuleCondition = if (text.startsWith(EQUIPMENT)) RuleCondition.AnyEquipment(text.removePrefix(EQUIPMENT).split('|').mapTo(HashSet(), Equipment::valueOf))

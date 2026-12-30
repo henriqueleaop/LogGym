@@ -403,6 +403,11 @@ class UnilateralAndCatalogFlowTest {
         tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
         compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa"); compose.hideKeyboard()
         compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type")
+        // UX-FB-67: o triângulo já diz por onde passa o cotovelo, então não há o que perguntar.
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Rente ao corpo, pela pegada")); capture("29-cotovelo-pela-pegada")
+        compose.onNodeWithTag("participation-question").assertDoesNotExist()
+        compose.chooseOption("variation-trait-handle", "variation-trait-handle=straight_bar"); compose.waitForIdle()
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Não informado"))
         compose.onNodeWithTag("participation-question").performScrollTo().assertIsDisplayed(); capture("29-pergunta")
         compose.onNodeWithTag("variation-muscle-lats").assert(hasText("Grupo principal"))
         // Os desenhos das opções, à vista ao abrir cada menu.
@@ -410,6 +415,10 @@ class UnilateralAndCatalogFlowTest {
             compose.onNodeWithTag("variation-trait-$kind").performScrollTo().performClick(); compose.waitForIdle(); capture("31-desenhos-$kind")
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); compose.waitForIdle()
         }
+        compose.onNodeWithTag("variation-equipment").performScrollTo().performClick(); compose.awaitTag("variation-equipment-option-cable"); capture("31-desenhos-equipamento")
+        compose.onNodeWithTag("variation-equipment-option-safety_bar").performScrollTo(); compose.waitForIdle(); capture("31-desenhos-equipamento-meio")
+        compose.onNodeWithTag("variation-equipment-option-dumbbell").performScrollTo(); compose.waitForIdle(); capture("31-desenhos-equipamento-fim")
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); compose.waitForIdle()
         compose.onNodeWithTag("participation-answer-elbow=flared").performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("participation-question").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Aberto"))

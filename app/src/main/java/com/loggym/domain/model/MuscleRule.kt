@@ -42,10 +42,13 @@ data class MuscleRule(
     val reason: String,
     /** Características que decidem a participação enquanto ninguém as informou. */
     val asks: List<TraitKind>,
+    /** UX-FB-67: o que a combinação já diz de outra característica, enquanto ninguém a informou. */
+    val presumes: List<VariationTrait> = emptyList(),
 ) {
     fun matches(typeKey: String?, equipment: Equipment?, traits: VariationTraits): Boolean =
         (typeKeys.isEmpty() || typeKey in typeKeys) && conditions.all { it.matches(equipment, traits) }
 }
 
-/** Participação sugerida, com o porquê. */
-data class SuggestedMuscles(val muscles: MuscleParticipations, val reasons: List<String>, val confidence: RuleConfidence, val asks: List<TraitKind>)
+/** Participação sugerida, com o porquê. O que está em [presumed] foi deduzido das outras escolhas: aparece na tela, mas não é gravado. */
+data class SuggestedMuscles(val muscles: MuscleParticipations, val reasons: List<String>, val confidence: RuleConfidence, val asks: List<TraitKind>,
+    val presumed: Map<TraitKind, VariationTrait> = emptyMap())
