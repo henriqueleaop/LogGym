@@ -10,6 +10,8 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
 | UX-FB-54 (Henrique) | **Escolher a contagem de séries**: fracionada ou única, por grupo ou subgrupo | O 0,5 já existe pela participação muscular, e a aba Plano já conta só pelo músculo principal. Definir as telas que seguem a preferência e o efeito no backup. O pedido fala em "antagonistas"; quem conta 0,5 hoje são os auxiliares |
+| UX-FB-69 (revisão científica) | **Série de aquecimento**: hoje ela conta como as outras | Como marcar, efeito em volume, séries por músculo, recordes e meta, Room e backup |
+| UX-FB-70 (revisão científica) | **Músculos sem linha própria**, como tensor da fáscia lata e quadrado lombar | Quais valem uma linha e em que exercícios contam |
 | UX-FB-55 (Henrique) | **Bi-set, drop-set e outros métodos** | Fora do escopo pela seção 18 da especificação. Exige decisão, Room, backup, descanso e regra de volume |
 
 Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026). De 28/12/2026: [UX-FB-52 a 55](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-treino-e-outras-ideias-henrique-e-rhuan-28122026). De 29/12/2026: [volume do plano](historico/BACKLOG-UX-REGISTROS.md#volume-do-plano-rhuan-e-henrique-29122026).
@@ -41,6 +43,7 @@ Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi diret
 | UX-FB-65 (Henrique) | Jeito e lugar combinados na Rosca e na Flexão de braços, como Martelo no banco Scott | [Martelo no banco Scott](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) |
 | UX-FB-66 (Henrique) | Desenhos da orientação da pegada refeitos e um desenho para cada equipamento | [Características e equipamentos](decisoes/regras-de-participacao.md) |
 | UX-FB-67 (Henrique) | Pegada fechada e neutra já vale como cotovelo rente na remada, sem perguntar | [Cotovelo deduzido da pegada](decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada) |
+| UX-FB-68 (Henrique) | Regras de participação corrigidas por uma revisão científica independente, e os quatro planos prontos completos | [Revisão científica](decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68) |
 
 ## Implementados na 1.1.0
 

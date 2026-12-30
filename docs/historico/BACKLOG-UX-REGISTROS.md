@@ -800,3 +800,9 @@ O print mostrava a tela do exercício Supino. Viraram UX-FB-64 e UX-FB-65. Resul
 > a abertura da pegada em relação ao caminho do cotovelo ta estranho. uma pegada fechada neutra já não implica cotovelo indo até o quadril na remada baixa?
 
 Viraram UX-FB-66 e UX-FB-67. Resultado em [regras de participação](../decisoes/regras-de-participacao.md) e [cotovelo deduzido da pegada](../decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada).
+
+### Revisão científica independente (Henrique, 30/12/2026)
+
+> agora gere um .md contendo absolutamente tudo pro meu gpt avaliar se o sistema está realmente coerente com o que há de maior respaldo científico
+
+O Henrique trouxe a revisão e aprovou aplicar tudo o que foi aceito dela: cerca de 20 regras e os quatro planos prontos. Virou a UX-FB-68. Resultado, com o que não foi adotado, em [revisão científica](../decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68). As ideias que ficaram para depois são a UX-FB-69 e a UX-FB-70.

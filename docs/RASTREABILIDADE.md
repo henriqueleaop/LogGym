@@ -486,7 +486,7 @@ Decisão: [músculos e séries diretas](decisoes/musculos-e-series-diretas.md). 
 
 ## Regras de participação e carga
 
-UX-FB-60.
+UX-FB-60, com as regras corrigidas pela UX-FB-68.
 
 | Origem | Entrega | Código e testes |
 | --- | --- | --- |
@@ -497,6 +497,7 @@ UX-FB-60.
 | RF-311 | Treinos feitos ao mudar um exercício | [ExerciseEditorViewModel](../app/src/main/java/com/loggym/ui/exercises/ExerciseEditorViewModel.kt), [HistoryVariationAlignment](../app/src/main/java/com/loggym/data/local/HistoryVariationAlignment.kt), [ExerciseEditorViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseEditorViewModelTest.kt), [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt) |
 | RF-312 | Participação de hoje ou do dia | [StatisticsSource](../app/src/main/java/com/loggym/ui/statistics/StatisticsSource.kt), [StatisticsDataTest](../app/src/sharedTest/java/com/loggym/data/repository/StatisticsDataTest.kt) |
 | UX-FB-60 | Backup v17 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
+| UX-FB-68 | Planos prontos com posterior de coxa, abdômen e ombro posterior | [PlanTemplates](../app/src/main/java/com/loggym/data/seed/PlanTemplates.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt) |
 
 Decisão: [regras de participação](decisoes/regras-de-participacao.md). Homologação pendente.
 

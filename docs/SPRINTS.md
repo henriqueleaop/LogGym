@@ -576,3 +576,14 @@ UX-FB-66 e 67, pedidos pelo Henrique em 30/12/2026. Mesma branch, também para a
 - **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 904 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 407 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 406 aprovados e 1 falha, `PrescriptionClearAndPrefillFlowTest`, que não achou a opção Tempo ao abrir o menu do tipo de registro. Repetido duas vezes no mesmo código, passou nas duas; a causa da intermitência não foi investigada. Capturas conferidas em claro 1,0× e escuro 1,5×.
 - **Mutação manual:** 4 regras quebradas, todas detectadas.
 - **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Revisão científica das regras e planos prontos
+
+UX-FB-68, aprovada pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Regras:** [cerca de 20 corrigidas](decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68), com 39 variações mudando de participação, 27 delas oferecidas. São 219 regras.
+- **Planos prontos:** Full Body 3x, Push / Pull / Legs, Bro Split e Upper / Lower ganham o que faltava de posterior de coxa, abdômen ou ombro posterior.
+- **Dados:** Room, backup e catálogo ficam nas mesmas versões. As assinaturas v1 a v11 não mudam. A participação ajustada pela pessoa e os planos já criados também não.
+- **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 907 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 407 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 406 aprovados e 1 falha, de um teste que somava o glúteo com o valor antigo do leg press. Ajustado o teste, a classe dele passou inteira (11 casos).
+- **Mutação manual:** 14 regras e 2 planos quebrados, todos detectados.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md). **Falta a revisão por profissional de educação física.**

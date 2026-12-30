@@ -29,11 +29,11 @@ Cada série conta para cada músculo conforme a **participação** dele no exerc
 - **A pessoa pode trocar qualquer valor**, de 0 a 1, com até duas casas. O app nunca desfaz o que ela ajustou.
 - **1 e 0,5 são uma convenção para contar séries, não uma medida do músculo.** Nenhum estudo valida esses valores exercício por exercício.
 
-Exemplo, com 3 séries de leg press sem profundidade informada: Vastos 3 diretas; Glúteo máximo e Adutor magno 1,5 indiretas cada. Com "abaixo da paralela", o Glúteo máximo passa a 3 diretas.
+Exemplo, com 3 séries de leg press sem profundidade informada: 3 diretas para Vastos, Glúteo máximo e Adutor magno. Com "acima da paralela", os dois últimos passam a 1,5 indireta cada.
 
 ## 2. Músculos
 
-Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas as combinações possíveis, e não só as variações prontas: o Adutor magno, por exemplo, só chega a 1 no agachamento abaixo da paralela.
+Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas as combinações possíveis, e não só as variações prontas: no agachamento, por exemplo, o Adutor magno só chega a 1 abaixo da paralela.
 
 | Músculo | É o principal em | Conta 1, sem ser o principal, em | Conta 0,5 em |
 | --- | --- | --- | --- |
@@ -41,11 +41,11 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | ↳ Core profundo | Abdominal | Abdominal | Abdominal |
 | ↳ Oblíquos | Abdominal | — | Abdominal |
 | ↳ Reto abdominal | Abdominal | Abdominal | Abdominal |
-| **Adutores** | Adução de quadril | — | Afundo |
-| ↳ Adutor magno | — | Agachamento | Afundo, Agachamento, Agachamento búlgaro, Leg press, Levantamento terra, Subida no banco |
-| ↳ Outros adutores | — | — | — |
+| **Adutores** | — | — | Afundo |
+| ↳ Adutores longo e curto | Adução de quadril | — | — |
+| ↳ Adutor magno | — | Agachamento, Leg press | Adução de quadril, Afundo, Agachamento, Agachamento búlgaro, Leg press, Levantamento terra, Subida no banco |
 | **Antebraços** | — | — | — |
-| ↳ Braquiorradial | Rosca | — | Barra fixa, Puxada, Remada, Rosca |
+| ↳ Braquiorradial | Rosca | Rosca | Barra fixa, Puxada, Remada, Rosca |
 | ↳ Extensores do antebraço | Punho e antebraço | Pegada, Punho e antebraço | — |
 | ↳ Flexores do antebraço | Pegada, Punho e antebraço | — | — |
 | ↳ Pronadores do antebraço | Punho e antebraço | — | — |
@@ -57,10 +57,10 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | **Costas** | — | — | — |
 | ↳ Dorsais | Barra fixa, Pullover, Puxada, Remada | Remada | Escápulas, Pullover, Remada |
 | ↳ Lombar | Extensão lombar | Levantamento terra | Abdominal, Extensão lombar, Levantamento terra, Remada |
-| ↳ Romboides | Escápulas, Remada | Face pull, Remada | Barra fixa, Crucifixo inverso, Encolhimento, Escápulas, Face pull, Puxada, Remada |
+| ↳ Romboides | Escápulas, Remada | Remada | Barra fixa, Crucifixo inverso, Encolhimento, Escápulas, Face pull, Puxada, Remada |
 | **Flexores do quadril** | Abdominal, Flexão de quadril | Abdominal | Abdominal |
 | **Glúteos** | — | — | — |
-| ↳ Glúteo máximo | Afundo, Agachamento búlgaro, Elevação pélvica, Extensão lombar, Glúteo coice, Levantamento terra, Subida no banco | Afundo, Agachamento, Agachamento búlgaro, Leg press, Levantamento terra, Subida no banco | Afundo, Agachamento, Agachamento búlgaro, Extensão lombar, Leg press |
+| ↳ Glúteo máximo | Afundo, Agachamento búlgaro, Elevação pélvica, Extensão lombar, Glúteo coice, Levantamento terra, Subida no banco | Afundo, Agachamento, Agachamento búlgaro, Leg press, Levantamento terra, Subida no banco | Agachamento, Extensão lombar, Leg press |
 | ↳ Glúteo médio e mínimo | Abdução de quadril | — | Afundo, Agachamento búlgaro, Subida no banco |
 | **Ombros** | — | — | — |
 | ↳ Ombro anterior | Desenvolvimento, Elevação frontal, Supino | — | Crucifixo, Flexão de braços, Mergulho, Supino |
@@ -69,7 +69,7 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | ↳ Rotadores externos do ombro | Rotação de ombro | Face pull | — |
 | ↳ Subescapular | Rotação de ombro | — | — |
 | **Panturrilhas** | — | — | — |
-| ↳ Gastrocnêmio | Panturrilha | — | Panturrilha |
+| ↳ Gastrocnêmio | Panturrilha | — | — |
 | ↳ Sóleo | Panturrilha | Panturrilha | — |
 | **Peito** | — | — | — |
 | ↳ Peito médio e inferior | Crucifixo, Flexão de braços, Mergulho, Pullover, Supino | Supino | Crucifixo, Flexão de braços, Mergulho, Pullover, Supino |
@@ -79,14 +79,14 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | ↳ Posteriores biarticulares | Flexora, Levantamento terra | Extensão lombar | Elevação pélvica, Extensão lombar, Glúteo coice, Levantamento terra |
 | **Quadríceps** | — | — | — |
 | ↳ Reto femoral | — | Agachamento, Cadeira extensora | Flexão de quadril |
-| ↳ Vastos | Afundo, Agachamento, Agachamento búlgaro, Cadeira extensora, Leg press, Subida no banco | Afundo, Agachamento búlgaro, Levantamento terra, Subida no banco | Afundo, Agachamento búlgaro, Levantamento terra |
+| ↳ Vastos | Afundo, Agachamento, Agachamento búlgaro, Cadeira extensora, Leg press, Subida no banco | Afundo, Agachamento búlgaro, Levantamento terra, Subida no banco | Levantamento terra |
 | **Serrátil anterior** | Escápulas | Flexão de braços | — |
 | **Tibial anterior** | Tibial | — | — |
 | **Trapézio** | — | — | — |
-| ↳ Trapézio médio e inferior | Encolhimento, Escápulas | Escápulas, Face pull, Remada | Crucifixo inverso, Face pull, Puxada, Remada |
+| ↳ Trapézio médio e inferior | Encolhimento, Escápulas | Escápulas, Remada | Crucifixo inverso, Face pull, Remada |
 | ↳ Trapézio superior | Encolhimento | — | Encolhimento, Remada alta |
 | **Tríceps** | — | — | — |
-| ↳ Tríceps, cabeça longa | Tríceps | Tríceps | Pullover, Tríceps |
+| ↳ Tríceps, cabeça longa | Tríceps | Tríceps | Pullover |
 | ↳ Tríceps, lateral e medial | Mergulho, Supino, Tríceps | Flexão de braços, Mergulho, Supino, Tríceps | Desenvolvimento, Flexão de braços, Supino |
 
 - **Um grupo com traços** só recebe séries pelas partes dele. Ele também pode ser marcado direto; aí o app mostra "sem subgrupo".
@@ -133,13 +133,13 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | [Abdominal](#abdominal) | Abdômen | 21 | 29 | 92.465.280 | 11 |
 | [Abdução de quadril](#abdução-de-quadril) | Glúteos | 5 | 5 | 17.760 | 1 |
 | [Adução de quadril](#adução-de-quadril) | Adutores | 3 | 3 | 4.200 | 1 |
-| [Afundo](#afundo) | Quadríceps | 6 | 13 | 6.589.440 | 8 |
+| [Afundo](#afundo) | Quadríceps | 6 | 13 | 6.589.440 | 4 |
 | [Agachamento](#agachamento) | Quadríceps | 9 | 15 | 45.745.920 | 4 |
-| [Agachamento búlgaro](#agachamento-búlgaro) | Quadríceps | 1 | 4 | 2.027.520 | 4 |
+| [Agachamento búlgaro](#agachamento-búlgaro) | Quadríceps | 1 | 4 | 2.027.520 | 2 |
 | [Barra fixa](#barra-fixa) | Costas | 1 | 6 | 1.290.240 | 1 |
 | [Cadeira extensora](#cadeira-extensora) | Quadríceps | 1 | 3 | 13.728 | 1 |
-| [Crucifixo](#crucifixo) | Peito | 3 | 9 | 22.830.360 | 3 |
-| [Crucifixo inverso](#crucifixo-inverso) | Ombros | 4 | 5 | 1.682.856 | 2 |
+| [Crucifixo](#crucifixo) | Peito | 3 | 9 | 22.830.360 | 2 |
+| [Crucifixo inverso](#crucifixo-inverso) | Ombros | 4 | 5 | 1.682.856 | 1 |
 | [Desenvolvimento](#desenvolvimento) | Ombros | 4 | 12 | 122.921.280 | 4 |
 | [Elevação frontal](#elevação-frontal) | Ombros | 1 | 5 | 365.808.960 | 1 |
 | [Elevação lateral](#elevação-lateral) | Ombros | 3 | 7 | 117.455.184 | 1 |
@@ -147,15 +147,15 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | [Encolhimento](#encolhimento) | Trapézio | 1 | 5 | 2.389.200 | 2 |
 | [Escápulas](#escápulas) | Trapézio | 5 | 6 | 45.904.320 | 5 |
 | [Extensão lombar](#extensão-lombar) | Costas | 2 | 3 | 2.160 | 3 |
-| [Face pull](#face-pull) | Ombros | 1 | 1 | 5.045.040 | 4 |
-| [Flexão de braços](#flexão-de-braços) | Peito | 5 | 7 | 51.072 | 12 |
+| [Face pull](#face-pull) | Ombros | 1 | 1 | 5.045.040 | 2 |
+| [Flexão de braços](#flexão-de-braços) | Peito | 5 | 7 | 51.072 | 8 |
 | [Flexão de quadril](#flexão-de-quadril) | Flexores do quadril | 2 | 3 | 7.920 | 1 |
 | [Flexora](#flexora) | Posteriores de coxa | 4 | 8 | 39.552 | 1 |
 | [Glúteo coice](#glúteo-coice) | Glúteos | 2 | 5 | 17.472 | 2 |
-| [Leg press](#leg-press) | Quadríceps | 2 | 8 | 30.720 | 3 |
+| [Leg press](#leg-press) | Quadríceps | 2 | 8 | 30.720 | 2 |
 | [Levantamento terra](#levantamento-terra) | Posteriores de coxa | 7 | 13 | 73.471.200 | 5 |
 | [Mergulho](#mergulho) | Peito | 3 | 5 | 45.696 | 2 |
-| [Panturrilha](#panturrilha) | Panturrilhas | 6 | 15 | 397.200 | 3 |
+| [Panturrilha](#panturrilha) | Panturrilhas | 6 | 15 | 397.200 | 2 |
 | [Pegada](#pegada) | Antebraços | 3 | 3 | 396 | 2 |
 | [Pullover](#pullover) | Peito | 2 | 4 | 26.853.120 | 3 |
 | [Punho e antebraço](#punho-e-antebraço) | Antebraços | 6 | 8 | 99.000 | 5 |
@@ -165,9 +165,9 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | [Rosca](#rosca) | Bíceps | 9 | 27 | 10.633.675.140 | 3 |
 | [Rotação de ombro](#rotação-de-ombro) | Ombros | 3 | 5 | 570.276 | 2 |
 | [Subida no banco](#subida-no-banco) | Quadríceps | 1 | 2 | 21.120 | 2 |
-| [Supino](#supino) | Peito | 5 | 18 | 139.069.440 | 11 |
+| [Supino](#supino) | Peito | 5 | 18 | 139.069.440 | 9 |
 | [Tibial](#tibial) | Tibial anterior | 4 | 6 | 32.208 | 1 |
-| [Tríceps](#tríceps) | Tríceps | 6 | 18 | 14.004.421.344 | 3 |
+| [Tríceps](#tríceps) | Tríceps | 6 | 18 | 14.004.421.344 | 2 |
 | **Total: 38** |  |  | **328** | **60.039.556.164** |  |
 
 ## 4. O que muda a ativação
@@ -188,15 +188,15 @@ O app segue sempre a mesma ordem:
 | Orientação da pegada | Rosca, Remada | Supinada, bíceps; neutra, braquial; pronada, braquiorradial. Na remada, supinada é só um indício de cotovelo rente |
 | Abertura da pegada | Supino, Flexão de braços, Remada | Fechada põe o tríceps em 1. Aberta, na remada, é só um indício de cotovelo aberto |
 | Ângulo do banco | Supino, Desenvolvimento | A partir de 60°, o supino passa a ser de ombro. No desenvolvimento, 45° ou 60° soma o peito superior |
-| Altura da polia | Crucifixo reto e crossover | Alta, peito médio e inferior; baixa, peito superior |
-| Inclinação do tronco | Puxada | Inclinado para trás, soma o trapézio médio e o ombro posterior em 0,5 |
-| Posição do braço | Tríceps | Acima da cabeça, a cabeça longa é a principal; atrás do corpo, ela cai para 0,5 |
+| Altura da polia | Crucifixo reto e crossover | Baixa põe o peito superior como principal. Alta não muda |
+| Inclinação do tronco | Puxada | Inclinado para trás, soma o ombro posterior em 0,5 |
+| Posição do braço | Tríceps | Acima da cabeça, a cabeça longa é a principal; ao lado ou atrás do corpo, a lateral e medial. As duas contam 1 em todas |
 | Apoio do corpo e inclinação do tronco | Remada, Encolhimento | Inclinado sem apoio soma a lombar; apoiado, tira. No encolhimento, o tronco inclinado leva ao trapézio médio |
-| Inclinação do tronco e passada | Agachamento búlgaro, Afundo, Subida no banco (só o tronco), Mergulho (só o tronco) | Inclinado ou passada longa, glúteo. Ereto com passada curta, vastos. No mergulho, ereto é tríceps e inclinado, peito |
-| Profundidade | Agachamento, Leg press | Abaixo da paralela põe o glúteo máximo em 1. Acima dela, o agachamento reduz o glúteo e o leg press perde o adutor magno |
-| Joelhos | Panturrilha, Elevação pélvica, Glúteo coice | Dobrados, sóleo; estendidos, gastrocnêmio e sóleo. Na pélvica, pernas mais longe somam os posteriores. No coice, dobrados tiram os posteriores |
+| Inclinação do tronco e passada | Agachamento búlgaro, Afundo, Subida no banco (só o tronco), Mergulho (só o tronco) | Inclinado ou passada longa, o glúteo passa a principal, e os vastos continuam em 1. No mergulho, ereto é tríceps e inclinado, peito |
+| Profundidade | Agachamento, Leg press | No agachamento, abaixo da paralela põe o adutor magno em 1, e acima dela o glúteo máximo cai para 0,5. No leg press, acima da paralela os dois caem para 0,5 |
+| Joelhos | Panturrilha, Elevação pélvica, Glúteo coice | Dobrados, sóleo; estendidos ou pouco dobrados, gastrocnêmio e sóleo. Na pélvica, pernas mais longe somam os posteriores. No coice, dobrados tiram os posteriores |
 | O que se move | Abdominal, Extensão lombar | A coluna, abdômen ou lombar. Só o quadril, flexores do quadril ou glúteo e posteriores |
-| Escápulas | Flexão de braços, Face pull, Crucifixo inverso | Indo até o fim, somam o serrátil na flexão e põem o meio das costas em 1 no face pull. Paradas, no crucifixo inverso, deixam só o ombro posterior |
+| Escápulas | Flexão de braços | Indo até o fim, põem o serrátil em 1 |
 | Giro no fim | Face pull | Soma os rotadores externos |
 
 O **equipamento** só muda a ativação em dois casos: no pullover tradicional, com máquina, polia ou elástico, o dorsal vira o principal; no desenvolvimento com landmine, o peito superior soma 0,5. Nos demais, o que muda é o tipo, como o levantamento terra com trap bar.
@@ -208,6 +208,7 @@ O **equipamento** só muda a ativação em dois casos: no pullover tradicional, 
 | Unilateral, bilateral ou alternada | O músculo é o mesmo |
 | Posição, abertura e pontas dos pés | Os estudos divergem ou não mostram outra divisão entre os músculos |
 | Encosto do leg press e da extensora | Muda o sinal elétrico ou o alongamento, sem mudar quais músculos contam 1 |
+| Escápulas no face pull e no crucifixo inverso | Juntar de propósito não aumentou o trabalho do meio das costas no estudo |
 | Pegada e pegador nas puxadas e no tríceps | Diferenças pequenas ou sem estudo |
 | Caminho do cabo e altura da polia na elevação lateral | Mudam onde pesa mais; cabo e halter cresceram igual no estudo |
 | Forma de segurar, calcanhares, trajeto, posição da carga, amplitude e ajuda | Sem evidência para outra participação |
@@ -297,8 +298,8 @@ O **equipamento** só muda a ativação em dois casos: no pullover tradicional, 
 **Escápulas**
 
 - **Opções:** Escápulas livres · Escápulas paradas · Escápulas até o fim
-- **Muda a participação em:** Crucifixo inverso, Face pull, Flexão de braços
-- **Só separa o histórico em:** Barra fixa, Crucifixo, Desenvolvimento, Puxada, Remada, Supino
+- **Muda a participação em:** Flexão de braços
+- **Só separa o histórico em:** Barra fixa, Crucifixo, Crucifixo inverso, Desenvolvimento, Face pull, Puxada, Remada, Supino
 
 **Forma de segurar**
 
@@ -479,7 +480,7 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Reto abdominal** | Flexores do quadril · Oblíquos |
-| O que se move: só o quadril | **Flexores do quadril** | Reto abdominal |
+| O que se move: só o quadril | **Flexores do quadril** | Oblíquos · Reto abdominal |
 
 *Elevação de pernas, solo · Elevação de pernas, barra fixa · Elevação de joelhos, barra fixa · Elevação de pernas, cadeira romana · Elevação de joelhos, cadeira romana*
 
@@ -487,7 +488,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Reto abdominal** · Flexores do quadril | Oblíquos |
 | O que se move: a coluna dobra | **Reto abdominal** | Flexores do quadril · Oblíquos |
-| O que se move: só o quadril | **Flexores do quadril** | Reto abdominal |
+| O que se move: só o quadril | **Flexores do quadril** | Oblíquos · Reto abdominal |
 
 *Oblíquo · Russian twist · Rotação de tronco · Rotação diagonal*
 
@@ -537,7 +538,7 @@ Como ler cada ficha:
 | --- | --- | --- | --- |
 | Supra (crunch) | **Reto abdominal 1**, principal; Oblíquos 0,5 | Aproximar as costelas da pelve é ação do reto abdominal, com ajuda dos oblíquos. | Alta |
 | Banco declinado · Completo · Remador | **Reto abdominal 1**, principal; Flexores do quadril 0,5; Oblíquos 0,5 | A coluna dobra e o quadril termina a subida, com ajuda dos flexores do quadril. | Média |
-| Elevação de joelhos, barra fixa · Elevação de joelhos, cadeira romana · Elevação de pernas, barra fixa · Elevação de pernas, cadeira romana · Elevação de pernas, solo | **Reto abdominal 1**, principal; Flexores do quadril 1; Oblíquos 0,5 | Subir as pernas usa os flexores do quadril. O abdômen só trabalha direto se a pelve também subir. | Baixa |
+| Elevação de joelhos, barra fixa · Elevação de joelhos, cadeira romana · Elevação de pernas, barra fixa · Elevação de pernas, cadeira romana · Elevação de pernas, solo | **Reto abdominal 1**, principal; Flexores do quadril 1; Oblíquos 0,5 | Subir as pernas usa os flexores do quadril e o abdômen. Quando a pelve também sobe, o abdômen é o principal. | Baixa |
 | Infra (reverso) | **Reto abdominal 1**, principal; Flexores do quadril 0,5; Oblíquos 0,5 | A pelve sobe em direção às costelas: o reto abdominal trabalha direto. | Média |
 | Oblíquo · Rotação de tronco · Rotação diagonal · Russian twist | **Oblíquos 1**, principal; Reto abdominal 0,5 | Girar ou inclinar o tronco é ação dos oblíquos. | Média |
 | Bicicleta | **Oblíquos 1**, principal; Reto abdominal 1; Flexores do quadril 0,5 | O tronco dobra e gira ao mesmo tempo: oblíquos e reto abdominal trabalham direto. | Média |
@@ -548,7 +549,7 @@ Como ler cada ficha:
 | Pallof press | **Oblíquos 1**, principal; Core profundo 0,5 | O tronco resiste ao giro do cabo: é trabalho dos oblíquos. | Média |
 | Dead bug | **Core profundo 1**, principal; Reto abdominal 0,5 | O tronco fica parado enquanto braços e pernas se movem. | Média |
 | Elevação de joelhos, barra fixa · Elevação de joelhos, cadeira romana · Elevação de pernas, barra fixa · Elevação de pernas, cadeira romana · Elevação de pernas, solo · Infra (reverso) — O que se move: a coluna dobra | **Reto abdominal 1**, principal; Flexores do quadril 0,5 | A pelve sobe e a coluna dobra: o reto abdominal trabalha direto. | Média |
-| Elevação de joelhos, barra fixa · Elevação de joelhos, cadeira romana · Elevação de pernas, barra fixa · Elevação de pernas, cadeira romana · Elevação de pernas, solo · Infra (reverso) — O que se move: só o quadril | **Flexores do quadril 1**, principal; Reto abdominal 0,5; Oblíquos sai | Só a coxa sobe: os flexores do quadril trabalham direto e o abdômen só segura a pelve. | Média |
+| Elevação de joelhos, barra fixa · Elevação de joelhos, cadeira romana · Elevação de pernas, barra fixa · Elevação de pernas, cadeira romana · Elevação de pernas, solo · Infra (reverso) — O que se move: só o quadril | **Flexores do quadril 1**, principal; Oblíquos 0,5; Reto abdominal 0,5 | Só a coxa sobe: os flexores do quadril trabalham direto e o abdômen só segura a pelve. | Baixa |
 
 <details><summary>As 29 variações prontas do catálogo</summary>
 
@@ -658,21 +659,21 @@ Como ler cada ficha:
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
-| Nada informado | **Adutores** | — |
+| Nada informado | **Adutores longo e curto** | Adutor magno |
 
 **Por quê**
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
-| Todos os tipos | **Adutores 1**, principal | Fechar a coxa trabalha todos os adutores. | Alta |
+| Todos os tipos | **Adutores longo e curto 1**, principal; Adutor magno 0,5 | Fechar a coxa trabalha os adutores. O adutor magno só ajuda: a força dele é maior para estender o quadril. | Média |
 
 <details><summary>As 3 variações prontas do catálogo</summary>
 
 | Variação | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
-| Cadeira adutora · Máquina | **Adutores** | — |
-| Em pé · Polia · Unilateral | **Adutores** | — |
-| Deitada · Caneleira · Unilateral | **Adutores** | — |
+| Cadeira adutora · Máquina | **Adutores longo e curto** | Adutor magno |
+| Em pé · Polia · Unilateral | **Adutores longo e curto** | Adutor magno |
+| Deitada · Caneleira · Unilateral | **Adutores longo e curto** | Adutor magno |
 
 </details>
 
@@ -693,8 +694,8 @@ Como ler cada ficha:
 
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
-| Inclinação do tronco | À vista | **Ereto** · **Inclinado** · **Horizontal** |
-| Passada | À vista | **Curta** · Média · **Longa** |
+| Inclinação do tronco | À vista | Ereto · **Inclinado** · **Horizontal** |
+| Passada | À vista | Curta · Média · **Longa** |
 | Apoio do corpo | Mais características | Antebraço apoiado · Banco Scott · Braço apoiado · Costas apoiadas · Joelho apoiado · Mão apoiada · Mão e joelho apoiados · Peito apoiado · Quadril apoiado · Sem apoio |
 | Calcanhares | Mais características | Elevados · No chão |
 | Posição da carga | Mais características | Acima da cabeça · À frente · Ao lado do corpo · Atrás do corpo · Nas costas, barra alta · Nas costas, barra baixa · No lado oposto · No lado que trabalha · No quadril |
@@ -712,8 +713,6 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Vastos** · Glúteo máximo | Adutor magno · Glúteo médio e mínimo |
 | Inclinação do tronco: inclinado ou horizontal<br>Passada: longa | **Glúteo máximo** · Vastos | Adutor magno · Glúteo médio e mínimo |
-| Inclinação do tronco: ereto + Passada: curta | **Vastos** | Adutor magno · Glúteo máximo · Glúteo médio e mínimo |
-| Inclinação do tronco: inclinado ou horizontal + Passada: longa | **Glúteo máximo** | Adutor magno · Glúteo médio e mínimo · Vastos |
 
 *Lateral*
 
@@ -721,8 +720,6 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Vastos** · Glúteo máximo | Adutores · Glúteo médio e mínimo |
 | Inclinação do tronco: inclinado ou horizontal<br>Passada: longa | **Glúteo máximo** · Vastos | Adutores · Glúteo médio e mínimo |
-| Inclinação do tronco: ereto + Passada: curta | **Vastos** | Adutores · Glúteo máximo · Glúteo médio e mínimo |
-| Inclinação do tronco: inclinado ou horizontal + Passada: longa | **Glúteo máximo** | Adutores · Glúteo médio e mínimo · Vastos |
 
 **Por quê**
 
@@ -730,10 +727,9 @@ Como ler cada ficha:
 | --- | --- | --- | --- |
 | Todos os tipos | **Vastos 1**, principal; Glúteo máximo 1; Adutor magno 0,5; Glúteo médio e mínimo 0,5 | Vastos e glúteo trabalham direto; o glúteo médio segura o quadril em cada passo. | Média |
 | Lateral | **Vastos 1**, principal; Glúteo máximo 1; Adutores 0,5; Glúteo médio e mínimo 0,5 | O passo para o lado alonga todos os adutores da outra perna. | Média |
-| Inclinação do tronco: inclinado ou horizontal | **Glúteo máximo 1**, principal | Com o tronco inclinado à frente, o quadril trabalha mais: o glúteo é o principal e os vastos continuam diretos. | Média |
-| Passada: longa | **Glúteo máximo 1**, principal | Com a passada longa, o joelho avança menos e o quadril trabalha mais: o glúteo é o principal. | Média |
-| Passada: longa + Inclinação do tronco: inclinado ou horizontal | **Glúteo máximo 1**, principal; Vastos 0,5 | Passada longa e tronco inclinado juntos fazem do glúteo o alvo; os vastos passam a ajudar. | Baixa |
-| Passada: curta + Inclinação do tronco: ereto | **Vastos 1**, principal; Glúteo máximo 0,5 | Passada curta com o tronco reto leva o joelho à frente: os vastos são o alvo e o glúteo ajuda. | Baixa |
+| Passada: curta + Inclinação do tronco: ereto | Não muda | Passada curta com o tronco reto leva o joelho mais à frente. Vastos e glúteo continuam diretos: nenhum estudo mediu essa diferença. | Baixa |
+| Inclinação do tronco: inclinado ou horizontal | **Glúteo máximo 1**, principal | Com o tronco inclinado à frente, o quadril trabalha mais: o glúteo é o principal e os vastos continuam diretos. | Baixa |
+| Passada: longa | **Glúteo máximo 1**, principal | Com a passada longa, o joelho avança menos e o quadril trabalha mais: o glúteo é o principal. | Baixa |
 
 <details><summary>As 13 variações prontas do catálogo</summary>
 
@@ -790,20 +786,13 @@ Como ler cada ficha:
 
 **Como a participação fica**
 
-*Livre · Frontal · Sumô · Goblet · Belt squat*
+*Livre · Frontal · Hack · Sumô · Goblet · Belt squat · Pêndulo · V-squat*
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Vastos** · Glúteo máximo | Adutor magno |
 | *Em qualquer linha acima:* Profundidade: acima da paralela | — | + Glúteo máximo |
 | *Em qualquer linha acima:* Profundidade: abaixo da paralela | + Adutor magno | — |
-
-*Hack · Pêndulo · V-squat*
-
-| Com | Conta 1 (principal em negrito) | Conta 0,5 |
-| --- | --- | --- |
-| Nada informado | **Vastos** | Adutor magno · Glúteo máximo |
-| *Em qualquer linha acima:* Profundidade: abaixo da paralela | + Adutor magno · + Glúteo máximo | — |
 
 *Sissy*
 
@@ -816,12 +805,12 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Vastos 1**, principal; Glúteo máximo 1; Adutor magno 0,5 | Quadril e joelho estendem juntos: vastos e glúteo trabalham direto e o adutor magno ajuda. O reto femoral quase não cresce assim. | Alta |
-| Hack · Pêndulo · V-squat | **Vastos 1**, principal; Adutor magno 0,5; Glúteo máximo 0,5 | Com as costas apoiadas e os pés à frente, o joelho trabalha mais que o quadril. | Média |
+| Hack · Pêndulo · V-squat | **Vastos 1**, principal; Glúteo máximo 1; Adutor magno 0,5 | Quadril e joelho estendem juntos: vastos e glúteo trabalham direto. Nenhum estudo de treino mediu estas máquinas. | Baixa |
 | Sissy | **Vastos 1**, principal; Reto femoral 1 | O quadril fica reto e só o joelho dobra, como na extensora: o reto femoral trabalha direto. | Média |
 | Posição dos pés: altos, centralizados ou baixos **ou** Abertura dos pés: próximos, largura do quadril, largura dos ombros ou afastados | Não muda | A posição dos pés muda o quanto joelho e quadril dobram, mas os estudos não mostram outra divisão entre os músculos. | Baixa |
 | Pontas dos pés: para a frente, para dentro ou para fora | Não muda | Virar as pontas dos pés não isola uma parte da coxa. | Média |
-| Belt squat · Frontal · Goblet · Hack · Livre · Pêndulo · Sumô · V-squat — Profundidade: acima da paralela | Glúteo máximo 0,5 | Acima da paralela, o glúteo cresceu bem menos no estudo; os vastos cresceram igual. | Alta |
-| Belt squat · Frontal · Goblet · Hack · Livre · Pêndulo · Sumô · V-squat — Profundidade: abaixo da paralela | Adutor magno 1; Glúteo máximo 1 | Abaixo da paralela, glúteo e adutores cresceram mais que o dobro do agachamento parcial no estudo. | Alta |
+| Belt squat · Frontal · Goblet · Hack · Livre · Pêndulo · Sumô · V-squat — Profundidade: acima da paralela | Glúteo máximo 0,5 | Acima da paralela, o glúteo cresceu bem menos no estudo; os vastos cresceram igual. | Média |
+| Belt squat · Frontal · Goblet · Hack · Livre · Pêndulo · Sumô · V-squat — Profundidade: abaixo da paralela | Adutor magno 1; Glúteo máximo 1 | Abaixo da paralela, glúteo e adutores cresceram mais que o dobro do agachamento parcial no estudo. | Média |
 
 <details><summary>As 15 variações prontas do catálogo</summary>
 
@@ -829,7 +818,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Livre · Barra | **Vastos** · Glúteo máximo | Adutor magno |
 | Frontal · Barra | **Vastos** · Glúteo máximo | Adutor magno |
-| Hack · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
+| Hack · Máquina | **Vastos** · Glúteo máximo | Adutor magno |
 | Livre · Smith | **Vastos** · Glúteo máximo | Adutor magno |
 | Sumô · Barra | **Vastos** · Glúteo máximo | Adutor magno |
 | Sumô · Um halter | **Vastos** · Glúteo máximo | Adutor magno |
@@ -838,8 +827,8 @@ Como ler cada ficha:
 | Livre · Dois halteres | **Vastos** · Glúteo máximo | Adutor magno |
 | Livre · Peso corporal | **Vastos** · Glúteo máximo | Adutor magno |
 | Belt squat · Máquina | **Vastos** · Glúteo máximo | Adutor magno |
-| Pêndulo · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| V-squat · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
+| Pêndulo · Máquina | **Vastos** · Glúteo máximo | Adutor magno |
+| V-squat · Máquina | **Vastos** · Glúteo máximo | Adutor magno |
 | Sissy · Máquina | **Vastos** · Reto femoral | — |
 | Livre · Barra safety | **Vastos** · Glúteo máximo | Adutor magno |
 
@@ -857,8 +846,8 @@ Como ler cada ficha:
 
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
-| Inclinação do tronco | À vista | **Ereto** · **Inclinado** · **Horizontal** |
-| Passada | À vista | **Curta** · Média · **Longa** |
+| Inclinação do tronco | À vista | Ereto · **Inclinado** · **Horizontal** |
+| Passada | À vista | Curta · Média · **Longa** |
 | Apoio do corpo | Mais características | Antebraço apoiado · Banco Scott · Braço apoiado · Costas apoiadas · Joelho apoiado · Mão apoiada · Mão e joelho apoiados · Peito apoiado · Quadril apoiado · Sem apoio |
 | Calcanhares | Mais características | Elevados · No chão |
 | Posição da carga | Mais características | Acima da cabeça · À frente · Ao lado do corpo · Atrás do corpo · Nas costas, barra alta · Nas costas, barra baixa · No lado oposto · No lado que trabalha · No quadril |
@@ -874,18 +863,15 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Vastos** · Glúteo máximo | Adutor magno · Glúteo médio e mínimo |
 | Inclinação do tronco: inclinado ou horizontal<br>Passada: longa | **Glúteo máximo** · Vastos | Adutor magno · Glúteo médio e mínimo |
-| Inclinação do tronco: ereto + Passada: curta | **Vastos** | Adutor magno · Glúteo máximo · Glúteo médio e mínimo |
-| Inclinação do tronco: inclinado ou horizontal + Passada: longa | **Glúteo máximo** | Adutor magno · Glúteo médio e mínimo · Vastos |
 
 **Por quê**
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Vastos 1**, principal; Glúteo máximo 1; Adutor magno 0,5; Glúteo médio e mínimo 0,5 | Numa perna de cada vez, vastos e glúteo trabalham direto; o glúteo médio segura o quadril. | Média |
+| Passada: curta + Inclinação do tronco: ereto | Não muda | Passada curta com o tronco reto leva o joelho mais à frente. Vastos e glúteo continuam diretos: nenhum estudo mediu essa diferença. | Baixa |
 | Inclinação do tronco: inclinado ou horizontal | **Glúteo máximo 1**, principal | Com o tronco inclinado à frente, o quadril trabalha mais: o glúteo é o principal e os vastos continuam diretos. | Média |
-| Passada: longa | **Glúteo máximo 1**, principal | Com a passada longa, o joelho avança menos e o quadril trabalha mais: o glúteo é o principal. | Média |
-| Passada: longa + Inclinação do tronco: inclinado ou horizontal | **Glúteo máximo 1**, principal; Vastos 0,5 | Passada longa e tronco inclinado juntos fazem do glúteo o alvo; os vastos passam a ajudar. | Baixa |
-| Passada: curta + Inclinação do tronco: ereto | **Vastos 1**, principal; Glúteo máximo 0,5 | Passada curta com o tronco reto leva o joelho à frente: os vastos são o alvo e o glúteo ajuda. | Baixa |
+| Passada: longa | **Glúteo máximo 1**, principal | Com a passada longa, o joelho avança menos e o quadril trabalha mais: o glúteo é o principal. | Baixa |
 
 <details><summary>As 4 variações prontas do catálogo</summary>
 
@@ -930,7 +916,7 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Dorsais 1**, principal; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Romboides 0,5 | É uma puxada com o peso do corpo: dorsal direto; romboides e flexores do cotovelo ajudam. | Alta |
-| Orientação da pegada: pronada, semipronada, neutra, semissupinada ou supinada | Não muda | A orientação da mão muda pouco: o dorsal continua direto em todas. | Média |
+| Orientação da pegada: pronada, semipronada, neutra, semissupinada ou supinada | Não muda | A orientação da mão muda um pouco a ativação do bíceps e do peito, sem estudo de crescimento. O dorsal continua direto em todas. | Média |
 | Ajuda: da máquina, de outra pessoa ou do elástico | Não muda | A ajuda deixa o exercício mais leve, mas o movimento e os músculos são os mesmos. | Média |
 
 <details><summary>As 6 variações prontas do catálogo</summary>
@@ -1002,7 +988,7 @@ Como ler cada ficha:
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
 | Ângulo do banco | À vista | Declinado · 0° · 15° · 30° · 45° · 60° · 75° · 90° |
-| Altura da polia | À vista | **Baixa** · **Na altura da mão** · Média · Na altura do peito · Na altura do rosto · **Alta** |
+| Altura da polia | À vista | **Baixa** · **Na altura da mão** · Média · Na altura do peito · Na altura do rosto · Alta |
 | Orientação da pegada | Mais características | Pronada · Semipronada · Neutra · Semissupinada · Supinada · Gira durante o movimento |
 | Pegador | Mais características | Alça de nylon · Apoio almofadado · Argola · Barra longa angulada · Barra longa reta · Barra multipegadas · Barra neutra aberta · Barra reta · Barra V · Barra W · Braçadeira · Corda · Corda simples · Manopla giratória · Manopla individual · Par de manoplas · Pegador fixo da máquina · Triângulo |
 | Posição do corpo | Mais características | Ajoelhado · De bruços · Deitado · De lado · Em pé · Meio ajoelhado · Quatro apoios · Sentado · Suspenso |
@@ -1027,7 +1013,6 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Peito médio e inferior** | Ombro anterior · Peito superior |
 | Altura da polia: baixa ou na altura da mão | **Peito superior** | Ombro anterior · Peito médio e inferior |
-| Altura da polia: alta | **Peito médio e inferior** | — |
 
 *Inclinado*
 
@@ -1040,10 +1025,10 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Peito superior 0,5 | Fechar os braços à frente trabalha o peito sem o tríceps. | Média |
-| Inclinado | **Peito superior 1**, principal; Ombro anterior 0,5; Peito médio e inferior 0,5 | Com o banco inclinado, o peito superior passa a ser o principal. | Média |
+| Inclinado | **Peito superior 1**, principal; Ombro anterior 0,5; Peito médio e inferior 0,5 | Com o banco inclinado, o peito superior passa a ser o principal. Os estudos são de supino. | Baixa |
 | Crossover | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Peito superior 0,5 | Fechar os braços à frente trabalha o peito sem o tríceps. A altura da polia muda qual parte. | Média |
-| Crossover · Reto — Altura da polia: alta | **Peito médio e inferior 1**, principal; Ombro anterior sai; Peito superior sai | De cima para baixo, o braço desce contra o cabo: é ação do peito médio e inferior. | Média |
-| Crossover · Reto — Altura da polia: baixa ou na altura da mão | **Peito superior 1**, principal; Ombro anterior 0,5; Peito médio e inferior 0,5 | De baixo para cima, o braço sobe contra o cabo: é ação do peito superior e da frente do ombro. | Média |
+| Crossover · Reto — Altura da polia: alta | Não muda | De cima para baixo, o esforço vai mais para o peito médio e inferior, que já é o principal. Nenhum estudo mostra que o resto deixe de ajudar. | Baixa |
+| Crossover · Reto — Altura da polia: baixa ou na altura da mão | **Peito superior 1**, principal; Ombro anterior 0,5; Peito médio e inferior 0,5 | De baixo para cima, o braço sobe contra o cabo: é ação do peito superior e da frente do ombro. | Baixa |
 
 <details><summary>As 9 variações prontas do catálogo</summary>
 
@@ -1051,7 +1036,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Reto · Dois halteres | **Peito médio e inferior** | Ombro anterior · Peito superior |
 | Reto · Máquina | **Peito médio e inferior** | Ombro anterior · Peito superior |
-| Crossover · Polia alta · Duas polias | **Peito médio e inferior** | — |
+| Crossover · Polia alta · Duas polias | **Peito médio e inferior** | Ombro anterior · Peito superior |
 | Inclinado · Dois halteres | **Peito superior** | Ombro anterior · Peito médio e inferior |
 | Crossover · Polia baixa · Duas polias | **Peito superior** | Ombro anterior · Peito médio e inferior |
 | Crossover · Polia média · Duas polias | **Peito médio e inferior** | Ombro anterior · Peito superior |
@@ -1077,7 +1062,7 @@ Como ler cada ficha:
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
 | Orientação da pegada | À vista | Pronada · Semipronada · Neutra · Semissupinada · Supinada · Gira durante o movimento |
-| Escápulas | À vista | Livres · **Paradas** · Vão e voltam até o fim |
+| Escápulas | À vista | Livres · Paradas · Vão e voltam até o fim |
 | Altura da polia | À vista | Baixa · Na altura da mão · Média · Na altura do peito · Na altura do rosto · Alta |
 | Pegador | Mais características | Alça de nylon · Apoio almofadado · Argola · Barra longa angulada · Barra longa reta · Barra multipegadas · Barra neutra aberta · Barra reta · Barra V · Barra W · Braçadeira · Corda · Corda simples · Manopla giratória · Manopla individual · Par de manoplas · Pegador fixo da máquina · Triângulo |
 | Ângulo do banco | Mais características | Declinado · 0° · 15° · 30° · 45° · 60° · 75° · 90° |
@@ -1089,15 +1074,14 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Ombro posterior** | Romboides · Trapézio médio e inferior |
-| *Em qualquer linha acima:* Escápulas: paradas | — | sai Romboides · sai Trapézio médio e inferior |
 
 **Por quê**
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
-| Todos os tipos | **Ombro posterior 1**, principal; Romboides 0,5; Trapézio médio e inferior 0,5 | Abrir os braços para trás é ação do ombro posterior. Quando as escápulas se juntam, o meio das costas ajuda. | Alta |
+| Todos os tipos | **Ombro posterior 1**, principal; Romboides 0,5; Trapézio médio e inferior 0,5 | Abrir os braços para trás é ação do ombro posterior, com ajuda do meio das costas. | Alta |
+| Escápulas: paradas | Não muda | Com as escápulas paradas, o meio das costas ainda segura a posição e continua como ajuda. | Baixa |
 | Orientação da pegada: pronada ou neutra | Não muda | A mão neutra deu um pouco mais de sinal elétrico no ombro posterior, sem prova de crescimento maior. | Média |
-| Escápulas: paradas | Romboides sai; Trapézio médio e inferior sai | Com as escápulas paradas, só o ombro posterior move o braço. | Média |
 
 <details><summary>As 5 variações prontas do catálogo</summary>
 
@@ -1161,7 +1145,7 @@ Como ler cada ficha:
 | Todos os tipos | **Ombro anterior 1**, principal; Ombro lateral 0,5; Tríceps, lateral e medial 0,5 | Empurrar acima da cabeça trabalha a frente do ombro, com ajuda da lateral e do tríceps. | Alta |
 | Equipamento: Landmine (barra ancorada) | Peito superior 0,5 | A barra ancorada sobe na diagonal, entre um supino inclinado e um desenvolvimento. | Média |
 | Caminho do cotovelo: aberto | Ombro lateral 1 | Com os cotovelos apontando para os lados, o braço sobe pela lateral e ela passa a trabalhar direto. | Baixa |
-| Ângulo do banco: 45° ou 60° | Peito superior 0,5 | Com o banco menos reto, o peito superior também ajuda. | Média |
+| Ângulo do banco: 45° ou 60° | Peito superior 0,5 | Com o banco menos reto, o peito superior também ajuda. | Baixa |
 
 <details><summary>As 12 variações prontas do catálogo</summary>
 
@@ -1529,7 +1513,7 @@ Como ler cada ficha:
 | Altura da polia | À vista | Baixa · Na altura da mão · Média · Na altura do peito · Na altura do rosto · Alta |
 | Posição do corpo | Mais características | Ajoelhado · De bruços · Deitado · De lado · Em pé · Meio ajoelhado · Quatro apoios · Sentado · Suspenso |
 | Apoio do corpo | Mais características | Antebraço apoiado · Banco Scott · Braço apoiado · Costas apoiadas · Joelho apoiado · Mão apoiada · Mão e joelho apoiados · Peito apoiado · Quadril apoiado · Sem apoio |
-| Escápulas | Mais características | Livres · Paradas · **Vão e voltam até o fim** |
+| Escápulas | Mais características | Livres · Paradas · Vão e voltam até o fim |
 | Amplitude | Mais características | Completa · Parado (isometria) · Parcial, músculo alongado · Parcial, músculo encurtado · Parcial, no meio |
 
 **O app pergunta, se não estiver informado:** giro no fim.
@@ -1540,15 +1524,14 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Ombro posterior** | Romboides · Trapézio médio e inferior |
 | *Em qualquer linha acima:* Giro no fim: com rotação externa | + Rotadores externos do ombro | — |
-| *Em qualquer linha acima:* Escápulas: vão e voltam até o fim | + Romboides · + Trapézio médio e inferior | — |
 
 **Por quê**
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Ombro posterior 1**, principal; Romboides 0,5; Trapézio médio e inferior 0,5 | Puxar ao rosto com os cotovelos altos trabalha o ombro posterior e o meio das costas. | Média |
+| Escápulas: vão e voltam até o fim | Não muda | Juntar as escápulas até o fim não muda a conta: num estudo com remada sentada, isso não aumentou o trabalho do meio das costas. | Baixa |
 | Giro no fim: com rotação externa | Rotadores externos do ombro 1 | Girar as mãos para trás no fim é ação dos rotadores externos. | Média |
-| Escápulas: vão e voltam até o fim | Romboides 1; Trapézio médio e inferior 1 | Juntar as escápulas até o fim faz o meio das costas trabalhar direto. | Média |
 
 <details><summary>As 1 variações prontas do catálogo</summary>
 
@@ -1572,9 +1555,8 @@ Como ler cada ficha:
 | Declinada | Peso corporal | Bilateral |
 | Diamante | Peso corporal | Bilateral |
 
-- **Variação e Onde se combinam.** Tradicional e Diamante são o jeito de fazer; os outros tipos da tabela são o lugar. Qualquer jeito vale em qualquer lugar, como Flexão diamante declinada.
-- Fora do lugar comum, o jeito é a característica dele (Diamante, abertura da pegada fechada): na participação, valem as linhas dessa característica no tipo do lugar.
-
+**Variação e Onde se combinam.** Tradicional, Diamante são o jeito de fazer; os outros tipos da tabela são o lugar. Qualquer jeito vale em qualquer lugar, como Flexão diamante declinada.
+Fora do lugar comum, o jeito é a característica dele (Diamante, abertura da pegada fechada): na participação, valem as linhas dessa característica no tipo do lugar.
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
 | Abertura da pegada | À vista | **Fechada** · Média · Aberta |
@@ -1593,19 +1575,11 @@ Como ler cada ficha:
 | Nada informado | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | *Em qualquer linha acima:* Escápulas: vão e voltam até o fim | + Serrátil anterior | — |
 
-*Joelhos apoiados*
+*Joelhos apoiados · Inclinada*
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
-| *Em qualquer linha acima:* Abertura da pegada: fechada | + Tríceps, lateral e medial | — |
-| *Em qualquer linha acima:* Escápulas: vão e voltam até o fim | + Serrátil anterior | — |
-
-*Inclinada*
-
-| Com | Conta 1 (principal em negrito) | Conta 0,5 |
-| --- | --- | --- |
-| Nada informado | **Peito médio e inferior** | Ombro anterior · Tríceps, lateral e medial |
 | *Em qualquer linha acima:* Abertura da pegada: fechada | + Tríceps, lateral e medial | — |
 | *Em qualquer linha acima:* Escápulas: vão e voltam até o fim | + Serrátil anterior | — |
 
@@ -1629,7 +1603,7 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Peito superior 0,5; Tríceps, lateral e medial 0,5 | É um supino com o peso do corpo. | Média |
-| Inclinada | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Tríceps, lateral e medial 0,5 | Com as mãos mais altas que os pés, o esforço vai para o peito médio e inferior e fica mais leve. | Média |
+| Inclinada | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Peito superior 0,5; Tríceps, lateral e medial 0,5 | Com as mãos mais altas que os pés, a flexão fica mais leve. O peito médio e inferior continua o principal. | Média |
 | Declinada | **Peito superior 1**, principal; Ombro anterior 0,5; Peito médio e inferior 0,5; Tríceps, lateral e medial 0,5 | Com os pés mais altos que as mãos, o ângulo é o de um supino inclinado. | Média |
 | Diamante | **Peito médio e inferior 1**, principal; Tríceps, lateral e medial 1; Ombro anterior 0,5; Peito superior 0,5 | Com as mãos juntas, o tríceps trabalha direto e o peito continua. | Média |
 | Abertura da pegada: fechada | Tríceps, lateral e medial 1 | Com as mãos próximas, o cotovelo dobra mais e o tríceps passa a trabalhar direto. | Média |
@@ -1641,7 +1615,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Tradicional · Peso corporal | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Joelhos apoiados · Peso corporal | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
-| Inclinada · Peso corporal | **Peito médio e inferior** | Ombro anterior · Tríceps, lateral e medial |
+| Inclinada · Peso corporal | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Declinada · Peso corporal | **Peito superior** | Ombro anterior · Peito médio e inferior · Tríceps, lateral e medial |
 | Diamante · Peso corporal | **Peito médio e inferior** · Tríceps, lateral e medial | Ombro anterior · Peito superior |
 | Tradicional · Anilha ou peso extra | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
@@ -1775,7 +1749,7 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Glúteo máximo 1**, principal; Posteriores biarticulares 0,5 | Levar a coxa para trás é ação do glúteo; os posteriores ajudam quando o joelho fica esticado. | Média |
-| Joelhos: dobrados, perto de 90° | Posteriores biarticulares sai | Com o joelho dobrado, os posteriores ficam encurtados e deixam de contar. | Média |
+| Joelhos: dobrados, perto de 90° | Posteriores biarticulares sai | Com o joelho dobrado, os posteriores ficam encurtados. Na elevação pélvica, que é parecida, eles quase não cresceram. | Média |
 
 <details><summary>As 5 variações prontas do catálogo</summary>
 
@@ -1804,7 +1778,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Posição dos pés | À vista | Altos · Centralizados · Baixos |
 | Abertura dos pés | À vista | Próximos · Largura do quadril · Largura dos ombros · Afastados |
-| Profundidade | À vista | **Acima da paralela** · Até a paralela · **Abaixo da paralela** |
+| Profundidade | À vista | **Acima da paralela** · Até a paralela · Abaixo da paralela |
 | Pontas dos pés | Mais características | Para a frente · Para dentro · Para fora |
 | Encosto | Mais características | Reto, perto de 90° · Intermediário · Reclinado |
 | Amplitude | Mais características | Completa · Parado (isometria) · Parcial, músculo alongado · Parcial, músculo encurtado · Parcial, no meio |
@@ -1815,34 +1789,33 @@ Como ler cada ficha:
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
-| Nada informado | **Vastos** | Adutor magno · Glúteo máximo |
-| *Em qualquer linha acima:* Profundidade: acima da paralela | — | sai Adutor magno |
-| *Em qualquer linha acima:* Profundidade: abaixo da paralela | + Glúteo máximo | — |
+| Nada informado | **Vastos** · Adutor magno · Glúteo máximo | — |
+| *Em qualquer linha acima:* Profundidade: acima da paralela | — | + Adutor magno · + Glúteo máximo |
 
 **Por quê**
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
-| Todos os tipos | **Vastos 1**, principal; Adutor magno 0,5; Glúteo máximo 0,5 | Vastos direto; glúteo e adutor magno também crescem. O reto femoral quase não cresce no leg press. | Alta |
+| Todos os tipos | **Vastos 1**, principal; Adutor magno 1; Glúteo máximo 1 | Vastos, glúteo e adutor magno trabalham direto: os três cresceram no estudo de treino. O reto femoral quase não cresceu. | Média |
+| Profundidade: abaixo da paralela | Não muda | Descer mais não muda a conta: glúteo e adutor magno já contam uma série inteira. | Baixa |
 | Posição dos pés: altos, centralizados ou baixos | Não muda | Pés altos dobram mais o quadril e pés baixos, mais o joelho. Os estudos divergem sobre o efeito, por isso a participação é a mesma. | Média |
 | Abertura dos pés: próximos, largura do quadril, largura dos ombros ou afastados | Não muda | A distância entre os pés não mostrou um efeito claro nos estudos: a participação é a mesma. | Média |
 | Pontas dos pés: para a frente, para dentro ou para fora | Não muda | Virar as pontas dos pés não isola uma parte da coxa. | Média |
 | Encosto: reto, perto de 90°, intermediário ou reclinado | Não muda | O encosto mudou o sinal elétrico do vasto lateral e do posterior, mas não o do glúteo, e isso não mede crescimento. | Média |
-| Profundidade: abaixo da paralela | Glúteo máximo 1 | Descendo até o quadril dobrar bem, o glúteo passa a trabalhar direto. | Média |
-| Profundidade: acima da paralela | Adutor magno sai | Descendo pouco, o quadril quase não dobra e o adutor magno deixa de contar. | Baixa |
+| Profundidade: acima da paralela | Adutor magno 0,5; Glúteo máximo 0,5 | Descendo pouco, o quadril quase não dobra: glúteo e adutor magno passam a ajudar. | Baixa |
 
 <details><summary>As 8 variações prontas do catálogo</summary>
 
 | Variação | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
-| 45° · Pés centralizados · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| 45° · Pés centralizados · Máquina · Unilateral | **Vastos** | Adutor magno · Glúteo máximo |
-| 45° · Pés afastados · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| 45° · Pés próximos · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| 45° · Pés altos · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| 45° · Pés baixos · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| Horizontal · Máquina | **Vastos** | Adutor magno · Glúteo máximo |
-| Horizontal · Máquina · Unilateral | **Vastos** | Adutor magno · Glúteo máximo |
+| 45° · Pés centralizados · Máquina | **Vastos** · Adutor magno · Glúteo máximo | — |
+| 45° · Pés centralizados · Máquina · Unilateral | **Vastos** · Adutor magno · Glúteo máximo | — |
+| 45° · Pés afastados · Máquina | **Vastos** · Adutor magno · Glúteo máximo | — |
+| 45° · Pés próximos · Máquina | **Vastos** · Adutor magno · Glúteo máximo | — |
+| 45° · Pés altos · Máquina | **Vastos** · Adutor magno · Glúteo máximo | — |
+| 45° · Pés baixos · Máquina | **Vastos** · Adutor magno · Glúteo máximo | — |
+| Horizontal · Máquina | **Vastos** · Adutor magno · Glúteo máximo | — |
+| Horizontal · Máquina · Unilateral | **Vastos** · Adutor magno · Glúteo máximo | — |
 
 </details>
 
@@ -2032,7 +2005,6 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Gastrocnêmio** · Sóleo | — |
-| Joelhos: pouco dobrados | **Sóleo** | Gastrocnêmio |
 | Joelhos: dobrados, perto de 90° | **Sóleo** | — |
 
 *Sentada*
@@ -2046,11 +2018,11 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Gastrocnêmio 1**, principal; Sóleo 1 | Com o joelho quase esticado, gastrocnêmio e sóleo trabalham direto, em pé ou no leg press. | Alta |
-| Sentada | **Sóleo 1**, principal | Com o joelho dobrado, o gastrocnêmio fica frouxo e quase não cresceu no estudo: conta só o sóleo. | Alta |
+| Sentada | **Sóleo 1**, principal | Com o joelho dobrado, o gastrocnêmio fica frouxo e quase não cresceu no estudo: conta só o sóleo. | Média |
 | Pontas dos pés: para a frente, para dentro ou para fora | Não muda | Virar as pontas dos pés não tem prova suficiente de que separe um lado do outro. | Baixa |
 | Joelhos: quase estendidos | **Gastrocnêmio 1**, principal; Sóleo 1 | Com o joelho quase esticado, gastrocnêmio e sóleo trabalham direto. | Alta |
-| Joelhos: pouco dobrados | **Sóleo 1**, principal; Gastrocnêmio 0,5 | Com o joelho um pouco dobrado, o gastrocnêmio trabalha menos. | Baixa |
-| Joelhos: dobrados, perto de 90° | **Sóleo 1**, principal; Gastrocnêmio sai | Com o joelho dobrado, o gastrocnêmio fica frouxo e quase não cresceu no estudo: conta só o sóleo. | Alta |
+| Joelhos: pouco dobrados | **Gastrocnêmio 1**, principal; Sóleo 1 | Com o joelho só um pouco dobrado, conta como quase estendido. Nenhum estudo mediu esse ângulo. | Baixa |
+| Joelhos: dobrados, perto de 90° | **Sóleo 1**, principal; Gastrocnêmio sai | Com o joelho dobrado, o gastrocnêmio fica frouxo e quase não cresceu no estudo: conta só o sóleo. | Média |
 
 <details><summary>As 15 variações prontas do catálogo</summary>
 
@@ -2170,7 +2142,7 @@ Como ler cada ficha:
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
-| Todos os tipos | **Peito médio e inferior 1**, principal; Dorsais 0,5; Tríceps, cabeça longa 0,5 | Deitado com peso livre, o peito trabalha mais que o dorsal. | Média |
+| Todos os tipos | **Peito médio e inferior 1**, principal; Dorsais 0,5; Tríceps, cabeça longa 0,5 | Deitado com peso livre, o peito trabalha mais que o dorsal. | Baixa |
 | Braços estendidos | **Dorsais 1**, principal; Tríceps, cabeça longa 0,5 | Descer o braço quase reto contra o cabo é ação do dorsal, sem os flexores do cotovelo. | Média |
 | Tradicional — Equipamento: Duas polias, Elástico, Máquina ou Polia | **Dorsais 1**, principal; Peito médio e inferior 0,5 | Na máquina ou na polia, a resistência continua até o braço chegar ao tronco, onde o dorsal trabalha mais. | Média |
 
@@ -2295,7 +2267,7 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Dorsais** | Bíceps · Braquial · Braquiorradial · Romboides |
-| *Em qualquer linha acima:* Inclinação do tronco: inclinado | — | + Ombro posterior · + Trapézio médio e inferior |
+| *Em qualquer linha acima:* Inclinação do tronco: inclinado | — | + Ombro posterior |
 
 **Por quê**
 
@@ -2304,7 +2276,7 @@ Como ler cada ficha:
 | Todos os tipos | **Dorsais 1**, principal; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Romboides 0,5 | Puxar de cima para baixo é trabalho do dorsal. Os músculos que dobram o cotovelo e os romboides ajudam. | Alta |
 | Abertura da pegada: fechada, média ou aberta | Não muda | Pegada aberta ou fechada quase não muda o trabalho do dorsal: a participação é a mesma. | Alta |
 | Orientação da pegada: pronada, semipronada, neutra, semissupinada ou supinada | Não muda | Os estudos sobre a orientação da mão divergem e as diferenças são pequenas: a participação é a mesma. | Média |
-| Inclinação do tronco: inclinado | Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Com o tronco inclinado para trás, a puxada se aproxima de uma remada e o meio das costas ajuda mais. | Média |
+| Inclinação do tronco: inclinado | Ombro posterior 0,5 | Com o tronco inclinado para trás, o ombro posterior ajuda mais. No estudo, foi o único músculo que mudou. | Baixa |
 
 <details><summary>As 9 variações prontas do catálogo</summary>
 
@@ -2461,18 +2433,18 @@ Como ler cada ficha:
 | --- | --- | --- | --- |
 | Todos os tipos | **Romboides 1**, principal; Dorsais 1; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Sem saber o caminho do cotovelo, a remada conta para dorsal e romboides por igual. | Média |
 | Alta (costas) · Baixa · Serrote | **Dorsais 1**, principal; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Nesta remada, o cotovelo costuma passar perto do corpo, o que favorece o dorsal. | Média |
-| Cavalinho com apoio | **Romboides 1**, principal; Trapézio médio e inferior 1; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Dorsais 0,5; Ombro posterior 0,5 | Com o peito apoiado e os pegadores afastados, o meio das costas trabalha mais. | Média |
+| Cavalinho com apoio | **Romboides 1**, principal; Trapézio médio e inferior 1; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Dorsais 0,5; Ombro posterior 0,5 | Com o peito apoiado e os pegadores afastados, o meio das costas trabalha mais. | Baixa |
 | Cavalinho · Curvada · Pendlay | **Romboides 1**, principal; Dorsais 1; Bíceps 0,5; Braquial 0,5; Braquiorradial 0,5; Lombar 0,5; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Sem apoio, a lombar segura o tronco enquanto dorsal e romboides puxam. | Média |
 | Orientação da pegada: semissupinada ou supinada | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com a palma para cima, o cotovelo tende a passar perto do corpo. Informe o caminho para confirmar. | Baixa |
-| Pegada fechada e neutra, ou triângulo | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com pegada fechada e neutra, como no triângulo, o cotovelo passa rente ao corpo: o dorsal é o principal. | Baixa |
+| Abertura da pegada: fechada **ou** Pegador: triângulo + Orientação da pegada: neutra **ou** Pegador: triângulo | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com pegada fechada e neutra, como no triângulo, o cotovelo passa rente ao corpo: o dorsal é o principal. | Baixa |
 | Abertura da pegada: aberta | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Com as mãos afastadas, o cotovelo costuma abrir. Informe o caminho para confirmar. | Baixa |
 | Direção da puxada: ao quadril | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Puxar ao quadril leva o braço para trás junto ao corpo: é ação do dorsal. | Média |
 | Direção da puxada: ao abdômen | **Romboides 1**, principal; Dorsais 1; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Puxar ao abdômen divide o trabalho entre dorsal e romboides. | Baixa |
-| Direção da puxada: ao peito ou ao rosto | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Puxar ao peito ou ao rosto abre o cotovelo e leva o trabalho ao meio das costas. | Média |
-| Pegada fechada e neutra, ou triângulo + Direção da puxada: ao abdômen | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com pegada fechada e neutra, puxar ao abdômen mantém o cotovelo rente ao corpo: o dorsal é o principal. | Baixa |
+| Direção da puxada: ao peito ou ao rosto | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Puxar ao peito ou ao rosto abre o cotovelo e leva o trabalho ao meio das costas. | Baixa |
+| Abertura da pegada: fechada **ou** Pegador: triângulo + Orientação da pegada: neutra **ou** Pegador: triângulo + Direção da puxada: ao abdômen | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Com pegada fechada e neutra, puxar ao abdômen mantém o cotovelo rente ao corpo: o dorsal é o principal. | Baixa |
 | Caminho do cotovelo: rente ao corpo | **Dorsais 1**, principal; Ombro posterior 0,5; Romboides 0,5; Trapézio médio e inferior 0,5 | Cotovelo rente ao corpo: o dorsal é o principal, seja qual for a posição da mão. | Média |
 | Caminho do cotovelo: intermediário | **Romboides 1**, principal; Dorsais 1; Ombro posterior 0,5; Trapézio médio e inferior 0,5 | Cotovelo a meio caminho: dorsal e romboides trabalham por igual. | Baixa |
-| Caminho do cotovelo: aberto | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Cotovelo aberto: romboides e trapézio médio trabalham direto e o dorsal só ajuda. | Média |
+| Caminho do cotovelo: aberto | **Romboides 1**, principal; Trapézio médio e inferior 1; Dorsais 0,5; Ombro posterior 0,5 | Cotovelo aberto: romboides e trapézio médio trabalham direto, e o dorsal só ajuda. Nenhum estudo mediu os romboides sozinhos. | Baixa |
 | Apoio do corpo: sem apoio + Inclinação do tronco: inclinado ou horizontal | Lombar 0,5 | Inclinado e sem apoio, a lombar segura o tronco. | Média |
 | Caminho do cotovelo: intermediário + Direção da puxada: ao quadril | **Dorsais 1**, principal; Romboides 1 | Terminando no quadril, o dorsal passa a ser o principal. | Baixa |
 | Caminho do cotovelo: aberto + Direção da puxada: ao rosto | **Ombro posterior 1**, principal | Aberta e ao rosto, a remada move o braço para o lado e para trás: o ombro posterior é o principal. | Baixa |
@@ -2569,9 +2541,8 @@ Como ler cada ficha:
 | Bayesian | Polia | Unilateral |
 | Polia alta | Duas polias | Bilateral |
 
-- **Variação e Onde se combinam.** Direta, Martelo e Inversa são o jeito de fazer; os outros tipos da tabela são o lugar. Qualquer jeito vale em qualquer lugar, como Rosca inversa na polia alta.
-- Fora do lugar comum, o jeito é a característica dele (Martelo, orientação da pegada neutra; Inversa, orientação da pegada pronada): na participação, valem as linhas dessa característica no tipo do lugar.
-
+**Variação e Onde se combinam.** Direta, Martelo, Inversa são o jeito de fazer; os outros tipos da tabela são o lugar. Qualquer jeito vale em qualquer lugar, como Rosca inversa na polia alta.
+Fora do lugar comum, o jeito é a característica dele (Martelo, orientação da pegada neutra; Inversa, orientação da pegada pronada): na participação, valem as linhas dessa característica no tipo do lugar.
 | Característica | Onde aparece | Opções (em negrito, as que mudam a participação) |
 | --- | --- | --- |
 | Abertura da pegada | À vista | Fechada · Média · Aberta |
@@ -2596,13 +2567,13 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Bíceps** · Braquial | Braquiorradial |
-| Orientação da pegada: semipronada | **Braquial** | Bíceps · Braquiorradial |
+| Orientação da pegada: semipronada | **Braquial** · Braquiorradial | Bíceps |
 
 *Martelo*
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
-| Nada informado | **Braquial** | Bíceps · Braquiorradial |
+| Nada informado | **Braquial** · Braquiorradial | Bíceps |
 
 *Inclinada · Scott · Concentrada · Spider · Bayesian · Polia alta*
 
@@ -2610,7 +2581,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Nada informado | **Bíceps** · Braquial | Braquiorradial |
 | Orientação da pegada: pronada | **Braquiorradial** · Braquial | Bíceps |
-| Orientação da pegada: semipronada ou neutra | **Braquial** | Bíceps · Braquiorradial |
+| Orientação da pegada: semipronada ou neutra | **Braquial** · Braquiorradial | Bíceps |
 
 *Inversa*
 
@@ -2623,12 +2594,12 @@ Como ler cada ficha:
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Bíceps 1**, principal; Braquial 1; Braquiorradial 0,5 | Dobrar o cotovelo com a palma para cima trabalha o bíceps e, por baixo dele, o braquial. | Alta |
-| Bayesian · Concentrada · Inclinada · Polia alta · Scott · Spider | **Bíceps 1**, principal; Braquial 1; Braquiorradial 0,5 | O apoio ou a posição do braço não isola uma cabeça do bíceps. O que muda a participação é a orientação da mão. | Alta |
-| Martelo | **Braquial 1**, principal; Bíceps 0,5; Braquiorradial 0,5 | Com a mão neutra, o braquial é o principal; bíceps e braquiorradial ajudam. | Média |
-| Inversa | **Braquiorradial 1**, principal; Braquial 1; Bíceps 0,5 | Com a palma para baixo, o bíceps perde força e o braquiorradial assume, junto do braquial. | Média |
-| Posição do braço: aberto para o lado, acima da cabeça, à frente do tronco, ao lado do tronco ou atrás do tronco | Não muda | Braço à frente ou atrás do corpo não isola uma cabeça do bíceps: no estudo, as duas roscas cresceram igual. | Média |
-| Orientação da pegada: semipronada ou neutra | **Braquial 1**, principal; Bíceps 0,5; Braquiorradial 0,5 | Com a mão neutra, o braquial é o principal; bíceps e braquiorradial ajudam. | Média |
-| Orientação da pegada: pronada | **Braquiorradial 1**, principal; Braquial 1; Bíceps 0,5 | Com a palma para baixo, o bíceps perde força e o braquiorradial assume, junto do braquial. | Média |
+| Bayesian · Concentrada · Inclinada · Polia alta · Scott · Spider | **Bíceps 1**, principal; Braquial 1; Braquiorradial 0,5 | O apoio ou a posição do braço muda pouco, e os estudos divergem. O que muda a participação é a orientação da mão. | Média |
+| Martelo | **Braquial 1**, principal; Braquiorradial 1; Bíceps 0,5 | Com a mão neutra, braquial e braquiorradial trabalham direto, e o bíceps ajuda. Nenhum estudo de treino comparou as pegadas. | Baixa |
+| Inversa | **Braquiorradial 1**, principal; Braquial 1; Bíceps 0,5 | Com a palma para baixo, o bíceps perde força, e braquiorradial e braquial assumem. Os estudos de ativação divergem. | Baixa |
+| Posição do braço: aberto para o lado, acima da cabeça, à frente do tronco, ao lado do tronco ou atrás do tronco | Não muda | Braço à frente ou atrás do corpo muda pouco: um estudo viu diferenças pequenas entre os músculos, e outros não viram. | Média |
+| Orientação da pegada: semipronada ou neutra | **Braquial 1**, principal; Braquiorradial 1; Bíceps 0,5 | Com a mão neutra, braquial e braquiorradial trabalham direto, e o bíceps ajuda. Nenhum estudo de treino comparou as pegadas. | Baixa |
+| Orientação da pegada: pronada | **Braquiorradial 1**, principal; Braquial 1; Bíceps 0,5 | Com a palma para baixo, o bíceps perde força, e braquiorradial e braquial assumem. Os estudos de ativação divergem. | Baixa |
 
 <details><summary>As 27 variações prontas do catálogo</summary>
 
@@ -2636,7 +2607,7 @@ Como ler cada ficha:
 | --- | --- | --- |
 | Direta · Barra | **Bíceps** · Braquial | Braquiorradial |
 | Direta · Dois halteres · Alternada | **Bíceps** · Braquial | Braquiorradial |
-| Martelo · Dois halteres | **Braquial** | Bíceps · Braquiorradial |
+| Martelo · Dois halteres | **Braquial** · Braquiorradial | Bíceps |
 | Concentrada · Um halter · Unilateral | **Bíceps** · Braquial | Braquiorradial |
 | Direta · Barra W | **Bíceps** · Braquial | Braquiorradial |
 | Direta · Dois halteres | **Bíceps** · Braquial | Braquiorradial |
@@ -2647,8 +2618,8 @@ Como ler cada ficha:
 | Bayesian · Polia · Unilateral | **Bíceps** · Braquial | Braquiorradial |
 | Inclinada · Dois halteres | **Bíceps** · Braquial | Braquiorradial |
 | Inclinada · Dois halteres · Alternada | **Bíceps** · Braquial | Braquiorradial |
-| Martelo · Dois halteres · Alternada | **Braquial** | Bíceps · Braquiorradial |
-| Martelo · Corda · Polia | **Braquial** | Bíceps · Braquiorradial |
+| Martelo · Dois halteres · Alternada | **Braquial** · Braquiorradial | Bíceps |
+| Martelo · Corda · Polia | **Braquial** · Braquiorradial | Bíceps |
 | Scott · Supinada · Barra W | **Bíceps** · Braquial | Braquiorradial |
 | Scott · Supinada · Um halter · Unilateral | **Bíceps** · Braquial | Braquiorradial |
 | Scott · Supinada · Máquina | **Bíceps** · Braquial | Braquiorradial |
@@ -2656,11 +2627,11 @@ Como ler cada ficha:
 | Inversa · Barra | **Braquiorradial** · Braquial | Bíceps |
 | Inversa · Polia | **Braquiorradial** · Braquial | Bíceps |
 | Direta · Máquina | **Bíceps** · Braquial | Braquiorradial |
-| Scott · Neutra · Um halter · Unilateral | **Braquial** | Bíceps · Braquiorradial |
+| Scott · Neutra · Um halter · Unilateral | **Braquial** · Braquiorradial | Bíceps |
 | Scott · Supinada · Barra | **Bíceps** · Braquial | Braquiorradial |
 | Inversa · Barra W | **Braquiorradial** · Braquial | Bíceps |
-| Inclinada · Neutra · Dois halteres | **Braquial** | Bíceps · Braquiorradial |
-| Scott · Neutra · Dois halteres | **Braquial** | Bíceps · Braquiorradial |
+| Inclinada · Neutra · Dois halteres | **Braquial** · Braquiorradial | Bíceps |
+| Scott · Neutra · Dois halteres | **Braquial** · Braquiorradial | Bíceps |
 
 </details>
 
@@ -2793,7 +2764,7 @@ Como ler cada ficha:
 
 **Como a participação fica**
 
-*Reto*
+*Reto · Declinado*
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
@@ -2805,16 +2776,9 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Peito superior** | Ombro anterior · Peito médio e inferior · Tríceps, lateral e medial |
-| Ângulo do banco: 60° | **Ombro anterior** · Peito superior | Tríceps, lateral e medial |
+| Ângulo do banco: 60° | **Ombro anterior** · Peito superior | Peito médio e inferior · Tríceps, lateral e medial |
 | Ângulo do banco: 75° ou 90° | **Ombro anterior** | Peito superior · Tríceps, lateral e medial |
 | *Em qualquer linha acima:* Abertura da pegada: fechada | + Tríceps, lateral e medial | — |
-
-*Declinado*
-
-| Com | Conta 1 (principal em negrito) | Conta 0,5 |
-| --- | --- | --- |
-| Nada informado | **Peito médio e inferior** | Ombro anterior · Tríceps, lateral e medial |
-| Abertura da pegada: fechada | **Tríceps, lateral e medial** · Peito médio e inferior | Ombro anterior |
 
 *Vertical*
 
@@ -2828,7 +2792,7 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
-| Ângulo do banco: 60° | **Ombro anterior** · Peito superior | Tríceps, lateral e medial |
+| Ângulo do banco: 60° | **Ombro anterior** · Peito superior | Peito médio e inferior · Tríceps, lateral e medial |
 | Ângulo do banco: 75° ou 90° | **Ombro anterior** | Peito superior · Tríceps, lateral e medial |
 | *Em qualquer linha acima:* Abertura da pegada: fechada | + Tríceps, lateral e medial | — |
 
@@ -2838,14 +2802,14 @@ Como ler cada ficha:
 | --- | --- | --- | --- |
 | Todos os tipos | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Peito superior 0,5; Tríceps, lateral e medial 0,5 | Empurrar à frente trabalha o peito inteiro, com ajuda do tríceps e da frente do ombro. | Alta |
 | Inclinado | **Peito superior 1**, principal; Ombro anterior 0,5; Peito médio e inferior 0,5; Tríceps, lateral e medial 0,5 | Com o banco inclinado, o peito superior passa a ser o principal. | Média |
-| Declinado | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Tríceps, lateral e medial 0,5 | No banco declinado, o esforço fica no peito médio e inferior. | Média |
+| Declinado | **Peito médio e inferior 1**, principal; Ombro anterior 0,5; Peito superior 0,5; Tríceps, lateral e medial 0,5 | No banco declinado, o peito médio e inferior é o principal. O peito superior continua ajudando, como no banco reto. | Média |
 | Inclinado — Ângulo do banco: 45° | Não muda | A 45°, a frente do ombro trabalha mais que a 30°, mas falta estudo que justifique contar uma série inteira. | Média |
 | Inclinado — Ângulo do banco: 15° ou 30° | Não muda | Entre 15° e 30°, o peito superior trabalha bem sem que o ombro assuma. | Média |
 | Orientação da pegada: pronada, semipronada ou neutra | Não muda | A orientação da mão muda o conforto do ombro; não há estudo que justifique outra participação. | Baixa |
 | Abertura da pegada: fechada | Tríceps, lateral e medial 1 | Com as mãos próximas, o cotovelo dobra mais e o tríceps passa a trabalhar direto. | Média |
 | Declinado · Reto — Abertura da pegada: fechada | **Tríceps, lateral e medial 1**, principal | É a versão que se usa para tríceps, por isso ele é o principal; o peito continua direto. | Média |
-| Ângulo do banco: 60° | **Ombro anterior 1**, principal; Peito superior 1; Peito médio e inferior sai | A 60°, a frente do ombro assume o lugar principal, junto do peito superior. | Média |
-| Ângulo do banco: 75° ou 90° | **Ombro anterior 1**, principal; Peito superior 0,5; Peito médio e inferior sai | Com o banco quase reto, o supino vira um desenvolvimento: ombro direto e peito superior indireto. | Média |
+| Ângulo do banco: 60° | **Ombro anterior 1**, principal; Peito superior 1; Peito médio e inferior 0,5 | A 60°, a frente do ombro assume o lugar principal, junto do peito superior. O resto do peito ajuda. | Média |
+| Ângulo do banco: 75° ou 90° | **Ombro anterior 1**, principal; Peito superior 0,5; Peito médio e inferior sai | Com o banco quase reto, o supino vira um desenvolvimento: ombro direto e peito superior indireto. | Baixa |
 
 <details><summary>As 18 variações prontas do catálogo</summary>
 
@@ -2855,13 +2819,13 @@ Como ler cada ficha:
 | Reto · Pronada · Dois halteres | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Inclinado · Pronada · Barra | **Peito superior** | Ombro anterior · Peito médio e inferior · Tríceps, lateral e medial |
 | Inclinado · Pronada · Dois halteres | **Peito superior** | Ombro anterior · Peito médio e inferior · Tríceps, lateral e medial |
-| Declinado · Barra | **Peito médio e inferior** | Ombro anterior · Tríceps, lateral e medial |
-| Declinado · Dois halteres | **Peito médio e inferior** | Ombro anterior · Tríceps, lateral e medial |
+| Declinado · Barra | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
+| Declinado · Dois halteres | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Vertical · Pronada · Máquina | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Vertical · Pronada · Máquina · Unilateral | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Convergente · Máquina | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Inclinado · Pronada · Máquina | **Peito superior** | Ombro anterior · Peito médio e inferior · Tríceps, lateral e medial |
-| Declinado · Máquina | **Peito médio e inferior** | Ombro anterior · Tríceps, lateral e medial |
+| Declinado · Máquina | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Reto · Pronada · Smith | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
 | Inclinado · Pronada · Smith | **Peito superior** | Ombro anterior · Peito médio e inferior · Tríceps, lateral e medial |
 | Reto · Neutra · Dois halteres | **Peito médio e inferior** | Ombro anterior · Peito superior · Tríceps, lateral e medial |
@@ -2956,7 +2920,6 @@ Como ler cada ficha:
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
 | Nada informado | **Tríceps, lateral e medial** · Tríceps, cabeça longa | — |
-| Posição do braço: atrás do tronco | **Tríceps, lateral e medial** | Tríceps, cabeça longa |
 | Posição do braço: acima da cabeça | **Tríceps, cabeça longa** · Tríceps, lateral e medial | — |
 
 *Francês · Testa*
@@ -2969,18 +2932,18 @@ Como ler cada ficha:
 
 | Com | Conta 1 (principal em negrito) | Conta 0,5 |
 | --- | --- | --- |
-| Nada informado | **Tríceps, lateral e medial** | Tríceps, cabeça longa |
+| Nada informado | **Tríceps, lateral e medial** · Tríceps, cabeça longa | — |
 
 **Por quê**
 
 | Quando | Efeito | Motivo | Confiança |
 | --- | --- | --- | --- |
 | Todos os tipos | **Tríceps, lateral e medial 1**, principal; Tríceps, cabeça longa 1 | Esticar o cotovelo trabalha o tríceps inteiro. | Alta |
-| Francês · Testa | **Tríceps, cabeça longa 1**, principal; Tríceps, lateral e medial 1 | Com o braço elevado, a cabeça longa trabalha alongada, onde ela mais cresceu no estudo. | Alta |
-| Coice | **Tríceps, lateral e medial 1**, principal; Tríceps, cabeça longa 0,5 | Com o braço atrás do corpo, a cabeça longa trabalha encurtada e ajuda menos. | Média |
+| Francês · Testa | **Tríceps, cabeça longa 1**, principal; Tríceps, lateral e medial 1 | Com o braço elevado, a cabeça longa trabalha alongada: acima da cabeça, foi onde ela mais cresceu no estudo. | Média |
+| Coice | **Tríceps, lateral e medial 1**, principal; Tríceps, cabeça longa 1 | Com o braço atrás do corpo, a cabeça longa trabalha encurtada, mas continua esticando o cotovelo. Nenhum estudo de treino mediu essa posição. | Baixa |
 | Orientação da pegada: pronada, semipronada, neutra, semissupinada ou supinada | Não muda | Virar a mão não isola uma cabeça do tríceps, porque ele não gira o antebraço. | Média |
-| Posição do braço: acima da cabeça | **Tríceps, cabeça longa 1**, principal; Tríceps, lateral e medial 1 | Com o braço acima da cabeça, a cabeça longa trabalha alongada, onde ela mais cresceu no estudo. | Alta |
-| Posição do braço: atrás do tronco | **Tríceps, lateral e medial 1**, principal; Tríceps, cabeça longa 0,5 | Com o braço atrás do corpo, a cabeça longa trabalha encurtada e ajuda menos. | Média |
+| Posição do braço: acima da cabeça | **Tríceps, cabeça longa 1**, principal; Tríceps, lateral e medial 1 | Com o braço acima da cabeça, a cabeça longa trabalha alongada, onde ela mais cresceu no estudo. | Média |
+| Posição do braço: atrás do tronco | **Tríceps, lateral e medial 1**, principal; Tríceps, cabeça longa 1 | Com o braço atrás do corpo, a cabeça longa trabalha encurtada, mas continua esticando o cotovelo. Nenhum estudo de treino mediu essa posição. | Baixa |
 | Posição do braço: ao lado do tronco | **Tríceps, lateral e medial 1**, principal; Tríceps, cabeça longa 1 | Com o braço ao lado do corpo, o tríceps inteiro trabalha; a cabeça longa cresce menos que com o braço elevado. | Média |
 
 <details><summary>As 18 variações prontas do catálogo</summary>
@@ -3002,8 +2965,8 @@ Como ler cada ficha:
 | Testa · Barra W | **Tríceps, cabeça longa** · Tríceps, lateral e medial | — |
 | Testa · Dois halteres | **Tríceps, cabeça longa** · Tríceps, lateral e medial | — |
 | Testa · Polia | **Tríceps, cabeça longa** · Tríceps, lateral e medial | — |
-| Coice · Um halter · Unilateral | **Tríceps, lateral e medial** | Tríceps, cabeça longa |
-| Coice · Polia · Unilateral | **Tríceps, lateral e medial** | Tríceps, cabeça longa |
+| Coice · Um halter · Unilateral | **Tríceps, lateral e medial** · Tríceps, cabeça longa | — |
+| Coice · Polia · Unilateral | **Tríceps, lateral e medial** · Tríceps, cabeça longa | — |
 | Máquina · Máquina | **Tríceps, lateral e medial** · Tríceps, cabeça longa | — |
 
 </details>
