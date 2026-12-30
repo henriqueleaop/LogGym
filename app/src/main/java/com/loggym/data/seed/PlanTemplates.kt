@@ -9,7 +9,8 @@ import java.time.Duration
 /**
  * Planos pré-definidos (RF-35, RF-36, RF-144): público iniciante a intermediário,
  * com 4 a 6 exercícios e 12 a 20 séries por treino. Compostos primeiro.
- * Conteúdo definido pela equipe (decisão S1-04, itens 2.1 a 2.3).
+ * Conteúdo definido pela equipe (decisão S1-04, itens 2.1 a 2.3). UX-FB-68: todo plano tem série direta de
+ * posterior de coxa e de abdômen, e os divididos por região, também de ombro posterior.
  */
 object PlanTemplates {
 
@@ -49,6 +50,7 @@ object PlanTemplates {
                     ex("stiff", 3, 8, 12, 120),
                     ex("mesa_flexora", 3, 12, 15, 60),
                     ex("panturrilha_em_pe", 4, 10, 15, 60),
+                    ex("abdominal_polia", 3, 12, 15, 60),
                 ),
             ),
         ),
@@ -84,6 +86,7 @@ object PlanTemplates {
                     ex("supino_inclinado_halteres", 3, 8, 12, 120),
                     ex("puxada_frontal", 3, 8, 12, 120),
                     ex("elevacao_lateral", 3, 12, 15, 60),
+                    ex("crucifixo_inverso_curvado_com_halteres", 3, 12, 15, 60),
                     ex("rosca_martelo", 2, 10, 12, 60),
                     ex("triceps_frances", 2, 10, 12, 60),
                 ),
@@ -139,6 +142,7 @@ object PlanTemplates {
                     ex("triceps_frances", 3, 8, 12, 90),
                     ex("rosca_martelo", 3, 10, 12, 60),
                     ex("triceps_polia", 3, 10, 15, 60),
+                    ex("abdominal_polia", 3, 12, 15, 60),
                 ),
             ),
             WorkoutTemplate(
@@ -173,7 +177,7 @@ object PlanTemplates {
             WorkoutTemplate(
                 "Full Body B",
                 listOf(
-                    ex("levantamento_terra", 3, 5, 8, 180),
+                    ex("terra_romeno", 3, 8, 12, 120),
                     ex("supino_inclinado_halteres", 3, 8, 12, 120),
                     ex("puxada_frontal", 3, 8, 12, 120),
                     ex("elevacao_lateral", 3, 12, 15, 60),
@@ -186,6 +190,7 @@ object PlanTemplates {
                     ex("leg_press", 3, 10, 12, 120),
                     ex("paralelas", 3, 6, 12, 120),
                     ex("remada_unilateral", 3, 8, 12, 90),
+                    ex("cadeira_flexora", 3, 10, 15, 60),
                     ex("rosca_direta", 3, 8, 12, 60),
                     ex("triceps_corda", 3, 10, 15, 60),
                 ),

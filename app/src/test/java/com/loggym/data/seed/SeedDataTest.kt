@@ -454,6 +454,18 @@ class SeedDataTest {
         assertTrue("Chaves inválidas: $invalid", invalid.isEmpty())
     }
 
+    /** UX-FB-68: o Full Body tinha só 1,5 série de posterior de coxa, PPL e Bro Split não tinham abdômen, e o Upper / Lower, ombro posterior. */
+    @Test
+    fun `nenhum plano pronto esquece posterior de coxa, abdomen ou ombro posterior`() {
+        fun direct(plan: String, group: MuscleGroup) = PlanTemplates.byKey(plan)!!.workouts.flatMap { it.exercises }.sumOf { item ->
+            if (NativeExercises.byKey.getValue(item.nativeKey).muscles.factors.any { (it.key as MuscleGroup).let { one -> one.parent ?: one } == group && it.value == 100 }) item.target.targetSets else 0 }
+        fun rearDelts(plan: String) = PlanTemplates.byKey(plan)!!.workouts.flatMap { it.exercises }.sumOf { item ->
+            if (NativeExercises.byKey.getValue(item.nativeKey).muscles.factors[MuscleGroup.REAR_DELTS] == 100) item.target.targetSets else 0 }
+        assertEquals(mapOf("full_body" to 6, "bro_split" to 3, "ppl" to 6, "upper_lower" to 3), PlanTemplates.all.associate { it.key to direct(it.key, MuscleGroup.HAMSTRINGS) })
+        PlanTemplates.all.forEach { assertEquals(it.key, 3, direct(it.key, MuscleGroup.ABS)) }
+        listOf("bro_split", "ppl", "upper_lower").forEach { assertEquals(it, 3, rearDelts(it)) }
+    }
+
     @Test
     fun `todo treino de template respeita 4 a 6 exercicios e 12 a 20 series - RF-144`() {
         val outOfRange = PlanTemplates.all.flatMap { template ->
