@@ -1,6 +1,6 @@
 # Backlog de UX e produto
 
-Situação em 30/12/2026, com a 1.2.0. A base é a [S17](../decisoes/S17-melhorias-backlog.md) e a [S18](../decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) na versão 0.7.0, e as entregas seguintes, listadas abaixo. O [registro original de propostas e feedbacks](../historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](../projeto/TAREFAS.md).
+Situação em 31/12/2026, com a 1.2.0 publicada e a 1.2.1 em preparação. A base é a [S17](../decisoes/S17-melhorias-backlog.md) e a [S18](../decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) na versão 0.7.0, e as entregas seguintes, listadas abaixo. O [registro original de propostas e feedbacks](../historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](../projeto/TAREFAS.md).
 
 ## Propostas em aberto
 
@@ -25,11 +25,18 @@ O backup automático de mão única foi implementado na [S19](../decisoes/S19-ba
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementado para a próxima versão
+## Implementados para a 1.2.1
+
+Pedidos pelo Henrique em 30 e 31/12/2026. Ainda não publicados.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
-| UX-FB-73 (Henrique) | Em exercícios com ajuda da máquina, menos ajuda conta como evolução e recorde | [Menos ajuda é evolução](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73) |
+| UX-FB-73 | Em exercícios com ajuda da máquina, menos ajuda conta como evolução e recorde | [Menos ajuda é evolução](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73) |
+| UX-FB-74 | Mais de uma divisão ao mesmo tempo no volume do plano, sem "Só" no nome | [Escolher mais de uma](../decisoes/lado-meta-e-volume-do-plano.md#escolher-mais-de-uma-divisão-ux-fb-74) |
+| UX-FB-75 | Expansão do músculo refeita: blocos por divisão e um quadradinho por série | [De onde vêm as séries](../decisoes/lado-meta-e-volume-do-plano.md#de-onde-vêm-as-séries-ux-fb-75) |
+| UX-FB-76 | "Ver detalhes" sai do menu ⋮; os detalhes abrem pelo nome | [No treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+| UX-FB-77 | Falha do backup num bloco só, com o que fazer e as ações | [Falhas do backup](../decisoes/configuracoes-e-janelas.md#falhas-do-backup) |
+| UX-FB-78 | "Por que esses músculos?" recolhe, com tópicos e nível de evidência | [Na tela](../decisoes/regras-de-participacao.md) |
 
 ## Implementados na 1.2.0
 

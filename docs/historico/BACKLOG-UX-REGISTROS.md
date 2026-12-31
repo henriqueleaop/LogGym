@@ -826,3 +826,14 @@ Viraram UX-FB-71 e UX-FB-72. Resultado em [no treino em andamento](../decisoes/c
 > Graviton. Inclusive, incluir lógica invertida para exercícios em que "mais carga deixa mais leve"
 
 Virou a UX-FB-73. Resultado em [menos ajuda é evolução](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73).
+
+### Patch 1.2.1 (Henrique, 31/12/2026)
+
+> - Lógica de "carga invertida";
+> - split -> volume -> select de split: tirar "Só" e permitir seleção múltipla (Filtrar só por upper e pull, por exemplo);
+> - split -> volume: expansão de um grupo / subgrupo: texto corrido, pouco visual. Refazer, bem intuitivo;
+> - Tirar "Ver detalhes" dos 3 pontinhos;
+> - Mensagem de falha de backup muito feia e jogada de qualquer jeito;
+> - "Por que esses músculos" não colapsa, apenas expande. Corrigir e melhorar UI
+
+O terceiro item está resumido. Viraram UX-FB-73 a 78, nesta ordem. Resultado no [backlog](../produto/BACKLOG-UX.md#implementados-para-a-121).

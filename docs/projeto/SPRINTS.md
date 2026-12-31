@@ -605,3 +605,19 @@ UX-FB-71 e UX-FB-72, pedidas pelo Henrique em 30/12/2026. Mesma branch, também 
 - **As duas falhas:** o "i" de "Início da semana" recebia o toque da linha, e foi retirado; e um teste da evolução do exercício falhava quando criava dois treinos no mesmo segundo, o que já podia acontecer antes, e agora os separa por um minuto. Depois dos ajustes, as nove classes ligadas à mudança passaram inteiras, com 46 casos. A suíte de tela completa não foi repetida.
 - **Mutação manual:** contorno, posição do "i" e aviso de criptografia quebrados, todos detectados.
 - **Homologação humana:** pendente, com [roteiro](../homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Patch 1.2.1
+
+UX-FB-73 a 78, pedidas pelo Henrique em 30 e 31/12/2026. Direto na `main` local, sem envio nem publicação.
+
+- **Menos ajuda é evolução:** nos exercícios com ajuda da máquina, menos carga conta como avanço em recordes, evolução e resumo. [Regra](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73).
+- **Volume do plano:** mais de uma divisão ao mesmo tempo e expansão refeita, com um quadradinho por série. [Regra](../decisoes/lado-meta-e-volume-do-plano.md#escolher-mais-de-uma-divisão-ux-fb-74).
+- **Treino em andamento:** "Ver detalhes" sai do menu ⋮. [Regra](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento).
+- **Falhas do backup:** um bloco só, com o problema, o que fazer e as ações. [Regra](../decisoes/configuracoes-e-janelas.md#falhas-do-backup).
+- **"Por que esses músculos?":** abre e recolhe na mesma linha, com tópicos e nível de evidência.
+- **Dados:** nada muda em Room v17, backup v17 ou catálogo v12.
+- **Versão:** 1.2.1 (versionCode 19), só preparada no código.
+- **Verificação em 31/12/2026, no Windows 11:** suíte JVM com 914 casos, 1 falha e 3 ignorados previstos (`DemoBackupGenerator`). A falha era do próprio teste novo, que dava o mesmo id a duas divisões; corrigido, `PlanVolumeTest` passou inteiro, e a suíte completa não foi repetida. Lint com 0 erros e 29 avisos, 1 a mais que na 1.2.0 (`PluralsCandidate`).
+- **Telas:** 15 classes ligadas às mudanças, 101 casos, todos aprovados em um emulador Android 17 (API 37), 320 × 640 dp, tema claro. Volume e avisos do backup também passaram no tema escuro com fonte 1,5×. A suíte de tela completa não foi repetida.
+- **Mutação manual:** 9 quebras nas regras da ajuda e do volume, todas detectadas.
+- **Homologação humana:** pendente, com [roteiro](../homologacao/HOMOLOGACAO-1.2.1.md).
