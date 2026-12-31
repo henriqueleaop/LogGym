@@ -45,6 +45,18 @@ class ActivityStatisticsTest {
         assertEquals(0, ActivityStatistics.summary(emptyMap(), today).weekStreak)
     }
 
+    /** UX-FB-57: a legenda de parcial segue o que o mapa desenha, não o histórico inteiro. */
+    @Test fun partialCountsOnlyWhenTheMapDrawsIt() {
+        fun has(vararg days: Pair<String, TrainingDayStatus>) = ActivityStatistics.summary(days.associate { d(it.first) to it.second }, today).hasPartial
+        val first = ActivityStatistics.gridStart(today)
+        assertFalse(has())
+        assertFalse(has("2026-12-16" to TrainingDayStatus.COMPLETE))
+        assertTrue(has("2026-12-14" to TrainingDayStatus.COMPLETE, "2026-12-16" to TrainingDayStatus.PARTIAL))
+        assertTrue(has("$first" to TrainingDayStatus.PARTIAL))
+        assertFalse("Antes da primeira semana do mapa", has("${first.minusDays(1)}" to TrainingDayStatus.PARTIAL))
+        assertFalse("Dia futuro da semana atual", has("2026-12-19" to TrainingDayStatus.PARTIAL))
+    }
+
     @Test fun averageStartsAtTheWeekOfTheFirstTraining() {
         fun average(vararg days: String) =
             ActivityStatistics.summary(days.associate { d(it) to TrainingDayStatus.COMPLETE }, today).averageDaysPerWeek

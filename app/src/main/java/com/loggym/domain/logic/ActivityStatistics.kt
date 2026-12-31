@@ -24,7 +24,10 @@ data class ActivitySummary(
     val trainedDaysInGrid: Int,
     /** S16: divisões presentes no mapa (cor e nome), da mais frequente para a menos. */
     val workouts: List<Pair<Int, String>> = emptyList(),
-)
+) {
+    /** UX-FB-57: se algum dia desenhado no mapa é parcial. Dias futuros não são desenhados. */
+    val hasPartial: Boolean get() = weeks.any { week -> week.any { !it.future && it.status == TrainingDayStatus.PARTIAL } }
+}
 
 /** Regras puras de frequência sobre os dias treinados (já agrupados no fuso local por [TrainingDays]). */
 object ActivityStatistics {

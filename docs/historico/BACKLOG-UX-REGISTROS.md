@@ -783,7 +783,7 @@ Implementado na 1.2.0: [volume do plano](../decisoes/lado-meta-e-volume-do-plano
 
 ### Legenda de parcial nas Estatísticas (Henrique, 29/12/2026)
 
-Registrado como UX-FB-57, sem autorização de implementação.
+Registrado como UX-FB-57. Autorizado e implementado em 31/12/2026, depois da 1.2.1.
 
 > tirar legenda de parcial em estatísticas quando não há nenhum treino marcado como parcial
 

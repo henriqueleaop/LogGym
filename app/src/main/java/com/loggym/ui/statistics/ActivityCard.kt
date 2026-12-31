@@ -67,10 +67,12 @@ fun ActivityCard(activity: ActivitySummary, modifier: Modifier = Modifier, onDay
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(first.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
-                    // Parcial com contorno (0.6.1: sem a escala menos/mais).
-                    LegendItem(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), stringResource(R.string.activity_legend_partial),
-                        outline = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(LogGymSpacing.small))
+                    // Parcial com contorno (0.6.1: sem a escala menos/mais), só quando o mapa tem um (UX-FB-57).
+                    if (activity.hasPartial) {
+                        LegendItem(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), stringResource(R.string.activity_legend_partial),
+                            outline = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(LogGymSpacing.small))
+                    }
                     Text(last.monthTitle(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (activity.workouts.isNotEmpty()) WorkoutLegend(activity.workouts, Modifier.testTag("activity-workouts"))

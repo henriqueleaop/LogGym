@@ -13,7 +13,6 @@ Situação em 31/12/2026, com a 1.2.1. A base é a [S17](../decisoes/S17-melhori
 | UX-FB-69 (revisão científica) | **Série de aquecimento**: hoje ela conta como as outras | Como marcar, efeito em volume, séries por músculo, recordes e meta, Room e backup |
 | UX-FB-70 (revisão científica) | **Músculos sem linha própria**, como tensor da fáscia lata e quadrado lombar | Quais valem uma linha e em que exercícios contam |
 | UX-FB-55 (Henrique) | **Bi-set, drop-set e outros métodos** | Fora do escopo pela seção 18 da especificação. Exige decisão, Room, backup, descanso e regra de volume |
-| UX-FB-57 (Henrique) | **Legenda "Parcial" só quando há parcial**: em Estatísticas, o mapa do card Frequência mostra a legenda sempre, mesmo sem nenhum treino parcial | O calendário do Histórico já só a mostra quando o mês tem um dia parcial. Sugestão: a mesma regra, com as semanas visíveis no mapa. Só apresentação |
 | UX-FB-79 (Henrique) | **Melhorar o sistema de anotações** | Dizer o que incomoda hoje. Existem três textos: a anotação do dia, no caderninho; a observação do exercício; e a da variação, as duas com até 80 caracteres |
 | UX-FB-80 (Henrique) | **Foto ou vídeo na anotação**, como a configuração do equipamento, com um botão discreto ao escrever. Os arquivos ficam numa pasta LogGym com `.nomedia`, fora da galeria | Em quais dos três textos entra, limite de quantidade e de duração do vídeo, o que acontece com o arquivo ao apagar a anotação ou o treino, e se a mídia entra no backup, que hoje só leva dados. Conferir onde o Android deixa criar essa pasta sem permissão ampla. A seção 18 da especificação deixa vídeos e fotos em personalizados de fora. Muda Room e backup |
 
@@ -26,6 +25,12 @@ RF-135 (fotos dos exercícios nativos), RF-136 (registro por distância, parcial
 O backup automático de mão única foi implementado na [S19](../decisoes/S19-backup-automatico.md) e dado como concluído pelo Rhuan em 21/12/2026. Os itens originalmente fora do MVP, como supersets, RPE, sincronização e criptografia do backup, permanecem nas [limitações da especificação](ESPECIFICACAO-FUNCIONAL.md#18-escopo-explicitamente-fora-do-mvp). Não há estimativa ou sprint atribuída neste levantamento.
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
+
+## Implementado para a próxima versão
+
+| ID | Entrega | Regra |
+| --- | --- | --- |
+| UX-FB-57 | Em Estatísticas, o card Frequência só mostra a legenda "Parcial" quando o mapa tem um treino parcial, como o calendário do Histórico | Vale o que o mapa desenha: as últimas 17 semanas, até hoje |
 
 ## Implementados na 1.2.1
 

@@ -622,3 +622,11 @@ UX-FB-73 a 78, pedidas pelo Henrique em 30 e 31/12/2026. Direto na `main`, a ped
 - **Telas:** 15 classes ligadas às mudanças, 101 casos, todos aprovados em um emulador Android 17 (API 37), 320 × 640 dp, tema claro. Volume e avisos do backup também passaram no tema escuro com fonte 1,5×. A suíte de tela completa não foi repetida.
 - **Mutação manual:** 9 quebras nas regras da ajuda e do volume, todas detectadas.
 - **Homologação humana:** aprovada pelo Henrique em 31/12/2026, no emulador, sem resultado por passo ([roteiro](../homologacao/HOMOLOGACAO-1.2.1.md)).
+
+### Depois da 1.2.1
+
+- **Legenda "Parcial" nas Estatísticas (UX-FB-57):** o card Frequência só a mostra quando o mapa tem um treino parcial. Direto na `main`, autorizado pelo Henrique em 31/12/2026, ainda sem versão. Nada muda nos dados.
+- **Verificação em 31/12/2026, no Windows 11:** suíte JVM com 915 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 29 avisos, como na 1.2.1. No emulador Android 17 (API 37), 320 × 640 dp, `ActivityCardTest` e `StatisticsTabsFlowTest`, com 13 casos, passaram.
+- **Teste ajustado:** o da evolução do exercício falhou uma vez porque conferia o número antes de os dados carregarem. Agora espera o número, com as mesmas conferências.
+- **Mutação manual:** a regra do dia futuro e a condição na tela quebradas, as duas detectadas.
+- **Homologação humana:** pendente.
