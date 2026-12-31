@@ -442,6 +442,8 @@ class StatisticsTabsFlowTest {
         tab("statistics"); compose.awaitTag("week-card")
         compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
         scrollTo("standing-$press"); compose.onNodeWithTag("standing-$press").performClick(); compose.awaitTag("exercise-progress")
+        // O painel aparece antes dos dados.
+        compose.awaitTag("progress-since-first")
         compose.onNodeWithTag("progress-since-first").assert(hasText("−5 kg em relação ao primeiro treino do período"))
         compose.onNodeWithTag("progress-since-previous").assert(hasText("−5 kg em relação ao treino anterior")); capture("80-reducao")
         compose.onNodeWithTag("progress-legend").performScrollTo().assert(hasAnyDescendant(hasText("Push")))
@@ -458,7 +460,7 @@ class StatisticsTabsFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Dados insuficientes para comparação.").fetchSemanticsNodes().isNotEmpty() }; capture("83-insuficiente")
         compose.onNodeWithTag("progress-since-first").assertDoesNotExist()
         compose.pressBackWhenWindowFocused(); compose.awaitTag("statistics-list")
-        scrollTo("standing-$fly"); compose.onNodeWithTag("standing-$fly").performClick(); compose.awaitTag("exercise-progress")
+        scrollTo("standing-$fly"); compose.onNodeWithTag("standing-$fly").performClick(); compose.awaitTag("exercise-progress"); compose.awaitTag("progress-since-previous")
         compose.onNodeWithTag("progress-since-previous").assert(hasText("Sem alteração em relação ao treino anterior")); capture("84-sem-alteracao")
     }
 
