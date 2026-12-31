@@ -37,6 +37,7 @@ A divisão das tarefas está em [TAREFAS.md](TAREFAS.md). A cronologia abaixo pr
 | 1.0.0 | [PR #12](https://github.com/henriqueleaop/LogGym/pull/12) | Exercícios pai e variações, versões do plano e resumo do treino |
 | 1.1.0 | [PR #13](https://github.com/henriqueleaop/LogGym/pull/13) | Características da variação, participação revista e backup mais estável |
 | 1.2.0 | [PR #14](https://github.com/henriqueleaop/LogGym/pull/14) / `1ce1da1` | Participação por regras, volume do plano, treino em andamento e Ajustes |
+| 1.2.1 | Direto na `main` / `f1bae39` | Ajuda da máquina como evolução, volume por várias divisões e avisos do backup |
 
 Integrações identificadas no histórico local do Git. As evidências de homologação constam nos registros das entregas.
 
@@ -608,7 +609,7 @@ UX-FB-71 e UX-FB-72, pedidas pelo Henrique em 30/12/2026. Mesma branch, também 
 
 ### Patch 1.2.1
 
-UX-FB-73 a 78, pedidas pelo Henrique em 30 e 31/12/2026. Direto na `main` local, sem envio nem publicação.
+UX-FB-73 a 78, pedidas pelo Henrique em 30 e 31/12/2026. Direto na `main`, a pedido dele.
 
 - **Menos ajuda é evolução:** nos exercícios com ajuda da máquina, menos carga conta como avanço em recordes, evolução e resumo. [Regra](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73).
 - **Volume do plano:** mais de uma divisão ao mesmo tempo e expansão refeita, com um quadradinho por série. [Regra](../decisoes/lado-meta-e-volume-do-plano.md#escolher-mais-de-uma-divisão-ux-fb-74).
@@ -616,7 +617,7 @@ UX-FB-73 a 78, pedidas pelo Henrique em 30 e 31/12/2026. Direto na `main` local,
 - **Falhas do backup:** um bloco só, com o problema, o que fazer e as ações. [Regra](../decisoes/configuracoes-e-janelas.md#falhas-do-backup).
 - **"Por que esses músculos?":** abre e recolhe na mesma linha, com tópicos e nível de evidência.
 - **Dados:** nada muda em Room v17, backup v17 ou catálogo v12.
-- **Versão:** 1.2.1 (versionCode 19), só preparada no código.
+- **Versão:** 1.2.1 (versionCode 19), publicada em 31/12/2026 na [release v1.2.1](https://github.com/henriqueleaop/LogGym/releases/tag/v1.2.1), com o mesmo certificado da 1.2.0. A [CI](https://github.com/henriqueleaop/LogGym/actions/runs/52906860864) aprovou o commit `f1bae39`, com build, testes JVM, lint e testes instrumentados.
 - **Verificação em 31/12/2026, no Windows 11:** suíte JVM com 914 casos, 1 falha e 3 ignorados previstos (`DemoBackupGenerator`). A falha era do próprio teste novo, que dava o mesmo id a duas divisões; corrigido, `PlanVolumeTest` passou inteiro, e a suíte completa não foi repetida. Lint com 0 erros e 29 avisos, 1 a mais que na 1.2.0 (`PluralsCandidate`).
 - **Telas:** 15 classes ligadas às mudanças, 101 casos, todos aprovados em um emulador Android 17 (API 37), 320 × 640 dp, tema claro. Volume e avisos do backup também passaram no tema escuro com fonte 1,5×. A suíte de tela completa não foi repetida.
 - **Mutação manual:** 9 quebras nas regras da ajuda e do volume, todas detectadas.

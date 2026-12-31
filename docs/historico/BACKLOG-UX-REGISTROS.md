@@ -836,4 +836,4 @@ Virou a UX-FB-73. Resultado em [menos ajuda é evolução](../decisoes/regras-de
 > - Mensagem de falha de backup muito feia e jogada de qualquer jeito;
 > - "Por que esses músculos" não colapsa, apenas expande. Corrigir e melhorar UI
 
-O terceiro item está resumido. Viraram UX-FB-73 a 78, nesta ordem. Resultado no [backlog](../produto/BACKLOG-UX.md#implementados-para-a-121).
+O terceiro item está resumido. Viraram UX-FB-73 a 78, nesta ordem. Resultado no [backlog](../produto/BACKLOG-UX.md#implementados-na-121).

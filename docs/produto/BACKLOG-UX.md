@@ -1,6 +1,6 @@
 # Backlog de UX e produto
 
-Situação em 31/12/2026, com a 1.2.0 publicada e a 1.2.1 em preparação. A base é a [S17](../decisoes/S17-melhorias-backlog.md) e a [S18](../decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) na versão 0.7.0, e as entregas seguintes, listadas abaixo. O [registro original de propostas e feedbacks](../historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](../projeto/TAREFAS.md).
+Situação em 31/12/2026, com a 1.2.1. A base é a [S17](../decisoes/S17-melhorias-backlog.md) e a [S18](../decisoes/S18-refinamentos-treino-catalogo.md), entregues pelo [PR #2](https://github.com/henriqueleaop/LogGym/pull/2) na versão 0.7.0, e as entregas seguintes, listadas abaixo. O [registro original de propostas e feedbacks](../historico/BACKLOG-UX-REGISTROS.md) preserva datas, estimativas, contexto e critérios. Os itens abertos requerem refinamento e autorização conforme a [política de tarefas](../projeto/TAREFAS.md).
 
 ## Propostas em aberto
 
@@ -25,9 +25,9 @@ O backup automático de mão única foi implementado na [S19](../decisoes/S19-ba
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados para a 1.2.1
+## Implementados na 1.2.1
 
-Pedidos pelo Henrique em 30 e 31/12/2026. Ainda não publicados.
+Pedidos pelo Henrique em 30 e 31/12/2026. Publicados em 31/12/2026.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |

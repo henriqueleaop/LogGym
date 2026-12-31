@@ -22,8 +22,8 @@ Comece aqui. Para o comportamento atual, valem as decisões mais recentes e o c�
 
 | Item | Estado |
 | --- | --- |
-| Código | 1.2.1 (versionCode 19), em preparação na `main` local, sem envio nem publicação |
-| Última release | [1.2.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.2.0), de 30/12/2026 |
+| Código | 1.2.1 (versionCode 19), na `main` desde 31/12/2026 |
+| Última release | [1.2.1](https://github.com/henriqueleaop/LogGym/releases/tag/v1.2.1), de 31/12/2026 |
 | Dados | Room v17, backup v17 (importa v2 a v17) e catálogo v12. [Histórico por versão](engenharia/ARQUITETURA.md) |
 | Repositório | Até a 0.6.1, no [repositório de origem](https://github.com/antonio-carlosjr/LogGym); a partir da 0.7.0, neste |
 
@@ -32,7 +32,7 @@ Comece aqui. Para o comportamento atual, valem as decisões mais recentes e o c�
 - S2 a S7 possuem registros de homologação individual nos respectivos documentos. O aceite coletivo e a avaliação abrangente com TalkBack ainda carecem de registro conclusivo.
 - Os roteiros manuais da [S8](homologacao/HOMOLOGACAO-S8.md) e da [S10](homologacao/HOMOLOGACAO-S10.md) permanecem sem fechamento registrado.
 - A [S16](projeto/SPRINTS.md#sprint-16--treino-em-andamento-integrada--pr-33) registra resultados locais de JVM, instrumentação e lint, inclusive falhas no Windows e instabilidade isolada. As falhas no Windows foram corrigidas depois ([Pipeline e testes](engenharia/PIPELINE-TESTES.md)). A homologação manual do cronômetro com tela bloqueada, TalkBack, tema escuro e teste com o Rhuan ainda precisa de evidência conclusiva. A CI dos PRs #33 (S16) e #34 (0.6.1) e dos respectivos merges na main foi aprovada. Não há homologação específica do patch 0.6.1 registrada.
-- A [entrega de release](engenharia/RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 1.2.0, de 30/12/2026. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
+- A [entrega de release](engenharia/RELEASE.md) mantém o procedimento de assinatura e custódia. A primeira publicação foi a 0.2.0 e a mais recente é a 1.2.1, de 31/12/2026. As condições atuais de custódia da chave e de aceite precisam de confirmação própria.
 
 ## Registros por sprint
 

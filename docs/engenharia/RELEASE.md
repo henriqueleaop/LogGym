@@ -1,6 +1,6 @@
 # APK assinado e custódia da chave
 
-A versão inicial foi `0.1.0` (`versionCode 1`); a primeira release publicada no GitHub é `0.2.0` (`versionCode 2`). Cada nova release incrementa `versionCode` e `versionName` em `app/build.gradle.kts`. A última publicada é a 1.2.0 (versionCode 18), de 30/12/2026; o código está preparado para a 1.2.1 (versionCode 19), ainda sem publicação. As releases v0.2.0 a v0.6.1 foram publicadas no repositório de origem e, a partir da v0.7.0, neste repositório. Consulte o [estado da entrega](../README.md). A situação atual da chave definitiva e da custódia deve ser confirmada pelo responsável da equipe. Não envie senhas ou o keystore pela conversa, e não os coloque dentro do repositório. Não há publicação automática.
+A versão inicial foi `0.1.0` (`versionCode 1`); a primeira release publicada no GitHub é `0.2.0` (`versionCode 2`). Cada nova release incrementa `versionCode` e `versionName` em `app/build.gradle.kts`. A versão configurada no código e a última publicada são a 1.2.1 (versionCode 19), de 31/12/2026. As releases v0.2.0 a v0.6.1 foram publicadas no repositório de origem e, a partir da v0.7.0, neste repositório. Consulte o [estado da entrega](../README.md). A situação atual da chave definitiva e da custódia deve ser confirmada pelo responsável da equipe. Não envie senhas ou o keystore pela conversa, e não os coloque dentro do repositório. Não há publicação automática.
 
 ## Primeira chave
 
