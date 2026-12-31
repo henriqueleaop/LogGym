@@ -837,3 +837,10 @@ Virou a UX-FB-73. Resultado em [menos ajuda é evolução](../decisoes/regras-de
 > - "Por que esses músculos" não colapsa, apenas expande. Corrigir e melhorar UI
 
 O terceiro item está resumido. Viraram UX-FB-73 a 78, nesta ordem. Resultado no [backlog](../produto/BACKLOG-UX.md#implementados-na-121).
+
+### Anotações com foto e vídeo (Henrique, 31/12/2026)
+
+Registrado como UX-FB-79 e UX-FB-80, sem autorização de implementação.
+
+> - Melhorar sistema de anotações;
+> - Permitir criar foto ou vídeo pelo app -> mídia vai pra uma pasta com o nome LogGym com .nomedia pra não poluir galeria. Tirar foto da configuração do equipamento ou vídeo de alguma coisa específica seria bem últil. botão sutil pra adicionar mídia no momento de criar uma observação / anotação.
