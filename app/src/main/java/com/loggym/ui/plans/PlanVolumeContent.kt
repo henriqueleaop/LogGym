@@ -1,26 +1,36 @@
 package com.loggym.ui.plans
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +40,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -37,39 +52,52 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.logic.PlanVolume
 import com.loggym.domain.logic.PlanVolumeGroup
 import com.loggym.domain.logic.PlanVolumeItem
 import com.loggym.domain.logic.PlanVolumeRow
+import com.loggym.domain.logic.PlanVolumeWorkout
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.logic.sortedByLabel
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.Plan
 import com.loggym.domain.model.Workout
+import com.loggym.ui.components.LegendMark
 import com.loggym.ui.components.LocalMuscleGroups
+import com.loggym.ui.components.cardTitles
 import com.loggym.ui.components.label
 import com.loggym.ui.statistics.Hint
 import com.loggym.ui.statistics.SetsLegend
 import com.loggym.ui.statistics.StatisticsBar
 import com.loggym.ui.statistics.StatisticsCard
 import com.loggym.ui.theme.LogGymSpacing
+import com.loggym.ui.theme.WorkoutPalette
+
+private val ArrowSize = 20.dp
 
 /** UX-FB-53: quantas séries o plano prevê para cada músculo, sem depender de treinos feitos. */
 @Composable
 internal fun PlanVolumeContent(plan: Plan, modifier: Modifier = Modifier) {
     var bySubgroup by rememberSaveable { mutableStateOf(true) }
-    var workoutId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Vazio é o plano inteiro.
+    var chosen by rememberSaveable { mutableStateOf<List<Long>>(emptyList()) }
     var openRow by rememberSaveable { mutableStateOf<String?>(null) }
-    // Um treino excluído enquanto era mostrado devolve a tela ao plano inteiro.
-    val workout = plan.workouts.firstOrNull { it.id == workoutId }
+    // Uma divisão excluída enquanto era mostrada sai da escolha; sem nenhuma, volta o plano inteiro.
+    val workouts = plan.workouts.filter { it.id in chosen }.ifEmpty { plan.workouts }
+    val isWhole = workouts.size == plan.workouts.size
     val hierarchy = LocalMuscleGroups.current.hierarchy
-    val volume = remember(plan.workouts, workout, hierarchy) { PlanVolume.of(workout?.let(::listOf) ?: plan.workouts, hierarchy) }
+    val volume = remember(workouts, hierarchy) { PlanVolume.of(workouts, hierarchy) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(LogGymSpacing.screen).testTag("plan-volume"),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -80,10 +108,13 @@ internal fun PlanVolumeContent(plan: Plan, modifier: Modifier = Modifier) {
                         activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer)) { Text(stringResource(label), maxLines = 1) }
             }
         }
-        WorkoutField(plan.workouts, workout) { workoutId = it; openRow = null }
+        if (plan.workouts.size > 1) WorkoutField(plan.workouts, if (isWhole) emptySet() else workouts.mapTo(LinkedHashSet()) { it.id }) { chosen = it.toList(); openRow = null }
         StatisticsCard(stringResource(R.string.plan_volume_title), Modifier.testTag("plan-volume-card"), action = {
-            Hint(pluralStringResource(if (workout == null) R.plurals.plan_volume_total_plan else R.plurals.plan_volume_total_workout, volume.totalSets, volume.totalSets),
-                Modifier.testTag("plan-volume-total"))
+            Hint(when {
+                isWhole -> pluralStringResource(R.plurals.plan_volume_total_plan, volume.totalSets, volume.totalSets)
+                workouts.size == 1 -> pluralStringResource(R.plurals.plan_volume_total_workout, volume.totalSets, volume.totalSets)
+                else -> pluralStringResource(R.plurals.plan_volume_total_some, volume.totalSets, volume.totalSets, workouts.size)
+            }, Modifier.testTag("plan-volume-total"))
         }) {
             if (volume.groups.isEmpty()) {
                 Text(stringResource(if (volume.totalSets == 0) R.string.plan_volume_empty else R.string.plan_volume_no_muscles), style = MaterialTheme.typography.bodyMedium)
@@ -95,7 +126,7 @@ internal fun PlanVolumeContent(plan: Plan, modifier: Modifier = Modifier) {
             Column {
                 groups.forEachIndexed { index, (group, name) ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    GroupRows(group, name, max, showsParts = bySubgroup, showsWorkout = workout == null, openRow) { key -> openRow = key.takeIf { it != openRow } }
+                    GroupRows(group, name, max, showsParts = bySubgroup, showsWorkout = workouts.size > 1, openRow) { key -> openRow = key.takeIf { it != openRow } }
                 }
             }
             if (bySubgroup && groups.any { it.first.parts.isNotEmpty() }) Hint(stringResource(R.string.muscles_parts_hint))
@@ -113,7 +144,8 @@ private fun GroupRows(group: PlanVolumeGroup, name: String, max: Float, showsPar
     Row(Modifier.fillMaxWidth().padding(top = LogGymSpacing.medium).testTag("plan-volume-header-$key").semantics(mergeDescendants = true) { heading() },
         Arrangement.spacedBy(LogGymSpacing.medium)) {
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Text(SessionMetrics.formatSets(group.row.sets.total), style = MaterialTheme.typography.titleSmall)
+        // Alinhado aos números das partes, que têm a seta depois.
+        Text(SessionMetrics.formatSets(group.row.sets.total), Modifier.padding(end = ArrowSize + LogGymSpacing.extraSmall), style = MaterialTheme.typography.titleSmall)
     }
     Column(Modifier.padding(start = LogGymSpacing.screen, bottom = LogGymSpacing.extraSmall)) {
         val none = stringResource(R.string.muscle_group_no_subgroup, name)
@@ -129,7 +161,7 @@ private fun GroupRows(group: PlanVolumeGroup, name: String, max: Float, showsPar
     }
 }
 
-/** Tocar mostra os exercícios que somaram ali. O leitor de tela ouve uma frase só, com os nomes no lugar das cores. */
+/** Tocar mostra, logo abaixo, os exercícios que somaram ali. O leitor de tela ouve uma frase só, com os nomes no lugar das cores. */
 @Composable
 private fun MuscleRow(key: String, name: String, row: PlanVolumeRow, max: Float, isPart: Boolean, showsWorkout: Boolean, isOpen: Boolean, onToggle: () -> Unit) {
     val style = if (isPart) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall
@@ -141,45 +173,104 @@ private fun MuscleRow(key: String, name: String, row: PlanVolumeRow, max: Float,
         .semantics { contentDescription = spoken; stateDescription = state }) {
         Column(Modifier.fillMaxWidth().heightIn(min = LogGymSpacing.touchTarget).padding(vertical = LogGymSpacing.small).clearAndSetSemantics {},
             Arrangement.spacedBy(LogGymSpacing.extraSmall, Alignment.CenterVertically)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(LogGymSpacing.medium)) {
-                Text(name, Modifier.weight(1f), style = style)
-                Text(SessionMetrics.formatSets(row.sets.total), style = style)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, Modifier.weight(1f).padding(end = LogGymSpacing.medium), style = style)
+                Text(SessionMetrics.formatSets(row.sets.total), Modifier.padding(end = LogGymSpacing.extraSmall), style = style)
+                Icon(if (isOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, Modifier.size(ArrowSize), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             StatisticsBar(row.sets.direct.toFloat(), row.sets.indirect.toFloat(), null, max)
         }
     }
-    if (isOpen) Column(Modifier.fillMaxWidth().padding(bottom = LogGymSpacing.small).testTag("plan-volume-items-$key"), Arrangement.spacedBy(LogGymSpacing.small)) {
-        row.items.forEach { item -> ItemLine(item, showsWorkout) }
+    if (isOpen) MuscleItems(key, row, showsWorkout)
+}
+
+/**
+ * UX-FB-75: de onde vêm as séries do músculo. Um bloco por divisão, na cor dela, e cada série do plano como um quadradinho, preenchido
+ * na proporção do que ela conta: assim a conta se vê, sem fórmula.
+ */
+@Composable
+private fun MuscleItems(key: String, row: PlanVolumeRow, showsWorkout: Boolean) = Surface(Modifier.fillMaxWidth().padding(bottom = LogGymSpacing.medium).testTag("plan-volume-items-$key"),
+    shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Column(Modifier.padding(LogGymSpacing.medium), Arrangement.spacedBy(LogGymSpacing.screen)) {
+        row.byWorkout.forEach { part ->
+            Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+                if (showsWorkout) WorkoutHeader(part)
+                val names = cardTitles(part.items.map { it.exercise })
+                part.items.forEachIndexed { index, item -> ItemLine(item, names[index]) }
+            }
+        }
     }
 }
 
 @Composable
-private fun ItemLine(item: PlanVolumeItem, showsWorkout: Boolean) =
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(LogGymSpacing.medium)) {
-        val style = MaterialTheme.typography.bodySmall
-        val color = MaterialTheme.colorScheme.onSurfaceVariant
-        Text(if (showsWorkout) "${item.exercise.name} · ${item.workoutName}" else item.exercise.name, Modifier.weight(1f), style = style, color = color)
-        val total = SessionMetrics.formatSets(item.equivalentSets)
-        // Com participação total, séries previstas e contadas são o mesmo número.
-        Text(if (item.factor == MuscleParticipations.FULL) total else stringResource(R.string.plan_volume_math, item.sets, MuscleFactors.format(item.factor), total),
-            style = style, color = color, softWrap = false)
-    }
+private fun WorkoutHeader(part: PlanVolumeWorkout) = Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }.testTag("plan-volume-from-${part.workout.id}"),
+    Arrangement.spacedBy(LogGymSpacing.small), Alignment.CenterVertically) {
+    LegendMark(WorkoutPalette.color(part.workout.color), DpSize(10.dp, 10.dp), CircleShape)
+    Text(part.workout.name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+    // Com um exercício só, o número dele, logo abaixo, já é o da divisão.
+    if (part.items.size > 1) Text(SessionMetrics.formatSets(part.total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
+@Composable
+private fun ItemLine(item: PlanVolumeItem, name: String) {
+    val total = SessionMetrics.formatSets(item.equivalentSets)
+    val factor = MuscleFactors.format(item.factor)
+    val isFull = item.factor == MuscleParticipations.FULL
+    val spoken = if (isFull) pluralStringResource(R.plurals.plan_volume_item_full, item.sets, name, item.sets)
+        else pluralStringResource(R.plurals.plan_volume_item, item.sets, name, item.sets, factor, total)
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken; testTag = "plan-volume-item-${item.itemId}" }, Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(LogGymSpacing.medium)) {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(total, style = MaterialTheme.typography.titleSmall)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            repeat(item.sets) { SetBlock(item.factor / MuscleParticipations.FULL.toFloat()) }
+            if (!isFull) Text(stringResource(R.string.plan_volume_factor, factor), Modifier.padding(start = LogGymSpacing.extraSmall),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Uma série: cheia quando conta inteira e, senão, só até onde ela conta. */
+@Composable
+private fun SetBlock(part: Float) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(14.dp)) {
+        val stroke = 1.5.dp.toPx()
+        val radius = CornerRadius(3.dp.toPx())
+        clipRect(right = size.width * part) { drawRoundRect(color, cornerRadius = radius) }
+        drawRoundRect(color, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), radius, Stroke(stroke))
+    }
+}
+
+/** UX-FB-74: o plano inteiro ou só algumas divisões. O menu continua aberto para marcar mais de uma. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WorkoutField(workouts: List<Workout>, selected: Workout?, onSelect: (Long?) -> Unit) {
+private fun WorkoutField(workouts: List<Workout>, shown: Set<Long>, onChange: (Set<Long>) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val whole = stringResource(R.string.plan_volume_whole)
+    val names = workouts.filter { it.id in shown }.map { it.name }
+    val value = when (names.size) {
+        0 -> whole
+        1 -> names.single()
+        else -> stringResource(R.string.plan_volume_and, names.dropLast(1).joinToString(", "), names.last())
+    }
+    @Composable fun option(tag: String, name: String, checked: Boolean, color: Int?, onClick: () -> Unit) = DropdownMenuItem({ Text(name) }, onClick,
+        Modifier.testTag("plan-volume-workout-$tag").semantics { role = Role.Checkbox; toggleableState = ToggleableState(checked) },
+        leadingIcon = { Checkbox(checked, onCheckedChange = null) },
+        trailingIcon = color?.let { { LegendMark(WorkoutPalette.color(it), DpSize(12.dp, 12.dp), CircleShape) } })
     ExposedDropdownMenuBox(open, { open = it }) {
-        OutlinedTextField(selected?.let { stringResource(R.string.plan_volume_only, it.name) } ?: whole, {}, readOnly = true, singleLine = true,
+        OutlinedTextField(value, {}, readOnly = true, singleLine = true,
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).testTag("plan-volume-workout"),
             label = { Text(stringResource(R.string.plan_volume_show_label)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) })
         ExposedDropdownMenu(open, { open = false }) {
+            option("all", whole, names.isEmpty(), null) { open = false; onChange(emptySet()) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Na ordem do plano, a mesma da aba Treinos.
-            (listOf<Workout?>(null) + workouts).forEach { workout ->
-                DropdownMenuItem({ Text(workout?.let { stringResource(R.string.plan_volume_only, it.name) } ?: whole) }, { open = false; onSelect(workout?.id) },
-                    Modifier.testTag("plan-volume-workout-${workout?.id ?: "all"}").semantics { this.selected = workout?.id == selected?.id })
-            }
+            workouts.forEach { workout -> option("${workout.id}", workout.name, workout.id in shown, workout.color) {
+                onChange(PlanVolume.toggled(shown, workout.id, workouts.map { it.id }))
+            } }
         }
     }
 }

@@ -8,8 +8,13 @@ import com.loggym.domain.model.Workout
 import java.math.BigDecimal
 
 /** Um exercício do plano que conta para o músculo, com a conta que levou ao valor. */
-data class PlanVolumeItem(val itemId: Long, val exercise: Exercise, val workoutName: String, val sets: Int, val factor: Int, val isDirect: Boolean) {
+data class PlanVolumeItem(val itemId: Long, val exercise: Exercise, val workout: Workout, val sets: Int, val factor: Int, val isDirect: Boolean) {
     val equivalentSets: BigDecimal get() = equivalent(sets, factor)
+}
+
+/** O que uma divisão soma para o músculo. */
+data class PlanVolumeWorkout(val workout: Workout, val items: List<PlanVolumeItem>) {
+    val total: BigDecimal get() = items.fold(BigDecimal.ZERO) { sum, item -> sum + item.equivalentSets }
 }
 
 /** Séries de um músculo, com os exercícios na ordem do plano. */
@@ -17,6 +22,9 @@ data class PlanVolumeRow(val items: List<PlanVolumeItem>) {
     val sets: MuscleSets = items.fold(MuscleSets.ZERO) { sum, item ->
         sum + if (item.isDirect) MuscleSets(item.equivalentSets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, item.equivalentSets)
     }
+
+    /** UX-FB-75: os mesmos exercícios, por divisão, na ordem do plano. */
+    val byWorkout: List<PlanVolumeWorkout> get() = items.groupBy { it.workout.id }.values.map { PlanVolumeWorkout(it.first().workout, it) }
 }
 
 /** Parte do grupo; [group] nulo reúne o que foi marcado só no principal ("sem subgrupo"). */
@@ -31,8 +39,15 @@ data class PlanVolumeGroup(val group: MuscleGroupId, val row: PlanVolumeRow, val
  */
 data class PlanVolume(val totalSets: Int, val groups: List<PlanVolumeGroup>) {
     companion object {
+        /**
+         * UX-FB-74: marca ou desmarca uma divisão entre as mostradas. Vazio é o plano inteiro: marcar todas dá no mesmo, e desmarcar
+         * a última volta a ele.
+         */
+        fun toggled(shown: Set<Long>, id: Long, all: List<Long>): Set<Long> =
+            (if (id in shown) shown - id else shown + id).filterTo(LinkedHashSet()) { it in all }.takeIf { it.size < all.size }.orEmpty()
+
         fun of(workouts: List<Workout>, hierarchy: MuscleHierarchy): PlanVolume {
-            val items = workouts.flatMap { workout -> workout.exercises.map { workout.name to it } }
+            val items = workouts.flatMap { workout -> workout.exercises.map { workout to it } }
             fun row(isDirect: (MuscleParticipations) -> Boolean, factor: (MuscleParticipations) -> Int?) = PlanVolumeRow(items.mapNotNull { (workout, item) ->
                 val muscles = item.exercise.muscles
                 factor(muscles)?.let { PlanVolumeItem(item.id, item.exercise, workout, item.target.targetSets, it, isDirect(muscles)) }

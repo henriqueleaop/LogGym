@@ -33,6 +33,7 @@ class PlanVolumeFlowTest {
     private var plan = 0L
     private var pull = 0L
     private var upper = 0L
+    private var push = 0L
     private var pulldown = 0L
 
     @Before fun setup() {
@@ -44,7 +45,9 @@ class PlanVolumeFlowTest {
             pull = plans.addWorkout(plan, "Pull"); upper = plans.addWorkout(plan, "Upper")
             val row = create("Remada V53", MuscleGroup.UPPER_BACK to 100, MuscleGroup.LATS to 50, MuscleGroup.BICEPS to 50)
             pulldown = create("Puxada V53", MuscleGroup.LATS to 100, MuscleGroup.UPPER_BACK to 50, MuscleGroup.BICEPS to 50)
+            create("Rosca V53", MuscleGroup.BICEPS to 100)
             plans.addExerciseToWorkout(pull, row, target(3)); plans.addExerciseToWorkout(upper, pulldown, target(4))
+            push = plans.addWorkout(plan, "Push")
             plans.addExerciseToWorkout(upper, create("Supino V53", MuscleGroup.CHEST_MID_LOWER to 100, MuscleGroup.TRICEPS to 50), target(3))
         }
         compose.clickNode("Pular")
@@ -67,24 +70,40 @@ class PlanVolumeFlowTest {
         assertEquals("Bíceps, 3,5 séries: 0 diretas e 3,5 indiretas", spoken("biceps"))
         compose.onNodeWithText("Os subgrupos não somam o total", substring = true).performScrollTo().assertExists(); capture("31-volume-fim")
 
+        // Com dois exercícios da mesma divisão, o nome dela traz o subtotal.
+        runBlocking { plans.addExerciseToWorkout(pull, exercises.observeAll().first().single { it.name == "Rosca V53" }.id, target(2)) }; awaitTotal("12 séries no plano")
+        row("biceps").performScrollTo().performClick(); compose.awaitTag("plan-volume-items-biceps"); compose.onNodeWithTag("plan-volume-items-biceps").performScrollTo(); capture("31b-volume-biceps")
+        compose.onNodeWithTag("plan-volume-from-$pull").assert(hasText("Pull")).assert(hasText("3,5"))
+        runBlocking { plans.observePlan(plan).first()!!.workouts.single { it.id == pull }.exercises.single { it.exercise.name == "Rosca V53" }.let { plans.removeExerciseFromWorkout(it.id) } }; awaitTotal("10 séries no plano")
+        row("biceps").performScrollTo().performClick()
+
         // Tocar abre a conta de cada exercício; tocar de novo fecha.
         row("lats").performScrollTo().assertHeightIsAtLeast(48.dp).performClick(); compose.awaitTag("plan-volume-items-lats")
         compose.onNodeWithTag("plan-volume-items-lats").performScrollTo(); capture("32-volume-aberto")
-        compose.onNode(hasText("Remada V53 · Pull") and hasText("3 × 0,5 = 1,5")).assertExists()
-        compose.onNode(hasText("Puxada V53 · Upper") and hasText("4")).assertExists()
+        val items = compose.onNodeWithTag("plan-volume-items-lats")
+        items.assert(hasAnyDescendant(hasContentDescription("Remada V53, 3 séries que valem 0,5 cada: 1,5"))).assert(hasAnyDescendant(hasContentDescription("Puxada V53, 4 séries")))
+        compose.onNodeWithTag("plan-volume-from-$pull").assert(hasText("Pull")).assert(!hasText("1,5"))
+        compose.onNodeWithTag("plan-volume-from-$upper").assert(hasText("Upper"))
         row("lats").performClick(); compose.onNodeWithTag("plan-volume-items-lats").assertDoesNotExist()
 
         compose.onNodeWithTag("plan-volume-groups").performScrollTo().performClick().assertIsSelected()
         assertEquals("Costas, 7 séries: 7 diretas e 0 indiretas", spoken("back")); row("lats").assertDoesNotExist()
         assertTrue(compose.onAllNodesWithText("Os subgrupos não somam o total", substring = true).fetchSemanticsNodes().isEmpty()); capture("33-volume-grupos")
 
-        // Só uma divisão: o nome dela sai das linhas, e a tela volta igual depois de girar.
+        // Só uma divisão: o nome dela sai da expansão, e a tela volta igual depois de girar.
         compose.onNodeWithTag("plan-volume-workout").performScrollTo().performClick(); compose.awaitTag("plan-volume-workout-$upper"); capture("34-volume-menu")
-        compose.onNodeWithTag("plan-volume-workout-$upper").performClick(); awaitTotal("7 séries no treino")
+        compose.onNodeWithTag("plan-volume-workout-all").assertIsOn()
+        compose.onNodeWithTag("plan-volume-workout-$upper").assertIsOff().performClick().assertIsOn(); awaitTotal("7 séries no treino")
+        // UX-FB-74: o menu continua aberto, e a segunda divisão se soma à primeira. Marcar todas é o plano inteiro.
+        compose.onNodeWithTag("plan-volume-workout-$pull").performClick().assertIsOn(); awaitTotal("10 séries em 2 divisões"); capture("34b-volume-duas")
+        compose.onNodeWithTag("plan-volume-workout-$push").performClick(); awaitTotal("10 séries no plano")
+        compose.onNodeWithTag("plan-volume-workout-all").assertIsOn(); compose.onNodeWithTag("plan-volume-workout-$upper").assertIsOff().performClick(); awaitTotal("7 séries no treino")
+        closeMenu(); compose.onNodeWithTag("plan-volume-workout").assertTextContains("Upper")
         compose.activityRule.scenario.recreate(); awaitTotal("7 séries no treino")
         assertEquals("Costas, 4 séries: 4 diretas e 0 indiretas", spoken("back"))
         row("biceps").performScrollTo().performClick(); compose.awaitTag("plan-volume-items-biceps")
-        compose.onNode(hasText("Puxada V53") and hasText("4 × 0,5 = 2")).performScrollTo().assertExists(); capture("35-volume-upper")
+        compose.onNodeWithContentDescription("Puxada V53, 4 séries que valem 0,5 cada: 2").performScrollTo().assertExists(); capture("35-volume-upper")
+        compose.onNodeWithTag("plan-volume-from-$upper").assertDoesNotExist()
     }
 
     @Test fun volumeFollowsEditsAndExplainsAnEmptyWorkout() {
@@ -94,10 +113,21 @@ class PlanVolumeFlowTest {
         awaitTotal("7 séries no plano")
         assertEquals("Dorsais, 2,5 séries: 1 diretas e 1,5 indiretas", spoken("lats"))
         runBlocking { plans.addWorkout(plan, "Vazio") }
-        compose.onNodeWithTag("plan-volume-workout").performScrollTo().performClick(); compose.clickNode("Só Vazio"); awaitTotal("0 séries no treino")
+        // Duas divisões seguem escolhidas quando uma delas sai do plano.
+        val empty = runBlocking { plans.observePlan(plan).first()!!.workouts.single { it.name == "Vazio" }.id }
+        compose.onNodeWithTag("plan-volume-workout").performScrollTo().performClick(); compose.awaitTag("plan-volume-workout-$empty")
+        compose.onNodeWithTag("plan-volume-workout-$empty").performScrollTo().performClick(); awaitTotal("0 séries no treino")
+        compose.onNodeWithTag("plan-volume-workout-$push").performScrollTo().performClick(); awaitTotal("0 séries em 2 divisões"); closeMenu()
+        compose.onNodeWithTag("plan-volume-workout").assertTextContains("Push e Vazio")
+        runBlocking { plans.deleteWorkout(push) }; awaitTotal("0 séries no treino")
         compose.onNodeWithText("Adicione exercícios em Treinos", substring = true).assertExists(); capture("36-volume-vazio")
         // A outra aba continua a mesma tela de antes.
         compose.onNodeWithTag("plan-tab-workouts").performClick(); compose.waitForNode("Pull")
+    }
+
+    private fun closeMenu() {
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("plan-volume-workout-all").fetchSemanticsNodes().isEmpty() }
     }
 
     /** Capturas opcionais para conferência visual; nunca são asserções. */

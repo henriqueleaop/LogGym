@@ -44,8 +44,8 @@ Três pedidos do Henrique em 29/12/2026, para a 1.2.0: UX-FB-62, UX-FB-63 e a im
 
 - A tela do plano tem duas abas: **Treinos**, a lista de sempre, e **Volume**.
 - Volume mostra as **séries por músculo**, com a barra de diretas e indiretas das Estatísticas, em **Grupos** ou **Subgrupos**.
-- **Mostrar** troca entre o plano inteiro e uma divisão.
-- **Tocar num músculo** abre os exercícios que contam para ele, com a conta, como 4 × 0,5 = 2.
+- **Mostrar** troca entre o plano inteiro e uma ou mais divisões ([UX-FB-74](#escolher-mais-de-uma-divisão-ux-fb-74)).
+- **Tocar num músculo** abre os exercícios que contam para ele ([UX-FB-75](#de-onde-vêm-as-séries-ux-fb-75)).
 - Vale para qualquer plano, ativo ou não, sem depender de treinos feitos, e acompanha cada edição.
 
 **O que estava em aberto no backlog**
@@ -59,6 +59,27 @@ Três pedidos do Henrique em 29/12/2026, para a 1.2.0: UX-FB-62, UX-FB-63 e a im
 
 - **No grupo vale a maior participação entre as partes, sem somar.** Por isso os subgrupos não somam o total do grupo.
 - **Ordem:** músculos do maior para o menor, com empate alfabético. Exercícios e divisões seguem o plano.
+
+### Escolher mais de uma divisão (UX-FB-74)
+
+**Estado:** pedido do Henrique em 31/12/2026, para a 1.2.1.
+
+- O menu de **Mostrar** tem uma caixa por divisão, com a cor dela, e continua aberto para marcar outras. Os nomes aparecem sem "Só".
+- O campo diz o que está valendo, como "Pull e Upper", e o total diz "17 séries em 2 divisões".
+- **Plano inteiro** desmarca as divisões. Marcar todas, ou desmarcar a última, dá no mesmo.
+- Uma divisão excluída sai da escolha. Com uma só divisão no plano, o campo não aparece.
+
+### De onde vêm as séries (UX-FB-75)
+
+**Estado:** pedido do Henrique em 31/12/2026, para a 1.2.1. **Problema:** a expansão era texto corrido, com o nome, a divisão e uma fórmula na mesma linha.
+
+- **Seta** em cada músculo, para mostrar que ele abre e recolhe.
+- **Um bloco por divisão**, com a cor, o nome e o subtotal dela. O subtotal só aparece com dois ou mais exercícios. Mostrando uma divisão só, o nome dela não se repete.
+- **Um quadradinho por série do plano.** Cheio quando a série conta inteira; pela metade quando vale 0,5, com "vale 0,5 cada" ao lado. O número à direita é o que o exercício soma.
+- **Nome curto** do exercício. As características só entram quando dois da mesma divisão ficariam iguais.
+- O leitor de tela ouve uma frase, como "Remada baixa, 3 séries que valem 0,5 cada: 1,5".
+
+A conta não muda.
 
 ## Dados
 
