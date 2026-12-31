@@ -60,6 +60,19 @@ class FinishedSummariesTest {
         assertEquals(listOf(null), FinishedSummaries.of(history, 2, rows)!!.exercises.map { it.trend })
     }
 
+    /** UX-FB-73: baixar a ajuda da máquina é subir; com a mesma ajuda, valem as repetições. */
+    @Test fun lessAssistanceIsAnImprovement() {
+        fun trend(before: Pair<Double, Int>, now: Pair<Double, Int>, mode: com.loggym.domain.model.LoadMode?): Trend? {
+            val rows = listOf(before, now).mapIndexed { i, (weight, reps) ->
+                StatisticsFixtures.done(i + 1L, "12-0${i + 1}", 7, listOf(StatisticsFixtures.set(weight, reps))).copy(loadMode = mode) }
+            return FinishedSummaries.of(listOf(s(2, "Push", 2, null), s(1, "Push", 1, null)), 2, rows)!!.exercises.single().trend
+        }
+        val help = com.loggym.domain.model.LoadMode.ASSISTANCE
+        assertEquals(listOf(Trend.UP, Trend.DOWN, Trend.UP, Trend.SAME),
+            listOf(45.0 to 6, 55.0 to 12, 50.0 to 9, 50.0 to 8).map { trend(50.0 to 8, it, help) })
+        assertEquals(Trend.DOWN, trend(50.0 to 8, 45.0 to 6, null))
+    }
+
     @Test fun recordsCarryWhatWasBeaten() {
         fun day(session: Long, day: Int, vararg sets: Pair<Double, Int>) = StatisticsFixtures.done(session, "12-%02d".format(day), 7, sets.map { StatisticsFixtures.set(it.first, it.second) })
         val rows = listOf(day(1, 2, 80.0 to 8, 60.0 to 9), day(2, 3, 82.5 to 6), day(3, 4, 60.0 to 11), day(4, 5, 80.0 to 9))

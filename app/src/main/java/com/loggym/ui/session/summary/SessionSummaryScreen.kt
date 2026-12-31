@@ -194,7 +194,7 @@ private fun ExerciseRecord.change(): String {
 }
 
 private fun ExerciseRecord.gain(): String? = when (kind) {
-    RecordKind.LOAD -> previousMark?.let { "+" + kg(mark!!.weightKg - it.weightKg) }
+    RecordKind.LOAD -> previousMark?.let { (if (mark!!.weightKg < it.weightKg) "−" else "+") + kg(abs(mark.weightKg - it.weightKg)) }
     RecordKind.REPS -> previousMark?.let { "+" + reps(mark!!.reps - it.reps) }
     RecordKind.DURATION -> previousSeconds?.let { "+" + formatSetDuration(durationSeconds!! - it) }
 }
@@ -216,8 +216,10 @@ private fun Exercises(exercises: List<ExerciseEvolution>) = Column(Modifier.test
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             exercise.trend?.let { trend ->
-                val change = exercise.change()
-                TrendText(trend, change ?: stringResource(R.string.summary_same), when (trend) {
+                // Com ajuda da máquina, a seta para cima é menos ajuda: sem dizer isso, "5 kg" pareceria mais carga.
+                val less = exercise.assistanceDelta()
+                val change = if (less == null) exercise.change() else stringResource(R.string.summary_assistance, (if (less < 0) "−" else "+") + kg(abs(less)))
+                TrendText(trend, change ?: stringResource(R.string.summary_same), if (less != null) stringResource(if (less < 0) R.string.summary_less_assistance else R.string.summary_more_assistance, kg(abs(less))) else when (trend) {
                     Trend.UP -> stringResource(R.string.summary_up_a11y, change.orEmpty())
                     Trend.DOWN -> stringResource(R.string.summary_down_a11y, change.orEmpty())
                     Trend.SAME -> stringResource(R.string.summary_same_a11y)
@@ -226,6 +228,10 @@ private fun Exercises(exercises: List<ExerciseEvolution>) = Column(Modifier.test
         }
     }
 }
+
+/** Quanto a ajuda da máquina mudou; nulo se a carga é outra coisa ou se ela não mudou. */
+private fun ExerciseEvolution.assistanceDelta(): Double? = if (loadMode?.lessIsHarder != true) null
+    else previousMark?.let { before -> mark?.let { it.weightKg - before.weightKg } }?.takeIf { it != 0.0 }
 
 /** Quanto mudou, sem sinal: a seta diz o sentido. Nulo quando está igual. */
 private fun ExerciseEvolution.change(): String? {

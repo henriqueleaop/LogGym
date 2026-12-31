@@ -377,7 +377,7 @@ Origem: [registro da decisão S1-04](../decisoes/S1-04.md). Os itens marcados co
 | **RF-134** | Exercícios podem ter uma descrição ou instrução de execução. | `[D]` |
 | **RF-135** | Apenas exercícios nativos possuem foto; o usuário não pode adicionar foto a exercícios personalizados. *(pendente: P4)* | `[D]` |
 | **RF-136** | O sistema deve suportar exercícios registrados por tempo ou distância, além de carga e repetições. *(S2 parcial: tempo manual entregue; distância pendente)* | `[D]` |
-| **RF-137** | A carga registrada é a carga externa adicional; carga negativa (exercícios assistidos) não é suportada. | `[D]` |
+| **RF-137** | A carga registrada é a carga externa adicional; carga negativa não é suportada. Em exercícios assistidos, anota-se a ajuda da máquina, e menos ajuda conta como evolução (UX-FB-73). | `[D]` |
 | **RF-138** | Cada série possui um único campo de carga, por halter/lado conforme o equipamento (P5 fechada na S2). | `[D]` |
 | **RF-139** | O usuário pode escolher entre kg e lb; kg é o padrão. *(pendente: P7)* | `[D]` |
 | **RF-140** | A carga aceita até 2 casas decimais, digitada com vírgula ou ponto e exibida no formato pt-BR, sem zeros à direita. | `[D]` |
@@ -692,7 +692,7 @@ Decisões: [versões do plano](../decisoes/versoes-do-plano.md), [ordem dos trei
 | RF-307 | A participação ajustada pela pessoa nunca é trocada. O app oferece voltar à sugerida. |
 | RF-308 | Estatísticas mostra os músculos por grupo, por subgrupo e por função. As funções não somam com os grupos. |
 | RF-309 | A variação aceita até 28 características, e cada exercício mostra só as que fazem sentido nele. |
-| RF-310 | A pessoa pode dizer o que o número da carga representa: total, um lado, ajuda da máquina ou sem quilos. Os dois últimos ficam fora do volume e dos recordes de carga. Substitui a conta dos RF-181 e RF-220 quando informado. |
+| RF-310 | A pessoa pode dizer o que o número da carga representa: total, um lado, ajuda da máquina ou sem quilos. Os dois últimos ficam fora do volume. Sem quilos fica fora também dos recordes de carga; na ajuda, menos ajuda é recorde (UX-FB-73). Substitui a conta dos RF-181 e RF-220 quando informado. |
 | RF-311 | Ao mudar um exercício com treinos feitos, a pessoa escolhe entre criar outra variação, corrigir daqui para a frente ou recalcular os treinos. Substitui a mudança automática dos RF-181 e RF-220. |
 | RF-312 | Estatísticas usa a participação de hoje, com a opção de usar a do dia de cada treino. |
 | RF-313 | As listas aparecem em ordem alfabética do português, sem que acentos desloquem o nome, salvo quando a ordem é uma medida, uma data, um número, a relevância da busca ou a definida pela pessoa. |

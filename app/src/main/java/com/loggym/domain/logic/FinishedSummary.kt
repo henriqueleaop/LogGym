@@ -1,5 +1,6 @@
 package com.loggym.domain.logic
 
+import com.loggym.domain.model.LoadMode
 import com.loggym.domain.model.PerformedExercise
 import com.loggym.domain.model.SessionSummary
 import com.loggym.domain.model.TrackingType
@@ -22,10 +23,11 @@ data class ExerciseEvolution(
     val previousSeconds: Int? = null,
     /** Nulo quando o exercício de origem não existe mais. */
     val exerciseId: Long? = null,
+    val loadMode: LoadMode? = null,
 ) {
-    /** A carga decide; com a mesma carga, as repetições. */
+    /** A carga decide; com a mesma carga, as repetições. Com ajuda da máquina, menos carga é melhor (UX-FB-73). */
     val trend: Trend? = when {
-        mark != null && previousMark != null -> compareValuesBy(mark, previousMark, SetMark::weightKg, SetMark::reps)
+        mark != null && previousMark != null -> ExerciseRecords.order(loadMode).compare(mark, previousMark)
         seconds != null && previousSeconds != null -> seconds.compareTo(previousSeconds)
         else -> null
     }?.let { if (it > 0) Trend.UP else if (it < 0) Trend.DOWN else Trend.SAME }
@@ -72,7 +74,7 @@ object FinishedSummaries {
             val previous = before[key].orEmpty().let { all -> all.maxByOrNull { it.startedAt }?.let { last -> all.filter { it.sessionId == last.sessionId } } }.orEmpty()
             if (rows.first().trackingType == TrackingType.TIME) ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, seconds = ExerciseRecords.longest(rows),
                 previousSeconds = ExerciseRecords.longest(previous))
-            else ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, mark = ExerciseRecords.best(rows),
+            else ExerciseEvolution(rows.first().name, exerciseId = rows.first().exerciseId, loadMode = rows.first().loadMode, mark = ExerciseRecords.best(rows),
                 // UX-FB-60: 20 kg de cada lado não é menos que 30 kg no total.
                 previousMark = ExerciseRecords.best(previous.filter { it.loadMode == rows.first().loadMode }))
         }

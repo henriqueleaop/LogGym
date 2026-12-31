@@ -404,7 +404,7 @@ O equipamento define o que o número da carga representa no volume (carga × rep
 
 - **Unilateral e alternada** contam os dois lados, sem acumular com a tabela acima. Com cargas diferentes em cada lado, o app soma as duas.
 - **A máquina** pode ter o detalhe de placas ou anilhas, com ou sem lados independentes. Cada jeito é outra variação.
-- **"O que você anota como carga"**, no exercício, troca essa regra: o total levantado, só um lado, a ajuda da máquina, ou placas e níveis sem quilos. Os dois últimos ficam fora do volume e dos recordes de carga.
+- **"O que você anota como carga"**, no exercício, troca essa regra: o total levantado, só um lado, a ajuda da máquina, ou placas e níveis sem quilos. Os dois últimos ficam fora do volume. Sem quilos fica fora também dos recordes; na ajuda da máquina, menos ajuda conta como recorde.
 
 ## 7. Exercício por exercício
 

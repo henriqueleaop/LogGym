@@ -150,11 +150,14 @@ interface SessionDao {
     """)
     fun observePlannedRows(): Flow<List<PlannedExerciseRow>>
 
-    /** UX-FB-08: um ponto por treino completo. Em série dividida por lado vale o maior dos dois. */
+    /** UX-FB-08: um ponto por treino completo. Em série dividida por lado vale o maior dos dois; na ajuda da máquina, o menor (UX-FB-73). */
     @Query("""
         SELECT s.id AS sessionId, s.started_at AS startedAt,
-            MAX(CASE WHEN se.load_mode IN ('assistance', 'not_kg') THEN NULL WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
-                ELSE ss.weight_kg END) AS maxWeightKg,
+            CASE WHEN MAX(se.load_mode) = 'assistance' THEN
+                MIN(CASE WHEN se.load_mode IS NOT 'assistance' THEN NULL WHEN ss.sides_split = 1 THEN MIN(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
+                    ELSE ss.weight_kg END)
+            ELSE MAX(CASE WHEN se.load_mode IN ('assistance', 'not_kg') THEN NULL WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.weight_kg, ss.weight_kg_right), COALESCE(ss.weight_kg_right, ss.weight_kg))
+                ELSE ss.weight_kg END) END AS maxWeightKg,
             SUM($SET_VOLUME_SQL) AS volumeKg,
             MAX(CASE WHEN ss.sides_split = 1 THEN MAX(COALESCE(ss.duration_seconds, ss.duration_seconds_right), COALESCE(ss.duration_seconds_right, ss.duration_seconds))
                 ELSE ss.duration_seconds END) AS maxDurationSeconds, MAX(se.load_mode) AS loadMode

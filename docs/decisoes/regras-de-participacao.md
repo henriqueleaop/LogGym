@@ -88,12 +88,32 @@ UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão exter
 | O padrão do equipamento | Como sempre foi | Como sempre foi |
 | O total levantado | Conta uma vez | Compara com o mesmo modo |
 | Só um lado | Conta os dois | Compara com o mesmo modo |
-| A ajuda da máquina | Fora | Fora |
+| A ajuda da máquina | Fora | Ao contrário: menos ajuda é recorde ([UX-FB-73](#menos-ajuda-é-evolução-ux-fb-73)) |
 | Placas ou níveis, sem quilos | Fora | Fora |
 
 - Quem não escolher nada continua com os mesmos números.
 - **Cada treino guarda o jeito que valia no dia.** Recordes não comparam cargas anotadas de jeitos diferentes.
 - "Ajuda da máquina" passa a valer sozinha quando a pessoa informa essa ajuda na variação.
+
+### Menos ajuda é evolução (UX-FB-73)
+
+**Estado:** aceito, pedido do Henrique em 30/12/2026. **Problema:** no graviton, baixar de 50 para 45 kg deixa a série mais difícil, mas o app não reconhecia recorde nem evolução.
+
+Quando a carga anotada é a ajuda da máquina, toda comparação de carga fica ao contrário:
+
+| Onde | Como fica |
+| --- | --- |
+| Recorde de carga | A menor ajuda até hoje, com o nome "Menos ajuda" |
+| Recorde de repetições | Mais do que já foi feito com aquela ajuda ou com uma menor |
+| Melhor série | A menor ajuda e, com ela, mais repetições |
+| Mais repetições com cada ajuda | Da menor ajuda para a maior |
+| Evolução | "Menor ajuda" no lugar de "Maior carga". O gráfico sobe quando a ajuda cai, e a queda aparece em verde. Sem "Volume", que não existe para ajuda |
+| Resumo do treino | Seta para cima quando a ajuda cai, com "−5 kg de ajuda" |
+
+- Ajuda zero é a mais difícil, e não "sem carga".
+- O número anotado, o volume, o banco e o backup não mudam. Vale também para os treinos já feitos com esse jeito de anotar.
+- Elástico e ajuda de outra pessoa não têm número de ajuda: continuam seguindo a carga anotada.
+- "Placas ou níveis, sem quilos" continua fora: não se sabe a ordem dos níveis de cada máquina.
 
 ## 5. Mudar um exercício que já tem treinos
 

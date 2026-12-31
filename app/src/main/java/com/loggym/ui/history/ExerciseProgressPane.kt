@@ -67,6 +67,7 @@ import kotlin.math.roundToInt
 
 private fun ProgressMetric.labelRes() = when (this) {
     ProgressMetric.MAX_WEIGHT -> R.string.progress_max_weight
+    ProgressMetric.MIN_ASSISTANCE -> R.string.progress_min_assistance
     ProgressMetric.REPS_AT_LOAD -> R.string.progress_reps_at_load
     ProgressMetric.VOLUME -> R.string.progress_volume
     ProgressMetric.MAX_DURATION -> R.string.progress_max_duration
@@ -80,7 +81,7 @@ private fun ProgressPeriod.labelRes() = when (this) {
 }
 
 private fun ProgressMetric.format(value: Double): String = when (this) {
-    ProgressMetric.MAX_WEIGHT -> "${WeightFormat.format(value)} kg"
+    ProgressMetric.MAX_WEIGHT, ProgressMetric.MIN_ASSISTANCE -> "${WeightFormat.format(value)} kg"
     ProgressMetric.REPS_AT_LOAD -> "${value.roundToInt()} rep."
     ProgressMetric.VOLUME -> SessionMetrics.formatVolumeKg(value)
     ProgressMetric.MAX_DURATION -> formatSetDuration(value.roundToInt())
@@ -89,7 +90,8 @@ private fun ProgressMetric.format(value: Double): String = when (this) {
 /** UX-FB-08: evolução por treino. A aba Treinos é a versão em tabela dos mesmos dados. */
 @Composable
 internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingType, onRetry: () -> Unit) {
-    val metrics = ProgressMetric.available(type)
+    val loadMode = state.performed.maxByOrNull { it.startedAt }?.loadMode
+    val metrics = ProgressMetric.available(type, loadMode)
     var metricIndex by rememberSaveable(type) { mutableIntStateOf(0) }
     var period by rememberSaveable(stateSaver = ProgressRangeSaver) { mutableStateOf(ProgressRange.DEFAULT) }
     val metric = metrics[metricIndex.coerceIn(metrics.indices)]
@@ -98,7 +100,6 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
     var chosenLoad by rememberSaveable { mutableStateOf<Double?>(null) }
     val load = chosenLoad?.takeIf { it in loads } ?: loads.firstOrNull()
     val byLoad = metric == ProgressMetric.REPS_AT_LOAD
-    val loadMode = state.performed.maxByOrNull { it.startedAt }?.loadMode
     val all = remember(state.progress, state.performed, metric, load, state.today) {
         val zone = ZoneId.systemDefault()
         if (!byLoad) ExerciseProgress.series(state.progress, metric, ProgressPeriod.ALL, state.today, zone)
@@ -152,6 +153,7 @@ private val ProgressRangeSaver = Saver<ProgressRange, String>({ it.key }, Progre
 
 private fun ProgressMetric.infoRes() = when (this) {
     ProgressMetric.MAX_WEIGHT -> R.string.progress_max_weight_info
+    ProgressMetric.MIN_ASSISTANCE -> R.string.progress_min_assistance_info
     ProgressMetric.REPS_AT_LOAD -> R.string.progress_reps_info
     ProgressMetric.VOLUME -> R.string.progress_volume_info
     ProgressMetric.MAX_DURATION -> R.string.progress_max_duration_info
@@ -181,7 +183,8 @@ private fun ChangeLine(change: Double, metric: ProgressMetric, text: Int, tag: S
         change < 0 -> "−" + metric.format(-change)
         else -> stringResource(R.string.progress_no_change)
     }
-    val color = when { change > 0 -> logGymSuccessColor(); change < 0 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurface }
+    val gain = if (metric.lessIsBetter) -change else change
+    val color = when { gain > 0 -> logGymSuccessColor(); gain < 0 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurface }
     val full = stringResource(text, delta)
     val start = full.indexOf(delta)
     Text(buildAnnotatedString { append(full); addStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium), start, start + delta.length) },
@@ -193,8 +196,8 @@ private fun ProgressChart(series: List<ProgressValue>, metric: ProgressMetric, o
     onSelect: (ProgressValue?) -> Unit) {
     val first = series.first()
     val last = series.last()
-    val description = stringResource(R.string.progress_description, stringResource(metric.labelRes()), series.size, metric.format(first.value),
-        first.startedAt.formatDay(), metric.format(last.value), last.startedAt.formatDay(), metric.format(series.maxOf { it.value }))
+    val description = stringResource(if (metric.lessIsBetter) R.string.progress_description_least else R.string.progress_description, stringResource(metric.labelRes()), series.size, metric.format(first.value),
+        first.startedAt.formatDay(), metric.format(last.value), last.startedAt.formatDay(), metric.format(if (metric.lessIsBetter) series.minOf { it.value } else series.maxOf { it.value }))
     val line = MaterialTheme.colorScheme.primary
     val surface = MaterialTheme.colorScheme.surfaceContainerLow
     val grid = MaterialTheme.colorScheme.outlineVariant
@@ -239,7 +242,7 @@ private fun ProgressChart(series: List<ProgressValue>, metric: ProgressMetric, o
         val right = size.width - margin
         val top = 10.dp.toPx()
         val bottom = size.height - dateHeight - 10.dp.toPx()
-        fun y(value: Double) = (bottom - (value - ticks.first()) / (ticks.last() - ticks.first()) * (bottom - top)).toFloat()
+        fun y(value: Double) = (bottom - ExerciseProgress.height(value, ticks, metric) * (bottom - top)).toFloat()
         ticks.forEachIndexed { index, tick ->
             drawLine(grid, Offset(gutter + 6.dp.toPx(), y(tick)), Offset(size.width, y(tick)), 1.dp.toPx())
             val label = tickLabels[index]

@@ -33,13 +33,13 @@ class StatisticsTabsFlowTest {
     @Inject lateinit var database: LogGymDatabase
     private val arguments get() = InstrumentationRegistry.getArguments()
     private var push = 0L; private var pull = 0L; private var press = 0L; private var fly = 0L; private var row = 0L; private var pulldown = 0L
-    private var lastPush = 0L
+    private var lastPush = 0L; private var planId = 0L
 
     @Before fun setup() {
         hilt.inject(); compose.waitForNode("Escolha seu plano")
         runBlocking {
             preferences.setThemeMode(if (arguments.getString("evidenceTheme") == "dark") ThemeMode.DARK else ThemeMode.LIGHT)
-            val plan = plans.createPlan("Plano S22"); plans.setActivePlan(plan)
+            val plan = plans.createPlan("Plano S22"); plans.setActivePlan(plan); planId = plan
             push = plans.addWorkout(plan, "Push"); pull = plans.addWorkout(plan, "Pull")
             press = create("Supino S22", MuscleGroup.CHEST_MID_LOWER to 100, MuscleGroup.TRICEPS to 50)
             fly = create("Crucifixo S22", MuscleGroup.CHEST to 100)
@@ -524,6 +524,33 @@ class StatisticsTabsFlowTest {
         compose.activityRule.scenario.recreate(); compose.awaitTag("summary-open-history")
         compose.onNodeWithTag("summary-open-history").performClick(); compose.waitForNode("Detalhes do treino")
         compose.pressBackWhenWindowFocused(); compose.awaitTag("home-list"); compose.onNodeWithTag("session-summary").assertDoesNotExist()
+    }
+
+    /** UX-FB-73: no graviton, baixar a ajuda é evoluir em todas as telas que comparam cargas. */
+    @Test fun lessAssistanceCountsAsProgress() {
+        val dips = runBlocking {
+            val id = (exercises.createCustom(ExerciseDraft("Mergulho S22", MuscleParticipations(mapOf(MuscleGroup.CHEST to 100), MuscleGroup.CHEST),
+                loadMode = com.loggym.domain.model.LoadMode.ASSISTANCE)) as SaveExerciseResult.Saved).exerciseId
+            val day = plans.addWorkout(planId, "Assistido"); plans.addExerciseToWorkout(day, id, target(2))
+            train(day, LocalDate.now().minusDays(3)) { id to List(2) { 50.0 to 8 } }
+            assertTrue(sessions.startSession(day) is StartSessionResult.Started)
+            sessions.observeDraft().first()!!.exercises.single().sets.forEach { sessions.saveSetAndSetCompleted(it.id, SetValues(45.0, 8), true) }
+            id
+        }
+        compose.clickNode("Retomar"); compose.clickNode("Finalizar"); compose.awaitTag("summary-records")
+        compose.onNodeWithTag("summary-records").performScrollTo()
+        compose.onNode(hasText("50 kg → 45 kg", substring = true)).assertExists(); compose.onNode(hasText("−5 kg")).assertExists(); capture("90-ajuda-recorde")
+        compose.onNodeWithTag("summary-exercise-0").performScrollTo().assert(hasAnyDescendant(hasContentDescription("5 kg a menos de ajuda")))
+        compose.onNodeWithText("−5 kg de ajuda", useUnmergedTree = true).assertExists(); capture("91-ajuda-resumo")
+        compose.pressBackWhenWindowFocused(); compose.awaitTag("home-list")
+        tab("statistics"); compose.awaitTag("week-card")
+        compose.onNodeWithTag("statistics-tab-EXERCISES").performScrollTo().performClick(); compose.awaitTag("statistics-search")
+        scrollTo("standing-$dips"); compose.onNodeWithTag("standing-$dips").assert(hasText("45 kg × 8")).performClick(); compose.awaitTag("exercise-progress")
+        compose.waitForNode("Menor ajuda"); compose.onNode(hasText("Menor ajuda") and hasClickAction()).assertIsSelected(); compose.onNodeWithText("Volume").assertDoesNotExist()
+        compose.onNodeWithTag("progress-since-previous").assert(hasText("−5 kg em relação ao treino anterior")); capture("92-ajuda-evolucao")
+        compose.onNodeWithTag("exercise-history-tab-RECORDS").performClick(); compose.awaitTag("exercise-records")
+        compose.onNodeWithTag("records-best", useUnmergedTree = true).assert(hasText("45 kg × 8"))
+        compose.onNodeWithText("Mais repetições com cada ajuda").assertExists(); compose.onNodeWithText("Menos ajuda").performScrollTo().assertExists(); capture("93-ajuda-recordes")
     }
 
     private fun scrollTo(tag: String) { compose.onNodeWithTag("statistics-list").performScrollToNode(hasTestTag(tag)); compose.waitForIdle() }

@@ -25,6 +25,12 @@ O backup automático de mão única foi implementado na [S19](../decisoes/S19-ba
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
+## Implementado para a próxima versão
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-73 (Henrique) | Em exercícios com ajuda da máquina, menos ajuda conta como evolução e recorde | [Menos ajuda é evolução](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73) |
+
 ## Implementados na 1.2.0
 
 Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi direto na `main`; as demais, na branch `feature/ux-fb-56-musculos`, integrada pelo [PR #14](https://github.com/henriqueleaop/LogGym/pull/14). A 58 e a 59 foram pedidas pelo Henrique ao testar a 56, e a 60 completa a revisão externa que ele enviou. [Roteiro de homologação](../homologacao/HOMOLOGACAO-1.2.0.md).

@@ -1507,6 +1507,23 @@ class SessionRepositoryTest {
         }
     }
 
+    /** UX-FB-73: a marca de cada treino é a menor ajuda, também entre os lados; a de peso levantado continua sendo a maior. */
+    @Test fun progressOfAnAssistedExerciseUsesTheLeastHelp() = runBlocking {
+        suspend fun hardest(mode: LoadMode?): com.loggym.domain.logic.ExerciseProgressPoint {
+            val id = (exercises.createCustom(ExerciseDraft("Assistido $mode", equipment = Equipment.MACHINE, isUnilateral = true, loadMode = mode)) as SaveExerciseResult.Saved).exerciseId
+            clock.now = clock.now.plusSeconds(86_400)
+            val session = start()
+            val added = sessions.addExerciseToSession(session.id, id, ExerciseTarget.Repetitions(3, 10, 10, Duration.ZERO))!!
+            val values = listOf(SetValues(50.0, 8), SetValues(48.0, 8, sidesSplit = true, weightKgRight = 45.0, repsRight = 6), SetValues(null, 8))
+            draft().exercises.single { it.id == added }.sets.forEachIndexed { i, set -> sessions.saveSetAndSetCompleted(set.id, values[i], true) }
+            assertEquals(FinishSessionResult.Finished, sessions.finishSession(session.id, partial = false))
+            return sessions.getExerciseProgress(id, TrackingType.WEIGHT_REPS).single()
+        }
+        hardest(LoadMode.ASSISTANCE).let { assertEquals(45.0, it.maxWeightKg!!, 0.0); assertNull(it.volumeKg) }
+        assertEquals(50.0, hardest(null).maxWeightKg!!, 0.0)
+        assertNull(hardest(LoadMode.NOT_KG).maxWeightKg)
+    }
+
     /** UX-FB-60: 40 kg somados não viram 40 kg de cada lado no treino seguinte. */
     @Test fun changingHowTheLoadIsWrittenPrefillsOnlyRepetitions() = runBlocking {
         val draft = ExerciseDraft("Remada com halteres", equipment = Equipment.DUMBBELLS)

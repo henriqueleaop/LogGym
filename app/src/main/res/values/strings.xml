@@ -136,6 +136,7 @@
     <string name="exercise_history_details">Histórico e evolução</string>
     <string name="exercise_history_full">Ver estatísticas completas</string>
     <string name="progress_max_weight">Maior carga</string>
+    <string name="progress_min_assistance">Menor ajuda</string>
     <string name="progress_volume">Volume</string>
     <string name="progress_max_duration">Maior duração</string>
     <string name="progress_period_3">Últimos 3 meses</string>
@@ -145,6 +146,7 @@
     <string name="progress_empty">Nenhum treino completo com este dado no período.</string>
     <string name="progress_single">Com mais um treino completo no período, o gráfico aparece aqui.</string>
     <string name="progress_description">%1$s em %2$d treinos: de %3$s em %4$s a %5$s em %6$s. Maior valor: %7$s.</string>
+    <string name="progress_description_least">%1$s em %2$d treinos: de %3$s em %4$s a %5$s em %6$s. Menor valor: %7$s.</string>
     <string name="history_filter_period">Período</string>
     <string name="history_filter_group">Grupo</string>
     <string name="history_filter_exercise">Exercício</string>
@@ -986,6 +988,9 @@
     <string name="summary_same">igual</string>
     <string name="summary_up_a11y">subiu %1$s</string>
     <string name="summary_down_a11y">desceu %1$s</string>
+    <string name="summary_assistance">%1$s de ajuda</string>
+    <string name="summary_less_assistance">%1$s a menos de ajuda</string>
+    <string name="summary_more_assistance">%1$s a mais de ajuda</string>
     <string name="summary_same_a11y">igual ao treino anterior</string>
     <string name="set_timer_notification_title">Série de tempo</string>
     <string name="set_timer_stop">Parar</string>
@@ -1219,11 +1224,13 @@
     <string name="records_best_set">Melhor série</string>
     <string name="records_best_volume">Maior volume em um treino</string>
     <string name="records_by_load">Mais repetições em cada carga</string>
+    <string name="records_by_assistance">Mais repetições com cada ajuda</string>
     <string name="records_latest">Últimos recordes</string>
     <string name="records_none">Nenhum ainda. O primeiro treino é a base de comparação.</string>
     <string name="records_top_of_target">Topo da meta em todas as séries</string>
     <string name="records_top_of_target_long">No último treino, todas as séries chegaram ao máximo de repetições da meta.</string>
     <string name="records_kind_load">Carga</string>
+    <string name="records_kind_assistance">Menos ajuda</string>
     <string name="records_kind_reps">Repetições</string>
     <string name="records_kind_duration">Duração</string>
     <plurals name="records_count">
@@ -1382,12 +1389,14 @@
     <string name="exercises_only_partial">Só em treino parcial</string>
     <string name="exercises_info">À direita está a melhor série de todo o histórico, e não a do último treino: a maior carga e, nela, mais repetições. Em exercícios de tempo, a maior duração.\n\nOs filtros só escolhem quais exercícios aparecem. Treinos parciais não contam para marcas e recordes.</string>
     <string name="records_best_set_info">A maior carga que você já usou em uma série concluída e, nessa carga, o maior número de repetições. Vale todo o histórico de treinos completos, e não só o último. Na série por lado, vale o melhor lado.</string>
+    <string name="records_best_assisted_info">A menor ajuda da máquina que você já usou em uma série concluída e, com ela, o maior número de repetições. Vale todo o histórico de treinos completos, e não só o último. Na série por lado, vale o melhor lado.</string>
     <string name="records_best_time_info">A maior duração de uma série concluída em todo o histórico de treinos completos, e não só no último. Na série por lado, vale o melhor lado.</string>
-    <string name="records_info">Recorde é uma carga maior que todas as anteriores ou, em uma carga já usada, mais repetições do que você já fez com ela ou com uma maior. Em exercícios de tempo, é a maior duração. O primeiro treino é a base de comparação, e treinos parciais não entram.</string>
+    <string name="records_info">Recorde é uma carga maior que todas as anteriores ou, em uma carga já usada, mais repetições do que você já fez com ela ou com uma maior. Com ajuda da máquina, é o contrário: menos ajuda é recorde. Em exercícios de tempo, é a maior duração. O primeiro treino é a base de comparação, e treinos parciais não entram.</string>
     <string name="progress_latest">%1$s no treino mais recente · %2$s</string>
     <string name="progress_latest_in_period">%1$s no último treino do período · %2$s</string>
     <string name="progress_info">O número em destaque é o do treino mais recente do período, e não o recorde. Toque em um ponto para ver o treino. Treinos parciais não entram.</string>
     <string name="progress_max_weight_info">Cada ponto é a maior carga usada naquele treino, sem considerar as repetições.</string>
+    <string name="progress_min_assistance_info">Cada ponto é a menor ajuda da máquina usada naquele treino, sem considerar as repetições. Quanto menos ajuda, mais difícil: por isso o gráfico sobe quando ela diminui.</string>
     <string name="progress_reps_info">Cada ponto é o maior número de repetições em uma série com exatamente a carga escolhida. Treinos sem essa carga não aparecem.</string>
     <string name="progress_volume_info">Cada ponto é a soma de carga × repetições das séries concluídas naquele treino.</string>
     <string name="progress_max_duration_info">Cada ponto é a série mais longa daquele treino.</string>
@@ -1576,7 +1585,7 @@
     <string name="load_mode_per_side">Só um lado</string>
     <string name="load_mode_per_side_hint">Como as anilhas de um lado do leg press. O volume conta os dois.</string>
     <string name="load_mode_assistance">A ajuda da máquina</string>
-    <string name="load_mode_assistance_hint">Quanto menos, mais difícil. Fica fora do volume e dos recordes de carga.</string>
+    <string name="load_mode_assistance_hint">Quanto menos, mais difícil: baixar a ajuda conta como evolução. Fica fora do volume.</string>
     <string name="load_mode_not_kg">Placas ou níveis, sem quilos</string>
     <string name="load_mode_not_kg_hint">Serve de referência. Fica fora do volume e dos recordes de carga.</string>
     <string name="history_change_title">Mudar também os treinos feitos?</string>

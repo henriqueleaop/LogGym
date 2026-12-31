@@ -820,3 +820,9 @@ O Henrique trouxe a revisão e aprovou aplicar tudo o que foi aceito dela: cerca
 > a tela de configurações ta com textos explicativos demais, em especial na tela de backup. passá-los pra tooltips, a não ser que seja um aviso realmente importante se segurança ou coisa do tipo
 
 Viraram UX-FB-71 e UX-FB-72. Resultado em [no treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) e [explicações e avisos](../decisoes/configuracoes-e-janelas.md#explicações-e-avisos).
+
+### Lógica invertida para a ajuda da máquina (Henrique, 30/12/2026)
+
+> Graviton. Inclusive, incluir lógica invertida para exercícios em que "mais carga deixa mais leve"
+
+Virou a UX-FB-73. Resultado em [menos ajuda é evolução](../decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73).

@@ -112,7 +112,7 @@ sessions ─1:N─ session_exercises ─1:N─ session_sets
 - Valores ausentes (null) e zero têm significados diferentes. Exercícios de carga/repetições e de tempo têm validações próprias.
 - O pré-preenchimento usa o treino concluído mais recente com o mesmo `exercise_id` e tipo de registro, por posição de série. Séries excedentes são ignoradas e posições faltantes começam vazias.
 - `SetVolume` é a fonte Kotlin da regra de volume; a consulta agregada do histórico replica o cálculo. Regra geral: carga × repetições. Dois halteres, duas polias, alternada ou unilateral: × 2, sem acumular, ou soma de esquerda e direita quando os lados são registrados separadamente. Cada série unilateral conta como uma série. Exercícios por tempo podem ter carga de referência e ficam fora do volume.
-- `LoadMode` diz o que o número da carga representa: total, um lado, ajuda da máquina ou sem quilos. Vazio mantém a regra geral. Ajuda e sem quilos ficam fora do volume e dos recordes de carga. O treino concluído guarda o modo, o equipamento e a execução do dia; só mudam se a pessoa pedir para recalcular.
+- `LoadMode` diz o que o número da carga representa: total, um lado, ajuda da máquina ou sem quilos. Vazio mantém a regra geral. Ajuda e sem quilos ficam fora do volume. Sem quilos fica fora também dos recordes; na ajuda, menos é mais difícil, e toda comparação de carga usa `LoadMode.effort` (UX-FB-73), com a mesma regra em SQL em `getExerciseProgress`. O treino concluído guarda o modo, o equipamento e a execução do dia; só mudam se a pessoa pedir para recalcular.
 - Registro parcial conta presença e é excluído da duração média e das comparações de treino completo. As séries realmente registradas continuam utilizáveis no pré-preenchimento.
 
 ### Tempo e recuperação

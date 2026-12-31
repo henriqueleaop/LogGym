@@ -129,7 +129,29 @@ class ExerciseRecordsTest {
         assertEquals(listOf(3L to RecordKind.LOAD, 4L to RecordKind.LOAD).toSet(), records(mixed).toSet())
         assertEquals("A melhor série é do jeito de hoje", SetMark(44.0, 10), ExerciseRecords.standings(mixed).single().bestMark)
         assertEquals(SetMark(22.0, 10), ExerciseRecords.standings(mixed.dropLast(1)).single().bestMark)
-        for (mode in listOf(com.loggym.domain.model.LoadMode.ASSISTANCE, com.loggym.domain.model.LoadMode.NOT_KG)) rows(20.0 to mode, 30.0 to mode).let {
-            assertTrue("$mode", records(it).isEmpty()); assertNull(ExerciseRecords.standings(it).single().bestMark) }
+        val levels = com.loggym.domain.model.LoadMode.NOT_KG
+        rows(20.0 to levels, 30.0 to levels).let { assertTrue(records(it).isEmpty()); assertNull(ExerciseRecords.standings(it).single().bestMark) }
+    }
+
+    private fun assisted(vararg sets: List<com.loggym.domain.model.SessionSet>) = outings(*sets).map { it.copy(loadMode = com.loggym.domain.model.LoadMode.ASSISTANCE) }
+
+    /** UX-FB-73: no graviton, 45 kg de ajuda é mais difícil que 50. */
+    @Test fun lessAssistanceIsTheHarderLoad() {
+        val rows = assisted(listOf(set(50.0, 8), set(55.0, 12)), listOf(set(60.0, 15)), listOf(set(45.0, 6), set(50.0, 9)))
+        val record = ExerciseRecords.all(rows).single()
+        assertEquals(Triple(3L, RecordKind.LOAD, SetMark(45.0, 6)), Triple(record.sessionId, record.kind, record.mark))
+        assertEquals("Supera a menor ajuda anterior", SetMark(50.0, 8), record.previousMark)
+        assertEquals(SetMark(45.0, 6), ExerciseRecords.standings(rows).single().bestMark)
+        assertEquals(SetMark(45.0, 6), ExerciseRecords.best(rows))
+        assertEquals("Da mais difícil para a mais fácil", listOf(45.0, 50.0, 55.0, 60.0), ExerciseRecords.bestByLoad(rows).map { it.weightKg })
+        assertEquals("Empate: a mais difícil primeiro", listOf(50.0, 45.0, 55.0, 60.0), ExerciseRecords.loads(rows))
+        // Sem ajuda nenhuma é o mais difícil de todos, e não "sem carga".
+        assertEquals(listOf(2L to RecordKind.LOAD), records(assisted(listOf(set(5.0, 8)), listOf(set(0.0, 3)))))
+    }
+
+    @Test fun moreRepsWithTheSameAssistanceCountUnlessLessAssistanceAlreadyHadMore() {
+        assertEquals(listOf(2L to RecordKind.REPS), records(assisted(listOf(set(50.0, 8)), listOf(set(50.0, 9)))))
+        assertTrue("Mais ajuda e mais repetições não é recorde", records(assisted(listOf(set(50.0, 8)), listOf(set(60.0, 15)))).isEmpty())
+        assertTrue(records(assisted(listOf(set(50.0, 8), set(45.0, 10)), listOf(set(50.0, 9)))).isEmpty())
     }
 }

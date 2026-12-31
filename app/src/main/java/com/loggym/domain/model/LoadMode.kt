@@ -16,10 +16,19 @@ enum class LoadMode(val key: String) {
     /** Placas ou níveis sem quilos. */
     NOT_KG("not_kg");
 
-    /** Sem isto, a carga não multiplica repetições nem é comparada como recorde. */
+    /** Sem isto, a carga não multiplica repetições. */
     val isLiftedWeight: Boolean get() = this == TOTAL || this == PER_SIDE
 
+    /** Níveis sem quilos não têm ordem conhecida: não viram recorde nem melhor série. */
+    val isComparable: Boolean get() = this != NOT_KG
+
+    /** UX-FB-73: com a ajuda da máquina, a mesma série com um número menor é mais difícil. */
+    val lessIsHarder: Boolean get() = this == ASSISTANCE
+
     companion object {
+        /** O quanto uma carga exige, só para comparar cargas anotadas do mesmo jeito: maior é sempre mais difícil. */
+        fun effort(mode: LoadMode?, weightKg: Double): Double = if (mode?.lessIsHarder == true) -weightKg else weightKg
+
         fun fromKey(key: String?): LoadMode? = entries.firstOrNull { it.key == key }
 
         /** Nulo quando o escolhido é o que já valeria: assim o mesmo jeito de anotar não vira dois. */

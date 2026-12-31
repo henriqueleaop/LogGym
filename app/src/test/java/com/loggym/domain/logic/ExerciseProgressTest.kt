@@ -41,6 +41,17 @@ class ExerciseProgressTest {
         }
     }
 
+    /** UX-FB-73. */
+    @Test fun `com ajuda da maquina a metrica e a menor ajuda e o grafico sobe quando ela cai`() {
+        val help = com.loggym.domain.model.LoadMode.ASSISTANCE
+        assertEquals(listOf(ProgressMetric.MIN_ASSISTANCE, ProgressMetric.REPS_AT_LOAD), ProgressMetric.available(com.loggym.domain.model.TrackingType.WEIGHT_REPS, help))
+        assertEquals(listOf(ProgressMetric.MAX_WEIGHT, ProgressMetric.REPS_AT_LOAD, ProgressMetric.VOLUME), ProgressMetric.available(com.loggym.domain.model.TrackingType.WEIGHT_REPS))
+        assertEquals(45.0, ProgressMetric.MIN_ASSISTANCE.of(point(1, "2026-12-01", 45.0))!!, 0.0)
+        val ticks = listOf(40.0, 50.0, 60.0)
+        assertEquals(listOf(1.0, 0.75, 0.0), listOf(40.0, 45.0, 60.0).map { ExerciseProgress.height(it, ticks, ProgressMetric.MIN_ASSISTANCE) })
+        assertEquals(listOf(0.0, 0.25, 1.0), listOf(40.0, 45.0, 60.0).map { ExerciseProgress.height(it, ticks, ProgressMetric.MAX_WEIGHT) })
+    }
+
     private fun values(vararg values: Double) = values.mapIndexed { i, value -> ProgressValue(i + 1L, Instant.parse("2026-12-%02dT12:00:00Z".format(i + 1)), value) }
 
     @Test fun `compara o mais recente com o primeiro do periodo e com o anterior`() {
