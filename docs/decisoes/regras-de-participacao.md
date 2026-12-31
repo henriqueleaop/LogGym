@@ -43,7 +43,7 @@ UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão exter
 - Nas remadas, pegada bem aberta ou supinada é só um indício do caminho do braço. O cotovelo e a direção, quando informados, valem mais que ela.
 - Pegada fechada e neutra, ou triângulo, [já vale como cotovelo rente](caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada).
 - Se falta a característica que decide a conta, o app faz **uma pergunta**, como "Por onde passa o seu cotovelo?". "Não sei" mantém a sugestão, com confiança menor.
-- **Por que esses músculos?** mostra o motivo de cada regra e se a evidência é alta, média ou baixa.
+- **Por que esses músculos?** mostra o motivo de cada regra e se a evidência é alta, média ou baixa. A mesma linha abre e recolhe, os motivos vêm em tópicos, e a evidência traz três traços, um por nível (UX-FB-78, 31/12/2026).
 - A participação ajustada pela pessoa nunca é trocada. **Usar a participação sugerida** volta à regra.
 
 ## 2. Músculos

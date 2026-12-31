@@ -1574,9 +1574,12 @@
     <string name="participation_adjusted">A atual foi ajustada ou é anterior à revisão do catálogo.</string>
     <string name="participation_question_hint">A resposta muda a participação dos músculos.</string>
     <string name="participation_unknown">Não sei</string>
-    <string name="participation_confidence_high">Evidência alta: mais de um estudo ou uma ação muscular bem conhecida apontam para isto. Os fatores são uma estimativa, não uma medida do seu corpo.</string>
-    <string name="participation_confidence_medium">Evidência média: a anatomia e os poucos estudos disponíveis apontam para isto. Os fatores são uma estimativa.</string>
-    <string name="participation_confidence_low">Evidência baixa: é a melhor estimativa quando faltam estudos ou uma característica desta variação. Ajuste se a sua execução for outra.</string>
+    <string name="participation_evidence_high">Evidência alta</string>
+    <string name="participation_evidence_medium">Evidência média</string>
+    <string name="participation_evidence_low">Evidência baixa</string>
+    <string name="participation_confidence_high">Mais de um estudo ou uma ação muscular bem conhecida apontam para isto. Os fatores são uma estimativa, não uma medida do seu corpo.</string>
+    <string name="participation_confidence_medium">A anatomia e os poucos estudos disponíveis apontam para isto. Os fatores são uma estimativa.</string>
+    <string name="participation_confidence_low">É a melhor estimativa quando faltam estudos ou uma característica desta variação. Ajuste se a sua execução for outra.</string>
     <string name="trait_question_elbow">Por onde passa o seu cotovelo?</string>
     <string name="trait_question_grip">Como fica a sua mão?</string>
     <string name="trait_question_pulley">Em que altura está a polia?</string>

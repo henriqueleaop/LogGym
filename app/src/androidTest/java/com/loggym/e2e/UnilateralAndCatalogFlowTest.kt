@@ -423,7 +423,11 @@ class UnilateralAndCatalogFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("participation-question").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Aberto"))
         compose.onNodeWithTag("variation-muscle-rhomboids").performScrollTo().assert(hasText("Grupo principal")); compose.onNodeWithTag("variation-muscle-lats").assert(hasText("0,5"))
-        compose.onNodeWithTag("participation-why").performScrollTo().performClick(); compose.onNodeWithTag("participation-reasons").performScrollTo().assertIsDisplayed(); capture("30-porque")
+        compose.onNodeWithTag("participation-why").performScrollTo().performClick(); compose.onNodeWithTag("participation-evidence").performScrollTo().assertIsDisplayed(); capture("30-porque")
+        // UX-FB-78: a mesma linha recolhe e volta a abrir.
+        compose.onNodeWithTag("participation-why").performScrollTo().performClick(); compose.onNodeWithTag("participation-reasons").assertDoesNotExist()
+        compose.onNodeWithTag("participation-why").performClick(); compose.onNodeWithTag("participation-reasons").assertExists()
+        compose.onNodeWithTag("participation-why").performScrollTo().performClick(); compose.onNodeWithTag("participation-reasons").assertDoesNotExist()
         // Ajustada pela pessoa, a participação oferece a volta.
         compose.onNodeWithTag("variation-muscles-edit").performScrollTo().performClick()
         compose.onNodeWithTag("exercise-factor-lats").performScrollTo().performTextReplacement("0,75"); compose.hideKeyboard()

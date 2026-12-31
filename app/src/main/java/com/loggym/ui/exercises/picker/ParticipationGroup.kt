@@ -3,9 +3,12 @@ package com.loggym.ui.exercises.picker
 import androidx.compose.ui.platform.LocalResources
 import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.loggym.R
 import com.loggym.domain.logic.MuscleFactors
@@ -104,16 +108,42 @@ private fun ParticipationQuestion(kind: TraitKind, options: List<VariationTrait>
 @Composable
 private fun ParticipationReasons(suggestion: SuggestedMuscles, differs: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
-    if (!open) { FormActionRow(stringResource(R.string.participation_why), enabled = true, { open = true }, Modifier.testTag("participation-why"), icon = Icons.Filled.KeyboardArrowDown); return }
+    val state = stringResource(if (open) R.string.family_expanded else R.string.family_collapsed)
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Column(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).testTag("participation-reasons"), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-        Text(stringResource(if (differs) R.string.participation_why_suggested else R.string.participation_why), style = MaterialTheme.typography.titleSmall)
-        suggestion.reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        FormHelp(stringResource(when (suggestion.confidence) {
-            RuleConfidence.HIGH -> R.string.participation_confidence_high
-            RuleConfidence.MEDIUM -> R.string.participation_confidence_medium
-            RuleConfidence.LOW -> R.string.participation_confidence_low
-        }))
+    // UX-FB-78: a mesma linha abre e recolhe.
+    FormActionRow(stringResource(if (differs) R.string.participation_why_suggested else R.string.participation_why), enabled = true, { open = !open },
+        Modifier.testTag("participation-why").semantics { stateDescription = state }, icon = if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown)
+    if (open) Column(Modifier.fillMaxWidth().padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, bottom = LogGymSpacing.medium).testTag("participation-reasons"),
+        verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+        suggestion.reasons.forEach { reason ->
+            Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
+                Box(Modifier.padding(top = 7.dp).size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                Text(reason, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Evidence(suggestion.confidence)
+    }
+}
+
+/** O quanto se sabe: três traços, um por nível, com o nome dele ao lado e o que ele quer dizer embaixo. */
+@Composable
+private fun Evidence(confidence: RuleConfidence) = Surface(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("participation-evidence"),
+    shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
+    val (title, text) = when (confidence) {
+        RuleConfidence.HIGH -> R.string.participation_evidence_high to R.string.participation_confidence_high
+        RuleConfidence.MEDIUM -> R.string.participation_evidence_medium to R.string.participation_confidence_medium
+        RuleConfidence.LOW -> R.string.participation_evidence_low to R.string.participation_confidence_low
+    }
+    Column(Modifier.padding(LogGymSpacing.medium), Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                RuleConfidence.entries.forEach { level ->
+                    Box(Modifier.size(14.dp, 6.dp).background(if (level <= confidence) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                }
+            }
+            Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
+        }
+        FormHelp(stringResource(text))
     }
 }
 
