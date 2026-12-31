@@ -116,6 +116,25 @@ class BackupSettingsTest {
         compose.onNodeWithText("Substituir dados").performClick()
         assertEquals("preview", confirmed)
     }
+    /** UX-FB-77: a falha diz o que houve e o que fazer, num bloco que a pessoa pode fechar. */
+    @Test fun eachFailureHasItsOwnNoticeAndCanBeDismissed() {
+        for ((error, texts) in mapOf(BackupFailure.OPERATION to ("Backup não concluído" to "Confira se o arquivo é um backup do LogGym"),
+            BackupFailure.ROLLED_BACK to ("Backup não restaurado" to "Seus dados continuam como estavam."),
+            BackupFailure.INCOMPATIBLE_VERSION to ("Versão incompatível" to "Atualize o LogGym"))) {
+            compose.runOnIdle { state.value = BackupState(BackupStep.ERROR, error = error) }
+            compose.onNodeWithTag("backup-error").assertIsDisplayed()
+            compose.onNode(hasText(texts.first) and hasText(texts.second, substring = true)).assertIsDisplayed(); capture("60-falha-${error.name}")
+        }
+        compose.onNodeWithText("Importar backup").assertIsEnabled()
+        compose.onNodeWithContentDescription("Fechar aviso").performClick(); assertTrue(cancelled)
+    }
+    private fun capture(name: String) {
+        if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("evidenceTheme") == null) return
+        compose.waitForIdle()
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val dir = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "s18-evidence/backup-${instrumentation.targetContext.resources.configuration.fontScale}").apply { mkdirs() }
+        java.io.File(dir, "$name.png").outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
     @Test fun processingDisablesActionsAndPreviewCanBeCancelledWithoutMutation() {
         compose.runOnIdle { state.value = BackupState(BackupStep.WRITING) }
         compose.onNodeWithText("Exportar backup").assertIsNotEnabled()

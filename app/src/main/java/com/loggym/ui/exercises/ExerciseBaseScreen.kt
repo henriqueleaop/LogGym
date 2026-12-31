@@ -44,6 +44,7 @@ import com.loggym.ui.exercises.picker.label
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import java.time.Instant
+import com.loggym.ui.components.Fact
 
 /** UX-FB-30: um exercício pai, com as variações salvas, as que ficaram fora da biblioteca e a criação de outra. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -273,12 +274,6 @@ private fun ExerciseDetailsSheet(exercise: Exercise, lastTrained: Instant?, onHi
         if (exercise.isCustom) FormActionRow(stringResource(R.string.exercise_details_delete), enabled = true, onDelete, Modifier.testTag("exercise-details-delete"),
             icon = Icons.Filled.Delete, destructive = true)
     }
-}
-
-@Composable
-private fun Fact(label: String, value: String) = Column(Modifier.semantics(mergeDescendants = true) {}) {
-    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** RF-17 e RF-21: confirmação, com aviso quando o exercício está em planos. */

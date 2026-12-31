@@ -40,6 +40,7 @@ import com.loggym.domain.backup.auto.*
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.theme.LogGymSpacing
+import com.loggym.ui.components.ProblemNotice
 
 /** S19: todas as opções do backup automático. Cada escolha vale na hora. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,30 +98,31 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
             if (on && destination == null) choose(true) else viewModel.configure { it.copy(enabled = on) }
         }
         Column(Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-            AutoBackupStatusPanel(overview, message)
-            when (overview.status) {
-                AutoBackupStatus.RESTORE_CONFIRMATION -> Button(viewModel::confirmRestored, enabled = enabled) { Text(stringResource(R.string.auto_backup_confirm_restored)) }
-                AutoBackupStatus.NAME_TAKEN -> FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                    Button({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
-                    OutlinedButton({ dialog = OpenDialog.REPLACE }, enabled = enabled) { Text(stringResource(R.string.auto_backup_replace)) }
-                }
-                else -> if (destination != null) {
-                    val broken = overview.state.failure in RECONNECTABLE
-                    if (broken && destination.kind == DestinationKind.FILE) FormHelp(stringResource(R.string.auto_backup_reconnect_help, destination.name))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
-                        // Sem acesso ao destino, reconectar é o que resolve; o resto fica em segundo plano.
-                        if (broken) Button({
-                            enableAfterChoice = false; pickerMissing = false
-                            try { if (destination.kind == DestinationKind.FILE) sameFile.launch(destination.uri) else folder.launch(destination.uri.toUri()) }
-                            catch (_: ActivityNotFoundException) { pickerMissing = true }
-                        }, Modifier.testTag("auto-backup-reconnect"), enabled = enabled) { Text(stringResource(R.string.auto_backup_reconnect)) }
-                        val now: @Composable RowScope.() -> Unit = { Text(stringResource(R.string.auto_backup_now)) }
-                        if (broken) OutlinedButton(viewModel::backupNow, enabled = enabled && overview.canWriteNow, content = now)
-                        else Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow, content = now)
+            AutoBackupStatusPanel(overview, message) {
+                when (overview.status) {
+                    AutoBackupStatus.RESTORE_CONFIRMATION -> Button(viewModel::confirmRestored, enabled = enabled) { Text(stringResource(R.string.auto_backup_confirm_restored)) }
+                    AutoBackupStatus.NAME_TAKEN -> FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                        Button({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
+                        OutlinedButton({ dialog = OpenDialog.REPLACE }, enabled = enabled) { Text(stringResource(R.string.auto_backup_replace)) }
+                    }
+                    else -> if (destination != null) {
+                        val broken = overview.state.failure in RECONNECTABLE
+                        if (broken && destination.kind == DestinationKind.FILE) FormHelp(stringResource(R.string.auto_backup_reconnect_help, destination.name))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+                            // Sem acesso ao destino, reconectar é o que resolve; o resto fica em segundo plano.
+                            if (broken) {
+                                Button({
+                                    enableAfterChoice = false; pickerMissing = false
+                                    try { if (destination.kind == DestinationKind.FILE) sameFile.launch(destination.uri) else folder.launch(destination.uri.toUri()) }
+                                    catch (_: ActivityNotFoundException) { pickerMissing = true }
+                                }, Modifier.testTag("auto-backup-reconnect"), enabled = enabled) { Text(stringResource(R.string.auto_backup_reconnect)) }
+                                OutlinedButton(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+                            } else Button(viewModel::backupNow, enabled = enabled && overview.canWriteNow) { Text(stringResource(R.string.auto_backup_now)) }
+                        }
                     }
                 }
+                overview.state.problem?.let { AutoBackupProblemButton(it) }
             }
-            overview.state.problem?.let { AutoBackupProblemButton(it) }
         }
     }
 
@@ -136,7 +138,7 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(stringResource(R.string.auto_backup_destination_testing), style = MaterialTheme.typography.bodyMedium)
         }
-        if (pickerMissing) Text(stringResource(R.string.auto_backup_picker_missing), color = MaterialTheme.colorScheme.error)
+        if (pickerMissing) ProblemNotice(stringResource(R.string.auto_backup_not_changed), stringResource(R.string.auto_backup_picker_missing))
         OutlinedButton({ choose(false) }, enabled = enabled) {
             Text(stringResource(if (destination == null) R.string.auto_backup_destination_choose else R.string.auto_backup_destination_change))
         }

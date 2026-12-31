@@ -28,6 +28,16 @@ UX-FB-72, pedida pelo Henrique em 30/12/2026: a tela tinha texto explicativo dem
 - "Início da semana", "Som ao concluir descanso" e os tipos `.loggym` e `.txt` perderam a explicação própria. A dos tipos está em "Tipo do arquivo".
 - "Sobre backup e restauração" deixa de ser uma janela e passa a ser um "i" como os outros.
 
+### Falhas do backup
+
+UX-FB-77, pedida pelo Henrique em 31/12/2026, para a 1.2.1: a falha era uma frase vermelha solta, longe da ação que a resolvia.
+
+- **Um bloco só**, com contorno de erro: o problema em poucas palavras, o que fazer e, embaixo, os botões que resolvem. Vale para o backup manual e para o automático.
+- **Em Ajustes**, a linha do backup automático traz só o nome do problema. A orientação fica na tela dele.
+- **Falha do backup manual** pode ser fechada no "X".
+- **Ver o que aconteceu** lista causa, data, etapa, permissão, código do erro e versão, um por linha. Copiar continua levando tudo.
+- **"Nada foi alterado"** passa a ser o título quando a escolha de um destino é recusada.
+
 ## Limpar histórico
 
 UX-FB-43, pedido do Henrique em 27/12/2026: uma "autodestruição" bem protegida. Sem mudança no Room nem no formato do backup.

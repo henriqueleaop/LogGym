@@ -81,7 +81,7 @@ class AutoBackupScreenTest {
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides object : ActivityResultRegistryOwner {
                 override val activityResultRegistry = registry
-            }) { LogGymTheme(darkTheme = false) { AutoBackupScreen(onBack = {}, viewModel = viewModel) } }
+            }) { LogGymTheme(darkTheme = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("evidenceTheme") == "dark") { AutoBackupScreen(onBack = {}, viewModel = viewModel) } }
         }
         compose.waitForNode("Destino")
     }
@@ -154,7 +154,7 @@ class AutoBackupScreenTest {
     @Test fun refusedDestinationExplainsAndKeepsEverything() {
         controller.choice = DestinationChoice.REFUSED; open()
         switch().performClick(); compose.onNodeWithText("Em uma pasta").performClick(); pick("content://pasta")
-        compose.waitForNode("Este destino não permite gravar e atualizar o backup. Nada foi alterado. Escolha outro.")
+        compose.waitForNode("Este destino não permite gravar e atualizar o backup. Escolha outro."); compose.onNodeWithText("Nada foi alterado").assertExists()
         switch().assertIsOff(); assertEquals(AutoBackupState(), controller.state.value)
     }
 
@@ -163,20 +163,47 @@ class AutoBackupScreenTest {
         withDestination(DestinationKind.FILE)
         val problem = AutoBackupProblem(1_767_268_800_000, AutoBackupStep.ACCESS, AutoBackupFailure.DESTINATION_MISSING, "FileNotFoundException", true, "1.0.0")
         controller.state.update { it.copy(failure = AutoBackupFailure.UNAVAILABLE, problem = problem) }; open()
-        compose.waitForNode("Google Drive não respondeu. O destino continua escolhido, e uma nova tentativa será feita automaticamente.")
+        compose.waitForNode("Google Drive não respondeu"); compose.waitForNode("O destino continua escolhido, e uma nova tentativa será feita automaticamente.")
         compose.onNodeWithTag("auto-backup-problem").performScrollTo().performClick()
-        compose.onNodeWithTag("auto-backup-problem-text").assertTextContains("FileNotFoundException", substring = true)
-        compose.onNodeWithTag("auto-backup-problem-text").assertTextContains("Permissão guardada pelo Android: sim", substring = true)
+        for (fact in listOf("Causa" to "Destino não encontrado", "Código do erro" to "FileNotFoundException", "Permissão de acesso" to "Continua valendo"))
+            compose.onNode(hasText(fact.first) and hasText(fact.second)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("auto-backup-problem-copy").performClick()
         controller.choice = DestinationChoice.DIFFERENT_FILE
         compose.onNodeWithTag("auto-backup-reconnect").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent!!.action) }
-        pick("content://outro"); compose.waitForNode("O arquivo escolhido não é o backup que estava em uso. Nada foi alterado.")
+        pick("content://outro"); compose.waitForNode("O arquivo escolhido não é o backup que estava em uso.")
         controller.choice = DestinationChoice.ADOPTED; val before = config
         compose.onNodeWithTag("auto-backup-reconnect").performScrollTo().performClick(); pick("content://b")
         compose.waitUntil(5_000) { config.destination!!.uri == "content://b" }
         assertEquals(before.copy(destination = before.destination!!.copy(uri = "content://b")), config)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("auto-backup-reconnect").fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** UX-FB-77: problema, o que fazer e a ação que resolve ficam no mesmo bloco. */
+    @Test fun aProblemKeepsItsActionsInTheSameNotice() {
+        withDestination(DestinationKind.FILE); open()
+        val problem = AutoBackupProblem(1_767_268_800_000, AutoBackupStep.WRITE, AutoBackupFailure.ACCESS_LOST, "SecurityException", false, "1.2.1")
+        val notice = hasAnyAncestor(hasTestTag("auto-backup-status"))
+        fun show(name: String, title: String, help: String, action: String, change: (AutoBackupState) -> AutoBackupState) {
+            controller.state.update { change(it.copy(failure = null, problem = null, confirmRestored = false)) }
+            compose.waitForNode(title); compose.onNode(notice and hasText(title) and hasText(help, substring = true)).assertIsDisplayed()
+            compose.onNode(notice and hasText(action)).performScrollTo().assertIsDisplayed(); capture(name)
+        }
+        show("61-sem-acesso", "Sem acesso ao destino", "Reconecte para voltar a gravar.", "Reconectar") { it.copy(failure = AutoBackupFailure.ACCESS_LOST, problem = problem) }
+        compose.onNode(notice and hasTestTag("auto-backup-problem")).performScrollTo().performClick(); compose.awaitTag("auto-backup-problem-text"); capture("62-detalhes"); compose.clickNode("Fechar")
+        show("63-nao-gravado", "Backup não gravado", "Uma nova tentativa será feita automaticamente.", "Fazer backup agora") { it.copy(failure = AutoBackupFailure.WRITE_FAILED) }
+        show("64-nome-usado", "Nome já usado nesta pasta", "Use outro nome", "Substituir arquivo") { it.copy(failure = AutoBackupFailure.NAME_TAKEN) }
+        show("65-pausado", "Backup pausado", "Os dados foram restaurados", "Gravar dados atuais") { it.copy(confirmRestored = true) }
+        // Sem problema, a situação volta a ser uma linha comum.
+        controller.state.update { it.copy(confirmRestored = false) }; compose.waitForNode("Ligado. Nenhum arquivo gravado ainda.")
+        controller.result = ManualBackupResult.INVALID_INPUT; compose.clickNode("Fazer backup agora"); compose.awaitTag("auto-backup-message"); capture("66-mensagem")
+    }
+    private fun capture(name: String) {
+        if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("evidenceTheme") == null) return
+        compose.waitForIdle()
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val dir = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "s18-evidence/backup-${instrumentation.targetContext.resources.configuration.fontScale}").apply { mkdirs() }
+        java.io.File(dir, "$name.png").outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun everyOptionIsAppliedImmediately() {

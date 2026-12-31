@@ -27,6 +27,8 @@ import com.loggym.domain.backup.*
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatSessionDate
 import java.time.Instant
+import androidx.compose.ui.platform.testTag
+import com.loggym.ui.components.ProblemNotice
 
 @Composable
 fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, BackupFileFormat) -> Unit,
@@ -60,7 +62,7 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
         FormActionRow(stringResource(R.string.backup_export), enabled && !locked,
             { mode = BackupMode.FULL; format = BackupFileFormat.LOGGYM; chooseMode = true })
         FormActionRow(stringResource(R.string.backup_import), enabled && !locked, { importPicker = true; input.launch(arrayOf("*/*")) })
-        BackupFeedback(state)
+        BackupFeedback(state, onDismiss = cancel)
     }
     if (chooseMode) LogGymDialog(
         onDismissRequest = { chooseMode = false },
@@ -96,7 +98,7 @@ fun BackupSection(state: BackupState, enabled: Boolean, export: (BackupMode, Bac
 
 /** Andamento e resultado da última operação, no mesmo cartão das ações. */
 @Composable
-private fun BackupFeedback(state: BackupState) {
+private fun BackupFeedback(state: BackupState, onDismiss: () -> Unit) {
     if (!state.busy && state.step != BackupStep.SUCCESS && state.step != BackupStep.ERROR) return
     Column(Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small),
         verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
@@ -106,10 +108,13 @@ private fun BackupFeedback(state: BackupState) {
             Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.backup_success), feedback)
         }
-        if (state.step == BackupStep.ERROR) Text(stringResource(when (state.error) {
-            BackupFailure.ROLLED_BACK -> R.string.backup_rolled_back
-            BackupFailure.INCOMPATIBLE_VERSION -> R.string.backup_incompatible_version
-            else -> R.string.backup_failed
-        }), feedback, color = MaterialTheme.colorScheme.error)
+        if (state.step == BackupStep.ERROR) {
+            val (title, text) = when (state.error) {
+                BackupFailure.ROLLED_BACK -> R.string.backup_rolled_back_title to R.string.backup_rolled_back
+                BackupFailure.INCOMPATIBLE_VERSION -> R.string.backup_incompatible_version_title to R.string.backup_incompatible_version
+                else -> R.string.backup_failed_title to R.string.backup_failed
+            }
+            ProblemNotice(stringResource(title), stringResource(text), Modifier.testTag("backup-error"), onDismiss)
+        }
     }
 }

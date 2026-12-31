@@ -130,12 +130,12 @@ UX-FB-44, de 28/12/2026, com plano aprovado pelo Henrique. Substitui o tratament
 | Situação | O que o app faz |
 | --- | --- |
 | O serviço não responde, responde vazio ou dá erro | Diz que ele não respondeu, mantém o destino e tenta de novo sozinho |
-| O arquivo não aparece por 24 h, em pelo menos 3 tentativas automáticas | "O destino não foi encontrado", com **Reconectar** |
-| O Android não guarda mais a permissão | "O LogGym perdeu o acesso ao destino", com **Reconectar** |
+| O arquivo não aparece por 24 h, em pelo menos 3 tentativas automáticas | "Destino não encontrado", com **Reconectar** |
+| O Android não guarda mais a permissão | "Sem acesso ao destino", com **Reconectar** |
 
 - No armazenamento do aparelho não há espera: a falta do arquivo é avisada na hora.
 - **Reconectar** abre o seletor para escolher **o mesmo** arquivo ou pasta. O app não escreve durante a conferência, recusa um arquivo com outro nome ou que não seja do LogGym e mantém as opções.
 - **Fazer backup agora** responde na hora com a causa e não conta como tentativa automática.
 - Um "não encontrado" gravado pela 1.0.0 é reavaliado ao abrir a versão nova.
-- **Detalhes do último problema** mostra data, etapa, causa, tipo do erro, permissão e versão, com Copiar. Não inclui conta, endereço nem nome de arquivo.
+- **Ver o que aconteceu**, antes Detalhes do último problema, mostra data, etapa, causa, tipo do erro, permissão e versão, com Copiar. Não inclui conta, endereço nem nome de arquivo.
 - **Limite:** se o Android descartar a permissão, só a pessoa pode devolvê-la, reconectando.

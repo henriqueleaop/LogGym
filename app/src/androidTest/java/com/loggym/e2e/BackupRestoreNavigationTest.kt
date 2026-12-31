@@ -135,7 +135,7 @@ class BackupRestoreNavigationTest {
         val original = documents.named(name)!!
         restore(BackupMode.FULL)
         tab("settings")
-        compose.waitForNode("Pausado porque os dados foram restaurados ou apagados. Para voltar a gravar, confirme que o destino pode receber os dados atuais.")
+        compose.waitForNode("Backup pausado")
         assertArrayEquals(original, documents.named(name))
         compose.onNodeWithTag("auto-backup-configure").performScrollTo().performClick()
         compose.clickNode("Gravar dados atuais")
