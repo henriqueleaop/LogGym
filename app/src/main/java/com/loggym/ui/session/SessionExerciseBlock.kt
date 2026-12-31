@@ -9,7 +9,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -224,12 +223,6 @@ internal fun SessionExerciseBlock(
                             Icon(Icons.Filled.MoreVert, stringResource(R.string.exercise_options, exercise.name))
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.session_details_menu)) },
-                                leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
-                                onClick = { menu = false; onOpenDetails() },
-                                modifier = Modifier.testTag("exercise-details-open-${exercise.id}"),
-                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.session_target_edit)) },
                                 leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },

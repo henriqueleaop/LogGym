@@ -622,8 +622,11 @@ class UnilateralAndCatalogFlowTest {
         compose.activityRule.scenario.recreate(); waitTag("session-exercise-details")
         compose.onNodeWithTag("session-exercise-details").assertExists(); compose.clickNode("Fechar"); sheetGone()
         compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-title-$row")) }.isSuccess }
-        compose.onNodeWithContentDescription("Mais opções de ${added.name}").performClick()
-        compose.onNodeWithTag("exercise-details-open-$row").performClick(); waitTag("session-exercise-details")
+        // UX-FB-76: os detalhes abrem pelo nome, e não se repetem no menu.
+        compose.onNodeWithContentDescription("Mais opções de ${added.name}").performClick(); waitTag("exercise-target-edit-$row")
+        compose.onNodeWithText("Ver detalhes").assertDoesNotExist()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); compose.waitForIdle()
+        compose.onNodeWithTag("exercise-title-$row").performClick(); waitTag("session-exercise-details")
         compose.onNodeWithTag("session-details-history").performScrollTo().performClick(); sheetGone()
         // Exercício nunca treinado: a folha de histórico abre no estado vazio.
         compose.waitForNode("Nenhum treino anterior para este exercício.")

@@ -135,7 +135,7 @@ UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Substitui, só nest
 - **Nome e uma linha**, com as características, a família do equipamento e "Alternada". Uma linha com reticências; com fonte acima de 1,3×, duas.
 - **Ficam só nos detalhes:** "de placas", "de anilhas", "lados independentes", "Unilateral", a meta e o descanso. As repetições e o número de séries já aparecem nos blocos.
 - **Dois exercícios do treino que ficariam iguais** mostram os detalhes completos, sem corte, quando eles os diferenciam.
-- **Só dois botões:** caderninho e menu ⋮. O histórico vai para o menu e para os detalhes.
+- **Só dois botões:** caderninho e menu ⋮. O histórico vai para o menu e para os detalhes. Os detalhes abrem só pelo nome (UX-FB-76, 31/12/2026).
 - **Observação sem "i":** um ponto no caderninho avisa que ela existe. O texto fica no alto do caderninho e nos detalhes.
 - O leitor de tela ouve os detalhes completos no próprio nome e a existência da observação no caderninho.
 
@@ -146,7 +146,7 @@ UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Substitui, só nest
 - **Cores no tema claro (UX-FB-71, 30/12/2026):** os tons usados nos blocos quase não se distinguiam do fundo da tela (contraste de 1,02 a 1,10). A série pendente agora é branca com contorno, como os cartões; a concluída tem contorno azul; o "+" tem só o contorno. A paleta do app não mudou.
 - **Série atual:** o contorno azul cerca o bloco inteiro, nos dois temas. Antes, cercava só as repetições. O resto do tema escuro não muda.
 
-**Detalhes**, ao tocar no nome ou em **Ver detalhes**, no menu ⋮
+**Detalhes**, ao tocar no nome
 
 - Características, execução e equipamento em etiquetas; séries, repetições e descanso em destaque; observação; músculos em barras, cheia para 1 e pela metade para 0,5.
 - **Histórico e evolução** abre a folha de histórico.
