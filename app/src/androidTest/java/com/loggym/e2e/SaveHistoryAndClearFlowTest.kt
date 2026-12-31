@@ -67,7 +67,7 @@ class SaveHistoryAndClearFlowTest {
         }
         compose.waitUntil(10000) { draft().exercises[0].sets[1].weightKg == 30.0 }
         val rest = draft().restTimer
-        click("Ver histórico de Halter S6")
+        click("Mais opções de Halter S6"); click("Histórico e evolução")
         waitFor("Histórico de Halter S6"); compose.onNodeWithTag("exercise-history-tab-SESSIONS").performClick()
         compose.waitForDescriptionPart("Carga: 0 kg, Repetições: 8")
         compose.activityRule.scenario.recreate()

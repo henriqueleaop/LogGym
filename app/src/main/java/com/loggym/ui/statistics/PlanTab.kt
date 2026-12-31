@@ -1,5 +1,6 @@
 package com.loggym.ui.statistics
 
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -47,8 +48,9 @@ internal fun LazyListScope.planItems(state: StatisticsUiState, onPeriod: (PlanPe
     item(key = "plan-muscles") {
         StatisticsCard(stringResource(R.string.plan_by_muscle), Modifier.testTag("plan-muscles"), stringResource(R.string.plan_by_muscle_hint)) {
             val max = adherence.muscles.maxOf { it.count.planned }.toFloat()
-            adherence.muscles.forEach { row ->
-                CountRow(row.group?.label() ?: stringResource(R.string.statistics_no_group), row.count, max)
+            // Do mais planejado para o menos, com os empates em ordem alfabética.
+            adherence.muscles.map { it to (it.group?.label() ?: stringResource(R.string.statistics_no_group)) }.sortedByLabel { it.second }.sortedByDescending { it.first.count.planned }.forEach { (row, label) ->
+                CountRow(label, row.count, max)
             }
         }
     }

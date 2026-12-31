@@ -411,10 +411,48 @@ class BackupEngineTest {
     /** UX-FB-50: um arquivo do catálogo v9 ou v10 confere pela participação daquela época e entra com a revista. */
     @Test fun catalogV9FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(9)
     @Test fun catalogV10FileReceivesTheReviewedMuscles() = olderCatalogReceivesTheReviewedMuscles(10)
+    @Test fun catalogV11FileReceivesTheSplitMuscles() = olderCatalogReceivesTheReviewedMuscles(11, "rosca_martelo_com_corda_na_polia")
 
-    private fun olderCatalogReceivesTheReviewedMuscles(version: Int) = runBlocking {
+    /** UX-FB-58: "afastados" de um arquivo da 1.1.0 volta como abertura, e baixos com afastados cabem na mesma variação. */
+    @Test fun feetPositionAndStanceSurviveTheBackup() = runBlocking {
         fixture()
-        val native = NativeExercises.byKey.getValue("levantamento_terra"); val old = native.asOf(version).muscles
+        val type = NativeExercises.byKey.getValue("leg_press").catalog.type
+        suspend fun press(name: String, vararg traits: VariationTrait) = (exercises.createCustom(ExerciseDraft(name, MuscleParticipations.of(MuscleGroup.QUADS),
+            equipment = Equipment.MACHINE_PLATES, baseKey = "leg_press", type = type, traits = VariationTraits.of(*traits))) as SaveExerciseResult.Saved).exerciseId
+        val wide = press("Leg afastado", VariationTrait.FEET_APART)
+        val old = exported(BackupMode.FULL)
+        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(11)))) }) }
+        assertTrue("\"traits\":\"feet=wide\"" in engine.file(old, "import").readText())
+        val both = press("Leg baixo e afastado", VariationTrait.FEET_LOW, VariationTrait.FEET_APART)
+        val new = exported(BackupMode.FULL)
+        assertTrue(engine.restore(old))
+        assertEquals(VariationTrait.FEET_APART, db.exerciseDao().getById(wide)!!.toDomain().traits[TraitKind.STANCE]); assertNull(db.exerciseDao().getById(both))
+        assertTrue(engine.restore(new))
+        assertEquals(VariationTraits.of(VariationTrait.FEET_LOW, VariationTrait.FEET_APART), db.exerciseDao().getById(both)!!.toDomain().traits)
+    }
+
+    /** UX-FB-59: um arquivo do catálogo v11 traz a remada de um braço com triângulo e o apoio como posição; entra sem perder nada. */
+    @Test fun bodySupportElbowAndHandleSurviveTheBackup() = runBlocking {
+        fixture()
+        val type = NativeExercises.byKey.getValue("remada_baixa").catalog.type
+        suspend fun row(name: String, vararg traits: VariationTrait) = (exercises.createCustom(ExerciseDraft(name, MuscleParticipations.of(MuscleGroup.LATS),
+            equipment = Equipment.CABLE, isUnilateral = true, baseKey = "remada", type = type, traits = VariationTraits.of(*traits))) as SaveExerciseResult.Saved).exerciseId
+        val native = db.withTransaction { com.loggym.data.repository.VariationStore(db).native("remada_baixa_unilateral_na_polia", inLibrary = true) }.id
+        val supported = row("Remada apoiada", VariationTrait.CHEST_SUPPORTED)
+        val before = db.exerciseDao().getAll(); val old = exported(BackupMode.FULL)
+        engine.file(old, "import").let { f -> f.writeBytes(rewriteBackupHeader(f.readBytes()) { JsonObject(it + ("catalog" to JsonPrimitive(BackupFormat.catalogHash(11)))) }) }
+        engine.file(old, "import").readText().let { assertTrue("\"traits\":\"handle=triangle\"" in it); assertTrue("\"traits\":\"position=chest_supported\"" in it) }
+        val all = arrayOf(VariationTrait.NEUTRAL, VariationTrait.SINGLE_HANDLE, VariationTrait.ELBOW_TUCKED, VariationTrait.SEATED, VariationTrait.INCLINED, VariationTrait.CHEST_SUPPORTED)
+        val complete = row("Remada completa", *all); val new = exported(BackupMode.FULL)
+        assertTrue(engine.restore(old)); assertEquals(before, db.exerciseDao().getAll())
+        assertTrue(db.exerciseDao().getById(native)!!.traits.isEmpty)
+        assertEquals(VariationTrait.CHEST_SUPPORTED, db.exerciseDao().getById(supported)!!.toDomain().traits[TraitKind.SUPPORT])
+        assertTrue(engine.restore(new)); assertEquals(VariationTraits.of(*all), db.exerciseDao().getById(complete)!!.toDomain().traits)
+    }
+
+    private fun olderCatalogReceivesTheReviewedMuscles(version: Int, key: String = "levantamento_terra") = runBlocking {
+        fixture()
+        val native = NativeExercises.byKey.getValue(key); val old = native.asOf(version).muscles
         val id = db.withTransaction { com.loggym.data.repository.VariationStore(db).native(native.key, inLibrary = true) }.id
         val before = db.exerciseDao().getAll()
         val encoded = { muscles: MuscleParticipations -> com.loggym.data.local.Converters.encodeFactors(muscles.factors) }
@@ -823,5 +861,37 @@ class BackupEngineTest {
         preferences.setWeekStart(WeekStart.SATURDAY)
         engine.checkpoint = { if (it == "preferences_applied") throw IOException("simulada") }
         assertFalse(engine.restore(sunday)); assertEquals(WeekStart.SATURDAY, start())
+    }
+
+    /** UX-FB-60: o jeito de anotar a carga e a classificação voltam iguais; um arquivo v16 entra com os volumes que o app mostrava. */
+    @Test fun v17KeepsLoadModeAndV16IsAlignedOnce() = runBlocking {
+        fixture()
+        val exercise = (exercises.createCustom(ExerciseDraft("Leg press da casa", equipment = Equipment.MACHINE_PLATES, loadMode = LoadMode.PER_SIDE)) as SaveExerciseResult.Saved).exerciseId
+        val native = db.withTransaction { com.loggym.data.repository.VariationStore(db).native("crossover", inLibrary = true).id }
+        val session = sessions.observeDraft().first()!!.id
+        for (id in listOf(exercise, native)) {
+            val added = sessions.addExerciseToSession(session, id, ExerciseTarget.Repetitions(1, 10, 10, Duration.ZERO))!!
+            sessions.saveSetAndSetCompleted(sessions.observeDraft().first()!!.exercises.single { it.id == added }.sets.single().id, SetValues(20.0, 10), true)
+        }
+        sessions.finishSession(session, partial = true)
+        preferences.setMuscleClassification(MuscleClassification.RECORDED); preferences.setMirrorSidesEnabled(false)
+        val before = sessions.observeSession(session).first()!!; val volume = sessions.observeHistory().first().first { it.id == session }.volumeKg
+        val full = exported(BackupMode.FULL); val old = exported(BackupMode.FULL)
+        // Um arquivo da versão anterior: sem os campos novos e com a polia que o treino guardava antes da 0.9.
+        engine.file(old, "import").let { file ->
+            val rewritten = rewriteBackupHeader(file.readBytes()) { JsonObject(it + ("version" to JsonPrimitive(16))) }
+            file.writeBytes(rewritten) }
+        engine.file(old, "import").let { file -> file.writeBytes(rewriteBackupRows(file.readBytes()) { line -> if ("\"recordType\":\"session_exercises\"" in line) line.replace("\"equipment\":\"cables\"", "\"equipment\":\"cable\"") else line }) }
+        preferences.setMuscleClassification(MuscleClassification.CURRENT); preferences.setMirrorSidesEnabled(true); exercises.update(exercise, ExerciseDraft("Leg press da casa", equipment = Equipment.MACHINE_PLATES), recalculateHistory = true)
+        assertTrue(engine.restore(full))
+        assertEquals(before, sessions.observeSession(session).first()); assertEquals(volume, sessions.observeHistory().first().first { it.id == session }.volumeKg)
+        assertEquals(LoadMode.PER_SIDE, db.exerciseDao().getById(exercise)!!.loadMode); assertEquals(MuscleClassification.RECORDED, preferences.snapshot().settings.muscleClassification)
+        assertFalse(preferences.snapshot().settings.mirrorSidesEnabled)
+        assertTrue(engine.restore(old))
+        val opened = sessions.observeSession(session).first()!!
+        assertEquals(Equipment.CABLES, opened.exercises.single { it.exerciseId == native }.equipment)
+        assertTrue(opened.exercises.all { it.loadMode == null }); assertEquals(MuscleClassification.CURRENT, preferences.snapshot().settings.muscleClassification)
+        assertTrue(preferences.snapshot().settings.mirrorSidesEnabled)
+        assertEquals(before.exercises.map { it.sets }, opened.exercises.map { it.sets })
     }
 }

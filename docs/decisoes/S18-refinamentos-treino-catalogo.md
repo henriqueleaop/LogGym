@@ -24,6 +24,8 @@ Este registro substitui a S17 em quatro pontos: seções por grupo muscular na b
 
 Personalizados mostram lápis e lixeira, com 48 dp e descrição "Editar X" e "Excluir X". Tocar na linha abre os detalhes. Nativos não têm essas ações.
 
+> Substituída na 1.2.0 pela [UX-FB-64](tela-do-exercicio-e-onde.md#ux-fb-64-tela-do-exercício): editar e excluir ficam nos detalhes, abertos pelo toque na linha.
+
 ## D — Menu do exercício no plano
 
 - Tocar na linha edita a **meta**. O menu tem Editar exercício, Trocar e Remover.

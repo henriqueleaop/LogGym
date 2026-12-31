@@ -324,5 +324,7 @@ class HomeViewModelTest {
         override suspend fun setOnboardingCompleted() = Unit
         override suspend fun setThemeMode(mode: com.loggym.domain.model.ThemeMode) = Unit
         override suspend fun setPrefillEnabled(enabled: Boolean) = Unit
+        override suspend fun setMuscleClassification(classification: com.loggym.domain.model.MuscleClassification) = Unit
+        override suspend fun setMirrorSidesEnabled(enabled: Boolean) = Unit
     }
 }

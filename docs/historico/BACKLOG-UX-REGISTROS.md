@@ -675,3 +675,148 @@ Resultado em [meta em toques](../decisoes/detalhes-do-exercicio-e-resumo.md#meta
 > Pedi para ordenar ASC, mas quero que Um halter e Dois halteres fiquem juntos, nessa ordem
 
 Resultado na [folha do exercício](../decisoes/detalhes-do-exercicio-e-resumo.md#folha-do-exercício-e-estatísticas-completas) e no [texto abaixo de um campo](../decisoes/configuracoes-e-janelas.md#texto-abaixo-de-um-campo).
+
+### Cabeçalho do treino e outras ideias (Henrique e Rhuan, 28/12/2026)
+
+Conversa enviada pelo Henrique com uma captura do treino em andamento, em que a Remada sentada ocupava três linhas de detalhes. A primeira parte virou o UX-FB-52.
+
+Henrique:
+
+> cara, to pensando em criar um item no menu ou um ícone de olhinho direto pra ver detalhes do exercício e deixar só o nome nessa tela, tlgd?
+
+> ta meio poluído
+
+> se pá botar o histórico no menu e o olho no lugar do histórico
+
+> dá também pra deixar uma linha só, com um "+" caso seja muito grande ou omitir detalhes não tão importantes
+
+> deixar só "Máquina", mas nos detalhes conseguir ver que é máquina de anilhas com lados independentes
+
+> isso n é relevante na hora do treino, mas pode ser pra analisar posteriormente, então não acho que devemos retirar totalmente
+
+Rhuan:
+
+> Talvez um + embaixo ou limitar em uma linha e ter reticências no final, aí se o usuario clicar, mostra o texto completo
+
+Retorno do Henrique em 29/12/2026, sobre a primeira versão:
+
+> ficou uma bosta, tanto a visualização dos detalhes como na tela do treino. esse "i" no exercício também ficu ruim.
+
+Entre dois desenhos, ele escolheu "Nome e uma linha", com a nova folha de detalhes e sem o "i".
+
+Resultado em [No treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento).
+
+As outras ideias, enviadas pelo Henrique na mesma conversa, foram registradas como UX-FB-53, 54 e 55, sem autorização de implementação:
+
+> Aba de Plano nas estatísticas para mostrar informações sobre o plano, principalmente numero de series por musculo (nivel macro e nivel detalhado)
+
+> Implementar nas configurações se o usuario deseja trabalhar com volume fracionado (0,5 serie para musculos antagonistas) ou com volume unico por exercício
+
+> Nesse vies, opcao separada para trabalhar com subgrupos de grupos macros ou grupos unicos
+
+> e bi-set, drop-set, etc
+
+### Volume do plano (Rhuan e Henrique, 29/12/2026)
+
+Conversa enviada pelo Henrique com uma captura da edição do plano "PPL UL", no treino Legs, de 19 séries. Refina o UX-FB-53, sem autorização de implementação.
+
+Rhuan:
+
+> Alguma visão pra ver o volume de treino de um plano (nível de músculo ou subgrupo)
+
+> Na tela de um plano ou na estatísticas do plano
+
+Henrique:
+
+> a barrinha vertical peca do treino ativo
+
+Rhuan:
+
+> Só grupo macro
+
+> E pega somente quando tem um treino registrado
+
+> Talvez seria legal na tela de edição do plano
+
+> Ter uma unica aba pra ver numero de serie dividido por grupo muscular, podendo alternar entre grupo pai e subgrupo
+
+Refinamento registrado no backlog em 29/12/2026, antes da implementação:
+
+**Pedido:** ver quantas séries o plano tem para cada músculo, enquanto ele é montado. O Rhuan sugeriu a tela de edição do plano, em uma única aba, com a troca entre grupo e subgrupo.
+
+**O que falta hoje**
+
+- A meta do plano só aparece como o traço vertical da aba Músculos, nas Estatísticas.
+- Sem nenhum treino concluído, a aba não mostra nada.
+- O traço existe só no grupo. Os subgrupos, no detalhe do músculo, não têm meta.
+- Um plano que nunca foi ativo não aparece nas Estatísticas. Os que já foram só entram como [versão de comparação](../decisoes/versoes-do-plano.md).
+
+**Proposta daquele momento**
+
+- Duas abas na tela do plano: **Treinos**, a lista atual, e **Volume**.
+- Em Volume, uma linha por músculo com o total de séries e a barra de diretas e indiretas da aba Músculos. No alto, a escolha entre **Grupos** e **Subgrupos**.
+- Vale para qualquer plano, ativo ou não, sem depender de treinos feitos, e acompanha cada edição.
+- A conta é a das Estatísticas: séries × participação e, no grupo, a maior participação entre os subgrupos.
+
+Exemplo: o treino Legs da captura, com 19 séries e a participação do catálogo.
+
+| Grupo | Séries | Subgrupos |
+| --- | --- | --- |
+| Quadríceps | 9 | Vastos 9, Reto femoral 3 |
+| Glúteos | 7,5 | Glúteo máximo 4,5; Glúteo médio e mínimo 4,5 |
+| Panturrilhas | 4 | Gastrocnêmio 4, Sóleo 4 |
+| Posteriores de coxa | 3 | — |
+| Adutores | 3 | — |
+
+Com a [UX-FB-56](../decisoes/musculos-e-series-diretas.md), a abdução conta só em Glúteos, e a linha de Abdutores deixa de existir.
+
+**A definir**
+
+- **Período:** a soma é de uma volta por todas as divisões. Só equivale a uma semana para quem faz cada divisão uma vez.
+- **Por divisão:** mostrar só o plano inteiro ou também cada treino.
+- **Contagem:** com auxiliares em 0,5, como nas Estatísticas, ou só pelo principal. Depende da UX-FB-54.
+- **Exercício marcado só no grupo:** no modo Subgrupos, aparece como "sem subgrupo", como já é no detalhe do músculo.
+
+Sem mudança prevista em Room, backup ou catálogo.
+
+Implementado na 1.2.0: [volume do plano](../decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano).
+
+### Legenda de parcial nas Estatísticas (Henrique, 29/12/2026)
+
+Registrado como UX-FB-57, sem autorização de implementação.
+
+> tirar legenda de parcial em estatísticas quando não há nenhum treino marcado como parcial
+
+### Outro lado, meta no treino e volume (Henrique, 29/12/2026)
+
+> tem que ter alguma opção (ativa por default) para que quando eu marco a (…) de um exercício unilateral de um lado, o outro já fica pré-preenchido com o mesmo tanto de carga e reps. como faço pra editar o descanso / range de um exercício no treino em andamento? não está intuitivo (…). além disso, implemente o mockup que seu fork criou. tudo isso vai entrar na 1.2.0.
+
+O desenho citado é o da aba Volume (UX-FB-53). Os outros dois pedidos viraram UX-FB-62 e UX-FB-63. Resultado em [outro lado, meta no treino e volume do plano](../decisoes/lado-meta-e-volume-do-plano.md).
+
+### Tela do exercício e martelo no Scott (Henrique, 29/12/2026)
+
+> essa tela também ta horrosa, corrige aí da melhor maneira possível. aah, atualmente também eu não consigo colocar, por exemplo "Rosca Martelo no Scott" '-'
+
+O print mostrava a tela do exercício Supino. Viraram UX-FB-64 e UX-FB-65. Resultado em [tela do exercício e Onde](../decisoes/tela-do-exercicio-e-onde.md).
+
+### Desenhos da pegada e dos equipamentos, e cotovelo (Henrique, 30/12/2026)
+
+> os elementos visuais da orientação da pegada estão esquisitos. também não daria pra fazer algo semelhante com os equipamentos?
+
+> a abertura da pegada em relação ao caminho do cotovelo ta estranho. uma pegada fechada neutra já não implica cotovelo indo até o quadril na remada baixa?
+
+Viraram UX-FB-66 e UX-FB-67. Resultado em [regras de participação](../decisoes/regras-de-participacao.md) e [cotovelo deduzido da pegada](../decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada).
+
+### Revisão científica independente (Henrique, 30/12/2026)
+
+> agora gere um .md contendo absolutamente tudo pro meu gpt avaliar se o sistema está realmente coerente com o que há de maior respaldo científico
+
+O Henrique trouxe a revisão e aprovou aplicar tudo o que foi aceito dela: cerca de 20 regras e os quatro planos prontos. Virou a UX-FB-68. Resultado, com o que não foi adotado, em [revisão científica](../decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68). As ideias que ficaram para depois são a UX-FB-69 e a UX-FB-70.
+
+### Cores do treino e textos de Ajustes (Henrique, 30/12/2026)
+
+> essa coloração ta muito estranha no tema claro.
+
+> a tela de configurações ta com textos explicativos demais, em especial na tela de backup. passá-los pra tooltips, a não ser que seja um aviso realmente importante se segurança ou coisa do tipo
+
+Viraram UX-FB-71 e UX-FB-72. Resultado em [no treino em andamento](../decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) e [explicações e avisos](../decisoes/configuracoes-e-janelas.md#explicações-e-avisos).

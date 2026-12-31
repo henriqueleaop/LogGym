@@ -83,6 +83,12 @@ class ExerciseLibraryViewModelTest {
         assertEquals(listOf("Puxada", "Supino", "Zancudo"), names(LibraryFilter(uses = setOf(LibraryUse.SAVED))))
         assertEquals(listOf("Zancudo"), names(LibraryFilter(uses = setOf(LibraryUse.MINE))))
         assertTrue(names(LibraryFilter(uses = setOf(LibraryUse.TRAINED, LibraryUse.MINE))).isEmpty())
+        // UX-FB-60: cada pai do catálogo é composto ou isolado; o criado pela pessoa não entra em nenhum dos dois.
+        val compound = names(LibraryFilter(uses = setOf(LibraryUse.COMPOUND))); val isolated = names(LibraryFilter(uses = setOf(LibraryUse.ISOLATED)))
+        assertTrue("Supino" in compound && "Puxada" in compound && "Rosca" in isolated && "Cadeira extensora" in isolated)
+        assertEquals(all.toSet() - "Zancudo", (compound + isolated).toSet()); assertTrue(compound.none { it in isolated })
+        assertEquals(setOf(LibraryUse.SAVED, LibraryUse.ISOLATED), LibraryFilter(uses = setOf(LibraryUse.SAVED, LibraryUse.COMPOUND)).toggled(LibraryUse.ISOLATED).uses)
+        assertEquals(listOf("Puxada", "Supino"), names(LibraryFilter(uses = setOf(LibraryUse.TRAINED, LibraryUse.COMPOUND))))
         val band = names(LibraryFilter(equipment = com.loggym.domain.model.Equipment.BAND))
         assertTrue("Zancudo" in band && band.size < all.size)
         // Agrupado, cada recorte vale para a própria variação, e um pai sem nenhuma que sirva some.
@@ -116,7 +122,7 @@ class ExerciseLibraryViewModelTest {
         database = inMemoryDatabase(full = false)
         repository = ExerciseRepositoryImpl(database, database.exerciseDao())
         val viewModel = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups())
-        assertTrue(viewModel.uiState.awaitFirst { !it.isLoading }.usedGroups.containsAll(listOf(MuscleGroup.LATS, MuscleGroup.UPPER_BACK)))
+        assertTrue(viewModel.uiState.awaitFirst { !it.isLoading }.usedGroups.containsAll(listOf(MuscleGroup.LATS, MuscleGroup.RHOMBOIDS)))
         viewModel.onGroupFilterChange(MuscleGroup.LATS)
         val found = viewModel.uiState.awaitFirst { !it.isLoading && it.groupFilter == MuscleGroup.LATS }.matches.map { it.base.name }
         assertTrue(found.toString(), "Puxada" in found && "Supino" !in found && "Encolhimento" !in found)
@@ -124,19 +130,19 @@ class ExerciseLibraryViewModelTest {
 
     /** UX-FB-30: a biblioteca só tem pais; um personalizado aparece pelo pai dele e um retirado, só para quem o usa. */
     @Test
-    fun `biblioteca lista os 35 pais e os do usuario`() = runTest {
-        // A biblioteca de teste guarda exercícios de 23 pais retirados: continuam visíveis para quem os tem.
+    fun `biblioteca lista os 38 pais e os do usuario`() = runTest {
+        // A biblioteca de teste guarda exercícios de 21 pais retirados: continuam visíveis para quem os tem.
         val withRetired = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups()).uiState.awaitFirst { !it.isLoading }.matches
-        assertEquals(23, withRetired.count { it.base.isRetired })
+        assertEquals(21, withRetired.count { it.base.isRetired })
         database.close()
         database = inMemoryDatabase(full = false)
         repository = ExerciseRepositoryImpl(database, database.exerciseDao())
         val viewModel = ExerciseLibraryViewModel(repository, SavedStateHandle(), com.loggym.FakeMuscleGroups())
         val before = viewModel.uiState.awaitFirst { !it.isLoading }.matches
-        assertEquals(35, before.size)
+        assertEquals(38, before.size)
         assertTrue(before.none { it.base.isRetired })
         repository.createCustom(ExerciseDraft("Remada da casa", com.loggym.domain.model.MuscleParticipations.of(MuscleGroup.BACK)))
-        val after = viewModel.uiState.awaitFirst { it.matches.size == 36 }
+        val after = viewModel.uiState.awaitFirst { it.matches.size == 39 }
         assertEquals("Remada da casa", after.matches.single { it.base.isCustom }.base.name)
         val names = after.matches.map { it.base.name }
         assertEquals(names.sortedWith(java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))), names)

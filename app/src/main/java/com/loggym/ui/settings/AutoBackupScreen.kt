@@ -32,6 +32,7 @@ import com.loggym.ui.components.FormGroup
 import com.loggym.ui.components.FormHelp
 import com.loggym.ui.components.FormSwitchRow
 import com.loggym.ui.components.LogGymDialog
+import com.loggym.ui.components.TitleWithInfo
 import com.loggym.R
 import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
@@ -92,7 +93,7 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
     val choose = { enable: Boolean -> enableAfterChoice = enable; pickerMissing = false; dialog = OpenDialog.DESTINATION }
 
     FormGroup(stringResource(R.string.auto_backup_status)) {
-        FormSwitchRow(stringResource(R.string.auto_backup_switch), stringResource(R.string.auto_backup_help), config.enabled, enabled, "auto-backup-enabled") { on ->
+        FormSwitchRow(stringResource(R.string.auto_backup_switch), null, config.enabled, enabled, "auto-backup-enabled", stringResource(R.string.auto_backup_help)) { on ->
             if (on && destination == null) choose(true) else viewModel.configure { it.copy(enabled = on) }
         }
         Column(Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
@@ -139,19 +140,19 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
         OutlinedButton({ choose(false) }, enabled = enabled) {
             Text(stringResource(if (destination == null) R.string.auto_backup_destination_choose else R.string.auto_backup_destination_change))
         }
-        Text(stringResource(if (config.mode == BackupMode.FULL) R.string.auto_backup_privacy_full else R.string.auto_backup_privacy_without_history),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Segurança: fica sempre à vista, ao contrário das explicações.
+        FormHelp(stringResource(R.string.auto_backup_privacy))
     }
 
     Section(R.string.auto_backup_when) {
         Column(Modifier.selectableGroup()) {
             AutoBackupFrequency.entries.forEach { option ->
-                val (title, help) = when (option) {
+                val (title, info) = when (option) {
                     AutoBackupFrequency.AFTER_WORKOUT -> R.string.auto_backup_after_workout to null
                     AutoBackupFrequency.EVERY_CHANGE -> R.string.auto_backup_every_change to R.string.auto_backup_every_change_help
                     AutoBackupFrequency.PERIODIC -> R.string.auto_backup_periodic to R.string.auto_backup_periodic_help
                 }
-                RadioRow(stringResource(title), help?.let { stringResource(it) }, config.frequency == option, enabled) {
+                RadioRow(stringResource(title), info?.let { stringResource(it) }, config.frequency == option, enabled) {
                     viewModel.configure { it.copy(frequency = option) }
                 }
             }
@@ -175,11 +176,8 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
         // No arquivo único, o nome é dado no seletor e não há onde guardar cópias anteriores.
         if (!single && overview.status != AutoBackupStatus.NAME_TAKEN)
             OutlinedButton({ dialog = OpenDialog.NAME }, enabled = enabled) { Text(stringResource(R.string.auto_backup_file_name_edit)) }
-        Column {
-            Text(stringResource(R.string.backup_format), style = MaterialTheme.typography.bodyLarge)
-            if (destination != null) Text(stringResource(if (single) R.string.auto_backup_format_file_help else R.string.auto_backup_format_folder_help),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        val changing = if (destination == null) null else if (single) R.string.auto_backup_format_file_help else R.string.auto_backup_format_folder_help
+        TitleWithInfo(stringResource(R.string.backup_format), listOfNotNull(R.string.backup_format_help, changing).map { stringResource(it) }.joinToString("\n\n"))
         BackupFormatChoice(config.format, enabled) { format ->
             if (format != config.format) {
                 if (single) {
@@ -190,7 +188,8 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
         }
         if (!single) Column {
             Text(stringResource(R.string.auto_backup_previous), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.auto_backup_previous_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Apaga arquivos: não pode depender de um toque no "i".
+            FormHelp(stringResource(R.string.auto_backup_previous_help))
         }
         if (!single) Choices(AutoBackupConfig.PREVIOUS_COPIES, config.previousCopies, enabled,
             label = { if (it == 0) stringResource(R.string.auto_backup_previous_none) else it.toString() }, description = { null },
@@ -199,10 +198,10 @@ private fun AutoBackupOptions(overview: AutoBackupOverview, task: AutoBackupTask
 
     FormGroup(stringResource(R.string.auto_backup_conditions)) {
         // Gravar no próprio aparelho não usa a rede.
-        if (destination?.remote != false) FormSwitchRow(stringResource(R.string.auto_backup_unmetered), stringResource(R.string.auto_backup_unmetered_help),
-            config.unmeteredOnly, enabled, "auto-backup-unmetered") { on -> viewModel.configure { it.copy(unmeteredOnly = on) } }
-        FormSwitchRow(stringResource(R.string.auto_backup_charging), stringResource(R.string.auto_backup_charging_help),
-            config.chargingOnly, enabled, "auto-backup-charging") { on -> viewModel.configure { it.copy(chargingOnly = on) } }
+        if (destination?.remote != false) FormSwitchRow(stringResource(R.string.auto_backup_unmetered), null,
+            config.unmeteredOnly, enabled, "auto-backup-unmetered", stringResource(R.string.auto_backup_unmetered_help)) { on -> viewModel.configure { it.copy(unmeteredOnly = on) } }
+        FormSwitchRow(stringResource(R.string.auto_backup_charging), null,
+            config.chargingOnly, enabled, "auto-backup-charging", stringResource(R.string.auto_backup_charging_help)) { on -> viewModel.configure { it.copy(chargingOnly = on) } }
     }
 
     val close = { dialog = OpenDialog.NONE }

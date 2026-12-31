@@ -466,3 +466,136 @@ UX-FB-47 (parte 2), 48 e 49, pedidos pelo Henrique em 28/12/2026. Branch `featur
 - **Dados:** Room **v16**, backup público **v16** e catálogo **v11**. Arquivos v2–v15 continuam importáveis; versões anteriores do app não abrem o v16.
 - **Versão:** 1.1.0 (versionCode 17). O Henrique decidiu em 28/12/2026 lançar as duas entregas juntas, depois de homologar. Integrada pelo [PR #13](https://github.com/henriqueleaop/LogGym/pull/13) no mesmo dia (merge `463c41a`), com a CI aprovada no commit `09e83bc` e merge autorizado por ele. [Release v1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0) publicada em seguida, também com autorização dele, sobre o merge.
 - **Verificação:** [registro de implementação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md). **Homologação humana:** [aprovada pelo Henrique em 28/12/2026](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md), com autorização de push, PR, merge com a CI aprovada e release.
+
+## Cabeçalho do exercício no treino
+
+UX-FB-52, da conversa do Henrique com o Rhuan em 28/12/2026. Plano aprovado pelo Henrique em 29/12/2026. Commits direto na `main`.
+
+- **Cabeçalho:** [nome e uma linha](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento), sem a meta, sem o "i" e com o histórico no menu. A observação fica no caderninho, com um ponto de aviso.
+- **Séries:** fileiras "Esquerdo" e "Direito" no unilateral, e "+" estreito ao lado da última série.
+- **Detalhes:** folha com etiquetas, números em destaque e músculos em barras, ao tocar no nome ou pelo menu.
+- **Duas versões:** o Henrique recusou a primeira ao ver as capturas e escolheu este desenho em 29/12/2026.
+- **Dados e versão:** sem mudança. Room v16, backup v16, catálogo v11 e versão 1.1.0.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` aprovado, com 821 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 380 testes instrumentados passaram, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. Os resultados são da segunda versão. Sete regras quebradas de propósito, somando as duas versões, foram detectadas.
+- **Capturas conferidas:** 320 e 411 dp, claro e escuro, fontes 1× e 1,5×. TalkBack não foi testado.
+- **Homologação humana:** pendente.
+- **No backlog, sem autorização de implementação:** UX-FB-53, 54 e 55.
+
+## Músculos e séries diretas
+
+UX-FB-56, a partir de uma revisão externa enviada pelo Henrique. Plano aprovado por ele em 29/12/2026. Branch `feature/ux-fb-56-musculos`, criada a partir da `main` local em `e170524`.
+
+- **Séries diretas:** [também para o músculo que participa com 1](decisoes/musculos-e-series-diretas.md), como o glúteo no agachamento.
+- **Grupos:** Braquial e Tibial anterior viram grupos; Braquiorradial e Manguito rotador, subgrupos. Abdutores sai das novas escolhas, e a abdução conta só em Glúteos.
+- **Alcance:** [111 das 288 variações oferecidas](implementacao/UX-FB-56-ANTES-E-DEPOIS.md) mudam em algo nas Estatísticas, e 13 têm a participação reescrita.
+- **Dados e versão:** catálogo **v12**. Room v16, backup v16 e versão 1.1.0 não mudam.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest` aprovado, com 829 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 383 testes instrumentados passaram, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. Na primeira tentativa dos dois testes novos, um emulador travou com "System UI não responde" e os dois falharam nele; passaram depois de reiniciá-lo.
+- **Mutações:** nove quebras propositais foram detectadas, em séries diretas, nomes reservados no backup, troca de exercício, subgrupo de Abdutores, assinatura da v11, filtro da biblioteca (duas), braquial em Bíceps e Abdutores nas escolhas. Uma primeira mutação do filtro passou despercebida porque o trecho era redundante; ele foi removido.
+- **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×. TalkBack e aparelho físico não foram testados.
+- **Homologação humana:** pendente.
+
+### Posição e abertura dos pés
+
+UX-FB-58, pedido pelo Henrique em 29/12/2026, ao testar a UX-FB-56. Mesma branch.
+
+- **Entrega:** [dois campos independentes](decisoes/caracteristicas-da-variacao.md#posição-e-abertura-dos-pés) no lugar de "Pés". O leg press aceita pés baixos e afastados ao mesmo tempo.
+- **Dados:** nenhum código gravado muda. Room v16, backup v16 e catálogo v12 continuam.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug`, `assembleDebugAndroidTest` e 834 testes JVM aprovados, com 3 ignorados, todos do `DemoBackupGenerator`. O lint quebrou por erro interno da ferramenta na primeira execução, junto com os emuladores, e passou ao rodar sozinho: sem erros, com 28 avisos.
+- **Testes instrumentados:** 385 casos, em dois emuladores com API 37 e tela 320×640 dp. Na primeira rodada, 373 passaram e 12 falharam com a máquina sem memória: dez por falta de foco na janela, uma por um menu ainda aberto e uma por erro no próprio teste novo, corrigido. As 12 passaram ao repetir. Não houve uma rodada única sem falhas.
+- **Mutações:** cinco quebras propositais detectadas, no nome, na linha de detalhes, na busca, nas opções do agachamento livre e na separação dos campos.
+- **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×.
+- **Homologação humana:** pendente.
+
+### Apoio, cotovelo e manopla
+
+UX-FB-59, pedido pelo Henrique em 29/12/2026, a partir da mesma revisão externa. Mesma branch.
+
+- **Entrega:** [posição, inclinação e apoio do corpo em campos separados](decisoes/caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla); caminho do cotovelo nas remadas, que muda a participação sugerida de uma variação nova; e manopla individual, giratória e alça de nylon.
+- **Catálogo:** a remada baixa e o tríceps unilaterais na polia deixam de trazer um pegador de duas mãos. Entra na v12, ainda não publicada.
+- **Dados:** nenhum código gravado muda. Room v16, backup v16 e versão 1.1.0 continuam.
+- **Verificação em 29/12/2026, no Windows 11:** `assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug` aprovado, com 844 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 387 testes instrumentados passaram em uma rodada, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp.
+- **Defeito encontrado pelos testes e corrigido:** na primeira execução, a correção do catálogo fazia o app recusar backups até a v15.
+- **Mutações:** onze quebras propositais detectadas, em abertura e triângulo no unilateral, perfil do cotovelo, lombar, conferência de backup, migração, cadastro, busca, assinatura da v11 e separação do apoio (duas).
+- **Capturas conferidas:** 320 dp, claro com fonte 1× e escuro com fonte 1,5×. TalkBack e aparelho físico não foram testados.
+- **Homologação humana:** pendente.
+
+### Regras de participação, músculos e carga
+
+UX-FB-60, pedido pelo Henrique em 29/12/2026: concluir tudo o que faltava da revisão externa. Mesma branch.
+
+- **Participação:** sai de [219 regras](decisoes/regras-de-participacao.md) com motivo e evidência, conforme exercício, tipo, equipamento e características. Vale para o catálogo e para uma variação que ninguém cadastrou.
+- **Músculos:** Romboides, Serrátil anterior, Flexores do quadril, Adutor magno, cabeça curta do bíceps femoral, rotadores do ombro, pronadores e supinador ganham linha própria. Estatísticas também mostra os músculos por função.
+- **Variações:** 28 características, cinco equipamentos novos, 39 variações a mais nas escolhas, desenhos nas opções e filtro de compostos e isolados.
+- **Carga e histórico:** a pessoa diz o que o número representa, e o app pergunta antes de mexer em treinos feitos.
+- **Dados:** Room **v17**, backup **v17** e catálogo v12, ainda não publicado. Sai na 1.2.0.
+- **Item por item, com o que ficou de fora:** [implementação](implementacao/UX-FB-60-IMPLEMENTACAO.md).
+- **Verificação em 29/12/2026, no Windows 11:** 885 testes JVM, nenhuma falha e 3 ignorados, todos do `DemoBackupGenerator`; lint sem erros, com 28 avisos. Os 399 testes instrumentados passaram em uma rodada, sem ignorados, divididos entre dois emuladores com API 37 e tela 320×640 dp. As 20 mutações foram detectadas. [Rodadas anteriores e o que falhou nelas](implementacao/UX-FB-60-IMPLEMENTACAO.md#verificação).
+- **Homologação humana:** pendente.
+
+### Ordem das listas
+
+UX-FB-61, pedido pelo Henrique em 29/12/2026, durante a UX-FB-60. Mesma branch.
+
+- **Entrega:** [listas em ordem alfabética](decisoes/ordem-das-listas.md) em todo o app, com um comparador só. Medidas, datas, números, relevância e a ordem definida pela pessoa ficam como estavam.
+- **Dados:** só exibição. Nada muda em Room, backup ou catálogo.
+- **Verificação:** junto com a UX-FB-60. Seis mutações detectadas. A ordem alfabética também foi testada nos empates da busca e piorou os resultados; ali continua o mais comum primeiro.
+- **Homologação humana:** pendente.
+
+### Outro lado, meta no treino e volume do plano
+
+UX-FB-53, 62 e 63, pedidos pelo Henrique em 29/12/2026. Mesma branch.
+
+- **Outro lado:** marcar um lado leva [carga e repetições ao outro](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado), com opção em Ajustes ligada por padrão.
+- **Meta no treino:** séries, faixa e descanso [mudam sem sair do treino](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-63-meta-e-descanso-durante-o-treino), pelo menu, pelos detalhes ou pelo cartão do descanso. O plano só muda se a pessoa pedir.
+- **Volume:** aba na tela do plano com as [séries por músculo](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano), em grupos ou subgrupos.
+- **Documento novo:** [variações e ativação muscular](VARIACOES-E-ATIVACAO.md), com todas as combinações que mudam a participação.
+- **Dados:** Room v17 não muda. A opção de Ajustes entra no backup v17, ainda não publicado.
+- **Versão:** 1.2.0 (versionCode 18), ainda não publicada. Reúne também as UX-FB-52, 56 e 58 a 61. O Henrique definiu em 29/12/2026 que tudo sai nela.
+- **Verificação em 29/12/2026, no Windows 11:** suíte JVM com 898 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Na primeira rodada, um teste de backup passou do limite de 5 s com os emuladores ligados; sozinho e na suíte repetida, passou. Suíte de tela com 405 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 403 aprovados e 2 falhas de arraste na tela do plano. As abas novas tomaram 48 dp da lista, e o ponto de soltar caiu na faixa que rola a tela. Os dois testes passaram a rolar antes de arrastar, e as duas classes foram aprovadas por inteiro nos dois emuladores (14 casos em cada). A suíte de tela completa não foi repetida depois desse ajuste, que só mudou os testes. No APK 1.2.0 final passaram `SessionRepositoryTest`, `PlanVolumeFlowTest` e os dois fluxos de treino novos (66 casos).
+- **Mutação manual:** 18 regras quebradas. Os testes detectaram 17; a restante (reduzir a meta não apaga uma série com um lado feito) ganhou um teste, que passou a detectá-la.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Tela do exercício e Onde
+
+UX-FB-64 e 65, pedidos pelo Henrique em 29/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Tela do exercício:** [cartões por assunto](decisoes/tela-do-exercicio-e-onde.md#ux-fb-64-tela-do-exercício), última carga em cada variação e ações nos detalhes, sem lápis e lixeira nas linhas.
+- **Martelo no Scott:** [Variação e Onde](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) são dois campos na Rosca e na Flexão de braços, com todas as combinações.
+- **Dados:** Room, backup e catálogo ficam nas mesmas versões. Uma variação nova no catálogo v12, ainda não publicado: 328 oferecidas, 698 no total.
+- **Verificação em 29/12/2026, no Windows 11:** suíte JVM com 903 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 406 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 405 aprovados e 1 falha, de um teste que procurava o lápis retirado da linha. Ajustado o teste, ele passou, junto com os fluxos da biblioteca, da escolha guiada e do histórico. Depois da suíte completa mudou só como os músculos aparecem nas variações comuns; ela não foi repetida inteira. Capturas conferidas em claro com fonte 1× e em escuro com 1,5×.
+- **Mutação manual:** 12 regras quebradas, todas detectadas.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Desenhos e cotovelo pela pegada
+
+UX-FB-66 e 67, pedidos pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Desenhos:** [orientação da pegada refeita e um desenho para cada equipamento](decisoes/regras-de-participacao.md). Pegador fixo da máquina e Apoio almofadado, que não tinham desenho, ganharam o seu.
+- **Remada:** [pegada fechada e neutra já vale como cotovelo rente](decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada), sem pergunta.
+- **Dados:** Room, backup e catálogo ficam nas mesmas versões. A dedução não é gravada.
+- **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 904 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 407 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 406 aprovados e 1 falha, `PrescriptionClearAndPrefillFlowTest`, que não achou a opção Tempo ao abrir o menu do tipo de registro. Repetido duas vezes no mesmo código, passou nas duas; a causa da intermitência não foi investigada. Capturas conferidas em claro 1,0× e escuro 1,5×.
+- **Mutação manual:** 4 regras quebradas, todas detectadas.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).
+
+### Revisão científica das regras e planos prontos
+
+UX-FB-68, aprovada pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Regras:** [cerca de 20 corrigidas](decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68), com 39 variações mudando de participação, 27 delas oferecidas. São 219 regras.
+- **Planos prontos:** Full Body 3x, Push / Pull / Legs, Bro Split e Upper / Lower ganham o que faltava de posterior de coxa, abdômen ou ombro posterior.
+- **Dados:** Room, backup e catálogo ficam nas mesmas versões. As assinaturas v1 a v11 não mudam. A participação ajustada pela pessoa e os planos já criados também não.
+- **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 907 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 407 casos em dois emuladores Android 17 (API 37), 320 × 640 dp: 406 aprovados e 1 falha, de um teste que somava o glúteo com o valor antigo do leg press. Ajustado o teste, a classe dele passou inteira (11 casos).
+- **Mutação manual:** 14 regras e 2 planos quebrados, todos detectados.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md). **Falta a revisão por profissional de educação física.**
+
+### Cores do treino e textos de Ajustes
+
+UX-FB-71 e UX-FB-72, pedidas pelo Henrique em 30/12/2026. Mesma branch, também para a 1.2.0.
+
+- **Blocos de série no tema claro:** brancos com contorno, como os cartões; o contorno da série atual cerca o bloco inteiro, nos dois temas. [Regra](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento).
+- **Ajustes, backup automático e Exportar:** as explicações vão para o "i"; os avisos de segurança e de arquivos apagados continuam à vista. [Regra](decisoes/configuracoes-e-janelas.md#explicações-e-avisos).
+- **Dados:** nada muda em Room, backup ou catálogo.
+- **Verificação em 30/12/2026, no Windows 11:** suíte JVM com 907 casos, 0 falhas e 3 ignorados previstos (`DemoBackupGenerator`); lint com 0 erros e 28 avisos, como antes. Suíte de tela com 409 casos em um emulador Android 17 (API 37), 320 × 640 dp: 407 aprovados e 2 falhas.
+- **As duas falhas:** o "i" de "Início da semana" recebia o toque da linha, e foi retirado; e um teste da evolução do exercício falhava quando criava dois treinos no mesmo segundo, o que já podia acontecer antes, e agora os separa por um minuto. Depois dos ajustes, as nove classes ligadas à mudança passaram inteiras, com 46 casos. A suíte de tela completa não foi repetida.
+- **Mutação manual:** contorno, posição do "i" e aviso de criptografia quebrados, todos detectados.
+- **Homologação humana:** pendente, com [roteiro](homologacao/HOMOLOGACAO-1.2.0.md).

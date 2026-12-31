@@ -1,5 +1,6 @@
 package com.loggym.data.repository
 
+import com.loggym.domain.logic.alphabetical
 import com.loggym.domain.backup.PersistenceCoordinator
 import androidx.room.withTransaction
 import com.loggym.data.local.LogGymDatabase
@@ -40,7 +41,7 @@ class PlanRepositoryImpl @Inject constructor(
     override fun templates(): List<PlanTemplate> = PlanTemplates.all
 
     override fun observePlans(): Flow<List<PlanSummary>> =
-        planDao.observePlans().map { plans -> plans.map { it.toSummary() } }
+        planDao.observePlans().map { plans -> plans.map { it.toSummary() }.sortedWith(compareByDescending<PlanSummary> { it.isActive }.thenBy(alphabetical()) { it.name }) }
 
     override fun observeActivePlan(): Flow<Plan?> = planDao.observeActivePlan().map { it?.toDomain() }
 

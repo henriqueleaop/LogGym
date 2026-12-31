@@ -4,9 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,11 +22,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.loggym.domain.model.*
 import com.loggym.ui.session.SetEntry
 import com.loggym.ui.session.SetTilesRow
+import com.loggym.ui.session.TileWidth
 import com.loggym.ui.theme.LogGymTheme
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import java.time.Duration
+import kotlin.math.abs
 
 /** S11: blocos de série com alvos de 48 dp, estados acessíveis e ações separadas. */
 @RunWith(AndroidJUnit4::class)
@@ -67,6 +75,39 @@ class SessionSetTilesTest {
         compose.runOnIdle { assertEquals(listOf("primary-12", "edit-12", "add", "remove-13"), events) }
     }
 
+    /** UX-FB-71: no claro, os tons de container somem no fundo da tela; o contorno é que separa cada bloco. */
+    @Test fun everyTileStandsOutFromTheBackgroundInTheLightTheme() {
+        val sets = listOf(SessionSet(11, 0, 22.5, 8, true), SessionSet(12, 1, 22.5, 8, false), SessionSet(13, 2, 22.5, 8, false))
+        val exercise = SessionExercise(1, 2, "Supino", MuscleParticipations.NONE, 0, ExerciseTarget.Repetitions(3, 8, 12, Duration.ofSeconds(37)), sets)
+        lateinit var scheme: ColorScheme
+        compose.setContent {
+            LogGymTheme(darkTheme = false) {
+                scheme = MaterialTheme.colorScheme
+                Surface(Modifier.testTag("sample"), color = scheme.background) {
+                    Column(Modifier.width(400.dp)) { SetTilesRow(exercise, sets.associate { it.id to SetEntry.from(it) }, false, {}, {}, {}, {}) }
+                }
+            }
+        }
+        val sample = compose.onNodeWithTag("sample"); val image = sample.captureToImage().toPixelMap()
+        val origin = sample.fetchSemanticsNode().positionInRoot
+        fun assertColor(what: String, expected: Color, x: Float, y: Float) {
+            val actual = image[(x - origin.x).toInt(), (y - origin.y).toInt()]
+            assertTrue("$what: esperado $expected, veio $actual", listOf(actual.red - expected.red, actual.green - expected.green, actual.blue - expected.blue).all { abs(it) < 0.02f })
+        }
+        fun assertTile(what: String, tag: String, outline: Color, inside: Color) {
+            val at = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().fullBounds()
+            assertColor("$what: contorno", outline, at.left + 0.5f, at.center.y)
+            assertColor("$what: fundo", inside, at.left + 8, at.center.y + at.height / 4)
+        }
+        assertTile("concluída, repetições", "set-11-primary", scheme.primary, scheme.primary)
+        assertTile("concluída, carga", "set-11-edit", scheme.primary, scheme.primaryContainer)
+        for (half in listOf("primary", "edit")) {
+            assertTile("atual, $half", "set-12-$half", scheme.primary, scheme.primaryContainer)
+            assertTile("pendente, $half", "set-13-$half", scheme.outlineVariant, scheme.surface)
+        }
+        assertTile("adicionar", "exercise-add-1", scheme.outlineVariant, scheme.background)
+    }
+
     /** S18: cada série unilateral é uma coluna, esquerdo em cima e direito embaixo, com ações e leitura próprias. */
     @Test fun unilateralSetStacksLeftOverRightWithIndependentActions() {
         val scale = mutableStateOf(1f)
@@ -89,7 +130,8 @@ class SessionSetTilesTest {
                 }
             }
         }
-        for (size in listOf(320.dp, 360.dp)) for (factor in listOf(1f, 1.5f, 2f)) {
+        val shapes = mutableSetOf<Boolean>()
+        for (size in listOf(240.dp, 320.dp, 360.dp)) for (factor in listOf(1f, 1.5f, 2f)) {
             compose.runOnIdle { width.value = size; scale.value = factor }
             val left = compose.onNodeWithTag("set-31-left-primary").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).assertIsSelected()
                 .fetchSemanticsNode().fullBounds()
@@ -100,14 +142,20 @@ class SessionSetTilesTest {
             val next = compose.onNodeWithTag("set-32-left-primary").fetchSemanticsNode().fullBounds()
             assertTrue("Séries lado a lado em $size/$factor", next.left >= left.right || next.top >= right.bottom)
             if (factor == 1f) assertEquals(left.top, next.top, 1f)
-            // O botão de adicionar tem a altura do bloco esquerdo e, na mesma linha, começa junto dele.
+            // UX-FB-52: ao lado de uma série, o botão de adicionar é estreito e vai do topo do bloco esquerdo ao fim do direito.
+            // Sem espaço, desce como um botão pequeno.
             val add = compose.onNodeWithTag("exercise-add-1").fetchSemanticsNode().fullBounds()
-            val block = compose.onNodeWithTag("set-31-left-edit").fetchSemanticsNode().fullBounds().bottom - left.top
-            assertEquals("Altura do + em $size/$factor", block, add.height, 1.5f)
-            compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
+            val block = compose.onNodeWithTag("set-31-right-edit").fetchSemanticsNode().fullBounds().bottom - left.top
+            val beside = compose.onAllNodes(SemanticsMatcher("bloco E") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }
                 ?.matches(Regex("set-\\d+-left-primary")) == true }).fetchSemanticsNodes().map { it.fullBounds() }
-                .filter { it.top < add.bottom && add.top < it.bottom }.forEach { assertEquals("Topo do + em $size/$factor", it.top, add.top, 1.5f) }
+                .filter { it.top < add.bottom && add.top < it.bottom }
+            beside.forEach { assertEquals("Topo do + em $size/$factor", it.top, add.top, 1.5f) }
+            shapes += beside.isEmpty()
+            val density = compose.density.density
+            assertEquals("Altura do + em $size/$factor", if (beside.isEmpty()) 48 * density else block, add.height, 1.5f)
+            assertEquals("Largura do + em $size/$factor", (if (beside.isEmpty()) TileWidth.value else 48f) * density, add.width, 1.5f)
         }
+        assertEquals("As duas formas do + precisam aparecer", setOf(true, false), shapes)
         compose.onNodeWithTag("set-31-left-primary").assertContentDescriptionEquals(
             "Série 1, lado esquerdo, 10 repetições de 8 a 12, 15 quilogramas, confirmado")
         compose.onNodeWithTag("set-31-right-primary").assertContentDescriptionEquals(

@@ -50,17 +50,18 @@ fun SettingsScreen(onConfigureAutoBackup: () -> Unit, viewModel: SettingsViewMod
             state.settings?.let { settings ->
                 // Do que mais se ajusta ao que quase nunca se usa; o que apaga dados fica por último e isolado.
                 FormGroup(stringResource(R.string.settings_training)) {
-                    FormSwitchRow(stringResource(R.string.prefill_label), stringResource(R.string.prefill_help), settings.prefillEnabled,
-                        !blocked, "settings-prefill", viewModel::setPrefill)
-                    FormSwitchRow(stringResource(R.string.rest_sound_label), stringResource(R.string.rest_sound_help), settings.restSoundEnabled,
-                        !blocked, "settings-rest-sound", viewModel::setRestSound)
+                    FormSwitchRow(stringResource(R.string.prefill_label), null, settings.prefillEnabled,
+                        !blocked, "settings-prefill", stringResource(R.string.prefill_help), viewModel::setPrefill)
+                    FormSwitchRow(stringResource(R.string.mirror_sides_label), null, settings.mirrorSidesEnabled,
+                        !blocked, "settings-mirror-sides", stringResource(R.string.mirror_sides_help), viewModel::setMirrorSides)
+                    FormSwitchRow(stringResource(R.string.rest_sound_label), null, settings.restSoundEnabled,
+                        !blocked, "settings-rest-sound", onChange = viewModel::setRestSound)
                 }
                 FormGroup(stringResource(R.string.settings_general)) {
                     FormDropdownRow(stringResource(R.string.settings_theme), ThemeMode.entries.map { it to stringResource(it.label()) },
                         settings.themeMode, !blocked, "settings-theme", { "settings-theme-${it.name}" }, onSelect = viewModel::setTheme)
                     FormDropdownRow(stringResource(R.string.settings_week_start), WeekStart.entries.map { it to stringResource(it.label()) },
-                        settings.weekStart, !blocked, "settings-week", { "settings-week-${it.key}" }, stringResource(R.string.settings_week_start_help),
-                        onSelect = viewModel::setWeekStart)
+                        settings.weekStart, !blocked, "settings-week", { "settings-week-${it.key}" }, onSelect = viewModel::setWeekStart)
                 }
                 BackupSection(backup, !busy, viewModel::export, viewModel::writeExport, viewModel::importBackup,
                     viewModel::confirmImport, viewModel::cancelBackup, onNavigationLock = { backupLocked = it }) {

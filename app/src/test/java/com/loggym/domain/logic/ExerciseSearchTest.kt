@@ -110,6 +110,33 @@ class ExerciseSearchTest {
         assertEquals(mine.id, ExerciseSearch.search(library + mine, "Remada da vó").first().id)
     }
 
+    /** UX-FB-58: vale também para quem deu outro nome à variação. */
+    @Test
+    fun `posicao e abertura dos pes sao encontradas juntas`() {
+        val press = NativeExercises.byKey.getValue("leg_press").toExercise(900)
+        fun mine(id: Long, vararg traits: com.loggym.domain.model.VariationTrait) =
+            press.copy(id = id, name = "Leg press $id", isCustom = true, catalog = null, traits = com.loggym.domain.model.VariationTraits.of(*traits))
+        val all = listOf(mine(1, com.loggym.domain.model.VariationTrait.FEET_LOW), mine(2, com.loggym.domain.model.VariationTrait.FEET_LOW, com.loggym.domain.model.VariationTrait.FEET_APART),
+            mine(3, com.loggym.domain.model.VariationTrait.FEET_LOW, com.loggym.domain.model.VariationTrait.FEET_CLOSE))
+        assertEquals(listOf(2L), ExerciseSearch.search(all, "leg press baixo afastado").map { it.id })
+        assertEquals(listOf(3L), ExerciseSearch.search(all, "leg press baixo junto").map { it.id })
+    }
+
+    /** UX-FB-59: a manopla e o triângulo são pegadores diferentes. */
+    @Test
+    fun `manopla, cotovelo e apoio sao encontrados`() {
+        fun mine(id: Long, vararg traits: com.loggym.domain.model.VariationTrait) = Exercise(id, "Remada $id", MuscleParticipations.NONE, null, null, true, isUnilateral = true,
+            equipment = Equipment.CABLE, traits = com.loggym.domain.model.VariationTraits.of(*traits))
+        val all = listOf(mine(1, com.loggym.domain.model.VariationTrait.SINGLE_HANDLE, com.loggym.domain.model.VariationTrait.ELBOW_TUCKED), mine(2, com.loggym.domain.model.VariationTrait.TRIANGLE, com.loggym.domain.model.VariationTrait.ELBOW_FLARED),
+            mine(3, com.loggym.domain.model.VariationTrait.SWIVEL_HANDLE, com.loggym.domain.model.VariationTrait.CHEST_SUPPORTED), mine(4, com.loggym.domain.model.VariationTrait.UNSUPPORTED))
+        fun ids(query: String) = ExerciseSearch.search(all, "remada $query").map { it.id }
+        listOf("manopla", "estribo", "D handle", "d-handle").forEach { assertEquals(it, listOf(1L, 3L, 4L), ids(it)) }
+        assertEquals(listOf(listOf(2L), listOf(1L), listOf(2L), listOf(3L)), listOf("triângulo", "rente", "aberta", "apoiada").map(::ids))
+        // Na biblioteca, a de um braço na polia aparece; a de triângulo, não.
+        find("remada estribo").let { found -> assertTrue("Remada baixa unilateral na polia" in found); assertFalse(NativeExercises.byKey.getValue("remada_baixa").name in found) }
+        assertFalse("Não polui quem digita puxada", "Remada baixa unilateral na polia" in find("puxad"))
+    }
+
     private fun bases(query: String, own: List<Exercise> = emptyList(), extra: List<ExerciseBase> = emptyList()) =
         ExerciseSearch.bases(NativeExercises.bases + extra, own, query)
 
@@ -123,7 +150,7 @@ class ExerciseSearchTest {
         }
         assertEquals(Equipment.CABLE, bases("rosca direta polia").first().variation?.equipment)
         for (query in listOf("rosca", "remada", "halter", "")) bases(query).map { it.base.key }.let { assertEquals(query, it.distinct(), it) }
-        assertEquals(35, bases("").size)
+        assertEquals(38, bases("").size)
     }
 
     @Test fun `pais do usuario entram na busca e os retirados so para quem tem variacao deles`() {
@@ -135,6 +162,17 @@ class ExerciseSearchTest {
         assertEquals(emptyList<Any>(), bases("burpee"))
         val burpee = NativeExercises.all.first { it.catalog.parentKey == "burpee" }
         assertEquals("burpee", bases("burpee", listOf(burpee.toExercise(2).copy(baseKey = "burpee"))).single().base.key)
+    }
+
+    /** UX-FB-60: nome que serve para dois exercícios mostra os dois; apelido e sigla chegam ao mesmo lugar, com ou sem acento. */
+    @Test fun `nome ambiguo mostra as opcoes e o pegador tem varios nomes`() {
+        assertTrue(bases("remada alta").map { it.base.key }.containsAll(listOf("remada_alta_para_ombros", "remada")))
+        assertEquals("alta_costas", bases("remada alta").single { it.base.key == "remada" }.variation?.typeId)
+        assertEquals("supino" to "vertical", bases("supino vertical").first().let { it.base.key to it.variation?.typeId })
+        for (query in listOf("manopla d", "d handle", "estribo", "pegador crossover", "manopla individual")) {
+            assertTrue(query, "Remada baixa unilateral na polia" in find(query)); assertFalse(query, NativeExercises.byKey.getValue("remada_baixa").name in find(query)) }
+        assertEquals(find("tríceps francês"), find("triceps frances"))
+        for ((query, base) in listOf("tibialis raise" to "dorsiflexao_de_tornozelo", "trap bar" to "levantamento_terra", "stiff" to "levantamento_terra", "face pull" to "face_pull")) assertEquals(query, base, bases(query).first().base.key)
     }
 
     @Test fun `sem texto devolve a lista como veio`() {

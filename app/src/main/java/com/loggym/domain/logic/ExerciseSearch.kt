@@ -8,9 +8,8 @@ import com.loggym.domain.model.ExerciseCatalogInfo
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.VariationKey
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationTrait
-import java.text.Collator
-import java.util.Locale
 
 /**
  * UX-FB-33: busca de exercícios, usada pela biblioteca, pelo plano, pelo treino e pelo histórico.
@@ -60,6 +59,8 @@ object ExerciseSearch {
             exercise.catalog?.tags?.any { it in tags } == true
     }
 
+    private val inclines = setOf(VariationTrait.BENCH_15, VariationTrait.BENCH_30, VariationTrait.BENCH_45, VariationTrait.BENCH_60, VariationTrait.BENCH_75)
+
     private val traits = listOf(
         Trait("halter dumbbell", "halter", equipment = setOf(Equipment.DUMBBELL, Equipment.DUMBBELLS)),
         Trait("barra barbell", "barra", "barra_w", "barra_reta", equipment = setOf(Equipment.BARBELL, Equipment.EZ_BAR),
@@ -73,38 +74,64 @@ object ExerciseSearch {
         Trait("corda rope", "corda", also = { VariationTrait.ROPE in it.traits }),
         Trait("caneleira tornozeleira ankle", "caneleira", "tornozeleira", equipment = setOf(Equipment.ANKLE_WEIGHT)),
         Trait("pesocorporal bodyweight", "peso_corporal", equipment = setOf(Equipment.BODYWEIGHT)),
-        Trait("landmine", "landmine"),
+        Trait("landmine", "landmine", equipment = setOf(Equipment.LANDMINE)),
+        Trait("trapbar hexagonal hexbar", equipment = setOf(Equipment.TRAP_BAR)),
+        Trait("multipegada multigrip football", equipment = setOf(Equipment.MULTI_GRIP_BAR), also = { VariationTrait.MULTI_BAR in it.traits }),
+        Trait("safety safetybar", equipment = setOf(Equipment.SAFETY_BAR)),
+        Trait("suspensao trx suspension", equipment = setOf(Equipment.SUSPENSION)),
         Trait("banco bench", "banco", "banco_scott", "banco_romano"),
-        Trait("scott preacher", "banco_scott"),
+        Trait("scott preacher", "banco_scott", also = { VariationTrait.PREACHER in it.traits }),
         Trait("unilateral singlearm onearm singleleg oneleg", also = { it.isUnilateral }),
         Trait("alternado alternating", "alternado", also = { it.isAlternating }),
-        Trait("inclinado incline", "inclinado", also = { VariationTrait.INCLINED in it.traits }),
-        Trait("declinado decline", "declinado"),
+        Trait("inclinado incline", "inclinado", also = { VariationTrait.INCLINED in it.traits || it.traits[TraitKind.BENCH] in inclines }),
+        Trait("declinado decline", "declinado", also = { VariationTrait.BENCH_DECLINE in it.traits }),
         Trait("sentado seated", "sentado", also = { VariationTrait.SEATED in it.traits }),
         Trait("empe pe standing", "em_pe", also = { VariationTrait.STANDING in it.traits }),
-        Trait("deitado lying", "deitado", also = { VariationTrait.LYING in it.traits }),
-        Trait("ajoelhado kneeling", "ajoelhado"),
-        Trait("curvado bent", "curvado"),
+        Trait("deitado lying", "deitado", also = { VariationTrait.LYING in it.traits || VariationTrait.PRONE in it.traits || VariationTrait.SIDE_LYING in it.traits }),
+        Trait("ajoelhado kneeling", "ajoelhado", also = { VariationTrait.KNEELING in it.traits || VariationTrait.HALF_KNEELING in it.traits }),
+        Trait("curvado bent", "curvado", also = { VariationTrait.TRUNK_HORIZONTAL in it.traits }),
         Trait("supinado underhand", "pegada_supinada", also = { VariationTrait.SUPINATED in it.traits }),
         Trait("pronado overhand", "pegada_pronada", also = { VariationTrait.PRONATED in it.traits }),
         Trait("neutro neutral", "pegada_neutra", also = { VariationTrait.NEUTRAL in it.traits }),
-        Trait("aberto wide", "pegada_aberta", also = { VariationTrait.WIDE in it.traits }),
+        Trait("aberto wide", "pegada_aberta", also = { VariationTrait.WIDE in it.traits || VariationTrait.ELBOW_FLARED in it.traits }),
         Trait("fechado close narrow", "pegada_fechada", also = { VariationTrait.NARROW in it.traits }),
         Trait("semipronado", also = { VariationTrait.SEMI_PRONATED in it.traits }),
         Trait("semissupinado semisupinado", also = { VariationTrait.SEMI_SUPINATED in it.traits }),
         Trait("triangulo", also = { VariationTrait.TRIANGLE in it.traits }),
         Trait("v", also = { VariationTrait.V_BAR in it.traits }),
         Trait("argola", also = { VariationTrait.RING in it.traits }),
-        Trait("apoiado apoio", also = { VariationTrait.CHEST_SUPPORTED in it.traits }),
+        Trait("apoiado apoio", also = { exercise -> exercise.traits[TraitKind.SUPPORT].let { it != null && it != VariationTrait.UNSUPPORTED } }),
+        // Num braço só na polia, sem pegador informado, a manopla é uma escolha possível; o triângulo, não.
+        Trait("manopla estribo dhandle", also = { exercise -> exercise.traits[TraitKind.HANDLE].let { handle ->
+            if (handle == null) exercise.isUnilateral && exercise.equipment == Equipment.CABLE else handle == VariationTrait.SINGLE_HANDLE || handle == VariationTrait.SWIVEL_HANDLE } }),
+        Trait("alca nylon", also = { VariationTrait.STRAP_HANDLE in it.traits }),
+        Trait("tornozeleira", also = { VariationTrait.ANKLE_STRAP in it.traits }),
+        Trait("punho cuff", also = { VariationTrait.CUFF in it.traits }),
+        Trait("misto mixed", also = { VariationTrait.MIXED in it.traits }),
+        Trait("giratorio rotating", also = { VariationTrait.ROTATING in it.traits || VariationTrait.SWIVEL_HANDLE in it.traits }),
+        Trait("gancho hook", also = { VariationTrait.GRASP_HOOK in it.traits }),
+        Trait("strap straps", also = { VariationTrait.GRASP_STRAPS in it.traits }),
+        Trait("falso thumbless", also = { VariationTrait.GRASP_THUMBLESS in it.traits }),
+        Trait("escapular", also = { VariationTrait.SCAPULA_ACTIVE in it.traits }),
+        Trait("graviton assistido assisted", also = { it.traits[TraitKind.ASSIST] != null }),
+        Trait("profundo deep", also = { VariationTrait.DEPTH_DEEP in it.traits }),
+        Trait("goblet frontal front", also = { VariationTrait.LOAD_FRONT in it.traits }),
+        Trait("convergente converging", also = { VariationTrait.PATH_CONVERGING in it.traits }),
+        Trait("parcial partial", also = { it.traits[TraitKind.RANGE].let { range -> range != null && range != VariationTrait.RANGE_FULL && range != VariationTrait.RANGE_ISOMETRIC } }),
+        Trait("rente", also = { VariationTrait.ELBOW_TUCKED in it.traits }),
+        Trait("intermediario", also = { VariationTrait.ELBOW_MID in it.traits }),
         Trait("alto", also = { VariationTrait.PULLEY_HIGH in it.traits || VariationTrait.FEET_HIGH in it.traits }),
         Trait("medio", also = { VariationTrait.PULLEY_MID in it.traits || VariationTrait.MEDIUM in it.traits }),
         Trait("baixo", also = { VariationTrait.PULLEY_LOW in it.traits || VariationTrait.FEET_LOW in it.traits }),
         Trait("afastado", also = { VariationTrait.FEET_APART in it.traits }),
-        Trait("isometrico isometric", "isometrico"),
+        Trait("proximo junto", also = { VariationTrait.FEET_CLOSE in it.traits }),
+        Trait("isometrico isometric", "isometrico", also = { VariationTrait.RANGE_ISOMETRIC in it.traits }),
     )
 
     /** Expressões de duas palavras que equivalem a uma do vocabulário. */
-    private val expressions = setOf("singlearm", "onearm", "singleleg", "oneleg", "pesocorporal")
+    private val expressions = listOf("singlearm", "onearm", "singleleg", "oneleg", "pesocorporal", "dhandle", "trapbar", "hexbar", "safetybar", "multigrip").associateWith { it } +
+        // A manopla tipo D, por outros nomes.
+        listOf("manoplad", "manoplaindividual", "pegadorcrossover", "crossoverpegador", "singlehandle").associateWith { "dhandle" }
     private val connectives = setOf("a", "o", "as", "os", "e", "de", "da", "do", "das", "dos", "em", "na", "no", "nas", "nos",
         "com", "para", "por", "the", "with", "on", "and")
     private val separators = Regex("[^a-z0-9]+")
@@ -156,18 +183,17 @@ object ExerciseSearch {
     private fun joinExpressions(terms: List<Word>): List<Word> = buildList {
         var i = 0
         while (i < terms.size) {
-            val pair = terms.getOrNull(i + 1)?.let { terms[i].text + it.text }
-            if (pair in expressions) { add(Word(pair!!)); i += 2 } else add(terms[i++])
+            val known = terms.getOrNull(i + 1)?.let { expressions[terms[i].text + it.text] }
+            if (known != null) { add(Word(known)); i += 2 } else add(terms[i++])
         }
     }
 
     private fun ranked(exercises: List<Exercise>, terms: List<Word>, typos: Boolean): List<Exercise> {
         class Hit(val exercise: Exercise, val rank: Int)
-        val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
         return exercises.mapNotNull { exercise ->
             val name = Phrase(exercise.name)
             rank(exercise, name, terms, typos).takeIf { it != MISS }?.let { Hit(exercise, it) }
-        }.sortedWith(compareBy<Hit> { it.rank }.thenBy { it.exercise.catalog?.order ?: 0 }.thenComparator { a, b -> collator.compare(a.exercise.name, b.exercise.name) })
+        }.sortedWith(compareBy<Hit> { it.rank }.thenBy { it.exercise.catalog?.order ?: 0 }.thenBy(alphabetical()) { it.exercise.name })
             .map { it.exercise }
     }
 

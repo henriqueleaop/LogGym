@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -62,10 +63,31 @@ internal fun withoutRepeats(names: List<Pair<String, String>>): List<String> {
     return names.map { (title, details) -> if (repeated.getValue(title) > 1 && details.isNotEmpty()) "$title · $details" else title }
 }
 
+/** O exercício de origem, enquanto ainda tem o nome gravado no treino. */
+@Composable
+internal fun SessionExercise.source(): Exercise? = LocalExercises.current[exerciseId]?.takeIf { it.name == name }
+
 @Composable
 private fun SessionExercise.titleAndDetails(): Pair<String, String> {
-    val source = LocalExercises.current[exerciseId]?.takeIf { it.name == name }
+    val source = source()
     return (source?.title ?: name) to source?.let { variationLabel(it.traits, equipment, isUnilateral, isAlternating) }.orEmpty()
+}
+
+/** UX-FB-52: um exercício do treino em andamento. [details] é o resumo ou, com [showsAll], os detalhes completos e sem corte. */
+internal data class SessionTitle(val title: String, val details: String, val allDetails: String, val showsAll: Boolean = false)
+
+@Composable
+internal fun sessionTitles(exercises: List<SessionExercise>): List<SessionTitle> = distinctDetails(exercises.map { exercise ->
+    val (title, all) = exercise.titleAndDetails()
+    SessionTitle(title, exercise.source()?.let { exercise.shortParts(it.traits) }.orEmpty().map { stringResource(it) }.joinToString(" · "), all)
+})
+
+/** Dois exercícios que o resumo deixaria iguais mostram os detalhes completos, se eles os diferenciam. */
+internal fun distinctDetails(titles: List<SessionTitle>): List<SessionTitle> {
+    val same = titles.groupBy { it.title to it.details }
+    return titles.map { item ->
+        if (same.getValue(item.title to item.details).distinctBy { it.allDetails }.size > 1) item.copy(details = item.allDetails, showsAll = true) else item
+    }
 }
 
 @Composable

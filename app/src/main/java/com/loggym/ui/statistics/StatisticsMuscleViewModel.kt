@@ -9,6 +9,7 @@ import com.loggym.domain.logic.PlanTargets
 import com.loggym.domain.logic.PlanVersionSpan
 import com.loggym.domain.logic.StatisticsPeriod
 import com.loggym.domain.logic.TrainingDays
+import com.loggym.domain.model.MuscleClassification
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
 import com.loggym.domain.model.WeekStart
@@ -31,6 +32,7 @@ data class StatisticsMuscleUiState(
     val weekStart: WeekStart = WeekStart.DEFAULT,
     /** Tipo de registro de cada exercício que contribuiu, para abrir o histórico dele. */
     val types: Map<Long, TrackingType> = emptyMap(),
+    val classification: MuscleClassification = MuscleClassification.DEFAULT,
 )
 
 /** UX-FB-35: detalhe de um músculo, com os exercícios e as semanas que formam o número. */
@@ -54,7 +56,7 @@ class StatisticsMuscleViewModel @Inject constructor(
             val today = TrainingDays.dayOf(clock.instant(), zone)
             val targets = PlanTargets(data.planVersions, zone, version)
             val muscles = MuscleStatistics(data.performed, targets, data.hierarchy, today, zone, data.weekStart)
-            StatisticsMuscleUiState(isLoading = false, period = period, today = today, weekStart = data.weekStart,
+            StatisticsMuscleUiState(isLoading = false, period = period, today = today, weekStart = data.weekStart, classification = data.classification,
                 types = data.performed.mapNotNull { row -> row.exerciseId?.let { it to row.trackingType } }.toMap(),
                 detail = group?.let { muscles.detail(it, period) },
                 comparison = PlanComparison(targets.spans, targets.selected, muscles.targetsSince(period)))

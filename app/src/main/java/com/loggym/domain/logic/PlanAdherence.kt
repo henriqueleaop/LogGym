@@ -84,12 +84,12 @@ object PlanAdherence {
                 .map { (group, rows) -> MuscleAdherence(group, rows.fold(PlannedCount(0, 0)) { sum, row -> sum + row.count }) }
                 .sortedWith(compareByDescending<MuscleAdherence> { it.count.planned }.thenBy(nullsLast(MuscleGroupId.order)) { it.group }),
             skipped = items.groupBy { it.key }.values.map { rows -> SkippedExercise(rows.last().exercise.name, rows.sumOf { it.skipped }, rows.sumOf { it.times }) }
-                .filter { it.skipped > 0 }.sortedWith(compareByDescending<SkippedExercise> { it.skipped }.thenBy { it.planned }.thenBy { it.name }),
+                .filter { it.skipped > 0 }.sortedWith(compareByDescending<SkippedExercise> { it.skipped }.thenBy { it.planned }.thenBy(alphabetical()) { it.name }),
             swaps = measured.flatMap { (_, session) -> session.items.flatMap { item -> item.replacements.distinct().map { item.planned.name to it } } }
                 .groupingBy { it }.eachCount().map { (pair, times) -> ExerciseSwap(pair.first, pair.second, times) }
-                .sortedWith(compareByDescending<ExerciseSwap> { it.times }.thenBy { it.from }.thenBy { it.to }),
+                .sortedWith(compareByDescending<ExerciseSwap> { it.times }.thenBy(alphabetical()) { it.from }.thenBy(alphabetical()) { it.to }),
             added = measured.flatMap { it.second.added.distinct() }.groupingBy { it }.eachCount().map { (name, times) -> AddedExercise(name, times) }
-                .sortedWith(compareByDescending<AddedExercise> { it.times }.thenBy { it.name }),
+                .sortedWith(compareByDescending<AddedExercise> { it.times }.thenBy(alphabetical()) { it.name }),
             sessions = measured,
             sessionsWithoutData = inPeriod.size - measured.size,
         )

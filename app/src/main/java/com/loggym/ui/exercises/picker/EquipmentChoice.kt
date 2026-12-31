@@ -1,6 +1,7 @@
 package com.loggym.ui.exercises.picker
 
 import androidx.compose.ui.platform.LocalResources
+import com.loggym.domain.logic.sortedByLabel
 import com.loggym.ui.util.sortedByEquipment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -26,11 +27,12 @@ import com.loggym.ui.components.LogGymDialog
 import com.loggym.ui.components.labelRes
 import com.loggym.ui.theme.LogGymSpacing
 
-/** UX-FB-42: a lista completa. Dentro de cada grupo, a tela usa a ordem alfabética. */
+/** UX-FB-42: a lista completa. Os grupos e o que há em cada um aparecem em ordem alfabética. */
 internal val equipmentGroups: List<Pair<Int, List<Equipment>>> = listOf(
-    R.string.equipment_group_free to listOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.DUMBBELLS, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.PLATE),
+    R.string.equipment_group_free to listOf(Equipment.BARBELL, Equipment.EZ_BAR, Equipment.DUMBBELLS, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.PLATE,
+        Equipment.TRAP_BAR, Equipment.MULTI_GRIP_BAR, Equipment.SAFETY_BAR, Equipment.LANDMINE),
     R.string.equipment_group_machines to listOf(Equipment.MACHINE, Equipment.SMITH, Equipment.CABLE, Equipment.CABLES),
-    R.string.equipment_group_body to listOf(Equipment.BODYWEIGHT, Equipment.BAND, Equipment.ANKLE_WEIGHT),
+    R.string.equipment_group_body to listOf(Equipment.BODYWEIGHT, Equipment.BAND, Equipment.ANKLE_WEIGHT, Equipment.SUSPENSION),
 )
 
 @Composable
@@ -54,10 +56,10 @@ internal fun MachineDetails(machine: Equipment, tag: String, bilateral: Boolean,
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.machine_details), Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MachineLoad.entries.forEach { load ->
+                MachineLoad.entries.map { it to stringResource(if (it == MachineLoad.STACK) R.string.machine_stack else R.string.machine_plates) }.sortedByLabel { it.second }.forEach { (load, label) ->
                     val chosen = machine.machineLoad == load
                     ChoiceChip(chosen, { onSelect(Equipment.machine(load.takeUnless { chosen }, machine.hasIndependentSides)) },
-                        label = { Text(stringResource(if (load == MachineLoad.STACK) R.string.machine_stack else R.string.machine_plates)) },
+                        label = { Text(label) },
                         modifier = Modifier.testTag("$tag-load-${load.name.lowercase()}"))
                 }
             }
@@ -76,13 +78,15 @@ internal fun EquipmentDialog(selected: Equipment?, tag: String, allowsNone: Bool
             .selectable(selected == equipment, role = Role.RadioButton) { onSelect(equipment) }.testTag("$tag-option-${equipment?.key ?: "none"}"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RadioButton(selected == equipment, onClick = null)
+            EquipmentSketch(equipment)
             Text(stringResource(equipment?.labelRes() ?: R.string.picker_no_equipment), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         Column(Modifier.selectableGroup()) {
             if (allowsNone) option(null)
-            val groups = listOf(R.string.equipment_group_suggested to suggested) + equipmentGroups.map { (title, equipments) -> title to equipments - suggested.toSet() }
+            val groups = listOf(stringResource(R.string.equipment_group_suggested) to suggested) +
+                equipmentGroups.map { (title, equipments) -> stringResource(title) to equipments - suggested.toSet() }.sortedByLabel { it.first }
             groups.filter { it.second.isNotEmpty() }.forEach { (title, equipments) ->
-                Text(stringResource(title), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge,
+                Text(title, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary)
                 equipments.alphabetical().forEach { option(it) }
             }

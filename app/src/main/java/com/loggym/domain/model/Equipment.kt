@@ -31,7 +31,15 @@ enum class Equipment(val key: String) {
     /** Anilha, colete ou cinto. */
     PLATE("plate"),
     ANKLE_WEIGHT("ankle_weight"),
-    BODYWEIGHT("bodyweight");
+    BODYWEIGHT("bodyweight"),
+    /** UX-FB-60: a carga anotada é a total, como nas outras barras. */
+    TRAP_BAR("trap_bar"),
+    MULTI_GRIP_BAR("multi_grip_bar"),
+    SAFETY_BAR("safety_bar"),
+    /** Barra presa ao chão por uma ponta. */
+    LANDMINE("landmine"),
+    /** Argolas ou fita: o peso é o do corpo. */
+    SUSPENSION("suspension");
 
     /** A carga anotada é a de um dos dois lados, trabalhados ao mesmo tempo. */
     val isPaired: Boolean get() = this == DUMBBELLS || this == CABLES || hasIndependentSides

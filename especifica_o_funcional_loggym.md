@@ -502,7 +502,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-194 | Em exercício unilateral, cada lado é exibido, editado, confirmado e corrigido separadamente. A série é concluída e contada uma vez, quando os dois lados estão confirmados. |
 | RF-195 | Confirmar o primeiro lado inicia o descanso entre lados; confirmar o segundo inicia o descanso entre séries, exceto na última série do treino. |
 | RF-196 | Descanso entre lados vazio ou zero desativa o intervalo. |
-| RF-197 | Exercícios personalizados têm ações diretas de editar e excluir na biblioteca. No plano, a linha edita a meta e o menu edita o cadastro. |
+| RF-197 | Exercícios personalizados podem ser editados e excluídos na biblioteca, pelos detalhes (RF-317). No plano, a linha edita a meta e o menu edita o cadastro. |
 | RF-198 | Após reordenar, o exercício movido permanece à vista e é destacado por instantes, somente se a nova ordem foi gravada. |
 | RF-199 | Ao concluir a última série, o tempo do treino para enquanto a pergunta de finalizar está aberta, e é esse tempo que define a duração salva. Continuar treinando o retoma. |
 | RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, pelo lápis ou, desde a S20, pelo toque no círculo da cor. |
@@ -556,7 +556,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-227 | Cada grupo do exercício tem uma participação de 0 a 1, com até duas casas. O padrão é 1 para o principal e 0,5 para os demais. |
 | RF-228 | O filtro de grupo do histórico inclui os exercícios em que o grupo participa e mostra séries equivalentes e volume atribuído (valores × participação), junto com as séries feitas. Vale para treinos já feitos, sem mudar o que foi registrado. |
 | RF-229 | O seletor de período do histórico mostra início e fim legíveis em telas estreitas e com fonte grande. |
-| RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. |
+| RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. *Substituída pela RF-314.* |
 
 [Contrato S21](docs/decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.
 
@@ -609,7 +609,7 @@ Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e b
 | RF | Requisito |
 | --- | --- |
 | RF-254 | A aba Estatísticas se divide em Geral, Músculos, Exercícios e Plano. A aba Geral resume a semana e leva às demais. |
-| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias ou entre duas datas, separadas em diretas e indiretas, ao lado de uma volta do plano ativo. |
+| RF-255 | O app mostra as séries por semana de cada músculo em 7, 14, 30 ou 90 dias ou entre duas datas, separadas em diretas (músculo principal ou com participação 1) e indiretas, ao lado de uma volta do plano ativo. |
 | RF-256 | O detalhe de um músculo mostra 12 semanas ou o período escolhido, subgrupos, frequência, exercícios que contribuíram e, com histórico suficiente, a mudança em relação ao período anterior. Dele se abre o Histórico com o mesmo filtro. |
 | RF-257 | O app identifica recordes de carga, de repetições em uma carga já usada e de tempo. O primeiro treino é a base, e treinos parciais não contam. |
 | RF-258 | O histórico de um exercício mostra os recordes e a evolução das repetições em uma carga escolhida. |
@@ -687,5 +687,21 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-302 | Ao concluir um treino, um resumo mostra duração, séries, volume dos últimos treinos da divisão, recordes e a evolução de cada exercício. |
 | RF-303 | A pessoa pode apagar todos os treinos concluídos, depois de ver o que será apagado, receber a oferta de um backup e digitar uma palavra. Planos, exercícios e o treino em andamento continuam. |
 | RF-304 | Limpar o histórico pausa o backup automático completo até a pessoa confirmar, para a última cópia não ser trocada por uma vazia. |
+| RF-305 | A participação muscular sugerida vem do exercício, do tipo, do equipamento e das características da variação, por regras com motivo e nível de evidência. |
+| RF-306 | Quando falta uma característica que muda a participação, o app faz uma pergunta. A pessoa pode responder que não sabe. |
+| RF-307 | A participação ajustada pela pessoa nunca é trocada. O app oferece voltar à sugerida. |
+| RF-308 | Estatísticas mostra os músculos por grupo, por subgrupo e por função. As funções não somam com os grupos. |
+| RF-309 | A variação aceita até 28 características, e cada exercício mostra só as que fazem sentido nele. |
+| RF-310 | A pessoa pode dizer o que o número da carga representa: total, um lado, ajuda da máquina ou sem quilos. Os dois últimos ficam fora do volume e dos recordes de carga. Substitui a conta dos RF-181 e RF-220 quando informado. |
+| RF-311 | Ao mudar um exercício com treinos feitos, a pessoa escolhe entre criar outra variação, corrigir daqui para a frente ou recalcular os treinos. Substitui a mudança automática dos RF-181 e RF-220. |
+| RF-312 | Estatísticas usa a participação de hoje, com a opção de usar a do dia de cada treino. |
+| RF-313 | As listas aparecem em ordem alfabética do português, sem que acentos desloquem o nome, salvo quando a ordem é uma medida, uma data, um número, a relevância da busca ou a definida pela pessoa. |
+| RF-314 | Ao confirmar um lado de um exercício unilateral de repetições, a carga e as repetições vão ao outro lado da mesma série, que continua por confirmar. A opção fica em Ajustes, vem ligada e pode ser trocada em cada série. O que a pessoa digitou no outro lado e um lado confirmado não mudam. Substitui a RF-230. |
+| RF-315 | Durante o treino, a pessoa pode mudar séries, faixa de repetições, carga ou tempo e descanso de um exercício. A mudança vale para o treino de hoje e, se ela pedir, também para o plano. Séries feitas nunca saem, e um descanso em andamento passa a durar o novo tempo. |
+| RF-316 | A tela do plano mostra as séries por músculo, em grupos ou subgrupos, do plano inteiro ou de uma divisão, com os exercícios que contam para cada um. Não depende de treinos feitos. |
+| RF-317 | A tela do exercício agrupa as variações salvas, as fora da biblioteca e as comuns. Cada variação mostra o que a diferencia e a última carga; histórico, observação, editar e excluir ficam nos detalhes, abertos pelo toque na linha. |
+| RF-318 | Na Rosca e na Flexão de braços, o jeito de fazer e o lugar são escolhidos em campos separados e se combinam livremente. A mesma combinação é sempre a mesma variação, por qualquer caminho. |
+| RF-319 | Cada opção de equipamento, orientação da pegada, pegador, caminho do cotovelo e posição e abertura dos pés traz um desenho ao lado do nome. O leitor de tela lê só o nome. |
+| RF-320 | Na remada, pegada fechada e neutra, ou triângulo, vale como cotovelo rente enquanto a pessoa não informa o caminho. A dedução aparece no campo e na participação, não é gravada e não muda a identidade da variação. |
 
-Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md) e [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md).
+Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](docs/decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](docs/decisoes/ordem-das-listas.md). Os RF-314 a RF-316 estão em [outro lado, meta no treino e volume do plano](docs/decisoes/lado-meta-e-volume-do-plano.md).

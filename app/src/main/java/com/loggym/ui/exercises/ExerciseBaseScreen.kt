@@ -1,9 +1,10 @@
 package com.loggym.ui.exercises
 
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,25 +17,30 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.R
-import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.CatalogVariation
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.ExerciseBase
 import com.loggym.domain.model.ExerciseTraining
+import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.*
 import com.loggym.ui.exercises.picker.label
-import com.loggym.ui.exercises.picker.labelInBase
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
 import java.time.Instant
@@ -64,65 +70,36 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
                 }
             })
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("exercise-base-list"), contentPadding = PaddingValues(bottom = LogGymSpacing.screen)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("exercise-base-list"), contentPadding = PaddingValues(LogGymSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(LogGymSpacing.screen)) {
             if (operationFailed) item(key = "error") { OperationError(viewModel::dismissError) }
-            if (state.isLoading) item(key = "loading") { LoadingState(Modifier.padding(horizontal = LogGymSpacing.screen)) }
-            if (state.failed) item(key = "failed") { Box(Modifier.padding(horizontal = LogGymSpacing.screen)) { LoadError(viewModel::retry) } }
+            if (state.isLoading) item(key = "loading") { LoadingState() }
+            if (state.failed) item(key = "failed") { LoadError(viewModel::retry) }
             if (base == null) return@LazyColumn
-            item(key = "group") { (base.mainGroup ?: (state.saved + state.others).firstOrNull()?.mainGroup)?.let {
-                Text(it.label(), Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.small), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } }
-            item(key = "note") {
-                val note = base.note
-                TextButton(onClick = viewModel::openBaseNote, enabled = !busy, contentPadding = PaddingValues(vertical = 8.dp),
-                    modifier = Modifier.padding(horizontal = LogGymSpacing.screen).testTag("base-note")) {
-                    if (note == null) Text(stringResource(R.string.user_note_add))
-                    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(note, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Icon(Icons.Filled.Edit, stringResource(R.string.base_note_edit), Modifier.size(18.dp))
+            item(key = "summary") {
+                BaseSummary(base, base.mainGroup ?: (state.saved + state.others).firstOrNull()?.mainGroup, state.training.filterKeys { state.find(it) != null }.values.maxOfOrNull { it.last }, !busy, viewModel::openBaseNote)
+            }
+            item(key = "saved") {
+                val create = stringResource(R.string.base_create_variation)
+                FormGroup(stringResource(R.string.base_saved_title), action = {
+                    TextButton(onCreateVariation, Modifier.heightIn(min = LogGymSpacing.touchTarget).testTag("base-create-variation").semantics { contentDescription = create }, enabled = !busy) {
+                        Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Text(stringResource(R.string.base_create), Modifier.padding(start = LogGymSpacing.extraSmall))
                     }
+                }) {
+                    if (state.saved.isEmpty()) Text(stringResource(R.string.base_saved_empty), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.medium),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    VariationRows(state.saved, base, state.training, viewModel::openDetails)
                 }
             }
-            item(key = "create") {
-                OutlinedButton(onClick = onCreateVariation, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).testTag("base-create-variation")) {
-                    Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(LogGymSpacing.extraSmall)); Text(stringResource(R.string.base_create_variation))
+            if (state.others.isNotEmpty()) item(key = "others") {
+                CollapsibleCard(stringResource(R.string.base_others_title, state.others.size), stringResource(R.string.base_others_hint), showOthers, "base-others", { showOthers = !showOthers }) {
+                    VariationRows(state.others, base, state.training, viewModel::openDetails)
                 }
             }
-            item(key = "saved-title") {
-                Text(stringResource(R.string.base_saved_title), Modifier.padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium)
-            }
-            if (state.saved.isEmpty()) item(key = "saved-empty") {
-                Text(stringResource(R.string.base_saved_empty), Modifier.padding(horizontal = LogGymSpacing.screen), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            fun row(exercise: Exercise) = item(key = exercise.id) {
-                ExerciseRow(exercise, state.training[exercise.id], !busy, onClick = { viewModel.openDetails(exercise) },
-                    onEdit = { onEditExercise(exercise.id) }, onDelete = { viewModel.requestDelete(exercise) })
-            }
-            state.saved.forEach(::row)
-            if (state.others.isNotEmpty()) {
-                item(key = "others-title") {
-                    val label = stringResource(if (showOthers) R.string.family_expanded else R.string.family_collapsed)
-                    ListItem(colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                        headlineContent = { Text(stringResource(R.string.base_others_title, state.others.size), style = MaterialTheme.typography.titleMedium) },
-                        supportingContent = { Text(stringResource(R.string.base_others_hint)) },
-                        trailingContent = { Icon(if (showOthers) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null) },
-                        modifier = Modifier.clickable { showOthers = !showOthers }.semantics { heading(); stateDescription = label }.testTag("base-others"))
+            if (state.common.isNotEmpty()) item(key = "common") {
+                CollapsibleCard(stringResource(R.string.base_common_title, state.common.size), stringResource(R.string.base_common_hint), showCommon, "base-common", { openCommon = !showCommon }) {
+                    CommonVariations(state.common, base, !busy, viewModel::saveCommon)
                 }
-                if (showOthers) state.others.forEach(::row)
-            }
-            if (state.common.isNotEmpty()) {
-                item(key = "common-title") {
-                    val label = stringResource(if (showCommon) R.string.family_expanded else R.string.family_collapsed)
-                    ListItem(colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                        headlineContent = { Text(stringResource(R.string.base_common_title, state.common.size), style = MaterialTheme.typography.titleMedium) },
-                        supportingContent = { Text(stringResource(R.string.base_common_hint)) },
-                        trailingContent = { Icon(if (showCommon) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null) },
-                        modifier = Modifier.clickable { openCommon = !showCommon }.semantics { heading(); stateDescription = label }.testTag("base-common"))
-                }
-                if (showCommon) items(state.common, key = { it.nativeKey }) { variation -> CommonRow(variation, !busy) { viewModel.saveCommon(variation) } }
             }
         }
     }
@@ -158,46 +135,105 @@ fun ExerciseBaseScreen(onBack: () -> Unit, onEditExercise: (Long) -> Unit, onCre
     }
 }
 
-/** UX-FB-21: todos podem ser editados, só os personalizados excluídos (RF-19). Um nativo alterado é identificado. */
+/** O músculo, o último treino de qualquer variação e a observação que vale para todas. */
 @Composable
-private fun ExerciseRow(exercise: Exercise, training: ExerciseTraining?, enabled: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
-    val resources = LocalResources.current
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-        // O nome do exercício já está no topo da tela: aqui basta o que diferencia a variação, a não ser que a pessoa tenha dado um nome.
-        headlineContent = { ExerciseNameText(if (exercise.shortTitle == null) exercise.name else exercise.labelInBase(), style = MaterialTheme.typography.bodyLarge) },
-        supportingContent = {
-            Column {
-                val details = listOf(exercise.muscles.labels(), if (exercise.shortTitle == null) exercise.variationLabel() else "").filter { it.isNotEmpty() }.joinToString(" · ")
-                if (details.isNotEmpty()) Text(details)
-                ExerciseNoteText(exercise.userNote)
-                training?.let { Text(it.label(exercise), style = MaterialTheme.typography.bodyMedium) }
-                if (exercise.isEditedNative) Text(resources.getString(R.string.exercise_native_edited), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        trailingContent = {
-            Row {
-                IconButton(onClick = onEdit, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-edit-${exercise.id}")) {
-                    Icon(Icons.Filled.Edit, contentDescription = resources.getString(R.string.exercise_edit_action, exercise.name))
-                }
-                if (exercise.isCustom) IconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget).testTag("exercise-delete-${exercise.id}")) {
-                    Icon(Icons.Filled.Delete, contentDescription = resources.getString(R.string.exercise_delete_action, exercise.name))
-                }
-            }
-        },
-        modifier = Modifier.clickable(onClick = onClick).testTag("exercise-row-${exercise.id}"),
-    )
+private fun BaseSummary(base: ExerciseBase, group: MuscleGroupId?, last: Instant?, enabled: Boolean, onNote: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
+    val facts = listOfNotNull(group?.label(), last?.let { stringResource(R.string.base_last_trained, it.formatDay()) })
+    if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val note = base.note
+    if (note == null) TextButton(onNote, Modifier.heightIn(min = LogGymSpacing.touchTarget).testTag("base-note"), enabled, contentPadding = PaddingValues(end = LogGymSpacing.medium)) {
+        Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Text(stringResource(R.string.user_note_add), Modifier.padding(start = LogGymSpacing.small))
+    }
+    else Surface(onNote, Modifier.fillMaxWidth().testTag("base-note"), enabled, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceVariant) {
+        Row(Modifier.heightIn(min = LogGymSpacing.touchTarget).padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.medium), Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
+            Text(note, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Icon(Icons.Filled.Edit, stringResource(R.string.base_note_edit), Modifier.size(18.dp))
+        }
+    }
 }
 
-/** Combinação comum ainda não salva; o "+" a guarda como está no catálogo. */
 @Composable
-private fun CommonRow(variation: CatalogVariation, enabled: Boolean, onSave: () -> Unit) {
-    val label = VariationOptions.formOf(variation).label()
-    ListItem(colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-        headlineContent = { Text(label) }, supportingContent = { Text(variation.muscles.labels()) },
-        trailingContent = { IconButton(onSave, enabled = enabled, modifier = Modifier.size(LogGymSpacing.touchTarget)) { Icon(Icons.Filled.Add, stringResource(R.string.base_common_save, label)) } },
-        modifier = Modifier.testTag("common-${variation.nativeKey}"))
+private fun VariationRows(variations: List<Exercise>, base: ExerciseBase, training: Map<Long, ExerciseTraining>, onOpen: (Exercise) -> Unit) = variations.forEachIndexed { index, exercise ->
+    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = LogGymSpacing.screen), color = MaterialTheme.colorScheme.outlineVariant)
+    VariationRow(exercise, base, training[exercise.id]) { onOpen(exercise) }
+}
+
+/**
+ * UX-FB-64: o que diferencia a variação e, à direita, a última carga. Histórico, observação, editar e excluir ficam nos detalhes, que
+ * abrem com um toque na linha. Os músculos também: numa lista do mesmo exercício, quase sempre se repetem.
+ */
+@Composable
+private fun VariationRow(exercise: Exercise, base: ExerciseBase, training: ExerciseTraining?, onOpen: () -> Unit) {
+    val details = exercise.variationLabel()
+    // O nome do exercício já está no topo; o que a pessoa escreveu aparece inteiro. Com um tipo só, dizer "Tradicional" em todas não ajuda.
+    val name = if (exercise.shortTitle == null) exercise.name else base.typeLabel(exercise.type, exercise.traits)?.takeIf { base.types.size > 1 || details.isEmpty() } ?: details.ifEmpty { exercise.name }
+    val last: @Composable (TextAlign) -> Unit = { align ->
+        if (training == null) Text(stringResource(R.string.base_untrained), textAlign = align, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else {
+            training.best?.let { Text(it.label(exercise), textAlign = align, style = MaterialTheme.typography.titleSmall) }
+            Text(training.last.formatDay(), textAlign = align, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    // Com letra grande não há largura para duas colunas.
+    val isStacked = LocalDensity.current.fontScale > 1.3f
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.exercise_details_open), role = Role.Button, onClick = onOpen).testTag("exercise-row-${exercise.id}")
+        .heightIn(min = 64.dp).padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.medium), Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            ExerciseNameText(name, style = MaterialTheme.typography.bodyLarge)
+            if (details.isNotEmpty() && details != name) Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ExerciseNoteText(exercise.userNote)
+            if (exercise.isEditedNative) Text(stringResource(R.string.exercise_native_edited), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (isStacked) Column(Modifier.padding(top = LogGymSpacing.extraSmall)) { last(TextAlign.Start) }
+        }
+        if (!isStacked) Column(Modifier.widthIn(max = 128.dp), horizontalAlignment = Alignment.End) { last(TextAlign.End) }
+    }
+}
+
+@Composable
+private fun CollapsibleCard(title: String, hint: String, isOpen: Boolean, tag: String, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val label = stringResource(if (isOpen) R.string.family_expanded else R.string.family_collapsed)
+    OutlinedCard(Modifier.fillMaxWidth(), colors = LogGymCardDefaults.colors(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).semantics { heading(); stateDescription = label }.testTag(tag)
+            .padding(LogGymSpacing.screen), Arrangement.spacedBy(LogGymSpacing.medium), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(if (isOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+        }
+        if (isOpen) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.padding(vertical = LogGymSpacing.extraSmall), content = content)
+        }
+    }
+}
+
+/** As prontas ainda não salvas, por tipo; o "+" guarda a variação como está no catálogo. */
+@Composable
+private fun CommonVariations(common: List<CatalogVariation>, base: ExerciseBase, enabled: Boolean, onSave: (CatalogVariation) -> Unit) {
+    val groups = common.groupBy { base.typeLabel(it.type, it.traits).orEmpty() }.toList().sortedByLabel { it.first }
+    // Os músculos da maioria são ditos uma vez, no topo; o tipo ou a linha só diz os seus quando fogem deles.
+    val muscles = common.associateWith { it.muscles.labels() }
+    val shared = muscles.values.groupingBy { it }.eachCount().entries.maxByOrNull { it.value }?.takeIf { it.value * 2 > common.size }?.key
+    if (shared != null) Text(shared, Modifier.padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.medium), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    groups.forEachIndexed { index, (type, variations) ->
+        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = LogGymSpacing.screen), color = MaterialTheme.colorScheme.outlineVariant)
+        if (groups.size > 1) Column(Modifier.fillMaxWidth().padding(start = LogGymSpacing.screen, end = LogGymSpacing.screen, top = LogGymSpacing.medium).semantics(mergeDescendants = true) { heading() }) {
+            Text(type, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            variations.map(muscles::getValue).distinct().singleOrNull()?.takeIf { it != shared }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        val varies = variations.distinctBy(muscles::getValue).size > 1
+        variations.map { it to variationLabel(it.traits, it.equipment, it.isUnilateral, it.isAlternating) }.sortedByLabel { it.second }.forEach { (variation, details) ->
+            val full = listOf(type, details).filter { it.isNotEmpty() }.joinToString(" · ")
+            Row(Modifier.fillMaxWidth().testTag("common-${variation.nativeKey}").padding(start = LogGymSpacing.screen, end = LogGymSpacing.small), Arrangement.spacedBy(LogGymSpacing.small), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = LogGymSpacing.small)) {
+                    Text(details.ifEmpty { type }, style = MaterialTheme.typography.bodyLarge)
+                    if (varies && muscles[variation] != shared) Text(muscles.getValue(variation), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton({ onSave(variation) }, Modifier.size(LogGymSpacing.touchTarget), enabled) { Icon(Icons.Filled.Add, stringResource(R.string.base_common_save, full)) }
+            }
+        }
+    }
 }
 
 /** Uma variação: o que ela é e, em linhas, o que dá para fazer com ela. */

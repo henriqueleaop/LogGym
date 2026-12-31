@@ -63,11 +63,15 @@ data class SetValues(
             else withSide(side.other, other.copy(weightKg = side(side).weightKg))
     }
 
-    /** UX-FB-29: leva as repetições de [side] ao lado oposto, se pendente. Sem repetições em [side], nada muda; zero vale. */
-    fun copyingReps(side: SetSide, confirmed: SetSide?): SetValues {
-        val reps = side(side).reps
-        return if (confirmed == side.other || reps == null) this
-            else withSide(side.other, side(side.other).copy(reps = reps))
+    /**
+     * UX-FB-62: leva carga e repetições de [side] ao lado oposto, se pendente, no lugar do que estava lá. O que falta em [side] não
+     * apaga nada; zero vale. A duração fica de fora: é medida em cada lado.
+     */
+    fun mirroring(side: SetSide, confirmed: SetSide?): SetValues {
+        if (confirmed == side.other) return this
+        val from = side(side)
+        val other = side(side.other)
+        return withSide(side.other, other.copy(weightKg = from.weightKg ?: other.weightKg, reps = from.reps ?: other.reps))
     }
 
     companion object {

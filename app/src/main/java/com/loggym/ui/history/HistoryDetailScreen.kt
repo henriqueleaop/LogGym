@@ -32,6 +32,7 @@ import com.loggym.ui.components.LogGymSheetHeader
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
+import com.loggym.ui.exercises.picker.labelRes
 import com.loggym.domain.logic.SessionMetrics
 import com.loggym.domain.model.Session
 import com.loggym.domain.model.SessionExercise
@@ -248,7 +249,7 @@ private fun ExerciseCard(exercise: SessionExercise, editing: Boolean, busy: Bool
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(LogGymSpacing.extraSmall))
             exercise.sets.forEachIndexed { index, set ->
-                HistorySetContent(index + 1, set, exercise.trackingType, unilateral = exercise.isUnilateral,
+                HistorySetContent(index + 1, set, exercise.trackingType, unilateral = exercise.isUnilateral, loadMode = exercise.loadMode,
                     onClick = if (editing && !busy) ({ onEditSet(set) }) else null)
             }
             if (editing) Row {
@@ -382,6 +383,7 @@ private fun EditSetSheet(exercise: SessionExercise, set: SessionSet, number: Int
                     }
                 }
             }
+            exercise.loadMode?.let { com.loggym.ui.components.FormHelp(stringResource(it.labelRes())) }
             error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.testTag("history-set-remove")) {

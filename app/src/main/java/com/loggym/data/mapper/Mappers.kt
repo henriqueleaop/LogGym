@@ -42,6 +42,7 @@ fun ExerciseEntity.toDomain() = Exercise(
     inLibrary = inLibrary,
     traits = traits,
     shortTitle = com.loggym.data.seed.NativeExercises.shortTitle(this),
+    loadMode = loadMode,
 )
 
 fun PlanEntity.toSummary() = PlanSummary(id = id, name = name, isActive = isActive)
@@ -108,11 +109,13 @@ internal fun List<com.loggym.data.local.dao.PerformedSetRow>.toPerformedExercise
             currentMuscles(row.currentGroups, row.currentPrimary, row.muscleGroups, row.primaryGroup), row.trackingType,
             row.targetSets, row.repMax, row.plannedId, rows.map { it.set.toDomain() },
             com.loggym.domain.model.WorkoutOrigin(row.planId, row.planName, row.workoutId, row.workoutName,
-                row.workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, null, row.workoutName)))
+                row.workoutColor ?: com.loggym.domain.model.LegacyWorkoutColors.toRgb(null, null, row.workoutName)),
+            recordedMuscles = MuscleParticipations.resolve(row.muscleGroups, row.primaryGroup), loadMode = row.loadMode)
     }
 
 internal fun com.loggym.data.local.dao.PlannedExerciseRow.toDomain() = com.loggym.domain.model.SessionPlannedExercise(planned.sessionId,
-    planned.toDomain().copy(muscles = currentMuscles(currentGroups, currentPrimary, planned.muscleGroups, planned.primaryGroup)))
+    planned.toDomain().copy(muscles = currentMuscles(currentGroups, currentPrimary, planned.muscleGroups, planned.primaryGroup)),
+    recordedMuscles = MuscleParticipations.resolve(planned.muscleGroups, planned.primaryGroup))
 
 internal fun com.loggym.data.local.dao.HistoryExerciseRow.toDomain(): com.loggym.domain.logic.HistoryExerciseTotals {
     val muscles = currentMuscles(currentGroups, currentPrimary, muscleGroups, primaryGroup)
@@ -150,6 +153,7 @@ internal fun SessionExerciseWithSets.toDomain() = SessionExercise(
     isAlternating = exercise.isAlternating,
     target = exerciseTarget(exercise.targetSets, exercise.repMin, exercise.repMax, exercise.restSeconds, exercise.targetDurationSeconds, exercise.sideRestSeconds),
     plannedId = exercise.plannedId,
+    loadMode = exercise.loadMode,
     sets = sets.map { it.toDomain() }.sortedBy { it.position },
 )
 
@@ -210,6 +214,7 @@ internal fun List<com.loggym.data.local.dao.PlanVersionRow>.toPlanVersions() = g
     val version = rows.first()
     com.loggym.domain.model.PlanVersion(version.id, version.planId, version.planName, version.startedAt, version.endedAt, rows.mapNotNull { row ->
         row.exerciseId?.let { com.loggym.domain.model.PlanVersionExercise(it, row.exerciseName.orEmpty(),
-            MuscleParticipations.resolve(row.muscleGroups.orEmpty(), row.primaryGroup), row.targetSets ?: 0) }
+            MuscleParticipations.resolve(row.muscleGroups.orEmpty(), row.primaryGroup), row.targetSets ?: 0,
+            MuscleParticipations.resolve(row.recordedGroups.orEmpty(), row.recordedPrimary)) }
     })
 }

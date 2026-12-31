@@ -4,6 +4,8 @@ UX-FB-50, pedido do Henrique em 28/12/2026: rever os músculos da base pelo que 
 
 A revisão saiu em duas etapas: a **v10** do catálogo e a **v11**, no mesmo dia, depois que o Henrique apontou erros no leg press e nas remadas. A v11 corrigiu 72 variações. As tabelas abaixo já trazem o resultado final.
 
+> A v12 mudou onde contam a abdução e as roscas martelo e inversa: [músculos e séries diretas](musculos-e-series-diretas.md). A participação passou a sair de [regras](regras-de-participacao.md), que prevalecem sobre as tabelas abaixo; os critérios de 1, 0,5 e fora continuam.
+
 ## Critérios
 
 | Valor | Quando |
@@ -58,6 +60,8 @@ A revisão saiu em duas etapas: a **v10** do catálogo e a **v11**, no mesmo dia
 | **Junto ao corpo:** fechada, neutra, supinada, serrote e remada alta na máquina | 1 (principal) | 0,5 | 0,5 |
 
 Deltoide posterior e bíceps ficam em 0,5 em todas, e a lombar em 0,5 nas curvadas sem apoio. Base: na remada sentada, a pegada estreita ativou mais os dorsais, e a larga, o trapézio médio e inferior ([EMG de alta densidade](https://jhk.termedia.pl/High-Density-Surface-Electromyography-Excitation-of-Prime-Movers-in-the-Narrow-vs,209550,0,2.html)). O grupo intermediário é uma leitura desse resultado, não um teste direto de cada exercício.
+
+Desde a UX-FB-59, a pessoa pode [informar o caminho do cotovelo](caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla), e a sugestão de uma variação nova segue a linha da tabela, seja qual for a pegada. A participação das remadas do catálogo não muda.
 
 ## O que ficou igual por falta de consenso
 

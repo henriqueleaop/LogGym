@@ -42,7 +42,7 @@ data class SessionExerciseEntity(
     @ColumnInfo(name = "is_unilateral", defaultValue = "0") val isUnilateral: Boolean = false,
     /** 0.6.1: anotação livre do usuário sobre o exercício neste treino (nula = sem anotação). */
     val note: String? = null,
-    /** UX-FB-14: acompanham o cadastro do exercício, como [isUnilateral]. */
+    /** UX-FB-14: com [isUnilateral], a variação do treino. Acompanha o cadastro só no treino em andamento (UX-FB-60). */
     val equipment: com.loggym.domain.model.Equipment? = null,
     @ColumnInfo(name = "is_alternating", defaultValue = "0") val isAlternating: Boolean = false,
     @ColumnInfo(name = "side_rest_seconds") val sideRestSeconds: Int? = null,
@@ -53,4 +53,6 @@ data class SessionExerciseEntity(
      * Nulo se foi acrescentado ou se o treino não tem o planejado. Referência fraca, do mesmo treino.
      */
     @ColumnInfo(name = "planned_id") val plannedId: Long? = null,
+    /** UX-FB-60: como a carga deste treino foi anotada; nulo segue equipamento e execução. */
+    @ColumnInfo(name = "load_mode") val loadMode: com.loggym.domain.model.LoadMode? = null,
 )

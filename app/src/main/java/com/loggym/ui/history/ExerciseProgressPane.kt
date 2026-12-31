@@ -59,6 +59,7 @@ import com.loggym.ui.components.EmptyState
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.theme.LogGymSpacing
 import com.loggym.ui.util.formatDay
+import com.loggym.ui.util.formatLoad
 import com.loggym.ui.util.formatSetDuration
 import java.time.ZoneId
 import kotlin.math.abs
@@ -97,6 +98,7 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
     var chosenLoad by rememberSaveable { mutableStateOf<Double?>(null) }
     val load = chosenLoad?.takeIf { it in loads } ?: loads.firstOrNull()
     val byLoad = metric == ProgressMetric.REPS_AT_LOAD
+    val loadMode = state.performed.maxByOrNull { it.startedAt }?.loadMode
     val all = remember(state.progress, state.performed, metric, load, state.today) {
         val zone = ZoneId.systemDefault()
         if (!byLoad) ExerciseProgress.series(state.progress, metric, ProgressPeriod.ALL, state.today, zone)
@@ -124,14 +126,14 @@ internal fun ExerciseProgressPane(state: ExerciseHistoryUiState, type: TrackingT
         if (metric == ProgressMetric.REPS_AT_LOAD && loads.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("progress-loads"),
             horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small)) {
             loads.sorted().forEach { item ->
-                FilterChip(item == load, { chosenLoad = item }, label = { Text("${WeightFormat.format(item)} kg") })
+                FilterChip(item == load, { chosenLoad = item }, label = { Text(formatLoad(item, loadMode)) })
             }
         }
         if (series.isEmpty()) { EmptyState(stringResource(if (state.entries.isEmpty() && !state.failed) R.string.exercise_history_empty else R.string.progress_empty), art = EmptyArt.STATISTICS); return@Column }
         val latest = series.last()
         Column {
             Text(metric.format(latest.value), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("progress-value"))
-            val label = if (byLoad && load != null) stringResource(R.string.progress_reps_with, WeightFormat.format(load)) else stringResource(metric.labelRes())
+            val label = if (byLoad && load != null) stringResource(R.string.progress_reps_with, formatLoad(load, loadMode)) else stringResource(metric.labelRes())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (period is CustomPeriod) R.string.progress_latest_in_period else R.string.progress_latest, label, latest.startedAt.formatDay()), Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

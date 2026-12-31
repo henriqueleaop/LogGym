@@ -57,7 +57,7 @@ internal fun LazyListScope.exerciseItems(state: StatisticsUiState, query: String
         TitleWithAction(pluralStringResource(R.plurals.exercises_count, rows.size, rows.size), stringResource(R.string.exercises_info)) {
             SortMenu(listOf(ExerciseOrder.RECENT to stringResource(R.string.exercises_order_recent),
                 ExerciseOrder.LONGEST_WITHOUT_RECORD to stringResource(R.string.exercises_order_stale),
-                ExerciseOrder.NAME to stringResource(R.string.exercises_order_name)), state.order, "statistics-order", onSelect = onOrder)
+                ExerciseOrder.NAME to stringResource(R.string.sort_alphabetical)), state.order, "statistics-order", onSelect = onOrder)
         }
     }
     items(rows, key = { "exercise-${it.exerciseId}-${it.trackingType}" }) { row -> ExerciseRow(row) { onOpen(row) } }

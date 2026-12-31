@@ -8,9 +8,59 @@ internal fun TraitKind.labelRes(): Int = when (this) {
     TraitKind.WIDTH -> R.string.trait_kind_width
     TraitKind.GRIP -> R.string.trait_kind_grip
     TraitKind.HANDLE -> R.string.trait_kind_handle
+    TraitKind.ELBOW -> R.string.trait_kind_elbow
     TraitKind.POSITION -> R.string.trait_kind_position
+    TraitKind.TRUNK -> R.string.trait_kind_trunk
+    TraitKind.SUPPORT -> R.string.trait_kind_support
     TraitKind.FEET -> R.string.trait_kind_feet
+    TraitKind.STANCE -> R.string.trait_kind_stance
     TraitKind.PULLEY -> R.string.trait_kind_pulley
+    TraitKind.GRASP -> R.string.trait_kind_grasp
+    TraitKind.PULL -> R.string.trait_kind_pull
+    TraitKind.ARM -> R.string.trait_kind_arm
+    TraitKind.BENCH -> R.string.trait_kind_bench
+    TraitKind.SCAPULA -> R.string.trait_kind_scapula
+    TraitKind.ROTATION -> R.string.trait_kind_rotation
+    TraitKind.MOTION -> R.string.trait_kind_motion
+    TraitKind.TOES -> R.string.trait_kind_toes
+    TraitKind.HEEL -> R.string.trait_kind_heel
+    TraitKind.STEP -> R.string.trait_kind_step
+    TraitKind.KNEE -> R.string.trait_kind_knee
+    TraitKind.BACKREST -> R.string.trait_kind_backrest
+    TraitKind.LOAD -> R.string.trait_kind_load
+    TraitKind.DEPTH -> R.string.trait_kind_depth
+    TraitKind.ROUTE -> R.string.trait_kind_route
+    TraitKind.PATH -> R.string.trait_kind_path
+    TraitKind.RANGE -> R.string.trait_kind_range
+    TraitKind.ASSIST -> R.string.trait_kind_assist
+}
+
+/** Só onde o nome da característica pode ser lido de outro jeito. */
+internal fun TraitKind.hintRes(): Int? = when (this) {
+    TraitKind.ELBOW -> R.string.trait_elbow_hint
+    TraitKind.PULL -> R.string.trait_pull_hint
+    TraitKind.ARM -> R.string.trait_arm_hint
+    TraitKind.BENCH -> R.string.trait_bench_hint
+    TraitKind.MOTION -> R.string.trait_motion_hint
+    TraitKind.BACKREST -> R.string.trait_backrest_hint
+    TraitKind.DEPTH -> R.string.trait_depth_hint
+    TraitKind.ASSIST -> R.string.trait_assist_hint
+    else -> null
+}
+
+/** Como perguntar o que decide a participação; nulo para o que nenhuma regra pergunta. */
+internal fun TraitKind.questionRes(): Int? = when (this) {
+    TraitKind.ELBOW -> R.string.trait_question_elbow
+    TraitKind.GRIP -> R.string.trait_question_grip
+    TraitKind.PULLEY -> R.string.trait_question_pulley
+    TraitKind.BENCH -> R.string.trait_question_bench
+    TraitKind.ROTATION -> R.string.trait_question_rotation
+    TraitKind.MOTION -> R.string.trait_question_motion
+    TraitKind.TRUNK -> R.string.trait_question_trunk
+    TraitKind.STEP -> R.string.trait_question_step
+    TraitKind.DEPTH -> R.string.trait_question_depth
+    TraitKind.KNEE -> R.string.trait_question_knee
+    else -> null
 }
 
 /** Embaixo do título da característica: "Altos". */
@@ -28,6 +78,17 @@ internal fun VariationTrait.labelRes(): Int = when (this) {
     VariationTrait.ROPE -> R.string.trait_rope
     VariationTrait.TRIANGLE -> R.string.trait_triangle
     VariationTrait.RING -> R.string.trait_ring
+    VariationTrait.SINGLE_HANDLE -> R.string.trait_single_handle
+    VariationTrait.SWIVEL_HANDLE -> R.string.trait_swivel_handle
+    VariationTrait.STRAP_HANDLE -> R.string.trait_strap_handle
+    VariationTrait.ELBOW_TUCKED -> R.string.trait_elbow_tucked
+    VariationTrait.ELBOW_MID -> R.string.trait_elbow_mid
+    VariationTrait.ELBOW_FLARED -> R.string.trait_elbow_flared
+    VariationTrait.TRUNK_UPRIGHT -> R.string.trait_trunk_upright
+    VariationTrait.TRUNK_HORIZONTAL -> R.string.trait_trunk_horizontal
+    VariationTrait.UNSUPPORTED -> R.string.trait_unsupported
+    VariationTrait.BACK_SUPPORTED -> R.string.trait_back_supported
+    VariationTrait.HAND_SUPPORTED -> R.string.trait_hand_supported
     VariationTrait.STANDING -> R.string.trait_standing
     VariationTrait.SEATED -> R.string.trait_seated
     VariationTrait.LYING -> R.string.trait_lying
@@ -36,22 +97,200 @@ internal fun VariationTrait.labelRes(): Int = when (this) {
     VariationTrait.FEET_CENTERED -> R.string.trait_feet_centered
     VariationTrait.FEET_HIGH -> R.string.trait_feet_high
     VariationTrait.FEET_LOW -> R.string.trait_feet_low
-    VariationTrait.FEET_APART -> R.string.trait_feet_apart
     VariationTrait.FEET_CLOSE -> R.string.trait_feet_close
+    VariationTrait.STANCE_HIP -> R.string.trait_stance_hip
+    VariationTrait.STANCE_SHOULDER -> R.string.trait_stance_shoulder
+    VariationTrait.FEET_APART -> R.string.trait_feet_apart
     VariationTrait.PULLEY_HIGH -> R.string.trait_pulley_high
     VariationTrait.PULLEY_MID -> R.string.trait_pulley_mid
     VariationTrait.PULLEY_LOW -> R.string.trait_pulley_low
+    VariationTrait.ROTATING -> R.string.trait_rotating
+    VariationTrait.MIXED -> R.string.trait_mixed
+    VariationTrait.LONG_BAR -> R.string.trait_long_bar
+    VariationTrait.ANGLED_BAR -> R.string.trait_angled_bar
+    VariationTrait.W_BAR -> R.string.trait_w_bar
+    VariationTrait.MULTI_BAR -> R.string.trait_multi_bar
+    VariationTrait.NEUTRAL_BAR -> R.string.trait_neutral_bar
+    VariationTrait.SINGLE_ROPE -> R.string.trait_single_rope
+    VariationTrait.HANDLE_PAIR -> R.string.trait_handle_pair
+    VariationTrait.CUFF -> R.string.trait_cuff
+    VariationTrait.ANKLE_STRAP -> R.string.trait_ankle_strap
+    VariationTrait.FIXED_HANDLE -> R.string.trait_fixed_handle
+    VariationTrait.PAD -> R.string.trait_pad
+    VariationTrait.KNEELING -> R.string.trait_kneeling
+    VariationTrait.HALF_KNEELING -> R.string.trait_half_kneeling
+    VariationTrait.ALL_FOURS -> R.string.trait_all_fours
+    VariationTrait.PRONE -> R.string.trait_prone
+    VariationTrait.SIDE_LYING -> R.string.trait_side_lying
+    VariationTrait.HANGING -> R.string.trait_hanging
+    VariationTrait.FOREARM_SUPPORTED -> R.string.trait_forearm_supported
+    VariationTrait.ARM_SUPPORTED -> R.string.trait_arm_supported
+    VariationTrait.KNEE_SUPPORTED -> R.string.trait_knee_supported
+    VariationTrait.HAND_KNEE_SUPPORTED -> R.string.trait_hand_knee_supported
+    VariationTrait.HIP_SUPPORTED -> R.string.trait_hip_supported
+    VariationTrait.PREACHER -> R.string.trait_preacher
+    VariationTrait.PULLEY_HAND -> R.string.trait_pulley_hand
+    VariationTrait.PULLEY_CHEST -> R.string.trait_pulley_chest
+    VariationTrait.PULLEY_FACE -> R.string.trait_pulley_face
+    VariationTrait.GRASP_FULL -> R.string.trait_grasp_full
+    VariationTrait.GRASP_THUMBLESS -> R.string.trait_grasp_thumbless
+    VariationTrait.GRASP_HOOK -> R.string.trait_grasp_hook
+    VariationTrait.GRASP_STRAPS -> R.string.trait_grasp_straps
+    VariationTrait.PULL_HIP -> R.string.trait_pull_hip
+    VariationTrait.PULL_ABDOMEN -> R.string.trait_pull_abdomen
+    VariationTrait.PULL_CHEST -> R.string.trait_pull_chest
+    VariationTrait.PULL_FACE -> R.string.trait_pull_face
+    VariationTrait.ARM_FRONT -> R.string.trait_arm_front
+    VariationTrait.ARM_SIDE -> R.string.trait_arm_side
+    VariationTrait.ARM_BEHIND -> R.string.trait_arm_behind
+    VariationTrait.ARM_OVERHEAD -> R.string.trait_arm_overhead
+    VariationTrait.ARM_ABDUCTED -> R.string.trait_arm_abducted
+    VariationTrait.BENCH_DECLINE -> R.string.trait_bench_decline
+    VariationTrait.BENCH_0 -> R.string.trait_bench_0
+    VariationTrait.BENCH_15 -> R.string.trait_bench_15
+    VariationTrait.BENCH_30 -> R.string.trait_bench_30
+    VariationTrait.BENCH_45 -> R.string.trait_bench_45
+    VariationTrait.BENCH_60 -> R.string.trait_bench_60
+    VariationTrait.BENCH_75 -> R.string.trait_bench_75
+    VariationTrait.BENCH_90 -> R.string.trait_bench_90
+    VariationTrait.SCAPULA_FREE -> R.string.trait_scapula_free
+    VariationTrait.SCAPULA_ACTIVE -> R.string.trait_scapula_active
+    VariationTrait.SCAPULA_FIXED -> R.string.trait_scapula_fixed
+    VariationTrait.ROTATION_EXTERNAL -> R.string.trait_rotation_external
+    VariationTrait.ROTATION_NONE -> R.string.trait_rotation_none
+    VariationTrait.MOTION_SPINE -> R.string.trait_motion_spine
+    VariationTrait.MOTION_HIP -> R.string.trait_motion_hip
+    VariationTrait.TOES_FORWARD -> R.string.trait_toes_forward
+    VariationTrait.TOES_OUT -> R.string.trait_toes_out
+    VariationTrait.TOES_IN -> R.string.trait_toes_in
+    VariationTrait.HEEL_FLAT -> R.string.trait_heel_flat
+    VariationTrait.HEEL_RAISED -> R.string.trait_heel_raised
+    VariationTrait.STEP_SHORT -> R.string.trait_step_short
+    VariationTrait.STEP_MEDIUM -> R.string.trait_step_medium
+    VariationTrait.STEP_LONG -> R.string.trait_step_long
+    VariationTrait.KNEE_STRAIGHT -> R.string.trait_knee_straight
+    VariationTrait.KNEE_MODERATE -> R.string.trait_knee_moderate
+    VariationTrait.KNEE_BENT -> R.string.trait_knee_bent
+    VariationTrait.BACKREST_90 -> R.string.trait_backrest_90
+    VariationTrait.BACKREST_MID -> R.string.trait_backrest_mid
+    VariationTrait.BACKREST_RECLINED -> R.string.trait_backrest_reclined
+    VariationTrait.LOAD_HIGH_BAR -> R.string.trait_load_high_bar
+    VariationTrait.LOAD_LOW_BAR -> R.string.trait_load_low_bar
+    VariationTrait.LOAD_FRONT -> R.string.trait_load_front
+    VariationTrait.LOAD_BEHIND -> R.string.trait_load_behind
+    VariationTrait.LOAD_SIDES -> R.string.trait_load_sides
+    VariationTrait.LOAD_SAME_SIDE -> R.string.trait_load_same_side
+    VariationTrait.LOAD_OPPOSITE -> R.string.trait_load_opposite
+    VariationTrait.LOAD_OVERHEAD -> R.string.trait_load_overhead
+    VariationTrait.LOAD_HIP -> R.string.trait_load_hip
+    VariationTrait.DEPTH_PARTIAL -> R.string.trait_depth_partial
+    VariationTrait.DEPTH_PARALLEL -> R.string.trait_depth_parallel
+    VariationTrait.DEPTH_DEEP -> R.string.trait_depth_deep
+    VariationTrait.ROUTE_FRONT -> R.string.trait_route_front
+    VariationTrait.ROUTE_BEHIND -> R.string.trait_route_behind
+    VariationTrait.ROUTE_CROSS -> R.string.trait_route_cross
+    VariationTrait.ROUTE_SAME -> R.string.trait_route_same
+    VariationTrait.ROUTE_LEGS -> R.string.trait_route_legs
+    VariationTrait.PATH_CONVERGING -> R.string.trait_path_converging
+    VariationTrait.PATH_DIVERGING -> R.string.trait_path_diverging
+    VariationTrait.PATH_STRAIGHT -> R.string.trait_path_straight
+    VariationTrait.RANGE_FULL -> R.string.trait_range_full
+    VariationTrait.RANGE_LENGTHENED -> R.string.trait_range_lengthened
+    VariationTrait.RANGE_MIDDLE -> R.string.trait_range_middle
+    VariationTrait.RANGE_SHORTENED -> R.string.trait_range_shortened
+    VariationTrait.RANGE_ISOMETRIC -> R.string.trait_range_isometric
+    VariationTrait.ASSIST_MACHINE -> R.string.trait_assist_machine
+    VariationTrait.ASSIST_BAND -> R.string.trait_assist_band
+    VariationTrait.ASSIST_PARTNER -> R.string.trait_assist_partner
 }
 
 /** Sozinha, numa linha de detalhes: "Pés altos". */
 internal fun VariationTrait.detailRes(): Int = when (this) {
+    VariationTrait.ELBOW_TUCKED -> R.string.trait_elbow_tucked_full
+    VariationTrait.ELBOW_MID -> R.string.trait_elbow_mid_full
+    VariationTrait.ELBOW_FLARED -> R.string.trait_elbow_flared_full
+    VariationTrait.TRUNK_UPRIGHT -> R.string.trait_trunk_upright_full
+    VariationTrait.TRUNK_HORIZONTAL -> R.string.trait_trunk_horizontal_full
+    VariationTrait.INCLINED -> R.string.trait_inclined_full
     VariationTrait.FEET_CENTERED -> R.string.trait_feet_centered_full
     VariationTrait.FEET_HIGH -> R.string.trait_feet_high_full
     VariationTrait.FEET_LOW -> R.string.trait_feet_low_full
-    VariationTrait.FEET_APART -> R.string.trait_feet_apart_full
     VariationTrait.FEET_CLOSE -> R.string.trait_feet_close_full
+    VariationTrait.STANCE_HIP -> R.string.trait_stance_hip_full
+    VariationTrait.STANCE_SHOULDER -> R.string.trait_stance_shoulder_full
+    VariationTrait.FEET_APART -> R.string.trait_feet_apart_full
     VariationTrait.PULLEY_HIGH -> R.string.trait_pulley_high_full
     VariationTrait.PULLEY_MID -> R.string.trait_pulley_mid_full
     VariationTrait.PULLEY_LOW -> R.string.trait_pulley_low_full
+    VariationTrait.ROTATING -> R.string.trait_rotating_full
+    VariationTrait.PULLEY_HAND -> R.string.trait_pulley_hand_full
+    VariationTrait.PULLEY_CHEST -> R.string.trait_pulley_chest_full
+    VariationTrait.PULLEY_FACE -> R.string.trait_pulley_face_full
+    VariationTrait.GRASP_HOOK -> R.string.trait_grasp_hook_full
+    VariationTrait.PULL_HIP -> R.string.trait_pull_hip_full
+    VariationTrait.PULL_ABDOMEN -> R.string.trait_pull_abdomen_full
+    VariationTrait.PULL_CHEST -> R.string.trait_pull_chest_full
+    VariationTrait.PULL_FACE -> R.string.trait_pull_face_full
+    VariationTrait.ARM_FRONT -> R.string.trait_arm_front_full
+    VariationTrait.ARM_SIDE -> R.string.trait_arm_side_full
+    VariationTrait.ARM_BEHIND -> R.string.trait_arm_behind_full
+    VariationTrait.ARM_OVERHEAD -> R.string.trait_arm_overhead_full
+    VariationTrait.ARM_ABDUCTED -> R.string.trait_arm_abducted_full
+    VariationTrait.BENCH_DECLINE -> R.string.trait_bench_decline_full
+    VariationTrait.BENCH_0 -> R.string.trait_bench_0_full
+    VariationTrait.BENCH_15 -> R.string.trait_bench_15_full
+    VariationTrait.BENCH_30 -> R.string.trait_bench_30_full
+    VariationTrait.BENCH_45 -> R.string.trait_bench_45_full
+    VariationTrait.BENCH_60 -> R.string.trait_bench_60_full
+    VariationTrait.BENCH_75 -> R.string.trait_bench_75_full
+    VariationTrait.BENCH_90 -> R.string.trait_bench_90_full
+    VariationTrait.SCAPULA_FREE -> R.string.trait_scapula_free_full
+    VariationTrait.SCAPULA_ACTIVE -> R.string.trait_scapula_active_full
+    VariationTrait.SCAPULA_FIXED -> R.string.trait_scapula_fixed_full
+    VariationTrait.ROTATION_EXTERNAL -> R.string.trait_rotation_external_full
+    VariationTrait.ROTATION_NONE -> R.string.trait_rotation_none_full
+    VariationTrait.MOTION_SPINE -> R.string.trait_motion_spine_full
+    VariationTrait.MOTION_HIP -> R.string.trait_motion_hip_full
+    VariationTrait.TOES_FORWARD -> R.string.trait_toes_forward_full
+    VariationTrait.TOES_OUT -> R.string.trait_toes_out_full
+    VariationTrait.TOES_IN -> R.string.trait_toes_in_full
+    VariationTrait.HEEL_FLAT -> R.string.trait_heel_flat_full
+    VariationTrait.HEEL_RAISED -> R.string.trait_heel_raised_full
+    VariationTrait.STEP_SHORT -> R.string.trait_step_short_full
+    VariationTrait.STEP_MEDIUM -> R.string.trait_step_medium_full
+    VariationTrait.STEP_LONG -> R.string.trait_step_long_full
+    VariationTrait.KNEE_STRAIGHT -> R.string.trait_knee_straight_full
+    VariationTrait.KNEE_MODERATE -> R.string.trait_knee_moderate_full
+    VariationTrait.KNEE_BENT -> R.string.trait_knee_bent_full
+    VariationTrait.BACKREST_90 -> R.string.trait_backrest_90_full
+    VariationTrait.BACKREST_MID -> R.string.trait_backrest_mid_full
+    VariationTrait.BACKREST_RECLINED -> R.string.trait_backrest_reclined_full
+    VariationTrait.LOAD_HIGH_BAR -> R.string.trait_load_high_bar_full
+    VariationTrait.LOAD_LOW_BAR -> R.string.trait_load_low_bar_full
+    VariationTrait.LOAD_FRONT -> R.string.trait_load_front_full
+    VariationTrait.LOAD_BEHIND -> R.string.trait_load_behind_full
+    VariationTrait.LOAD_SIDES -> R.string.trait_load_sides_full
+    VariationTrait.LOAD_SAME_SIDE -> R.string.trait_load_same_side_full
+    VariationTrait.LOAD_OPPOSITE -> R.string.trait_load_opposite_full
+    VariationTrait.LOAD_OVERHEAD -> R.string.trait_load_overhead_full
+    VariationTrait.LOAD_HIP -> R.string.trait_load_hip_full
+    VariationTrait.DEPTH_PARTIAL -> R.string.trait_depth_partial_full
+    VariationTrait.DEPTH_DEEP -> R.string.trait_depth_deep_full
+    VariationTrait.ROUTE_FRONT -> R.string.trait_route_front_full
+    VariationTrait.ROUTE_BEHIND -> R.string.trait_route_behind_full
+    VariationTrait.ROUTE_CROSS -> R.string.trait_route_cross_full
+    VariationTrait.ROUTE_SAME -> R.string.trait_route_same_full
+    VariationTrait.ROUTE_LEGS -> R.string.trait_route_legs_full
+    VariationTrait.PATH_CONVERGING -> R.string.trait_path_converging_full
+    VariationTrait.PATH_DIVERGING -> R.string.trait_path_diverging_full
+    VariationTrait.PATH_STRAIGHT -> R.string.trait_path_straight_full
+    VariationTrait.RANGE_FULL -> R.string.trait_range_full_full
+    VariationTrait.RANGE_LENGTHENED -> R.string.trait_range_lengthened_full
+    VariationTrait.RANGE_MIDDLE -> R.string.trait_range_middle_full
+    VariationTrait.RANGE_SHORTENED -> R.string.trait_range_shortened_full
+    VariationTrait.RANGE_ISOMETRIC -> R.string.trait_range_isometric_full
+    VariationTrait.ASSIST_MACHINE -> R.string.trait_assist_machine_full
+    VariationTrait.ASSIST_BAND -> R.string.trait_assist_band_full
+    VariationTrait.ASSIST_PARTNER -> R.string.trait_assist_partner_full
     else -> labelRes()
 }

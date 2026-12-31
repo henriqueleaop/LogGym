@@ -183,7 +183,7 @@ class RootNavigationTest {
         compose.onNodeWithText("Prancha compartilhada S7").assertIsDisplayed().performClick()
         compose.awaitTag("exercise-base-list")
         compose.onNodeWithTag("root-navigation").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Editar Prancha compartilhada S7").performClick()
+        compose.editVariation(runBlocking { exercises.observeAll().first().single { it.name == "Prancha compartilhada S7" }.id })
         compose.onNodeWithText("Nome").performTextReplacement("Prancha editada S12")
         click("Salvar")
         compose.waitUntil(10000) {

@@ -1,6 +1,8 @@
 package com.loggym.ui.session
 
+import com.loggym.ui.components.source
 import com.loggym.ui.components.EmptyScreen
+import com.loggym.ui.components.ExerciseTargetSheet
 import com.loggym.ui.components.EmptyArt
 import com.loggym.ui.components.EmptyAction
 import kotlinx.coroutines.launch
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
@@ -114,6 +117,7 @@ fun SessionScreen(
     val history by historyViewModel.uiState.collectAsStateWithLifecycle()
     var historyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var noteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var detailsId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingSide by rememberSaveable { mutableStateOf<SetSide?>(null) }
     val focus = LocalFocusManager.current
@@ -250,8 +254,8 @@ fun SessionScreen(
         reorder.draggedId?.let { scrollToDropped(it, persistedIds) }
         reorder.cancel()
     }
-    LaunchedEffect(state.busy, editingId, historyId, state.dialog, pick) {
-        if (state.busy || editingId != null || historyId != null || state.dialog != null || pick != null) cancelDrag()
+    LaunchedEffect(state.busy, editingId, historyId, detailsId, state.dialog, state.targetEdit != null, pick) {
+        if (state.busy || state.targetEdit != null || editingId != null || historyId != null || detailsId != null || state.dialog != null || pick != null) cancelDrag()
     }
 
     /** Leva os valores da folha ao ViewModel pelo mesmo caminho da digitação (debounce/protocolo S6). */
@@ -367,7 +371,8 @@ fun SessionScreen(
                     val next = state.session?.takeIf { sides }?.let { s ->
                         s.exercises.firstNotNullOfOrNull { e -> e.sets.firstOrNull { it.id == s.restSetId } }?.confirmedSide?.other
                     }
-                    RestCard(seconds, total, sides, next, !state.busy, viewModel::skipRest)
+                    val resting = state.session?.let { s -> s.exercises.firstOrNull { e -> e.sets.any { it.id == s.restSetId } } }
+                    RestCard(seconds, total, sides, next, !state.busy, resting?.let { it.name to { viewModel.openTargetEdit(it.id, startsAtRest = true) } }, viewModel::skipRest)
                 }
                 if (state.allDone && !state.celebrate && state.remainingSeconds == null && state.dialog == null) {
                     Button(onClick = viewModel::requestFinish, enabled = !state.busy,
@@ -407,6 +412,7 @@ fun SessionScreen(
                             .onGloballyPositioned { exercisesTop = it.positionInRoot().y },
                     ) {
                         val displayedIds = displayedExercises.map { it.id }
+                        val titles = com.loggym.ui.components.sessionTitles(displayedExercises)
                         var cumulativeSlotTop = 0
                         displayedExercises.forEachIndexed { exerciseIndex, exercise ->
                             val slotTopY = cumulativeSlotTop
@@ -414,6 +420,7 @@ fun SessionScreen(
                             key(exercise.id) {
                                 SessionExerciseBlock(
                                     exercise = exercise,
+                                    title = titles[exerciseIndex],
                                     exerciseIndex = exerciseIndex,
                                     lastIndex = displayedExercises.lastIndex,
                                     slotTopY = slotTopY,
@@ -441,6 +448,8 @@ fun SessionScreen(
                                         }
                                         viewModel.moveExercise(exercise.id, delta)
                                     },
+                                    onOpenDetails = { focus.clearFocus(); keyboard?.hide(); detailsId = exercise.id },
+                                    onEditTarget = { focus.clearFocus(); keyboard?.hide(); viewModel.openTargetEdit(exercise.id) },
                                     onOpenHistory = {
                                         focus.clearFocus(); keyboard?.hide(); historyId = exercise.id
                                     },
@@ -449,7 +458,7 @@ fun SessionScreen(
                                     onReplace = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceExercise(exercise.id) },
                                     onReplaceVariation = { focus.clearFocus(); keyboard?.hide(); viewModel.openReplaceVariation(exercise.id) },
                                     onNote = { focus.clearFocus(); keyboard?.hide(); noteId = exercise.id },
-                                    standingNote = library.standingNote(exercise.exerciseId),
+                                    hasStandingNote = library.standingNote(exercise.exerciseId) != null,
                                 ) {
                                     SetTilesRow(exercise, state.entries, state.busy,
                                         onPrimary = { target ->
@@ -545,11 +554,11 @@ fun SessionScreen(
         val applyDefault = following.all { next -> textOf(next).weight.let { it.isBlank() || it == entry.weight } }
         key(set.id, side) {
             SetEditorSheet(exercise, set, index, entry, state.busy, applyDefault,
-                copyRepsDefault = side != null && (state.entries[set.id] ?: SetEntry.from(set)).side(side.other).reps.isBlank(),
+                mirrorDefault = side != null && viewModel.mirrorsByDefault(set.id, side),
                 onDismiss = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
                 onSave = { draft -> applyDraft(exercise, set, side, draft); editingId = null },
                 onComplete = { draft ->
-                    if (side != null) viewModel.confirmSide(set.id, side, draft.side, draft.applyWeightToNext, draft.copyRepsToOther)
+                    if (side != null) viewModel.confirmSide(set.id, side, draft.side, draft.applyWeightToNext, draft.mirrorToOther)
                     else { applyDraft(exercise, set, null, draft); viewModel.toggle(set.id) }
                     editingId = null
                 },
@@ -576,10 +585,27 @@ fun SessionScreen(
     }
     if (noteExercise != null) {
         val previous by viewModel.notebook.uiState.collectAsStateWithLifecycle()
-        com.loggym.ui.components.ExerciseNotebookSheet(noteExercise.name, noteExercise.note, editable = true, busy = state.busy,
-            previous = previous, showPrevious = noteExercise.exerciseId != null,
+        com.loggym.ui.components.ExerciseNotebookSheet(noteExercise.source()?.title ?: noteExercise.name, noteExercise.note, editable = true, busy = state.busy,
+            previous = previous, showPrevious = noteExercise.exerciseId != null, standingNote = library.standingNote(noteExercise.exerciseId),
             onSave = { text -> viewModel.saveNote(noteExercise.id, text); noteId = null },
             onMore = viewModel.notebook::more, onRetry = viewModel.notebook::retry, onDismiss = { noteId = null })
+    }
+    // UX-FB-52: o que o cabeçalho resume.
+    val detailed = state.session?.exercises?.firstOrNull { it.id == detailsId }
+    LaunchedEffect(detailsId, detailed == null, state.isLoading) {
+        if (detailsId != null && detailed == null && !state.isLoading) detailsId = null
+    }
+    if (detailed != null) SessionExerciseDetailsSheet(detailed, library.standingNote(detailed.exerciseId),
+        onEditTarget = { detailsId = null; viewModel.openTargetEdit(detailed.id) },
+        onHistory = { detailsId = null; historyId = detailed.id }, onDismiss = { detailsId = null })
+    // UX-FB-63: meta e descanso, sem sair do treino.
+    state.targetEdit?.let { edit ->
+        ExerciseTargetSheet(edit.exerciseName, edit.form, edit.error, viewModel::updateTargetEdit, viewModel::saveTargetEdit, viewModel::closeTargetEdit,
+            confirmEnabled = !state.busy, title = R.string.session_target_edit, startsAtRest = edit.startsAtRest) {
+            state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            if (edit.planItemId != null) SwitchRow(stringResource(R.string.session_target_plan), edit.updatePlan, !state.busy, "target-update-plan",
+                stringResource(R.string.session_target_plan_help), viewModel::setTargetEditUpdatesPlan)
+        }
     }
     if (historyId != null && selectedHistory != null) {
         key(selectedHistory.id) { ExerciseHistorySheet(selectedHistory.name, history, closeHistory, historyViewModel::more, historyViewModel::retry) }
@@ -663,7 +689,9 @@ fun SessionScreen(
 
 /** Descanso em cartão flutuante com progresso; derivado do instante persistido (RF-87 a RF-95). */
 @Composable
-private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, nextSide: SetSide?, enabled: Boolean, onSkip: () -> Unit) {
+private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, nextSide: SetSide?, enabled: Boolean,
+    /** Exercício que originou o descanso e a ação de mudar o tempo dele. */
+    edit: Pair<String, () -> Unit>?, onSkip: () -> Unit) {
     val title = stringResource(if (betweenSides) R.string.side_rest_title else R.string.rest_title)
     val description = stringResource(R.string.rest_remaining, seconds / 60, seconds % 60)
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -683,6 +711,9 @@ private fun RestCard(seconds: Long, totalSeconds: Long, betweenSides: Boolean, n
                         Text(String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60),
                             style = MaterialTheme.typography.displaySmall)
                     }
+                }
+                if (seconds > 0) edit?.let { (name, onEdit) ->
+                    IconButton(onEdit, Modifier.size(LogGymSpacing.touchTarget).testTag("rest-edit"), enabled) { Icon(Icons.Filled.Edit, stringResource(R.string.session_target_edit_of, name)) }
                 }
                 TextButton(onClick = onSkip, enabled = enabled, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
                     Text(stringResource(R.string.rest_skip))

@@ -1,12 +1,13 @@
 package com.loggym.data.repository
 
+import com.loggym.domain.logic.sortedByLabel
+import com.loggym.domain.logic.alphabetical
 import androidx.room.withTransaction
 import com.loggym.data.local.LogGymDatabase
 import com.loggym.data.local.dao.MusclesRow
 import com.loggym.data.local.dao.SessionUsageRow
 import com.loggym.data.local.entity.CustomMuscleGroupEntity
 import com.loggym.domain.backup.PersistenceCoordinator
-import com.loggym.domain.logic.ExerciseNames
 import com.loggym.domain.logic.MuscleGroupNames
 import com.loggym.domain.logic.NativeMuscleGroupNames
 import com.loggym.domain.model.CustomMuscleGroup
@@ -77,7 +78,7 @@ class MuscleGroupRepositoryImpl @Inject constructor(
     private suspend fun deletionOf(id: CustomMuscleGroupId): MuscleGroupDeletion? {
         val groups = customGroups()
         val group = groups.firstOrNull { it.id == id } ?: return null
-        val base = MuscleGroupDeletion(group, groups.filter { it.parent == id }.sortedBy { MuscleGroupNames.key(it.name) })
+        val base = MuscleGroupDeletion(group, groups.filter { it.parent == id }.sortedByLabel { it.name })
         val removed = base.removed()
         val hierarchy = MuscleHierarchy(groups)
         val exercises = database.exerciseDao().getAll()
@@ -85,7 +86,7 @@ class MuscleGroupRepositoryImpl @Inject constructor(
         val plans = dao.planUsages().groupBy({ it.exerciseId }, { it.planName })
         val sessions = dao.sessionUsages()
         fun affected(exerciseId: Long?, name: String, muscles: MuscleParticipations, usages: List<SessionUsageRow>, isDeleted: Boolean) =
-            AffectedExercise(exerciseId, name, isDeleted, plans[exerciseId].orEmpty(),
+            AffectedExercise(exerciseId, name, isDeleted, plans[exerciseId].orEmpty().sortedWith(alphabetical()),
                 usages.filter { it.status == SessionStatus.COMPLETED }.distinctBy { it.sessionId }.size,
                 usages.any { it.status == SessionStatus.DRAFT }, hierarchy.without(muscles, removed))
         val current = exercises.filter { exercise -> exercise.muscleGroups.keys.any { it in removed } }
@@ -94,7 +95,7 @@ class MuscleGroupRepositoryImpl @Inject constructor(
         val deleted = sessions.filter { row -> row.exerciseId !in registered && row.muscles.groups.keys.any { it in removed } }
             .groupBy { it.exerciseId to it.name }
             .map { (key, rows) -> affected(key.first, key.second, rows.first().muscles.muscles, rows, isDeleted = true) }
-        return base.copy(exercises = (current + deleted).sortedBy { ExerciseNames.searchKey(it.name) })
+        return base.copy(exercises = (current + deleted).sortedByLabel { it.name })
     }
 
     private suspend fun customGroups() = dao.getAll().mapNotNull(::toDomain)

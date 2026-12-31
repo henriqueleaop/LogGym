@@ -83,7 +83,8 @@ class BackupEngine @Inject constructor(
             createdAt = clock.millis(), catalog = BackupFormat.catalog, floors = BackupData.floors(db),
             preferences = BackupPreferences(settings.settings.themeMode.key, settings.settings.prefillEnabled,
                 restSoundEnabled = settings.settings.restSoundEnabled, weekStart = settings.settings.weekStart.key,
-                workoutOrder = settings.settings.workoutOrder.key),
+                workoutOrder = settings.settings.workoutOrder.key, muscleClassification = settings.settings.muscleClassification.key,
+                mirrorSidesEnabled = settings.settings.mirrorSidesEnabled),
             previousOnboarding = if (undo) settings.onboardingCompleted else null)
         val atomic = AtomicFile(file)
         val stream = atomic.startWrite()
@@ -157,7 +158,8 @@ class BackupEngine @Inject constructor(
         val target = PersistedPreferences(
             UserSettings(ThemeMode.fromKey(source.theme), source.prefillEnabled,
                 source.restSoundEnabled ?: preferences.snapshot().settings.restSoundEnabled,
-                WeekStart.fromKey(source.weekStart), WorkoutOrder.fromKey(source.workoutOrder)),
+                WeekStart.fromKey(source.weekStart), WorkoutOrder.fromKey(source.workoutOrder),
+                com.loggym.domain.model.MuscleClassification.fromKey(source.muscleClassification), source.mirrorSidesEnabled ?: true),
             if (undo) requireNotNull(header.previousOnboarding) else true)
         preferences.replace(target)
         check(preferences.snapshot() == target)

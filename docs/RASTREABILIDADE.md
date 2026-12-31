@@ -310,7 +310,7 @@ O RF-128 foi revisto para permitir edição, exclusão e registro parcial ([deci
 | RF-226, RF-227 | Principal e participação dos grupos | [MuscleParticipations](../app/src/main/java/com/loggym/domain/model/MuscleParticipations.kt), [MuscleFactors](../app/src/main/java/com/loggym/domain/logic/MuscleFactors.kt) | [MuscleFactorsTest](../app/src/test/java/com/loggym/domain/logic/MuscleFactorsTest.kt), [ExerciseEditorViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseEditorViewModelTest.kt) |
 | RF-228 | Séries equivalentes e volume atribuído | [HistoryFilter](../app/src/main/java/com/loggym/domain/logic/HistoryFilter.kt), [HistoryFilters](../app/src/main/java/com/loggym/ui/history/HistoryFilters.kt) | [HistoryFilterTest](../app/src/test/java/com/loggym/domain/logic/HistoryFilterTest.kt), [MuscleGroupRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/MuscleGroupRepositoryTest.kt), [HistoryInsightsFlowTest](../app/src/androidTest/java/com/loggym/e2e/HistoryInsightsFlowTest.kt) |
 | RF-229 | Cabeçalho do seletor de período | [DateDialog](../app/src/main/java/com/loggym/ui/components/DateDialog.kt) | [DateDialogTest](../app/src/androidTest/java/com/loggym/e2e/DateDialogTest.kt) |
-| RF-230 | Repetições no outro lado ao confirmar | [SetPrefill](../app/src/main/java/com/loggym/domain/logic/SetPrefill.kt), [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [SetEditorSheet](../app/src/main/java/com/loggym/ui/session/SetEditorSheet.kt) | [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-230, substituída pela RF-314 | Repetições no outro lado ao confirmar | [SetPrefill](../app/src/main/java/com/loggym/domain/logic/SetPrefill.kt), [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [SetEditorSheet](../app/src/main/java/com/loggym/ui/session/SetEditorSheet.kt) | [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
 | — | Room v11 e backup v10 | [Migrations](../app/src/main/java/com/loggym/data/local/Migrations.kt), [LegacyMuscleGroupConversion](../app/src/main/java/com/loggym/data/local/LegacyMuscleGroupConversion.kt), [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt) | [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupRevisionTest](../app/src/sharedTest/java/com/loggym/data/local/BackupRevisionTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
 
 [Contrato S21](decisoes/S21-exercicios-grupos-backup.md); [homologação](homologacao/HOMOLOGACAO-S21.md).
@@ -412,7 +412,7 @@ Decisões: [treino planejado](decisoes/treino-planejado.md), [catálogo e busca]
 | RF-284 | Traço por semana | [SetsBarChart](../app/src/main/java/com/loggym/ui/statistics/SetsBarChart.kt), [MuscleStatisticsTest](../app/src/test/java/com/loggym/domain/logic/MuscleStatisticsTest.kt) |
 | RF-285 | Backup v13 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupData](../app/src/main/java/com/loggym/data/backup/BackupData.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
 | RF-286 | Sete dias | [UserSettings](../app/src/main/java/com/loggym/domain/model/UserSettings.kt), [WeekStartTest](../app/src/test/java/com/loggym/domain/model/WeekStartTest.kt), [WeekStartFlowTest](../app/src/androidTest/java/com/loggym/e2e/WeekStartFlowTest.kt) |
-| RF-287 | Configurações em grupos | [SettingsComponents](../app/src/main/java/com/loggym/ui/settings/SettingsComponents.kt), [SettingsScreen](../app/src/main/java/com/loggym/ui/settings/SettingsScreen.kt), [BackupSettingsTest](../app/src/androidTest/java/com/loggym/e2e/BackupSettingsTest.kt) |
+| RF-287 | Configurações em grupos | [SettingsScreen](../app/src/main/java/com/loggym/ui/settings/SettingsScreen.kt), [BackupSettingsTest](../app/src/androidTest/java/com/loggym/e2e/BackupSettingsTest.kt) |
 | RF-288 | Janelas e folhas | [Theme](../app/src/main/java/com/loggym/ui/theme/Theme.kt), [LogGymSheet](../app/src/main/java/com/loggym/ui/components/LogGymSheet.kt) |
 | RF-289 | Ordem dos treinos | [WorkoutOrdering](../app/src/main/java/com/loggym/domain/logic/WorkoutOrdering.kt), [HomeViewModel](../app/src/main/java/com/loggym/ui/home/HomeViewModel.kt), [HomeViewModelTest](../app/src/test/java/com/loggym/ui/home/HomeViewModelTest.kt), [WorkoutOrderFlowTest](../app/src/androidTest/java/com/loggym/e2e/WorkoutOrderFlowTest.kt) |
 
@@ -448,7 +448,7 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-46 | Telas vazias | [EmptyScreen](../app/src/main/java/com/loggym/ui/components/EmptyScreen.kt), [SessionHistoryAndStatisticsFlowTest](../app/src/androidTest/java/com/loggym/e2e/SessionHistoryAndStatisticsFlowTest.kt) |
 | UX-FB-47, parte 1 | Nomes em até 2 linhas | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), conferido por captura |
 
-[Homologação pendente](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md).
+[Homologação aprovada](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md).
 
 ## Características da variação e tela de Exercícios
 
@@ -461,4 +461,74 @@ Decisão: [exercícios pai e variações](decisoes/exercicios-pai-e-variacoes.md
 | UX-FB-50 | Participação muscular do catálogo | [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt) |
 | UX-FB-51 | Participação na troca e filtros da lista | [ParticipationGroup](../app/src/main/java/com/loggym/ui/exercises/picker/ParticipationGroup.kt), [VariationStore](../app/src/main/java/com/loggym/data/repository/VariationStore.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
 
-[Homologação pendente](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
+[Homologação aprovada](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md).
+
+## Cabeçalho do exercício no treino
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-52 | Linha resumida e detalhes completos | [ExerciseNameText](../app/src/main/java/com/loggym/ui/components/ExerciseNameText.kt), [SessionExerciseDetailsSheet](../app/src/main/java/com/loggym/ui/session/SessionExerciseDetailsSheet.kt), [CardTitlesTest](../app/src/test/java/com/loggym/ui/components/CardTitlesTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| UX-FB-52 | Botão de adicionar série | [SessionSetTiles](../app/src/main/java/com/loggym/ui/session/SessionSetTiles.kt), [SessionSetTilesTest](../app/src/androidTest/java/com/loggym/e2e/SessionSetTilesTest.kt) |
+
+Decisão: [no treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento). Homologação pendente.
+
+## Músculos e séries diretas
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| UX-FB-56 | Série direta com participação 1 | [MuscleStatistics](../app/src/main/java/com/loggym/domain/logic/MuscleStatistics.kt), [MuscleStatisticsTest](../app/src/test/java/com/loggym/domain/logic/MuscleStatisticsTest.kt), [StatisticsTabsFlowTest](../app/src/androidTest/java/com/loggym/e2e/StatisticsTabsFlowTest.kt) |
+| UX-FB-56 | Grupos, filtro e troca | [MuscleGroup](../app/src/main/java/com/loggym/domain/model/MuscleGroup.kt), [MuscleHierarchy](../app/src/main/java/com/loggym/domain/model/MuscleHierarchy.kt), [ExercisePicker](../app/src/main/java/com/loggym/ui/exercises/picker/ExercisePicker.kt), [MuscleHierarchyTest](../app/src/test/java/com/loggym/domain/model/MuscleHierarchyTest.kt), [VariationRepositoryTest](../app/src/test/java/com/loggym/data/repository/VariationRepositoryTest.kt), [ExerciseMusclesFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseMusclesFlowTest.kt) |
+| UX-FB-56 | Catálogo v12 e backup | [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [BackupData](../app/src/main/java/com/loggym/data/backup/BackupData.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
+| UX-FB-58 | Posição e abertura dos pés | [VariationTraits](../app/src/main/java/com/loggym/domain/model/VariationTraits.kt), [VariationNames](../app/src/main/java/com/loggym/domain/logic/VariationNames.kt), [VariationTraitsTest](../app/src/test/java/com/loggym/domain/model/VariationTraitsTest.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| UX-FB-59 | Apoio do corpo, caminho do cotovelo e manopla individual | [VariationTraits](../app/src/main/java/com/loggym/domain/model/VariationTraits.kt), `RowMuscles`, trocado por [MuscleRules](../app/src/main/java/com/loggym/domain/logic/MuscleRules.kt) na UX-FB-60, [VariationOptions](../app/src/main/java/com/loggym/domain/logic/VariationOptions.kt), [NativeExercises](../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [ExerciseBaseConversion](../app/src/main/java/com/loggym/data/local/ExerciseBaseConversion.kt), [VariationTraitsTest](../app/src/test/java/com/loggym/domain/model/VariationTraitsTest.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt), [NativeCatalogSyncTest](../app/src/test/java/com/loggym/data/local/NativeCatalogSyncTest.kt), [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+
+Decisão: [músculos e séries diretas](decisoes/musculos-e-series-diretas.md). Homologação pendente.
+
+## Regras de participação e carga
+
+UX-FB-60, com as regras corrigidas pela UX-FB-68.
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-305 a RF-307 | Regras de participação, pergunta e motivo | [MuscleRules](../app/src/main/java/com/loggym/domain/logic/MuscleRules.kt), [muscle_rules](../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv), [MuscleRulesTest](../app/src/test/java/com/loggym/domain/logic/MuscleRulesTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-308 | Músculos separados e por função | [MuscleGroup](../app/src/main/java/com/loggym/domain/model/MuscleGroup.kt), [MuscleView](../app/src/main/java/com/loggym/domain/model/MuscleView.kt), [MuscleStatisticsTest](../app/src/test/java/com/loggym/domain/logic/MuscleStatisticsTest.kt), [ExerciseMusclesFlowTest](../app/src/androidTest/java/com/loggym/e2e/ExerciseMusclesFlowTest.kt) |
+| RF-309 | Características, equipamentos, desenhos e filtro | [VariationTraits](../app/src/main/java/com/loggym/domain/model/VariationTraits.kt), [VariationOptions](../app/src/main/java/com/loggym/domain/logic/VariationOptions.kt), [TraitSketch](../app/src/main/java/com/loggym/ui/exercises/picker/TraitSketch.kt), [LibraryFilter](../app/src/main/java/com/loggym/ui/exercises/LibraryFilter.kt), [VariationTraitsTest](../app/src/test/java/com/loggym/domain/model/VariationTraitsTest.kt), [ExerciseLibraryViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseLibraryViewModelTest.kt) |
+| RF-310 | O que o número da carga representa | [LoadMode](../app/src/main/java/com/loggym/domain/model/LoadMode.kt), [SetVolume](../app/src/main/java/com/loggym/domain/logic/SetVolume.kt), [SetVolumeTest](../app/src/test/java/com/loggym/domain/logic/SetVolumeTest.kt), [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt) |
+| RF-311 | Treinos feitos ao mudar um exercício | [ExerciseEditorViewModel](../app/src/main/java/com/loggym/ui/exercises/ExerciseEditorViewModel.kt), [HistoryVariationAlignment](../app/src/main/java/com/loggym/data/local/HistoryVariationAlignment.kt), [ExerciseEditorViewModelTest](../app/src/test/java/com/loggym/ui/exercises/ExerciseEditorViewModelTest.kt), [SessionMigrationTest](../app/src/sharedTest/java/com/loggym/data/local/SessionMigrationTest.kt) |
+| RF-312 | Participação de hoje ou do dia | [StatisticsSource](../app/src/main/java/com/loggym/ui/statistics/StatisticsSource.kt), [StatisticsDataTest](../app/src/sharedTest/java/com/loggym/data/repository/StatisticsDataTest.kt) |
+| UX-FB-60 | Backup v17 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt), [BackupValidationTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupValidationTest.kt) |
+| UX-FB-68 | Planos prontos com posterior de coxa, abdômen e ombro posterior | [PlanTemplates](../app/src/main/java/com/loggym/data/seed/PlanTemplates.kt), [SeedDataTest](../app/src/test/java/com/loggym/data/seed/SeedDataTest.kt) |
+| UX-FB-71 | Blocos de série com contorno no tema claro | [SessionSetTiles](../app/src/main/java/com/loggym/ui/session/SessionSetTiles.kt), [SessionSetTilesTest](../app/src/androidTest/java/com/loggym/e2e/SessionSetTilesTest.kt) |
+| UX-FB-72 | Explicações de Ajustes e Backup no "i", avisos à vista | [FormRows](../app/src/main/java/com/loggym/ui/components/FormRows.kt), [AutoBackupScreenTest](../app/src/androidTest/java/com/loggym/e2e/AutoBackupScreenTest.kt), [BackupSettingsTest](../app/src/androidTest/java/com/loggym/e2e/BackupSettingsTest.kt) |
+
+Decisão: [regras de participação](decisoes/regras-de-participacao.md). Homologação pendente.
+
+## Ordem das listas
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-313 | Ordem alfabética nas listas e exceções | [Alphabetical](../app/src/main/java/com/loggym/domain/logic/Alphabetical.kt), [VariationRows](../app/src/main/java/com/loggym/ui/exercises/picker/VariationRows.kt), [ListOrderTest JVM](../app/src/test/java/com/loggym/ui/exercises/picker/ListOrderTest.kt), [ListOrderTest de tela](../app/src/androidTest/java/com/loggym/e2e/ListOrderTest.kt), [AlphabeticalTest](../app/src/test/java/com/loggym/ui/util/AlphabeticalTest.kt), [PlanRepositoryImplTest](../app/src/test/java/com/loggym/data/repository/PlanRepositoryImplTest.kt), [ExerciseRepositoryImplTest](../app/src/test/java/com/loggym/data/repository/ExerciseRepositoryImplTest.kt), [StatisticsViewModelTest](../app/src/test/java/com/loggym/ui/statistics/StatisticsViewModelTest.kt) |
+
+Decisão: [ordem das listas](decisoes/ordem-das-listas.md). Homologação pendente.
+
+## Outro lado, meta no treino e volume do plano
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-314 | Carga e repetições no outro lado, com opção em Ajustes | [SetPrefill](../app/src/main/java/com/loggym/domain/logic/SetPrefill.kt), [SessionViewModel](../app/src/main/java/com/loggym/ui/session/SessionViewModel.kt), [SettingsScreen](../app/src/main/java/com/loggym/ui/settings/SettingsScreen.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [UserPreferencesTest](../app/src/test/java/com/loggym/data/preferences/UserPreferencesTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-315 | Meta e descanso durante o treino | [SessionRepositoryImpl](../app/src/main/java/com/loggym/data/repository/SessionRepositoryImpl.kt), [ExerciseTargetSheet](../app/src/main/java/com/loggym/ui/components/ExerciseTargetSheet.kt), [SessionRepositoryTest](../app/src/sharedTest/java/com/loggym/data/repository/SessionRepositoryTest.kt), [SessionViewModelTest](../app/src/test/java/com/loggym/ui/session/SessionViewModelTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-316 | Aba Volume no plano | [PlanVolume](../app/src/main/java/com/loggym/domain/logic/PlanVolume.kt), [PlanVolumeContent](../app/src/main/java/com/loggym/ui/plans/PlanVolumeContent.kt), [PlanVolumeTest](../app/src/test/java/com/loggym/domain/logic/PlanVolumeTest.kt), [PlanVolumeFlowTest](../app/src/androidTest/java/com/loggym/e2e/PlanVolumeFlowTest.kt) |
+| UX-FB-62 | Opção no backup v17 | [BackupFormat](../app/src/main/java/com/loggym/data/backup/BackupFormat.kt), [BackupFormatTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupFormatTest.kt), [BackupEngineTest](../app/src/sharedTest/java/com/loggym/data/backup/BackupEngineTest.kt) |
+
+Decisão: [outro lado, meta no treino e volume do plano](decisoes/lado-meta-e-volume-do-plano.md). Homologação pendente.
+
+## Tela do exercício e Onde
+
+| Origem | Entrega | Código e testes |
+| --- | --- | --- |
+| RF-317 | Tela do exercício em cartões, com as ações nos detalhes | [ExerciseBaseScreen](../app/src/main/java/com/loggym/ui/exercises/ExerciseBaseScreen.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt), [HistoryInsightsFlowTest](../app/src/androidTest/java/com/loggym/e2e/HistoryInsightsFlowTest.kt) |
+| RF-318 | Jeito e lugar combinados | [VariationOptions](../app/src/main/java/com/loggym/domain/logic/VariationOptions.kt), [ExerciseBase](../app/src/main/java/com/loggym/domain/model/ExerciseBase.kt), [ExercisePickerTest](../app/src/test/java/com/loggym/ui/exercises/picker/ExercisePickerTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+| RF-319 | Desenho em cada opção de equipamento e de orientação da pegada | [EquipmentSketch](../app/src/main/java/com/loggym/ui/exercises/picker/EquipmentSketch.kt), [TraitSketch](../app/src/main/java/com/loggym/ui/exercises/picker/TraitSketch.kt), [SketchTest](../app/src/androidTest/java/com/loggym/e2e/SketchTest.kt) |
+| RF-320 | Cotovelo deduzido da pegada fechada e neutra | [MuscleRules](../app/src/main/java/com/loggym/domain/logic/MuscleRules.kt), [regras](../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv), [MuscleRulesTest](../app/src/test/java/com/loggym/domain/logic/MuscleRulesTest.kt), [UnilateralAndCatalogFlowTest](../app/src/androidTest/java/com/loggym/e2e/UnilateralAndCatalogFlowTest.kt) |
+
+Decisão: [tela do exercício e Onde](decisoes/tela-do-exercicio-e-onde.md). Homologação pendente.

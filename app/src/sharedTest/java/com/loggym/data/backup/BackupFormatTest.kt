@@ -74,7 +74,9 @@ class BackupFormatTest {
         assertEquals("b5dd01b1d67c10deccc45a883825442706714bc9a338f4cfeacc7e5cfbb6cb01", BackupFormat.catalogHash(9))
         // Do cabeçalho de um backup do catálogo v10, instalado em aparelho antes da segunda revisão.
         assertEquals("7d55e600f79cfde3c27ddb0c98db18daaa1fc2d0d15c352716d5dc0518e3a0bd", BackupFormat.catalogHash(10))
-        assertEquals((1..11).toList(), (1..11).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
+        // Calculado à parte, com o código publicado na 1.1.0, antes de separar braquial, braquiorradial, tibial e manguito.
+        assertEquals("3d59ee3612dacc6378f3db26e3461e5e48e3849042808392d36b1f2208fd80fa", BackupFormat.catalogHash(11))
+        assertEquals((1..12).toList(), (1..12).map { BackupFormat.catalogVersionOf(BackupFormat.catalogHash(it)) })
         assertEquals(com.loggym.data.seed.NativeExercises.CATALOG_VERSION, BackupFormat.catalogVersionOf(BackupFormat.catalog))
         val legacy = encode().toString(Charsets.UTF_8).replace(BackupFormat.catalog, BackupFormat.catalogHash(1))
         assertEquals(BackupFormat.catalogHash(1), read(rewriteBackupHeader(legacy.toByteArray()) { it }).catalog)
@@ -222,5 +224,30 @@ class BackupFormatTest {
         for (value in listOf("\"outra\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Ordem dos treinos inválida") {
             read(editBackupText(bytes, field, "\"workoutOrder\":$value"))
         }
+    }
+
+    /** UX-FB-60: a classificação das estatísticas entra na v17; ausente ou nula vale a de hoje, e um arquivo v16 não a tem. */
+    @Test fun v17CarriesMuscleClassificationAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, muscleClassification = "recorded")), emptySequence()) }.toByteArray()
+        val field = "\"muscleClassification\":\"recorded\""
+        fun mode(file: ByteArray) = com.loggym.domain.model.MuscleClassification.fromKey(read(file).preferences.muscleClassification)
+        assertEquals(com.loggym.domain.model.MuscleClassification.RECORDED, mode(bytes))
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"muscleClassification\":null"),
+            rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(16))) })) assertEquals(com.loggym.domain.model.MuscleClassification.CURRENT, mode(edited))
+        for (value in listOf("\"outra\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Classificação muscular inválida") {
+            read(editBackupText(bytes, field, "\"muscleClassification\":$value")) }
+    }
+
+    /** UX-FB-62: repetir no outro lado também entra na v17; ausente ou nula vale ligada, e um arquivo v16 não a tem. */
+    @Test fun v17CarriesMirrorSidesAndToleratesItsAbsence() {
+        val bytes = ByteArrayOutputStream().also { BackupFormat.write(it, header().copy(preferences =
+            BackupPreferences("dark", false, restSoundEnabled = false, mirrorSidesEnabled = false)), emptySequence()) }.toByteArray()
+        val field = "\"mirrorSidesEnabled\":false"
+        assertEquals(false, read(bytes).preferences.mirrorSidesEnabled)
+        for (edited in listOf(editBackupText(bytes, ",$field", ""), editBackupText(bytes, field, "\"mirrorSidesEnabled\":null"),
+            rewriteBackupHeader(bytes) { JsonObject(it + ("version" to JsonPrimitive(16))) })) assertTrue(read(edited).preferences.mirrorSidesEnabled ?: true)
+        for (value in listOf("\"false\"", "1", "\"\"")) assertRejects<IllegalArgumentException>("Preenchimento do outro lado inválido") {
+            read(editBackupText(bytes, field, "\"mirrorSidesEnabled\":$value")) }
     }
 }

@@ -39,6 +39,12 @@ class Converters {
     fun keyToEquipment(key: String?): com.loggym.domain.model.Equipment? = com.loggym.domain.model.Equipment.fromKey(key)
 
     @TypeConverter
+    fun loadModeToKey(mode: com.loggym.domain.model.LoadMode?): String? = mode?.key
+
+    @TypeConverter
+    fun keyToLoadMode(key: String?): com.loggym.domain.model.LoadMode? = com.loggym.domain.model.LoadMode.fromKey(key)
+
+    @TypeConverter
     fun muscleGroupToKey(group: MuscleGroupId?): String? = group?.key
 
     @TypeConverter

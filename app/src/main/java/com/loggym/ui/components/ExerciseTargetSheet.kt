@@ -31,21 +31,24 @@ import com.loggym.ui.theme.LogGymSpacing
 /** Folha da meta de um exercício que já está na divisão, igual à segunda etapa da escolha. */
 @Composable
 internal fun ExerciseTargetSheet(exerciseName: String, form: TargetForm, error: TargetFormError?, onChange: ((TargetForm) -> TargetForm) -> Unit,
-    onSave: () -> Unit, onDismiss: () -> Unit, confirmEnabled: Boolean = true) = LogGymSheet(onDismiss, Modifier.testTag("target-sheet")) {
-    LogGymSheetHeader(stringResource(R.string.picker_target), stringResource(R.string.ui_fechar), onDismiss, subtitle = exerciseName)
-    TargetStep(form, error, onChange, R.string.ui_salvar, "target-save", confirmEnabled, Modifier.weight(1f, fill = false), onSave)
+    onSave: () -> Unit, onDismiss: () -> Unit, confirmEnabled: Boolean = true, title: Int = R.string.picker_target,
+    /** Abre já na parte do descanso, a última. */
+    startsAtRest: Boolean = false, extra: @Composable ColumnScope.() -> Unit = {}) = LogGymSheet(onDismiss, Modifier.testTag("target-sheet")) {
+    LogGymSheetHeader(stringResource(title), stringResource(R.string.ui_fechar), onDismiss, subtitle = exerciseName)
+    TargetStep(form, error, onChange, R.string.ui_salvar, "target-save", confirmEnabled, Modifier.weight(1f, fill = false), startsAtRest, extra, onSave)
 }
 
 /** A meta e o botão que a confirma, sempre à vista. */
 @Composable
 internal fun TargetStep(form: TargetForm, error: TargetFormError?, onChange: ((TargetForm) -> TargetForm) -> Unit, confirm: Int, confirmTag: String,
-    enabled: Boolean, modifier: Modifier, onConfirm: () -> Unit) {
-    val scroll = rememberScrollState()
+    enabled: Boolean, modifier: Modifier, startsAtRest: Boolean = false, extra: @Composable ColumnScope.() -> Unit = {}, onConfirm: () -> Unit) {
+    val scroll = rememberScrollState(if (startsAtRest) Int.MAX_VALUE else 0)
     var attempts by remember { mutableIntStateOf(0) }
     // O erro fica no fim das opções e precisa entrar na área visível.
     LaunchedEffect(error, attempts) { if (error != null && attempts > 0) scroll.animateScrollTo(scroll.maxValue) }
     Column(modifier.verticalScroll(scroll).padding(LogGymSpacing.screen), verticalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
         TargetFields(form, error, onChange)
+        extra()
     }
     Button({ attempts++; onConfirm() }, enabled = enabled && (!form.unilateral || form.sideRestValue != null), modifier = Modifier.fillMaxWidth()
         .padding(horizontal = LogGymSpacing.screen, vertical = LogGymSpacing.small).heightIn(min = 48.dp).testTag(confirmTag)) { Text(stringResource(confirm)) }

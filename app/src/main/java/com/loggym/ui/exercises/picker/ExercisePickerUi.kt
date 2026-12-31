@@ -39,7 +39,6 @@ import com.loggym.domain.logic.ExerciseSearch
 import com.loggym.domain.logic.Execution
 import com.loggym.domain.logic.ResolvedVariation
 import com.loggym.domain.logic.VariationForm
-import com.loggym.domain.logic.VariationNames
 import com.loggym.domain.logic.VariationOptions
 import com.loggym.domain.model.*
 import com.loggym.ui.components.*
@@ -155,7 +154,7 @@ internal fun ExerciseTraining?.label(exercise: Exercise): String = when {
 }
 
 @Composable
-internal fun LastSet.label(exercise: Exercise): String = historySetValue(weightKg, reps, durationSeconds, exercise.trackingType).let {
+internal fun LastSet.label(exercise: Exercise): String = historySetValue(weightKg, reps, durationSeconds, exercise.trackingType, exercise.effectiveLoadMode).let {
     if (exercise.isUnilateral) stringResource(R.string.training_per_side, it) else it }
 
 /** Nova busca ou filtro volta ao topo; abrir de novo mantém a posição. */
@@ -171,7 +170,7 @@ internal fun BaseRow(match: ExerciseSearch.BaseMatch, library: ExerciseLibrary, 
     val (base, variation) = match
     val own = library.variationsOf(base.key)
     val saved = own.count { it.inLibrary }
-    val found = variation?.let { key -> remember(base, own, key) { VariationOptions(base, own).find(key) } }?.label()
+    val found = variation?.let { key -> remember(base, own, key) { VariationOptions(base, own).find(key) } }?.label(base)
     val group = (base.mainGroup ?: own.firstOrNull()?.mainGroup)?.label()
     val last = own.mapNotNull { library.training[it.id]?.last }.maxOrNull()
     val details = listOfNotNull(group, if (saved > 0) pluralStringResource(R.plurals.base_saved_variations, saved, saved) else null,
@@ -191,7 +190,7 @@ internal fun BaseRow(match: ExerciseSearch.BaseMatch, library: ExerciseLibrary, 
 
 /** "Baixa · Aberta · Supinada · Polia · Unilateral". */
 @Composable
-internal fun VariationForm.label(): String = listOfNotNull(type.name, details().ifEmpty { null }).joinToString(" · ")
+internal fun VariationForm.label(base: ExerciseBase?): String = listOfNotNull(if (base == null) type.name else base.typeLabel(type, traits), details().ifEmpty { null }).joinToString(" · ")
 
 /** O que diferencia a variação além do tipo. */
 @Composable
@@ -199,7 +198,7 @@ internal fun VariationForm.details(): String = variationLabel(traits, equipment,
 
 /** Numa lista de variações do mesmo pai; sem nada que a diferencie, vale o nome. */
 @Composable
-internal fun Exercise.labelInBase(): String = VariationOptions.formOf(this).label().ifEmpty { name }
+internal fun Exercise.labelInBase(base: ExerciseBase?): String = VariationOptions.formOf(this).label(base).ifEmpty { name }
 
 internal fun Execution.labelRes(): Int = when (this) {
     Execution.BILATERAL -> R.string.exercise_bilateral
@@ -220,7 +219,7 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
     val asksTarget = rules.asksTarget(resolved.trackingType)
     // Um impedimento da variação é explicado na primeira etapa.
     val onTarget = selection.onTarget && asksTarget && problem == null
-    val name = resolved.existing?.name ?: resolved.catalog?.name ?: VariationNames.suggest(options.base.name, VariationDraft("", resolved.form.type,
+    val name = resolved.existing?.name ?: resolved.catalog?.name ?: options.base.suggestName(VariationDraft("", resolved.form.type,
         resolved.form.equipment, resolved.form.execution.isUnilateral, resolved.form.execution.isAlternating, traits = resolved.form.traits))
     // A rolagem e o que foi aberto na primeira etapa continuam lá ao voltar da meta.
     val steps = rememberSaveableStateHolder()
@@ -231,7 +230,7 @@ private fun VariationSheet(picker: ExercisePicker, selection: VariationSelection
         else LogGymSheetHeader(if (direct) stringResource(R.string.replace_variation_menu) else options.base.name, leaveLabel, picker::leave, enabled = !busy,
             subtitle = if (direct) options.base.name else rules.replacedName?.let { stringResource(R.string.picker_replacing, it) })
         if (onTarget) TargetStep(selection.target, selection.targetError, { transform -> picker.change { it.copy(target = transform(it.target), targetError = null) } },
-            rules.confirmLabel(), "variation-confirm", !busy, Modifier.weight(1f, fill = false), onConfirm)
+            rules.confirmLabel(), "variation-confirm", !busy, Modifier.weight(1f, fill = false), onConfirm = onConfirm)
         else {
             val space = Modifier.weight(1f, fill = false)
             // Com letra grande, o resumo fixo tomaria o lugar das opções: nesse caso ele rola junto.
@@ -274,7 +273,8 @@ private fun VariationStep(picker: ExercisePicker, selection: VariationSelection,
         }
         // Só faz sentido comparar com outra variação do mesmo exercício.
         val before = rules.replacedExerciseId.takeIf { direct && it != resolved.existing?.id }?.let { id -> library.exercises.firstOrNull { it.id == id } }?.muscles
-        ParticipationGroup(selection, resolved, before) { transform ->
+        ParticipationGroup(selection, resolved, before, { options.traitOptions(form, it) },
+            { trait -> picker.change { it.copy(traits = form.traits.with(trait.kind, trait).encode()) } }) { transform ->
             picker.change { it.copy(muscles = transform(it.muscles ?: EditedMuscles.from(resolved.muscles).copy(exerciseId = resolved.existing?.id))) }
         }
         OptionalFields(selection, resolved, picker)
@@ -302,7 +302,7 @@ private fun KnownVariations(options: VariationOptions, resolved: ResolvedVariati
                     horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
                     RadioButton(selected, onClick = null)
                     Column(Modifier.weight(1f)) {
-                        Text(exercise.labelInBase(), style = MaterialTheme.typography.bodyLarge)
+                        Text(exercise.labelInBase(options.base), style = MaterialTheme.typography.bodyLarge)
                         val training = library.training[exercise.id].label(exercise)
                         FormHelp(if (exercise.id == rules.replacedExerciseId) stringResource(R.string.picker_current_row, training) else training)
                     }
@@ -320,13 +320,14 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
     onChange: ((VariationSelection) -> VariationSelection) -> Unit, onChoose: (VariationForm) -> Unit) {
     val title = stringResource(R.string.exercise_section_setup)
     FormGroup(title, action = { InfoTip(title, stringResource(R.string.picker_type_info)) }) {
-        TypeRows(options, form.type, selection.newType, enabled = true, "variation-type", onNewType = { text -> onChange { it.copy(newType = text) } },
-            onMovement = { onChoose(options.withMovement(form, it)) }, onDetail = { onChoose(options.withDetail(form, it)) })
-        val equipments = options.equipments(form.type)
+        TypeRows(options, form, selection.newType, enabled = true, "variation-type", onNewType = { text -> onChange { it.copy(newType = text) } },
+            onMovement = { onChoose(options.withMovement(form, it)) }, onPlace = { movement, place -> onChoose(options.withPlace(form, movement, place)) })
+        val equipments = options.equipments(form)
         EquipmentRow(form.equipment, equipments.filterNotNull(), allowsNone = null in equipments || form.equipment == null, loaded = trackingType == TrackingType.WEIGHT_REPS,
             bilateral = form.execution == Execution.BILATERAL, "variation") { equipment -> onChange { it.with(options.withEquipment(it.form(options), equipment)).copy(newType = it.newType) } }
-        TraitRows(form.traits, options.traitKinds(form), options.mainTraitKinds(form), "variation", { options.traitOptions(form, it) }) { traits -> onChange { it.copy(traits = traits.encode()) } }
-        ExecutionRow(form.execution, "variation") { execution -> onChange { it.copy(execution = execution) } }
+        TraitRows(form.traits, options.traitKinds(form), options.mainTraitKinds(form), "variation", { options.traitOptions(form, it) },
+            remember(options, form) { options.resolve(form).suggestion?.presumed.orEmpty() }) { traits -> onChange { it.copy(traits = traits.encode()) } }
+        ExecutionRow(form.execution, "variation") { execution -> onChange { it.with(options.withExecution(it.form(options), execution)).copy(newType = it.newType) } }
     }
 }
 
@@ -335,7 +336,7 @@ private fun VariationFields(selection: VariationSelection, form: VariationForm, 
 private fun VariationStatus(resolved: ResolvedVariation, options: VariationOptions, library: ExerciseLibrary, problem: PickProblem?, onlyMuscles: Boolean) =
     Column(Modifier.fillMaxWidth().testTag("variation-status-block").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
         val existing = resolved.existing
-        Text(existing?.title ?: resolved.catalog?.info?.title ?: options.base.titleOf(resolved.form.type), Modifier.testTag("variation-name"),
+        Text(existing?.title ?: resolved.catalog?.info?.title ?: options.base.titleOf(resolved.form.type, resolved.form.traits), Modifier.testTag("variation-name"),
             style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val training = existing?.let { library.training[it.id] }
         val message = problem?.message()

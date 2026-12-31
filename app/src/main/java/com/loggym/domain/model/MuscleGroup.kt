@@ -18,7 +18,7 @@ sealed interface MuscleGroupId {
 
 /**
  * Grupos nativos (RF-130), usados também pelo catálogo e pelos seus hashes publicados. Quem tem [parent] é subgrupo
- * (UX-FB-34) e fica logo depois do principal: a ordem relativa dos 14 originais nunca muda.
+ * (UX-FB-34) e fica logo depois do principal: a ordem relativa dos que já existem nunca muda, porque entra nos hashes.
  * O rótulo exibido vem dos recursos de texto da UI.
  */
 enum class MuscleGroup(override val key: String, val parent: MuscleGroup? = null) : MuscleGroupId {
@@ -27,6 +27,9 @@ enum class MuscleGroup(override val key: String, val parent: MuscleGroup? = null
     CHEST_MID_LOWER("chest_mid_lower", CHEST),
     BACK("back"),
     LATS("lats", BACK),
+    /** UX-FB-60: maior e menor juntos. */
+    RHOMBOIDS("rhomboids", BACK),
+    /** Fora das escolhas desde a UX-FB-60: juntava romboides e trapézio, que já têm lugar próprio. Continua onde a pessoa já marcou. */
     UPPER_BACK("upper_back", BACK),
     LOWER_BACK("lower_back", BACK),
     TRAPS("traps"),
@@ -36,39 +39,74 @@ enum class MuscleGroup(override val key: String, val parent: MuscleGroup? = null
     FRONT_DELTS("front_delts", SHOULDERS),
     SIDE_DELTS("side_delts", SHOULDERS),
     REAR_DELTS("rear_delts", SHOULDERS),
+    /** Manguito que gira o braço para fora: infraespinal e redondo menor. */
+    EXTERNAL_ROTATORS("external_rotators", SHOULDERS),
+    /** Manguito que gira o braço para dentro. */
+    SUBSCAPULARIS("subscapularis", SHOULDERS),
+    /** Fora das escolhas desde a UX-FB-60: juntava músculos de ações opostas. */
+    ROTATOR_CUFF("rotator_cuff", SHOULDERS),
+    /** UX-FB-60: leva a escápula à frente; não é peito nem ombro. */
+    SERRATUS("serratus"),
     BICEPS("biceps"),
     BICEPS_LONG("biceps_long", BICEPS),
     BICEPS_SHORT("biceps_short", BICEPS),
-    BRACHIALIS("brachialis", BICEPS),
+    /** UX-FB-56: fora de Bíceps, para a rosca martelo não contar uma série inteira de bíceps. */
+    BRACHIALIS("brachialis"),
     TRICEPS("triceps"),
     TRICEPS_LONG("triceps_long", TRICEPS),
     TRICEPS_LATERAL_MEDIAL("triceps_lateral_medial", TRICEPS),
     FOREARMS("forearms"),
     FOREARM_FLEXORS("forearm_flexors", FOREARMS),
-    /** Com o braquiorradial, que trabalha nas pegadas neutra e pronada. */
     FOREARM_EXTENSORS("forearm_extensors", FOREARMS),
+    /** Dobra o cotovelo nas pegadas neutra e pronada; até o catálogo v11 estava com os extensores. */
+    BRACHIORADIALIS("brachioradialis", FOREARMS),
+    PRONATORS("pronators", FOREARMS),
+    SUPINATOR("supinator", FOREARMS),
     ABS("abs"),
     RECTUS_ABDOMINIS("rectus_abdominis", ABS),
     OBLIQUES("obliques", ABS),
     DEEP_CORE("deep_core", ABS),
+    /** UX-FB-60: iliopsoas. O reto femoral também dobra o quadril, mas conta só no quadríceps. */
+    HIP_FLEXORS("hip_flexors"),
     QUADS("quads"),
     RECTUS_FEMORIS("rectus_femoris", QUADS),
     VASTI("vasti", QUADS),
     HAMSTRINGS("hamstrings"),
+    /** Semitendíneo, semimembranáceo e cabeça longa do bíceps femoral: cruzam o quadril e o joelho. */
+    HAMSTRINGS_BIARTICULAR("hamstrings_biarticular", HAMSTRINGS),
+    /** Só dobra o joelho: não trabalha em stiff nem em romeno. */
+    BICEPS_FEMORIS_SHORT("biceps_femoris_short", HAMSTRINGS),
     GLUTES("glutes"),
     GLUTE_MAX("glute_max", GLUTES),
     GLUTE_MED_MIN("glute_med_min", GLUTES),
     CALVES("calves"),
     GASTROCNEMIUS("gastrocnemius", CALVES),
     SOLEUS("soleus", CALVES),
-    TIBIALIS("tibialis", CALVES),
+    /** UX-FB-56: fora de Panturrilhas, porque faz o movimento contrário. */
+    TIBIALIS("tibialis"),
     ADDUCTORS("adductors"),
+    /** Também estende o quadril, por isso trabalha em agachamento e leg press. */
+    ADDUCTOR_MAGNUS("adductor_magnus", ADDUCTORS),
+    ADDUCTORS_OTHER("adductors_other", ADDUCTORS),
+    /** Fora das escolhas desde a UX-FB-56: é o mesmo trabalho de [GLUTE_MED_MIN]. Continua onde a pessoa já marcou. */
     ABDUCTORS("abductors"),
     ;
 
     companion object {
-        /** Os 14 grupos principais. */
-        val roots: List<MuscleGroup> = entries.filter { it.parent == null }
+        /** Continuam valendo onde já foram marcados, mas não aparecem nas escolhas. */
+        val legacy: Set<MuscleGroup> = setOf(UPPER_BACK, ROTATOR_CUFF, ABDUCTORS)
+
+        /** Os que podem ser marcados. */
+        val offered: List<MuscleGroup> = entries - legacy
+
+        /** Grupos principais que podem ser marcados. */
+        val roots: List<MuscleGroup> = offered.filter { it.parent == null }
+
+        /**
+         * Os 14 grupos de sempre, cujos nomes o app nunca deixou repetir. Os que vieram depois podem ter o nome de um
+         * grupo que a pessoa já tinha criado, e um backup dela precisa continuar valendo.
+         */
+        val original: List<MuscleGroup> = listOf(CHEST, BACK, TRAPS, SHOULDERS, BICEPS, TRICEPS, FOREARMS, ABS, QUADS, HAMSTRINGS, GLUTES, CALVES, ADDUCTORS, ABDUCTORS)
 
         fun fromKey(key: String): MuscleGroup? = entries.firstOrNull { it.key == key }
     }

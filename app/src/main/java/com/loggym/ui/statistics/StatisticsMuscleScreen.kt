@@ -1,5 +1,7 @@
 package com.loggym.ui.statistics
 
+import com.loggym.domain.logic.MusclePart
+import com.loggym.domain.logic.sortedByLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -26,6 +28,7 @@ import com.loggym.domain.logic.MuscleDetail
 import com.loggym.domain.logic.MuscleFactors
 import com.loggym.domain.logic.MuscleWeek
 import com.loggym.domain.logic.SessionMetrics
+import com.loggym.domain.model.MuscleClassification
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
 import com.loggym.ui.components.EmptyState
@@ -62,6 +65,7 @@ fun StatisticsMuscleScreen(onBack: () -> Unit, onOpenHistory: (ClosedRange<Local
                     item(key = "window") {
                         PeriodAndPlan(state.period, state.comparison, state.today, state.weekStart, viewModel::selectPeriod, viewModel::selectVersion)
                     }
+                    if (state.classification == MuscleClassification.RECORDED) item(key = "classification") { Hint(stringResource(R.string.muscles_classification_recorded_hint)) }
                     item(key = "volume") { VolumeCard(detail, state.comparison, onHistory = { onOpenHistory(viewModel.historyRange()) }) }
                     item(key = "weeks") { WeeksCard(detail.chart, detail.weeks, column) { column = it } }
                     if (detail.parts.isNotEmpty()) item(key = "parts") { PartsCard(viewModel.group!!, detail) }
@@ -123,10 +127,14 @@ private fun WeeksCard(chart: MuscleChart, weeks: List<MuscleWeek>, selected: Int
 private fun PartsCard(group: MuscleGroupId, detail: MuscleDetail) {
     StatisticsCard(stringResource(R.string.muscles_parts), Modifier.testTag("muscle-parts"), stringResource(R.string.muscles_parts_hint)) {
         val max = detail.parts.maxOf { it.perWeek.total }.toFloat()
-        detail.parts.forEach { part ->
+        val none = stringResource(R.string.muscle_group_no_subgroup, group.label())
+        // Empates em ordem alfabética; o que não tem subgrupo fica por último.
+        val parts = detail.parts.map { it to (it.group?.label() ?: none) }.sortedByLabel { it.second }
+            .sortedWith(compareBy<Pair<MusclePart, String>> { it.first.group == null }.thenByDescending { it.first.perWeek.total })
+        parts.forEach { (part, label) ->
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(LogGymSpacing.extraSmall)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.medium)) {
-                    Text(part.group?.label() ?: stringResource(R.string.muscle_group_no_subgroup, group.label()), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(average(part.perWeek.total), style = MaterialTheme.typography.bodyLarge)
                 }
                 StatisticsBar(part.perWeek.direct.toFloat(), part.perWeek.indirect.toFloat(), null, max)

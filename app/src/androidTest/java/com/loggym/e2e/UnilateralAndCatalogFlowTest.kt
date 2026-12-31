@@ -115,42 +115,79 @@ class UnilateralAndCatalogFlowTest {
         compose.onNodeWithTag("set-${sets[0]}-left-primary").assertIsNotSelected()
     }
 
-    /** UX-FB-29: a opção vem ligada só com o outro lado vazio, some no segundo lado e só vale ao confirmar. */
-    @Test fun confirmingASideCanFillTheRepsOfTheOther() {
+    /** UX-FB-62: o toque rápido já preenche o outro lado; na folha a escolha é da série, e o que foi digitado no outro lado fica. */
+    @Test fun confirmingASideFillsTheOtherWithTheSameValues() {
         runBlocking {
             sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id)
-            draft().exercises[0].sets.forEachIndexed { i, set -> sessions.updateSetValues(set.id, SetValues(15.0, if (i == 0) null else 10)) }
+            draft().exercises[0].sets.forEachIndexed { i, set -> sessions.updateSetValues(set.id, SetValues(15.0, 10, sidesSplit = true, weightKgRight = 12.0, repsRight = 6 + i)) }
         }
         val sets = draft().exercises[0].sets.map { it.id }
-        fun reps(index: Int) = draft().exercises[0].sets[index].let { it.reps to if (it.sidesSplit) it.repsRight else it.reps }
+        fun right(index: Int) = draft().exercises[0].sets[index].let { if (it.sidesSplit) it.weightKgRight to it.repsRight else it.weightKg to it.reps }
         tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
-        compose.onNodeWithTag("set-${sets[0]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-left")
-        compose.onNodeWithTag("set-${sets[0]}-reps").performTextReplacement("9")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
-        capture("20-repeticoes-outro-lado")
-        compose.onNodeWithText("Confirmar lado").performClick()
+        compose.onNodeWithTag("set-${sets[0]}-left-primary").performScrollTo().performClick()
         compose.waitUntil(10_000) { draft().exercises[0].sets[0].confirmedSide == SetSide.LEFT }
-        assertEquals(9 to 9, reps(0)); assertEquals(10 to 10, reps(1))
-        compose.waitForIdle(); capture("21-outro-lado-preenchido")
-        // O segundo lado não tem a quem copiar.
+        assertEquals(15.0 to 10, right(0)); assertEquals(12.0 to 7, right(1))
+        compose.waitForIdle(); capture("20-outro-lado-preenchido")
+        // O segundo lado não tem a quem repetir.
         compose.onNodeWithTag("set-${sets[0]}-right-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[0]}-right")
-        compose.onNodeWithTag("set-${sets[0]}-reps").assertTextContains("9")
-        compose.onNodeWithTag("set-copy-reps").assertDoesNotExist()
+        compose.onNodeWithTag("set-${sets[0]}-reps").assertTextContains("10"); compose.onNodeWithTag("set-mirror").assertDoesNotExist()
         compose.onNodeWithText("Confirmar lado").performClick()
         compose.waitUntil(10_000) { draft().exercises[0].sets[0].isCompleted }
 
-        // Com repetições no outro lado, a opção vem desligada; salvar não copia, confirmar com ela ligada substitui.
-        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
-        compose.onNodeWithTag("set-${sets[1]}-reps").performTextReplacement("7")
+        // Digitar em um lado e salvar não preenche nada; depois disso, marcar o outro não apaga o que foi digitado.
+        compose.onNodeWithTag("set-${sets[1]}-right-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-right")
+        compose.onNodeWithTag("set-mirror").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)); capture("21-folha-outro-lado")
+        compose.onNodeWithTag("set-${sets[1]}-reps").performTextReplacement("5")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
-        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText("Salvar").performClick()
-        compose.waitUntil(10_000) { reps(1) == (7 to 10) }
-        compose.onNodeWithTag("set-${sets[1]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[1]}-left")
-        compose.onNodeWithTag("set-copy-reps").performScrollTo().assertIsOff().performClick()
+        compose.waitUntil(10_000) { right(1) == (12.0 to 5) }
+        assertEquals(10, draft().exercises[0].sets[1].reps)
+        compose.onNodeWithTag("set-${sets[1]}-left-primary").performScrollTo().performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].sets[1].confirmedSide == SetSide.LEFT }
+        assertEquals(12.0 to 5, right(1))
+
+        // Desligada em Ajustes, a opção também nasce desligada na folha.
+        androidx.test.espresso.Espresso.pressBack(); tab("settings"); waitTag("settings-mirror-sides")
+        compose.onNodeWithTag("settings-mirror-sides").performScrollTo().assertIsOn().performClick()
+        compose.waitUntil(10_000) { runBlocking { !preferences.settings.first().mirrorSidesEnabled } }
+        compose.onNodeWithTag("settings-mirror-sides").assertIsOff(); capture("24-ajustes-outro-lado")
+        tab("home"); compose.clickNode("Retomar"); waitTag("session-exercises")
+        compose.onNodeWithTag("set-${sets[2]}-left-edit").performScrollTo().performClick(); waitTag("set-editor-${sets[2]}-left")
+        compose.onNodeWithTag("set-mirror").performScrollTo().assertIsOff()
         compose.onNodeWithText("Confirmar lado").performClick()
-        compose.waitUntil(10_000) { reps(1) == (7 to 7) }
+        compose.waitUntil(10_000) { draft().exercises[0].sets[2].confirmedSide == SetSide.LEFT }
+        assertEquals(12.0 to 8, right(2))
+    }
+
+    /** UX-FB-63: descanso e faixa mudam sem sair do treino, pelo menu, pelos detalhes e pelo próprio descanso. */
+    @Test fun targetAndRestCanBeChangedDuringTheWorkout() {
+        startWorkout()
+        val row = draft().exercises[0]
+        runBlocking { row.sets.forEach { sessions.updateSetValues(it.id, SetValues(15.0, 10)) } }
+        fun plan() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises[0].target }
+        compose.onNodeWithContentDescription("Mais opções de Serrote S18").performClick(); capture("22-menu")
+        compose.onNodeWithTag("exercise-target-edit-${row.id}").performClick(); waitTag("target-sheet"); capture("23-meta-no-treino")
+        compose.onNodeWithTag("target-update-plan").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("target-rest-120").performScrollTo().performClick(); compose.onNodeWithTag("target-save").performClick()
+        compose.waitUntil(10_000) { draft().exercises[0].target.rest.seconds == 120L }
+        assertEquals(90L, plan().rest.seconds)
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("target-sheet").fetchSemanticsNodes().isEmpty() }
+
+        // Pelos detalhes, e também no plano.
+        compose.onNodeWithTag("exercise-title-${row.id}").performClick(); waitTag("session-details-edit-target"); capture("24-detalhes")
+        compose.onNodeWithTag("session-details-edit-target").assertHeightIsAtLeast(48.dp).performClick(); waitTag("target-save")
+        compose.onNodeWithTag("target-update-plan").performScrollTo().performClick().assertIsOn()
+        compose.onNodeWithTag("target-reps-6-8").performScrollTo().performClick(); capture("25-meta-e-plano"); compose.onNodeWithTag("target-save").performClick()
+        compose.waitUntil(10_000) { plan() == draft().exercises[0].target }
+        assertEquals(listOf<Any?>(6, 8, 120L), (plan() as ExerciseTarget.Repetitions).let { listOf(it.repMin, it.repMax, it.rest.seconds) })
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("target-sheet").fetchSemanticsNodes().isEmpty() }
+
+        // Com o descanso correndo, o lápis dele leva ao mesmo exercício e o novo tempo já vale.
+        compose.onNodeWithTag("set-${row.sets[0].id}-left-primary").performScrollTo().performClick(); waitTag("rest-edit"); capture("26-descanso")
+        compose.onNodeWithTag("rest-edit").assertHeightIsAtLeast(48.dp).performClick(); waitTag("target-side-rest-30"); capture("27-meta-pelo-descanso")
+        // Já abre na parte do descanso, sem rolar.
+        compose.onNodeWithTag("target-side-rest-30").assertIsDisplayed().performClick(); compose.onNodeWithTag("target-save").performClick()
+        compose.waitUntil(10_000) { draft().restTimer?.let { Duration.between(it.startedAt, it.endsAt).seconds } == 30L }
     }
 
     @Test fun timedSideStopsIntoTheSideRestAndFinishingWarnsAboutHalfSets() {
@@ -187,13 +224,16 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(setOf(bench, row, plank), runBlocking { exercises.observeAll().first() }.map { it.id }.toSet())
 
         compose.openBase("Supino"); waitTag("exercise-row-$bench"); capture("08-pai-aberto")
+        // UX-FB-64: as comuns ficam recolhidas quando já há salvas e, abertas, juntam por tipo com os músculos uma vez.
+        compose.onNodeWithTag("base-common").performClick(); compose.waitForNode("Convergente")
+        compose.onAllNodesWithText("Peito, Ombros, Tríceps").assertCountEquals(1); capture("08a-variacoes-comuns")
+        compose.onNodeWithTag("base-common").performClick()
         // UX-FB-21: o nativo também pode ser editado, mas nunca excluído.
-        compose.onNodeWithTag("exercise-edit-$bench").assertExists()
-        assertTrue(compose.onAllNodesWithTag("exercise-delete-$bench").fetchSemanticsNodes().isEmpty())
         compose.activityRule.scenario.recreate(); waitTag("exercise-row-$bench")
         // Sair da biblioteca não tira do plano: a variação só muda de lugar na tela do pai.
         compose.onNodeWithTag("exercise-row-$bench").performClick()
         compose.waitForNode("Exercício nativo")
+        compose.onNodeWithTag("exercise-details-edit").assertExists(); compose.onNodeWithTag("exercise-details-delete").assertDoesNotExist()
         // A observação abre por cima dos detalhes e volta a eles; o contador alinha com a borda do campo.
         compose.onNodeWithTag("exercise-details-note").performScrollTo().performClick(); waitTag("user-note-field")
         compose.onNodeWithTag("user-note-field").performTextReplacement("furo 3"); capture("08c-observacao")
@@ -215,11 +255,10 @@ class UnilateralAndCatalogFlowTest {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("barra supino")
         compose.hideKeyboard(); waitTag("base-supino"); capture("09-busca")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("serrote")
-        compose.hideKeyboard(); compose.openBase("Serrote S18"); waitTag("exercise-edit-$row")
-        compose.onNodeWithTag("exercise-edit-$row").assertContentDescriptionEquals("Editar Serrote S18").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
-        compose.onNodeWithTag("exercise-delete-$row").assertContentDescriptionEquals("Excluir Serrote S18").assertWidthIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
-        compose.clickNode("Cancelar")
-        compose.onNodeWithTag("exercise-edit-$row").performClick()
+        compose.hideKeyboard(); compose.openBase("Serrote S18"); waitTag("exercise-row-$row")
+        compose.onNodeWithTag("exercise-row-$row").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)); compose.openVariation(row)
+        compose.onNodeWithTag("exercise-details-delete").performScrollTo().performClick(); compose.clickNode("Cancelar")
+        compose.editVariation(row)
         waitName("Serrote S18")
     }
 
@@ -280,6 +319,15 @@ class UnilateralAndCatalogFlowTest {
         val created = items().last().exercise
         assertEquals(listOf("Rosca martelo com kettlebell", "rosca_de_biceps", Equipment.KETTLEBELL, false), listOf(created.name, created.baseKey, created.equipment, created.inLibrary))
 
+        // UX-FB-65: o jeito e a posição se combinam; a execução e o equipamento ficam nos comuns das duas coisas.
+        picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type")
+        compose.chooseOption("variation-type", "variation-type-martelo"); compose.onNodeWithTag("variation-type-detail").assert(hasText("Livre"))
+        choose("variation-type-detail"); waitTag("variation-detail-scott"); capture("20d-onde")
+        choose("variation-detail-scott"); status("Rosca martelo Scott", "Dois halteres", NEW); capture("20e-martelo-no-scott")
+        compose.onNodeWithTag("variation-type").assert(hasText("Martelo")); compose.onNodeWithTag("variation-type-detail").assert(hasText("Banco Scott"))
+        compose.chooseOption("variation-type", "variation-type-direta"); status("Rosca Scott", "Dois halteres", NEW)
+        androidx.test.espresso.Espresso.pressBack(); waitTag("exercise-picker-list"); androidx.test.espresso.Espresso.pressBack()
+
         // A mesma combinação é o mesmo exercício; outro equipamento é outro.
         picker(); compose.openBase("Rosca", "exercise-picker-list"); waitTag("variation-type")
         compose.chooseOption("variation-type", "variation-type-martelo"); compose.onNodeWithTag("variation-equipment").assert(hasText("Dois halteres"))
@@ -328,6 +376,85 @@ class UnilateralAndCatalogFlowTest {
         assertEquals(ExerciseTarget.Repetitions(4, 6, 13, java.time.Duration.ofSeconds(120)), item.target)
         // No plano, o título curto e, embaixo, o que o diferencia.
         compose.waitForNode("Remada curvada"); compose.waitForNode("Supinada · Barra")
+    }
+
+    /** UX-FB-58: pés baixos e afastados ao mesmo tempo, do cadastro ao treino. */
+    @Test fun legPressTakesFeetPositionAndStanceTogether() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("leg press 45"); compose.hideKeyboard()
+        compose.openBase("Leg press", "exercise-picker-list"); waitTag("variation-type")
+        compose.chooseOption("variation-trait-feet", "variation-trait-feet=low"); status("Leg press 45°", "Baixos · Máquina", NEW)
+        compose.chooseOption("variation-trait-stance", "variation-trait-feet=wide"); status("Leg press 45°", "Baixos · Afastados · Máquina", NEW)
+        // Mudar uma não mexe na outra.
+        compose.onNodeWithTag("variation-trait-feet").performScrollTo().assert(hasText("Posição dos pés")).assert(hasText("Baixos"))
+        compose.onNodeWithTag("variation-trait-stance").performScrollTo().assert(hasText("Abertura dos pés")).assert(hasText("Afastados")); capture("27-pes")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val item = items().last()
+        assertEquals("feet=low,feet=wide", item.exercise.traits.encode())
+        compose.waitForNode("Pés baixos · Afastados · Máquina"); capture("28-pes-no-plano")
+        runBlocking { sessions.startSession(plans.observePlan(planId).first()!!.workouts.single().id) }
+        assertEquals("Leg press 45° com pés baixos e afastados na máquina", draft().exercises.last().name)
+    }
+
+    /** UX-FB-60: sem o cotovelo, a remada pergunta; a resposta muda a participação, que diz o porquê e volta a ser a sugerida. */
+    @Test fun rowAsksForTheElbowAndExplainsTheSuggestion() {
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa"); compose.hideKeyboard()
+        compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type")
+        // UX-FB-67: o triângulo já diz por onde passa o cotovelo, então não há o que perguntar.
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Rente ao corpo, pela pegada")); capture("29-cotovelo-pela-pegada")
+        compose.onNodeWithTag("participation-question").assertDoesNotExist()
+        compose.chooseOption("variation-trait-handle", "variation-trait-handle=straight_bar"); compose.waitForIdle()
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Não informado"))
+        compose.onNodeWithTag("participation-question").performScrollTo().assertIsDisplayed(); capture("29-pergunta")
+        compose.onNodeWithTag("variation-muscle-lats").assert(hasText("Grupo principal"))
+        // Os desenhos das opções, à vista ao abrir cada menu.
+        for (kind in listOf("elbow", "grip", "handle")) {
+            compose.onNodeWithTag("variation-trait-$kind").performScrollTo().performClick(); compose.waitForIdle(); capture("31-desenhos-$kind")
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); compose.waitForIdle()
+        }
+        compose.onNodeWithTag("variation-equipment").performScrollTo().performClick(); compose.awaitTag("variation-equipment-option-cable"); capture("31-desenhos-equipamento")
+        compose.onNodeWithTag("variation-equipment-option-safety_bar").performScrollTo(); compose.waitForIdle(); capture("31-desenhos-equipamento-meio")
+        compose.onNodeWithTag("variation-equipment-option-dumbbell").performScrollTo(); compose.waitForIdle(); capture("31-desenhos-equipamento-fim")
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK); compose.waitForIdle()
+        compose.onNodeWithTag("participation-answer-elbow=flared").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("participation-question").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Aberto"))
+        compose.onNodeWithTag("variation-muscle-rhomboids").performScrollTo().assert(hasText("Grupo principal")); compose.onNodeWithTag("variation-muscle-lats").assert(hasText("0,5"))
+        compose.onNodeWithTag("participation-why").performScrollTo().performClick(); compose.onNodeWithTag("participation-reasons").performScrollTo().assertIsDisplayed(); capture("30-porque")
+        // Ajustada pela pessoa, a participação oferece a volta.
+        compose.onNodeWithTag("variation-muscles-edit").performScrollTo().performClick()
+        compose.onNodeWithTag("exercise-factor-lats").performScrollTo().performTextReplacement("0,75"); compose.hideKeyboard()
+        compose.onNodeWithTag("variation-muscles-done").performScrollTo().performClick()
+        compose.onNodeWithTag("variation-muscle-lats").performScrollTo().assert(hasText("0,75"))
+        compose.onNodeWithTag("variation-muscles-suggested").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("variation-muscle-lats") and hasText("0,5")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("variation-muscles-suggested").assertDoesNotExist()
+    }
+
+    /** UX-FB-59: o caso central da revisão, da escolha ao treino. */
+    @Test fun oneArmRowTakesHandleElbowAndSupportTogether() {
+        fun items() = runBlocking { plans.observePlan(planId).first()!!.workouts.single().exercises }
+        tab("plans"); compose.clickNode("Plano S18"); compose.clickNode("Adicionar exercício"); waitTag("exercise-picker-list")
+        compose.onNodeWithTag("exercise-picker-search").performTextReplacement("remada baixa unilateral"); compose.hideKeyboard()
+        compose.openBase("Remada", "exercise-picker-list"); waitTag("variation-type"); capture("31-remada-unilateral")
+        compose.onNodeWithTag("variation-trait-width").assertDoesNotExist()
+        compose.onNodeWithTag("variation-trait-handle").performScrollTo().assert(hasText("Não informado")).performClick()
+        waitTag("variation-trait-handle=single"); compose.onNodeWithTag("variation-trait-handle=triangle").assertDoesNotExist(); capture("32-pegadores")
+        compose.onNodeWithTag("variation-trait-handle=single").performClick(); compose.waitForIdle()
+        compose.chooseOption("variation-trait-grip", "variation-trait-grip=neutral")
+        compose.chooseOption("variation-trait-elbow", "variation-trait-elbow=tucked")
+        compose.chooseOption("variation-trait-support", "variation-trait-position=chest_supported")
+        compose.onNodeWithTag("variation-trait-elbow").performScrollTo().assert(hasText("Caminho do cotovelo")).assert(hasText("Rente ao corpo"))
+        compose.onNodeWithTag("variation-trait-support").performScrollTo().assert(hasText("Apoio do corpo")).assert(hasText("Peito apoiado")); capture("33-cotovelo-e-apoio")
+        compose.defineTarget(); compose.onNodeWithTag("variation-confirm").performClick()
+        compose.waitUntil(10_000) { items().size == 4 }
+        val added = items().last().exercise
+        assertEquals("elbow=tucked,grip=neutral,handle=single,position=chest_supported", added.traits.encode())
+        assertTrue(added.isUnilateral); assertEquals(100 to 50, added.muscles.factors[MuscleGroup.LATS] to added.muscles.factors[MuscleGroup.RHOMBOIDS])
+        compose.waitForNode("Neutra · Manopla individual · Cotovelo rente · Peito apoiado · Polia · Unilateral"); capture("34-remada-no-plano")
     }
 
     /**
@@ -421,6 +548,12 @@ class UnilateralAndCatalogFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-remada").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("library-count").assert(hasText("2 exercícios"))
         compose.onNodeWithTag("library-show-clear").performScrollTo().performClick()
+        // UX-FB-60: um exclui o outro.
+        show("library-use-compound"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-abdominal").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("base-supino"))
+        show("library-use-isolated"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("base-supino").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-library-list").performScrollToNode(hasTestTag("base-rosca_de_biceps"))
+        compose.onNodeWithTag("library-show-clear").performScrollTo().performClick()
         compose.onNodeWithTag("exercise-library-search").performTextReplacement("remada supinada polia"); compose.hideKeyboard()
         compose.openBase("Remada"); waitTag("base-common")
         compose.onNodeWithTag("exercise-base-list").performScrollToNode(hasTestTag("common-remada_baixa_supinada_na_polia"))
@@ -463,12 +596,33 @@ class UnilateralAndCatalogFlowTest {
 
         androidx.test.espresso.Espresso.pressBack(); startWorkout()
         val row = draft().exercises.single { it.exerciseId == added.id }.id
-        compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-standing-note-$row")) }.isSuccess }
-        // A observação não ocupa o treino: um toque no ícone mostra e outro esconde.
+        compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-title-$row")) }.isSuccess }
+        // A observação não ocupa o treino: um ponto no caderninho avisa, e o texto está dentro dele.
         assertTrue(compose.onAllNodesWithText("pés no alto · furo 3").fetchSemanticsNodes().isEmpty()); capture("24-treino-sem-observacao")
-        val tip = compose.onNodeWithContentDescription("Ver observação de ${added.name}")
-        tip.performClick(); waitTag("tooltip"); compose.onNodeWithText("pés no alto · furo 3").assertIsDisplayed(); capture("24b-observacao-no-treino")
-        androidx.test.espresso.Espresso.pressBack(); compose.waitUntil(10_000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("exercise-notebook-$row").assert(hasStateDescription("Tem observação do exercício")).performClick(); waitTag("exercise-notebook")
+        compose.onNodeWithText("pés no alto · furo 3").assertIsDisplayed(); capture("24b-observacao-no-treino")
+        compose.onNodeWithContentDescription("Fechar anotações").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("exercise-notebook").fetchSemanticsNodes().isEmpty() }
+
+        // UX-FB-52: o cabeçalho só diz "Máquina"; o tipo dela está na folha, aberta pelo nome ou pelo menu.
+        fun sheetGone() = compose.waitUntil(10_000) { compose.onAllNodesWithTag("session-exercise-details").fetchSemanticsNodes().isEmpty() }
+        val details = compose.onNodeWithTag("exercise-short-details-$row", useUnmergedTree = true)
+        val shown = details.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        assertTrue(shown, shown.endsWith("Máquina"))
+        val title = compose.onNodeWithTag("exercise-title-$row").assertHeightIsAtLeast(48.dp)
+        val spoken = title.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].single()
+        assertTrue(spoken, "Máquina de anilhas, lados independentes" in spoken)
+        title.performClick(); waitTag("session-exercise-details")
+        for (label in listOf("Equipamento: Máquina de anilhas", "Equipamento: Lados independentes")) compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("pés no alto · furo 3").performScrollTo().assertIsDisplayed(); capture("24c-detalhes-no-treino")
+        compose.activityRule.scenario.recreate(); waitTag("session-exercise-details")
+        compose.onNodeWithTag("session-exercise-details").assertExists(); compose.clickNode("Fechar"); sheetGone()
+        compose.waitUntil(15_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("exercise-title-$row")) }.isSuccess }
+        compose.onNodeWithContentDescription("Mais opções de ${added.name}").performClick()
+        compose.onNodeWithTag("exercise-details-open-$row").performClick(); waitTag("session-exercise-details")
+        compose.onNodeWithTag("session-details-history").performScrollTo().performClick(); sheetGone()
+        // Exercício nunca treinado: a folha de histórico abre no estado vazio.
+        compose.waitForNode("Nenhum treino anterior para este exercício.")
     }
 
     /** UX-FB-33: a mesma busca na biblioteca, no plano e no treino, sem tradução literal e com o exato primeiro. */
@@ -512,7 +666,7 @@ class UnilateralAndCatalogFlowTest {
 
         search("Puxador S20", runBlocking { baseOf(custom) })
         compose.openBase("Puxador S20")
-        waitTag("exercise-edit-$custom"); compose.onNodeWithTag("exercise-edit-$custom").performClick()
+        compose.editVariation(custom)
         waitName("Puxador S20")
         val equipment = compose.onNodeWithTag("exercise-equipment")
         equipment.performScrollTo().assertTextContains("Polia").performClick(); waitTag("exercise-equipment-option-cables")

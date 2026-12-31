@@ -1,5 +1,6 @@
 package com.loggym.ui.statistics
 
+import com.loggym.domain.logic.sortedByLabel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,7 @@ import com.loggym.domain.logic.ExerciseStanding
 import com.loggym.domain.logic.HistoryStatistics
 import com.loggym.domain.logic.MuscleOverview
 import com.loggym.domain.logic.MuscleStatistics
+import com.loggym.domain.logic.MuscleViewOverview
 import com.loggym.domain.logic.PeriodAdherence
 import com.loggym.domain.logic.PlanAdherence
 import com.loggym.domain.logic.PlanPeriod
@@ -24,6 +26,7 @@ import com.loggym.domain.logic.TrainingOrigins
 import com.loggym.domain.logic.WorkoutOption
 import com.loggym.domain.model.Exercise
 import com.loggym.domain.model.HistoryOverview
+import com.loggym.domain.model.MuscleClassification
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrainingDurations
 import com.loggym.domain.model.WeekStart
@@ -33,11 +36,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
-import java.text.Collator
-import java.util.Locale
 import javax.inject.Inject
 
 enum class StatisticsTab { GENERAL, MUSCLES, EXERCISES, PLAN }
@@ -78,6 +80,9 @@ data class StatisticsUiState(
     val durations: TrainingDurations? = null,
     val musclePeriod: StatisticsPeriod = StatisticsPeriod.DEFAULT,
     val muscles: List<MuscleOverview>? = null,
+    /** UX-FB-60: as mesmas séries por função, fora da soma dos grupos. */
+    val muscleViews: List<MuscleViewOverview> = emptyList(),
+    val classification: MuscleClassification = MuscleClassification.DEFAULT,
     val comparison: PlanComparison = PlanComparison(),
     val today: LocalDate = LocalDate.ofEpochDay(0),
     val weekStart: WeekStart = WeekStart.DEFAULT,
@@ -101,7 +106,7 @@ data class StatisticsUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(
-    source: StatisticsSource,
+    private val source: StatisticsSource,
     exercises: ExerciseRepository,
     private val clock: Clock,
     private val zone: ZoneId,
@@ -140,7 +145,7 @@ class StatisticsViewModel @Inject constructor(
         val now = clock.instant()
         val today = TrainingDays.dayOf(now, zone)
         val state = StatisticsUiState(isLoading = false, tab = selection.tab, musclePeriod = selection.musclePeriod, order = selection.exercises.order,
-            query = selection.exercises.query, group = selection.exercises.group, period = selection.period, today = today, weekStart = data.weekStart)
+            query = selection.exercises.query, group = selection.exercises.group, period = selection.period, today = today, weekStart = data.weekStart, classification = data.classification)
         if (data.sessions.isEmpty()) return state
         val base = state.copy(overview = HistoryStatistics.overview(data.sessions, now))
         fun adherence(period: PlanPeriod) =
@@ -161,7 +166,7 @@ class StatisticsViewModel @Inject constructor(
             StatisticsTab.MUSCLES -> {
                 val targets = PlanTargets(data.planVersions, zone, selection.version)
                 val muscles = MuscleStatistics(data.performed, targets, data.hierarchy, today, zone, data.weekStart)
-                base.copy(muscles = muscles.overview(selection.musclePeriod),
+                base.copy(muscles = muscles.overview(selection.musclePeriod), muscleViews = muscles.views(selection.musclePeriod),
                     comparison = PlanComparison(targets.spans, targets.selected, muscles.targetsSince(selection.musclePeriod)))
             }
             StatisticsTab.EXERCISES -> exercises(base, data, selection.exercises, library)
@@ -188,7 +193,7 @@ class StatisticsViewModel @Inject constructor(
         val ordered = when (selection.order) {
             ExerciseOrder.RECENT -> standings
             ExerciseOrder.LONGEST_WITHOUT_RECORD -> standings.sortedByDescending { it.sessionsSinceRecord ?: (it.sessionCount - 1) }
-            ExerciseOrder.NAME -> standings.sortedWith(compareBy(Collator.getInstance(Locale.forLanguageTag("pt-BR"))) { it.name })
+            ExerciseOrder.NAME -> standings.sortedByLabel { it.name }
         }
         return base.copy(exercises = ordered.filter { it.exerciseId in found && (it.exerciseId to it.trackingType) in inPlan },
             planOptions = plans, planFilter = plan, workoutFilter = workout,
@@ -206,6 +211,7 @@ class StatisticsViewModel @Inject constructor(
         if (span != null) selectMusclePeriod(span.period(today))
         else if (state.musclePeriod == state.comparison.selected?.period(today)) selectMusclePeriod(StatisticsPeriod.DEFAULT)
     }
+    fun selectClassification(classification: MuscleClassification) { viewModelScope.launch { source.setClassification(classification) } }
     fun selectMuscleOrder(order: MuscleOrder) { saved[KEY_MUSCLE_ORDER] = order.name }
     fun selectOrder(order: ExerciseOrder) { saved[KEY_ORDER] = order.name }
     fun selectPeriod(period: PlanPeriod) { saved[KEY_PERIOD] = period.name }

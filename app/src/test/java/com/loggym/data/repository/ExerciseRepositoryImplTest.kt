@@ -48,6 +48,13 @@ class ExerciseRepositoryImplTest {
     }
 
     @Test
+    fun `a lista vem em ordem alfabetica sem deslocar acentos nem maiusculas - UX-FB-61`() = runTest {
+        val names = listOf("Zzz remada", "Água na boca", "agachamento da casa", "Épico", "Elevação da casa")
+        names.forEach { repository.createCustom(ExerciseDraft(it)) }
+        assertEquals(listOf("agachamento da casa", "Água na boca", "Elevação da casa", "Épico", "Zzz remada"), repository.observeAll().first().map { it.name }.filter { it in names })
+    }
+
+    @Test
     fun `nome em branco e recusado - RF-14`() = runTest {
         assertEquals(SaveExerciseResult.BlankName, repository.createCustom(ExerciseDraft("   ")))
     }

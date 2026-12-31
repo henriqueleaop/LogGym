@@ -28,7 +28,7 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 - **Atualizações do catálogo:** o app guarda quais campos foram alterados. Esses campos ficam como o usuário deixou, inclusive vazios. Os demais continuam acompanhando o catálogo.
 - **"Restaurar padrão original"** volta ao catálogo vigente. A observação e o pré-preenchimento ficam. Se o nome original já for de outro exercício, a restauração é recusada com aviso.
 - Um nome novo do catálogo que já pertença a outro exercício não é aplicado até ficar livre.
-- Mudar equipamento ou execução vale para os treinos já feitos (regra da 0.6.1 e da S17). Durante um treino, cargas, lados e confirmações ficam. Se a mudança for entre unilateral e bilateral com o cronômetro daquela série rodando, só esse cronômetro é encerrado.
+- Mudar equipamento ou execução vale para os treinos já feitos (regra da 0.6.1 e da S17). Desde a [UX-FB-60](regras-de-participacao.md#5-mudar-um-exercício-que-já-tem-treinos), só se a pessoa pedir. Durante um treino, cargas, lados e confirmações ficam. Se a mudança for entre unilateral e bilateral com o cronômetro daquela série rodando, só esse cronômetro é encerrado.
 - Mudar grupos ou principal move a variação para o filtro do novo principal. Mudar apenas um fator não a tira do filtro da família.
 
 ## UX-FB-22: grupos musculares personalizados
@@ -50,6 +50,8 @@ Registro: 21/12/2026. Pedidos UX-FB-21, 22, 23, 27 e 28 do responsável (Rhuan),
 - **Vale para treinos já feitos.** A consulta usa a classificação atual do exercício. Nada é regravado ao mudar um fator. Ao excluir um personalizado, a última classificação fica gravada nos treinos.
 
 ## UX-FB-29: repetições no outro lado
+
+> Substituída na 1.2.0 pela [UX-FB-62](lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado): carga e repetições vão ao outro lado ao marcar, com opção em Ajustes.
 
 - Na folha de um lado do exercício unilateral há a opção **"Usar estas repetições no outro lado"**. As repetições vão só para o outro lado da **mesma série**, que continua por confirmar e pode ser editado.
 - Os pontos em aberto do backlog seguiram as sugestões registradas nele:

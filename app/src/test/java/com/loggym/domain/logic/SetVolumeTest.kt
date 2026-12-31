@@ -3,6 +3,9 @@ package com.loggym.domain.logic
 import com.loggym.domain.model.MuscleParticipations
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.InputRules
+import com.loggym.domain.model.LoadMode
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.VariationTraits
 import com.loggym.domain.model.SessionExercise
 import com.loggym.domain.model.SessionSet
 import com.loggym.domain.model.TrackingType.TIME
@@ -52,5 +55,30 @@ class SetVolumeTest {
         assertNull(SetVolume.of(set(20.0, 10, true, 20.0, null), WEIGHT_REPS, true))
         assertNull(SetVolume.of(set(20.0, 10, done = false), WEIGHT_REPS, false))
         assertNull(SetVolume.of(set(20.0, null), TIME, false))
+    }
+
+    /** UX-FB-60: a carga de um lado conta duas vezes; a total, só quando cada lado repete a série com ela; ajuda e placas não contam. */
+    @Test fun loadModeSaysWhatTheNumberMeans() {
+        fun volume(mode: LoadMode?, equipment: Equipment?, unilateral: Boolean = false, alternating: Boolean = false, values: SessionSet = set(20.0, 10)) =
+            v(SetVolume.of(values, exercise(unilateral, alternating, equipment).copy(loadMode = mode)))
+        assertEquals(listOf(200.0, 400.0, 200.0), listOf(null, LoadMode.PER_SIDE, LoadMode.TOTAL).map { volume(it, Equipment.MACHINE_PLATES) })
+        assertEquals(listOf(400.0, 400.0, 200.0), listOf(null, LoadMode.PER_SIDE, LoadMode.TOTAL).map { volume(it, Equipment.DUMBBELLS) })
+        assertEquals("Dois halteres somados, alternando", 200.0, volume(LoadMode.TOTAL, Equipment.DUMBBELLS, alternating = true)!!, 0.0)
+        assertEquals("A barra inteira em cada perna", 400.0, volume(LoadMode.TOTAL, Equipment.BARBELL, alternating = true)!!, 0.0)
+        assertEquals(400.0, volume(LoadMode.TOTAL, Equipment.DUMBBELL, unilateral = true)!!, 0.0)
+        for (mode in listOf(LoadMode.ASSISTANCE, LoadMode.NOT_KG)) for (equipment in listOf(null, Equipment.MACHINE, Equipment.DUMBBELLS))
+            for (values in listOf(set(20.0, 10), set(20.0, 10, true, 20.0, 8))) assertNull("$mode", volume(mode, equipment, unilateral = true, values = values))
+        // Dividida por lado já traz cada um.
+        assertEquals(360.0, volume(LoadMode.PER_SIDE, Equipment.DUMBBELL, unilateral = true, values = set(20.0, 10, true, 20.0, 8))!!, 0.0)
+    }
+
+    @Test fun choosingWhatAlreadyAppliesIsNotAnotherMode() {
+        val none = VariationTraits.NONE
+        assertNull(LoadMode.normalized(LoadMode.PER_SIDE, false, false, Equipment.DUMBBELLS, none)); assertNull(LoadMode.normalized(LoadMode.TOTAL, false, false, Equipment.BARBELL, none))
+        assertEquals(LoadMode.TOTAL, LoadMode.normalized(LoadMode.TOTAL, false, false, Equipment.DUMBBELLS, none)); assertEquals(LoadMode.PER_SIDE, LoadMode.normalized(LoadMode.PER_SIDE, false, false, Equipment.MACHINE, none))
+        assertEquals(LoadMode.NOT_KG, LoadMode.normalized(LoadMode.NOT_KG, false, false, Equipment.MACHINE, none))
+        val assisted = VariationTraits.of(VariationTrait.ASSIST_MACHINE)
+        assertEquals(LoadMode.ASSISTANCE, LoadMode.effective(null, assisted)); assertNull(LoadMode.normalized(LoadMode.ASSISTANCE, false, false, Equipment.MACHINE, assisted))
+        assertNull(LoadMode.effective(null, none)); assertEquals(LoadMode.NOT_KG, LoadMode.effective(LoadMode.NOT_KG, assisted))
     }
 }

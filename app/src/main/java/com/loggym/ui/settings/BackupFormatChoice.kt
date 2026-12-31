@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,9 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import androidx.core.net.toUri
 import com.loggym.R
 import com.loggym.domain.backup.BackupFileFormat
 import com.loggym.domain.backup.BackupMode
+import com.loggym.ui.components.TitleWithInfo
 import com.loggym.ui.theme.LogGymSpacing
 
 data class NewBackupFile(val name: String, val format: BackupFileFormat)
@@ -59,22 +59,16 @@ internal fun BackupModeChoice(selected: BackupMode, enabled: Boolean, onSelect: 
 internal fun BackupFormatChoice(selected: BackupFileFormat, enabled: Boolean, onSelect: (BackupFileFormat) -> Unit) {
     Column(Modifier.selectableGroup()) {
         BackupFileFormat.entries.forEach { format ->
-            RadioRow(format.extension, stringResource(when (format) {
-                BackupFileFormat.LOGGYM -> R.string.backup_format_loggym_help
-                BackupFileFormat.TXT -> R.string.backup_format_txt_help
-            }), selected == format, enabled) { onSelect(format) }
+            RadioRow(format.extension, null, selected == format, enabled) { onSelect(format) }
         }
     }
 }
 
 @Composable
-internal fun RadioRow(title: String, help: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(title: String, info: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(vertical = LogGymSpacing.small),
         verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Column(Modifier.padding(start = LogGymSpacing.medium)) {
-            Text(title)
-            help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+        Box(Modifier.padding(start = LogGymSpacing.medium)) { TitleWithInfo(title, info, atEnd = true) }
     }
 }

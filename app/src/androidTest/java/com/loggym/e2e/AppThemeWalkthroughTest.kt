@@ -75,7 +75,9 @@ class AppThemeWalkthroughTest {
         click("Força e estabilidade"); waitFor("Detalhes do treino"); capture("08-history-detail"); back()
         tab("settings"); waitFor("Geral"); capture("09-settings")
         compose.scrollToNode("Apagar dados"); capture("10-backup")
-        click("Sobre backup e restauração"); capture("11-backup-info"); click("Entendi")
+        click("Sobre backup e restauração"); capture("11-backup-info"); click("Fechar explicação: Backup")
+        click("Backup automático"); waitFor("Quando gravar"); capture("11b-auto-backup")
+        compose.scrollToNode("Condições"); capture("11c-auto-backup-end"); back()
         click("Exportar backup"); capture("12-export-dialog"); back()
         tab("home"); click("Retomar"); waitFor("Editar série 1 de Supino com halteres A5")
         val draft = runBlocking { sessions.observeDraft().first()!! }
@@ -83,7 +85,7 @@ class AppThemeWalkthroughTest {
             sessions.saveSetAndSetCompleted(draft.exercises[0].sets[0].id, SetValues(0.0, 0), true) }
         waitFor("Pular"); capture("13-session")
         val rest = runBlocking { sessions.observeDraft().first()!!.restTimer }
-        click("Ver histórico de Supino com halteres A5"); waitFor("Histórico de Supino com halteres A5")
+        click("Mais opções de Supino com halteres A5"); click("Histórico e evolução"); waitFor("Histórico de Supino com halteres A5")
         capture("14-exercise-history"); click("Fechar histórico")
         assertEquals(rest, runBlocking { sessions.observeDraft().first()!!.restTimer })
         openSet(2, "Supino com halteres A5")

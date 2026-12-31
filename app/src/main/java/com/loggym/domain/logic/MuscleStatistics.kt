@@ -3,6 +3,7 @@ package com.loggym.domain.logic
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
+import com.loggym.domain.model.MuscleView
 import com.loggym.domain.model.PerformedExercise
 import com.loggym.domain.model.PlanVersion
 import com.loggym.domain.model.WeekStart
@@ -71,6 +72,9 @@ data class MuscleSets(val direct: BigDecimal, val indirect: BigDecimal) {
     }
 }
 
+/** Séries equivalentes: [factor] em centésimos, sem arredondar. */
+internal fun equivalent(sets: Int, factor: Int): BigDecimal = BigDecimal.valueOf(sets.toLong() * factor, 2)
+
 /** Uma coluna do gráfico. */
 data class MuscleWeek(val start: LocalDate, val sets: MuscleSets,
     /** Meta semanal dos dias da coluna; nula nas colunas por mês, porque a meta é por semana, e nos dias sem registro. */
@@ -92,6 +96,9 @@ data class MuscleOverview(
     /** Último dia com série direta em todo o histórico. */
     val lastDirect: LocalDate?,
 )
+
+/** UX-FB-60: as mesmas séries vistas por função. */
+data class MuscleViewOverview(val view: MuscleView, val perWeek: MuscleSets, val planned: BigDecimal?)
 
 /** Parte do grupo; [group] nulo reúne o que foi marcado só no principal ("sem subgrupo"). */
 data class MusclePart(val group: MuscleGroupId?, val perWeek: MuscleSets)
@@ -145,6 +152,21 @@ class MuscleStatistics(
         return roots.map { overview(it, period, rows) }
             .sortedWith(compareByDescending<MuscleOverview> { it.perWeek.total }.thenByDescending { it.planned ?: BigDecimal.ZERO }
                 .thenBy(MuscleGroupId.order) { it.group })
+    }
+
+    /** Só as funções com alguma série ou meta no período, da maior para a menor. */
+    fun views(period: StatisticsPeriod): List<MuscleViewOverview> {
+        val rows = inside(period.range(today))
+        val weeks = weeksIn(period)
+        return MuscleView.entries.mapNotNull { view ->
+            val sets = rows.fold(MuscleSets.ZERO) { sum, row ->
+                val factor = view.contribution(row.muscles) ?: return@fold sum
+                val sets = equivalent(row.sets.size, factor)
+                sum + if (factor == MuscleParticipations.FULL || row.muscles.primary in view.members) MuscleSets(sets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, sets)
+            }
+            val planned = targets.perWeek(counted(period)) { version -> version.exercises.sumOf { equivalent(it.targetSets, view.contribution(it.muscles) ?: 0) } }
+            if (sets.total.signum() == 0 && (planned == null || planned.signum() == 0)) null else MuscleViewOverview(view, sets.perWeek(weeks), planned)
+        }.sortedByDescending { it.perWeek.total }
     }
 
     fun detail(group: MuscleGroupId, period: StatisticsPeriod): MuscleDetail {
@@ -216,10 +238,7 @@ class MuscleStatistics(
 
     private fun inside(range: ClosedRange<LocalDate>) = performed.filter { days.getValue(it) in range }
 
-    private fun isDirect(muscles: MuscleParticipations, group: MuscleGroupId): Boolean {
-        val primary = muscles.primary ?: return false
-        return (primary == group || hierarchy.parentOf(primary) == group) && hierarchy.contribution(muscles, group) != null
-    }
+    private fun isDirect(muscles: MuscleParticipations, group: MuscleGroupId): Boolean = hierarchy.isDirect(muscles, group)
 
     private fun sum(rows: List<PerformedExercise>, group: MuscleGroupId): MuscleSets = rows.fold(MuscleSets.ZERO) { sum, row ->
         val sets = equivalent(row.sets.size, hierarchy.contribution(row.muscles, group) ?: return@fold sum)
@@ -232,8 +251,9 @@ class MuscleStatistics(
         if (used.isEmpty()) return emptyList()
         val parts = used.map { MusclePart(it, sum(rows, it).perWeek(weeks)) }
         val none = rows.fold(MuscleSets.ZERO) { sum, row ->
-            val sets = equivalent(row.sets.size, row.muscles.contribution(group) ?: return@fold sum)
-            sum + if (row.muscles.primary == group) MuscleSets(sets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, sets)
+            val factor = row.muscles.contribution(group) ?: return@fold sum
+            val sets = equivalent(row.sets.size, factor)
+            sum + if (row.muscles.primary == group || factor == MuscleParticipations.FULL) MuscleSets(sets, BigDecimal.ZERO) else MuscleSets(BigDecimal.ZERO, sets)
         }
         return parts.sortedWith(compareByDescending<MusclePart> { it.perWeek.total }.thenBy(MuscleGroupId.order) { it.group!! }) +
             listOfNotNull(MusclePart(null, none.perWeek(weeks)).takeIf { none.total.signum() > 0 })
@@ -245,7 +265,7 @@ class MuscleStatistics(
                 val latest = same.maxBy { it.startedAt }
                 MuscleContributor(latest.exerciseId, latest.name, same.sumOf { it.sets.size }, hierarchy.contribution(latest.muscles, group)!!,
                     isDirect(latest.muscles, group), sum(same, group).total)
-            }.sortedWith(compareByDescending<MuscleContributor> { it.equivalentSets }.thenBy { it.name })
+            }.sortedWith(compareByDescending<MuscleContributor> { it.equivalentSets }.thenBy(alphabetical()) { it.name })
 
     companion object {
         /** Semanas do gráfico, incluindo a atual. */
@@ -253,7 +273,5 @@ class MuscleStatistics(
 
         /** Acima disso as colunas de um período escolhido são meses. */
         const val MAX_WEEKS = 26
-
-        private fun equivalent(sets: Int, factor: Int): BigDecimal = BigDecimal.valueOf(sets.toLong() * factor, 2)
     }
 }

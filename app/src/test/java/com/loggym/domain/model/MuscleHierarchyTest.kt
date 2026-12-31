@@ -63,16 +63,34 @@ class MuscleHierarchyTest {
         assertEquals(untouched, hierarchy.without(untouched, removed))
     }
 
-    @Test fun `ha so dois niveis e os 14 grupos originais mantem chaves e ordem`() {
+    /** UX-FB-56: a martelo aparece com as outras roscas e também em Braquial; um composto não entra nos coadjuvantes. */
+    @Test fun `filtro acha pela familia e pelo grupo principal do exercicio`() {
+        fun native(key: String) = com.loggym.data.seed.NativeExercises.byKey.getValue(key).let {
+            Exercise(1, it.name, it.muscles, null, null, isCustom = false, catalog = it.catalog, baseKey = it.catalog.parentKey, type = it.catalog.type) }
+        fun groups(key: String) = MuscleGroup.entries.filter { this.native.matches(native(key), it) }
+        assertEquals(listOf(MuscleGroup.BICEPS, MuscleGroup.BRACHIALIS), groups("rosca_martelo"))
+        assertEquals(listOf(MuscleGroup.BICEPS), groups("rosca_direta"))
+        assertEquals(listOf(MuscleGroup.GLUTES, MuscleGroup.GLUTE_MED_MIN), groups("cadeira_abdutora"))
+        assertEquals(listOf(MuscleGroup.QUADS, MuscleGroup.VASTI), groups("agachamento_livre"))
+        assertEquals(listOf(MuscleGroup.HAMSTRINGS, MuscleGroup.GLUTES, MuscleGroup.GLUTE_MAX), groups("levantamento_terra").sortedByDescending { it.parent == null })
+    }
+
+    @Test fun `ha so dois niveis e as chaves e a ordem publicadas nao mudam`() {
         assertTrue(MuscleGroup.entries.all { it.parent?.parent == null })
         assertEquals(listOf("chest", "back", "traps", "shoulders", "biceps", "triceps", "forearms", "abs", "quads", "hamstrings", "glutes",
-            "calves", "adductors", "abductors"), MuscleGroup.roots.map { it.key })
-        assertEquals(mapOf("chest" to listOf("chest_upper", "chest_mid_lower"), "back" to listOf("lats", "upper_back", "lower_back"),
-            "shoulders" to listOf("front_delts", "side_delts", "rear_delts"), "traps" to listOf("traps_upper", "traps_mid_lower"),
-            "biceps" to listOf("biceps_long", "biceps_short", "brachialis"), "triceps" to listOf("triceps_long", "triceps_lateral_medial"),
-            "forearms" to listOf("forearm_flexors", "forearm_extensors"), "abs" to listOf("rectus_abdominis", "obliques", "deep_core"),
-            "quads" to listOf("rectus_femoris", "vasti"), "glutes" to listOf("glute_max", "glute_med_min"),
-            "calves" to listOf("gastrocnemius", "soleus", "tibialis")),
+            "calves", "adductors", "abductors"), MuscleGroup.original.map { it.key })
+        assertEquals(MuscleGroup.original, MuscleGroup.original.sortedBy { it.ordinal })
+        // UX-FB-56 e UX-FB-60: braquial, tibial, serrátil e flexores do quadril são grupos; os já divididos só existem onde foram marcados.
+        assertEquals(listOf("chest", "back", "traps", "shoulders", "serratus", "biceps", "brachialis", "triceps", "forearms", "abs", "hip_flexors", "quads", "hamstrings", "glutes",
+            "calves", "tibialis", "adductors"), MuscleGroup.roots.map { it.key })
+        assertEquals(listOf(MuscleGroup.UPPER_BACK, MuscleGroup.ROTATOR_CUFF, MuscleGroup.ABDUCTORS), MuscleGroup.entries - MuscleGroup.offered.toSet())
+        assertEquals(MuscleGroup.ABDUCTORS, MuscleGroup.fromKey("abductors"))
+        assertEquals(mapOf("chest" to listOf("chest_upper", "chest_mid_lower"), "back" to listOf("lats", "rhomboids", "upper_back", "lower_back"),
+            "shoulders" to listOf("front_delts", "side_delts", "rear_delts", "external_rotators", "subscapularis", "rotator_cuff"), "traps" to listOf("traps_upper", "traps_mid_lower"),
+            "biceps" to listOf("biceps_long", "biceps_short"), "triceps" to listOf("triceps_long", "triceps_lateral_medial"),
+            "forearms" to listOf("forearm_flexors", "forearm_extensors", "brachioradialis", "pronators", "supinator"), "abs" to listOf("rectus_abdominis", "obliques", "deep_core"),
+            "quads" to listOf("rectus_femoris", "vasti"), "hamstrings" to listOf("hamstrings_biarticular", "biceps_femoris_short"), "glutes" to listOf("glute_max", "glute_med_min"),
+            "calves" to listOf("gastrocnemius", "soleus"), "adductors" to listOf("adductor_magnus", "adductors_other")),
             MuscleGroup.entries.filter { it.parent != null }.groupBy({ it.parent!!.key }, { it.key }))
     }
 }

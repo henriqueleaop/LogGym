@@ -76,7 +76,21 @@ class MuscleGroupsViewModelTest {
         restored.requestDelete(listed.custom.single { it.id == core })
         assertEquals(MuscleGroupDialog.Delete(MuscleGroupDeletion(listed.custom.single { it.id == core }, listOf(listed.custom.single { it.name == "Oblíquos da casa" }))),
             restored.dialog.awaitFirst { it != null })
-        assertEquals(listOf("Lombar", "Parte superior das costas"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
+        assertEquals("Um grupo já dividido não aparece", listOf("Lombar", "Romboides"), listed.native.single { it.name == "Costas" }.subgroups.drop(1))
+    }
+
+    /** UX-FB-56: Abdutores não é mais oferecido, mas quem já criou um subgrupo dele pode editá-lo sem trocar de grupo. */
+    @Test fun `subgrupo de abdutores continua valido e novos nao podem entrar nele`() = runTest {
+        val id = (groups.create("Tensor da fáscia lata", MuscleGroup.ABDUCTORS) as SaveMuscleGroupResult.Saved).id
+        val vm = model()
+        val state = vm.uiState.awaitFirst { it.custom.isNotEmpty() }
+        assertTrue(state.native.none { it.name == "Abdutores" }); assertTrue(state.native.any { it.name == "Braquial" })
+        vm.openEdit(state.custom.single())
+        val form = vm.form.awaitFirst { it?.id == id }!!
+        assertTrue(form.canSave); assertEquals(MuscleGroup.ABDUCTORS, form.parent)
+        vm.closeForm(); vm.form.awaitFirst { it == null }
+        vm.openCreate()
+        assertFalse(MuscleGroup.ABDUCTORS in vm.form.awaitFirst { it?.id == null && it != null }!!.parents)
     }
 
     @Test fun `aviso com impactos permite excluir em uso e e refeito quando algo muda`() = runTest {

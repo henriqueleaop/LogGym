@@ -17,6 +17,17 @@ A ordem mudou em 27/12/2026: do que mais se ajusta ao que quase nunca se usa. O 
 - "Fazer backup agora" fica na tela do backup automático, que usa os mesmos grupos e linhas.
 - Exportar pergunta o conteúdo e o formato em uma janela com Cancelar e Exportar. Antes, "Sem histórico" ocupava o lugar do Cancelar.
 
+### Explicações e avisos
+
+UX-FB-72, pedida pelo Henrique em 30/12/2026: a tela tinha texto explicativo demais, principalmente a de backup.
+
+- **No "i":** o que só explica uma opção, em Ajustes, no backup automático e em Exportar. Tocar no "i" não muda a opção.
+- **Sempre à vista:** arquivo sem criptografia, cópias antigas que são apagadas, o que será substituído ou removido, a situação do backup e os erros.
+- **Na escolha do destino**, a frase curta de cada opção continua, porque é ela que diferencia pasta e arquivo único.
+- **Posição:** nas linhas de escolha e de chave, o "i" fica na ponta direita. Perto do centro, ele recebia o toque de quem queria marcar a opção.
+- "Início da semana", "Som ao concluir descanso" e os tipos `.loggym` e `.txt` perderam a explicação própria. A dos tipos está em "Tipo do arquivo".
+- "Sobre backup e restauração" deixa de ser uma janela e passa a ser um "i" como os outros.
+
 ## Limpar histórico
 
 UX-FB-43, pedido do Henrique em 27/12/2026: uma "autodestruição" bem protegida. Sem mudança no Room nem no formato do backup.

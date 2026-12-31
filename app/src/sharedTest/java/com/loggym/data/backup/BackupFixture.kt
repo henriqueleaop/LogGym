@@ -36,6 +36,7 @@ internal fun rewriteBackupHeader(bytes: ByteArray, edit: (JsonObject) -> JsonObj
     }
     val withoutTraits = header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.TRAITS_SINCE } == true
     if (withoutTraits) for (i in 1 until lines.size - 1) lines[i] = withoutTraits(lines[i])
+    if (header["version"]?.jsonPrimitive?.intOrNull?.let { it < BackupFormat.LOAD_MODE_SINCE } == true) for (i in 1 until lines.size - 1) lines[i] = withoutLoadMode(lines[i])
     header["version"]?.jsonPrimitive?.intOrNull?.takeIf { it < BackupFormat.RGB_COLORS_SINCE }?.let {
         for (i in 1 until lines.size - 1) lines[i] = legacyColors(lines[i])
     }
@@ -84,6 +85,22 @@ private fun withoutTraits(line: String): String {
     return JsonObject(row + ("data" to JsonObject(data - "traits" + (if (old == null) emptyMap() else mapOf("variation_key" to JsonPrimitive(old)))))).toString()
 }
 
+/** Antes da v17 não havia jeito de anotar a carga. */
+private fun withoutLoadMode(line: String): String {
+    val row = BackupFormat.json.parseToJsonElement(line).jsonObject
+    val data = row.getValue("data").jsonObject
+    return if ("load_mode" !in data) line else JsonObject(row + ("data" to JsonObject(data - "load_mode"))).toString()
+}
+
+/** Troca linhas do corpo e refaz o checksum. */
+internal fun rewriteBackupRows(bytes: ByteArray, edit: (String) -> String): ByteArray {
+    val lines = bytes.toString(Charsets.UTF_8).trimEnd('\n').split('\n')
+    val body = (listOf(lines.first()) + lines.subList(1, lines.size - 1).map(edit)).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+    val end = BackupFormat.json.parseToJsonElement(lines.last()).jsonObject
+    val footer = JsonObject(end + ("data" to JsonObject(end.getValue("data").jsonObject + ("sha256" to JsonPrimitive(BackupFormat.sha(body))))))
+    return body + (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
+}
+
 /** Antes da v12 não havia planejado, hora da série nem subgrupo personalizado. */
 private fun withoutPlanned(line: String): String {
     val row = BackupFormat.json.parseToJsonElement(line).jsonObject
@@ -106,6 +123,7 @@ private fun publishedNative(line: String, catalogVersion: Int): String? {
         ("muscle_groups" to JsonPrimitive(factors(then))).takeIf { data["muscle_groups"]?.jsonPrimitive?.content == factors(now) },
         ("primary_group" to JsonPrimitive(then.primaryGroup.key)).takeIf { data["primary_group"]?.jsonPrimitive?.contentOrNull == now.primaryGroup.key },
         ("equipment" to (then.equipment?.key?.let(::JsonPrimitive) ?: JsonNull)).takeIf { "equipment" in data && data["equipment"]?.jsonPrimitive?.contentOrNull == now.equipment?.key },
+        ("traits" to JsonPrimitive(then.traits.encode())).takeIf { data["traits"]?.jsonPrimitive?.content == now.traits.encode() },
         ("base_key" to JsonPrimitive(then.catalog.parentKey)).takeIf { data["base_key"]?.jsonPrimitive?.content == now.catalog.parentKey },
         ("variation_key" to JsonPrimitive(then.catalog.type.key)).takeIf { data["base_key"] != null && data["variation_key"]?.jsonPrimitive?.contentOrNull == now.catalog.type.key },
     )
@@ -140,7 +158,8 @@ private fun dropNewerPreferences(header: JsonObject): JsonObject {
     val version = header["version"]?.jsonPrimitive?.intOrNull ?: return header
     val preferences = header["preferences"] as? JsonObject ?: return header
     val newer = listOfNotNull("restSoundEnabled".takeIf { version < 8 }, "weekStart".takeIf { version < BackupFormat.WEEK_START_SINCE },
-        "workoutOrder".takeIf { version < BackupFormat.WORKOUT_ORDER_SINCE })
+        "workoutOrder".takeIf { version < BackupFormat.WORKOUT_ORDER_SINCE }, "muscleClassification".takeIf { version < BackupFormat.LOAD_MODE_SINCE },
+        "mirrorSidesEnabled".takeIf { version < BackupFormat.LOAD_MODE_SINCE })
     return JsonObject(header + ("preferences" to JsonObject(preferences - newer.toSet())))
 }
 

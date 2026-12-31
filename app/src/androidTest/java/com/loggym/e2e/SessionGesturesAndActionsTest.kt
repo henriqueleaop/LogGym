@@ -177,7 +177,8 @@ class SessionGesturesAndActionsTest {
         val distanceY = compose.onNodeWithTag("exercise-block-$ex2Id").fetchSemanticsNode().size.height.toFloat()
 
         compose.onNodeWithTag("exercise-drag-$ex1Id").performTouchInput {
-            down(center)
+            // UX-FB-52: pela borda da alça que avança sobre o nome, que abre os detalhes ao toque.
+            down(Offset(width - 4f, height / 2f))
             advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100L)
             val steps = 8
             val stepY = distanceY / steps
@@ -192,6 +193,7 @@ class SessionGesturesAndActionsTest {
             runBlocking { sessions.observeDraft().first()?.exercises?.map { it.id } == listOf(ex2Id, ex1Id, ex3Id) }
         }
         compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithTag("session-exercise-details").fetchSemanticsNodes().isEmpty())
         val header2TopAfter = compose.onNodeWithTag("exercise-header-$ex2Id").fetchSemanticsNode().boundsInRoot.top
         val header1TopAfter = compose.onNodeWithTag("exercise-header-$ex1Id").fetchSemanticsNode().boundsInRoot.top
         assertTrue("Remada curvada deve aparecer acima de Supino reto após o arraste", header2TopAfter < header1TopAfter)
@@ -251,11 +253,12 @@ class SessionGesturesAndActionsTest {
             compose.runOnIdle { dark.value = isDark }
             compose.onNodeWithTag("exercise-header-$ex1Id").assertIsDisplayed()
             compose.onNodeWithTag("exercise-drag-$ex1Id").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Ver histórico de Supino reto").assertIsDisplayed()
+            compose.onNodeWithTag("exercise-title-$ex1Id").assertIsDisplayed()
         }
 
         // Histórico individual continua abrindo corretamente
-        compose.onNodeWithContentDescription("Ver histórico de Supino reto").performClick()
+        compose.onNodeWithContentDescription("Mais opções de Supino reto").performClick()
+        compose.onNodeWithText("Histórico e evolução").performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Nenhum treino anterior para este exercício.").fetchSemanticsNodes().isNotEmpty()
         }

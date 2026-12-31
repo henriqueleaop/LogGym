@@ -30,6 +30,27 @@ class MuscleStatisticsTest {
         same("2", overview.getValue(TRICEPS).perWeek.direct); same("2", overview.getValue(TRICEPS).perWeek.indirect)
     }
 
+    /** UX-FB-56: no agachamento o glúteo trabalha tanto quanto o quadríceps; com 0,99 já é indireto. */
+    @Test fun fullParticipationIsDirectEvenWhenNotThePrimary() {
+        val squat = muscles(VASTI to 100, GLUTE_MAX to 100, ADDUCTORS to 50)
+        val stats = statistics(done(1, "12-21", 1, sets(4), squat, name = "Agachamento"), done(2, "12-23", 2, sets(2), muscles(VASTI to 100, GLUTE_MAX to 99), name = "Leg press"))
+        val glutes = stats.detail(GLUTES, StatisticsWindow.DAYS_7)
+        same("4", glutes.total.direct); same("1.98", glutes.total.indirect)
+        same("4", glutes.parts.single().perWeek.direct); same("1.98", glutes.parts.single().perWeek.indirect)
+        same("1", glutes.directDaysPerWeek); assertEquals(day("12-21"), glutes.overview.lastDirect)
+        assertEquals(listOf("Agachamento" to true, "Leg press" to false), glutes.contributors.map { it.name to it.isDirect })
+        same("2", stats.detail(ADDUCTORS, StatisticsWindow.DAYS_7).total.indirect); assertNull(stats.detail(ADDUCTORS, StatisticsWindow.DAYS_7).overview.lastDirect)
+    }
+
+    /** O principal continua direto com fator menor, e o grupo sem subgrupo segue a mesma regra. */
+    @Test fun primaryBelowFullStaysDirectAndGroupWithoutSubgroupFollowsTheRule() {
+        val stats = statistics(done(1, "12-23", 1, sets(5), MuscleParticipations(mapOf(CHEST to 80, BACK to 100, SHOULDERS to 50), CHEST)), done(1, "12-23", 2, sets(1), row))
+        same("4", stats.detail(CHEST, StatisticsWindow.DAYS_7).total.direct)
+        val back = stats.detail(BACK, StatisticsWindow.DAYS_7)
+        same("5", back.parts.single { it.group == null }.perWeek.direct); same("0", back.parts.single { it.group == null }.perWeek.indirect)
+        same("2.5", stats.detail(SHOULDERS, StatisticsWindow.DAYS_7).total.indirect)
+    }
+
     /** O grupo vale a maior participação entre os subgrupos, nunca a soma. */
     @Test fun groupTakesTheLargestSubgroupAndListsEachPart() {
         val detail = statistics(done(1, "12-23", 1, sets(4), row), done(1, "12-23", 2, sets(2), muscles(BACK to 100))).detail(BACK, StatisticsWindow.DAYS_7)
@@ -39,12 +60,36 @@ class MuscleStatisticsTest {
         assertTrue(statistics(done(1, "12-23", 1, sets(4), press)).detail(CHEST, StatisticsWindow.DAYS_7).parts.isEmpty())
     }
 
+    /**
+     * UX-FB-60: quatro anos de treino com o catálogo inteiro. O grupo recebe, em cada série, a maior participação entre os subgrupos,
+     * recalculada aqui de outro jeito; a ordem dos registros não importa, e a conta cabe folgada no tempo de abrir a tela.
+     */
+    @Test fun fourYearsOfWorkoutsStayExactAndFast() {
+        val profiles = com.loggym.data.seed.NativeExercises.all.map { it.muscles }
+        val rows = (0 until 1_000).flatMap { session -> (0 until 7).map { i -> val n = session * 7 + i
+            done(session + 1L, "12-23", n % profiles.size + 1L, sets(4), profiles[n % profiles.size]).copy(startedAt = today.minusDays(session * 14L / 10).atTime(12, 0).toInstant(ZoneOffset.UTC)) } }
+        val period = CustomPeriod(today.minusYears(4), today); val stats = statistics(*rows.toTypedArray())
+        lateinit var overview: List<MuscleOverview>; lateinit var views: List<MuscleViewOverview>
+        val millis = kotlin.system.measureTimeMillis { overview = stats.overview(period); views = stats.views(period); overview.forEach { stats.detail(it.group, period) } }
+        assertTrue("levou $millis ms", millis < 5_000)
+        val roots = MuscleGroup.entries.filter { it.parent == null }
+        for (group in roots) {
+            val total = rows.sumOf { row -> 4 * (row.muscles.factors.filterKeys { it == group || (it as MuscleGroup).parent == group }.values.maxOrNull() ?: 0) }
+            val detail = stats.detail(group, period)
+            same(BigDecimal.valueOf(total.toLong(), 2).toPlainString(), detail.total.total)
+            assertEquals(0, detail.total.total.compareTo(detail.total.direct + detail.total.indirect))
+        }
+        val shuffled = statistics(*rows.shuffled(java.util.Random(7)).toTypedArray())
+        assertEquals(overview.associate { it.group to it.perWeek }, shuffled.overview(period).associate { it.group to it.perWeek })
+        assertEquals(views.map { it.view to it.perWeek }, shuffled.views(period).map { it.view to it.perWeek })
+    }
+
     @Test fun zeroFactorNeverCountsEvenAsPrimary() {
         val stats = statistics(done(1, "12-23", 1, sets(4), MuscleParticipations(mapOf(CHEST to 0, TRICEPS to 100), CHEST)))
         assertEquals(listOf(TRICEPS), stats.overview(StatisticsWindow.DAYS_7).map { it.group })
         val chest = stats.detail(CHEST, StatisticsWindow.DAYS_7)
         same("0", chest.total.total); assertNull(chest.overview.lastDirect); assertTrue(chest.contributors.isEmpty())
-        same("4", stats.detail(TRICEPS, StatisticsWindow.DAYS_7).total.indirect)
+        same("4", stats.detail(TRICEPS, StatisticsWindow.DAYS_7).total.direct)
     }
 
     @Test fun customSubgroupCountsInItsParent() {
@@ -171,5 +216,19 @@ class MuscleStatisticsTest {
     @Test fun nothingWithoutWorkoutsOrPlan() {
         assertTrue(statistics().overview(StatisticsWindow.DAYS_30).isEmpty())
         same("0", statistics().detail(CHEST, StatisticsWindow.DAYS_30).total.total)
+    }
+
+    /** UX-FB-60: cada série entra uma vez na função, com a maior participação; o que é direto segue a mesma regra dos grupos. */
+    @Test fun functionViewsTakeTheLargestMemberOncePerSet() {
+        val curl = muscles(BICEPS to 100, BRACHIALIS to 100, BRACHIORADIALIS to 50); val pull = muscles(LATS to 100, BICEPS to 50, BRACHIALIS to 50, RHOMBOIDS to 50, TRAPS_MID_LOWER to 50)
+        val hinge = muscles(HAMSTRINGS_BIARTICULAR to 100, GLUTE_MAX to 100, ADDUCTOR_MAGNUS to 50, LOWER_BACK to 50)
+        val stats = statistics(done(1, "12-23", 1, sets(3), curl), done(1, "12-23", 2, sets(4), pull), done(1, "12-23", 3, sets(2), hinge), done(1, "12-23", 4, sets(5), muscles(BACK to 100)),
+            plan = version(1, "12-01", null, curl to 3, pull to 4))
+        val views = stats.views(StatisticsWindow.DAYS_7).associateBy { it.view }
+        same("3", views.getValue(MuscleView.ELBOW_FLEXORS).perWeek.direct); same("2", views.getValue(MuscleView.ELBOW_FLEXORS).perWeek.indirect); same("5", views.getValue(MuscleView.ELBOW_FLEXORS).planned)
+        same("2", views.getValue(MuscleView.SCAPULAR_RETRACTORS).perWeek.indirect); same("2", views.getValue(MuscleView.HIP_EXTENSORS).perWeek.direct); same("1", views.getValue(MuscleView.CORE).perWeek.total)
+        assertFalse("Sem série nem meta não aparece", MuscleView.HIP_ABDUCTORS in views.keys)
+        // Os grupos não mudam por causa das funções.
+        same("5", stats.overview(StatisticsWindow.DAYS_7).single { it.group == BICEPS }.perWeek.total)
     }
 }

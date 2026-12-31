@@ -9,8 +9,13 @@ Situação em 24/12/2026, após a [S17](decisoes/S17-melhorias-backlog.md) e a [
 | UX-FB-35, restante (Rhuan e Henrique) | **Mais estatísticas**: queda de rendimento entre séries, descanso real e comparação entre lados | Definição de cada número, com mais treinos registrados. A hora das séries só existe desde a 0.9.2 |
 | UX-FB-35, restante (Rhuan e Henrique) | **1RM estimado** | Não escolhido em 25/12/2026. Continua fora pela seção 18 da especificação |
 | UX-FB-35, restante (Rhuan e Henrique) | **RIR e peso corporal** | Campos novos, com tela, Room e backup |
+| UX-FB-54 (Henrique) | **Escolher a contagem de séries**: fracionada ou única, por grupo ou subgrupo | O 0,5 já existe pela participação muscular, e a aba Plano já conta só pelo músculo principal. Definir as telas que seguem a preferência e o efeito no backup. O pedido fala em "antagonistas"; quem conta 0,5 hoje são os auxiliares |
+| UX-FB-69 (revisão científica) | **Série de aquecimento**: hoje ela conta como as outras | Como marcar, efeito em volume, séries por músculo, recordes e meta, Room e backup |
+| UX-FB-70 (revisão científica) | **Músculos sem linha própria**, como tensor da fáscia lata e quadrado lombar | Quais valem uma linha e em que exercícios contam |
+| UX-FB-55 (Henrique) | **Bi-set, drop-set e outros métodos** | Fora do escopo pela seção 18 da especificação. Exige decisão, Room, backup, descanso e regra de volume |
+| UX-FB-57 (Henrique) | **Legenda "Parcial" só quando há parcial**: em Estatísticas, o mapa do card Frequência mostra a legenda sempre, mesmo sem nenhum treino parcial | O calendário do Histórico já só a mostra quando o mês tem um dia parcial. Sugestão: a mesma regra, com as semanas visíveis no mapa. Só apresentação |
 
-Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026).
+Textos originais de 23/12/2026: [limpeza da base](historico/BACKLOG-UX-REGISTROS.md#limpeza-da-base-de-exercícios-henrique-23122026), [grupos em dois níveis](historico/BACKLOG-UX-REGISTROS.md#grupos-musculares-em-dois-níveis-rhuan-23122026) e [novas estatísticas](historico/BACKLOG-UX-REGISTROS.md#novas-estatísticas-rhuan-e-henrique-23122026). De 28/12/2026: [UX-FB-52 a 55](historico/BACKLOG-UX-REGISTROS.md#cabeçalho-do-treino-e-outras-ideias-henrique-e-rhuan-28122026). De 29/12/2026: [volume do plano](historico/BACKLOG-UX-REGISTROS.md#volume-do-plano-rhuan-e-henrique-29122026) e [legenda de parcial](historico/BACKLOG-UX-REGISTROS.md#legenda-de-parcial-nas-estatísticas-henrique-29122026).
 
 Os UX-FB-24 a 26 foram implementados na S20, e os UX-FB-21, 22, 23, 27, 28 e 29, na S21.
 
@@ -20,9 +25,32 @@ O backup automático de mão única foi implementado na [S19](decisoes/S19-backu
 
 A decisão S15 menciona um roadmap aprovado de S15 a S20, e a S16 registra a antecipação do unilateral da S18. Não há detalhamento completo desse roadmap nos documentos locais; os itens acima representam o que pôde ser recuperado dos registros disponíveis.
 
-## Implementados, à espera de homologação
+## Implementado, à espera de homologação
 
-Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. [Homologação](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) pendente.
+Planos aprovados pelo Henrique em 29/12/2026, para a 1.2.0. A UX-FB-52 foi direto na `main`; as demais estão na branch `feature/ux-fb-56-musculos`. A 58 e a 59 foram pedidas pelo Henrique ao testar a 56, e a 60 completa a revisão externa que ele enviou. [Roteiro de homologação](homologacao/HOMOLOGACAO-1.2.0.md).
+
+| ID | Entrega | Decisão |
+| --- | --- | --- |
+| UX-FB-52 (Henrique e Rhuan) | Cabeçalho do treino com nome e uma linha, sem o "i"; folha de detalhes; histórico no menu; "+" estreito ao lado das séries | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+| UX-FB-56 (Henrique) | Série direta também para o músculo que participa com 1; Braquial, Tibial anterior, Braquiorradial e Manguito rotador separados; abdução só em Glúteos | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) |
+| UX-FB-58 (Henrique) | Posição e abertura dos pés separadas, no leg press e nos agachamentos | [Posição e abertura dos pés](decisoes/caracteristicas-da-variacao.md#posição-e-abertura-dos-pés) |
+| UX-FB-59 (Henrique) | Apoio do corpo separado da posição, caminho do cotovelo nas remadas e manopla individual | [Apoio, cotovelo e manopla](decisoes/caracteristicas-da-variacao.md#apoio-cotovelo-e-manopla) |
+| UX-FB-60 (Henrique) | Participação calculada pelas características da variação, músculos reorganizados, 28 características, novos equipamentos, o que o número da carga representa e pergunta antes de mexer em treinos feitos | [Regras de participação](decisoes/regras-de-participacao.md) |
+| UX-FB-53 (Henrique e Rhuan) | Aba Volume na tela do plano, com séries por músculo em grupos ou subgrupos | [Volume do plano](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-53-volume-do-plano) |
+| UX-FB-61 (Henrique) | Listas em ordem alfabética em todo o app, com as exceções registradas; "Alfabética" como nome único da opção | [Ordem das listas](decisoes/ordem-das-listas.md) |
+| UX-FB-62 (Henrique) | Ao marcar um lado, carga e repetições vão ao outro, com opção em Ajustes ligada por padrão | [Repetir no outro lado](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-62-repetir-no-outro-lado) |
+| UX-FB-63 (Henrique) | Meta e descanso editáveis durante o treino, com a opção de mudar também o plano | [Meta no treino](decisoes/lado-meta-e-volume-do-plano.md#ux-fb-63-meta-e-descanso-durante-o-treino) |
+| UX-FB-64 (Henrique) | Tela do exercício em cartões, com a última carga em cada variação e as ações nos detalhes | [Tela do exercício](decisoes/tela-do-exercicio-e-onde.md#ux-fb-64-tela-do-exercício) |
+| UX-FB-65 (Henrique) | Jeito e lugar combinados na Rosca e na Flexão de braços, como Martelo no banco Scott | [Martelo no banco Scott](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott) |
+| UX-FB-66 (Henrique) | Desenhos da orientação da pegada refeitos e um desenho para cada equipamento | [Características e equipamentos](decisoes/regras-de-participacao.md) |
+| UX-FB-67 (Henrique) | Pegada fechada e neutra já vale como cotovelo rente na remada, sem perguntar | [Cotovelo deduzido da pegada](decisoes/caracteristicas-da-variacao.md#cotovelo-deduzido-da-pegada) |
+| UX-FB-68 (Henrique) | Regras de participação corrigidas por uma revisão científica independente, e os quatro planos prontos completos | [Revisão científica](decisoes/regras-de-participacao.md#7-revisão-científica-ux-fb-68) |
+| UX-FB-71 (Henrique) | Blocos de série visíveis no tema claro: brancos com contorno, como os cartões | [No treino em andamento](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) |
+| UX-FB-72 (Henrique) | Ajustes e Backup sem explicações à vista: elas ficam no "i", e os avisos de segurança continuam na tela | [Explicações](decisoes/configuracoes-e-janelas.md#explicações-e-avisos) |
+
+## Implementados na 1.1.0
+
+Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/12/2026. [Homologação](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) aprovada por ele na mesma data.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |
@@ -31,7 +59,7 @@ Branch `fix/UX-FB-44-47-backup-e-telas`, com plano aprovado pelo Henrique em 28/
 | UX-FB-46 (Henrique) | Telas sem dados com desenho, frase e ação | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#telas-vazias) |
 | UX-FB-47, parte 1 (Henrique) | Nomes em até 2 linhas nas listas e na ficha | [Telas vazias e nomes](decisoes/telas-vazias-e-nomes.md#nomes) |
 
-Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anterior. [Homologação](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) pendente.
+Branch `feature/UX-FB-48-caracteristicas-da-variacao`, criada a partir da anterior. [Homologação](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) aprovada pelo Henrique em 28/12/2026.
 
 | ID | Entrega | Decisão |
 | --- | --- | --- |

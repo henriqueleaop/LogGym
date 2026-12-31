@@ -55,7 +55,13 @@ class BackupSettingsTest {
     }
     @Test fun exportOffersTwoModesThenUsesCreateDocumentAndAcceptsCancellation() {
         compose.onNodeWithText("Exportar backup").performClick()
-        compose.onNodeWithText("Completo").assertIsSelected(); compose.onNodeWithText("Tudo, inclusive histórico e treino em andamento.").assertExists()
+        compose.onNodeWithText("Completo").assertIsSelected()
+        // UX-FB-72: a explicação espera o toque no "i", que não muda a escolha; o aviso de segurança fica à vista.
+        compose.onNodeWithText("Tudo, inclusive histórico e treino em andamento.").assertDoesNotExist()
+        compose.onNodeWithTag("info-Sem histórico", useUnmergedTree = true).performClick()
+        compose.waitForNode("Planos, exercícios e configurações."); compose.onNodeWithText("Completo").assertIsSelected()
+        compose.onNodeWithTag("info-Sem histórico", useUnmergedTree = true).performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Este arquivo não está criptografado. Quem tiver acesso a ele poderá ler seus dados.").assertExists()
         compose.onNodeWithText("Sem histórico").performClick().assertIsSelected(); assertNull("escolher não exporta", mode)
         compose.onNodeWithText("Exportar").performClick()
@@ -90,12 +96,13 @@ class BackupSettingsTest {
         compose.onNode(explanation).assertDoesNotExist()
         compose.onNodeWithText(warning).assertDoesNotExist()
         compose.onNodeWithContentDescription("Sobre backup e restauração").performClick()
-        compose.onNode(explanation).assertExists()
-        compose.onNodeWithText(warning).assertExists()
+        compose.waitUntil(5000) { compose.onAllNodes(explanation).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(warning, substring = true)).assertExists()
         assertNull(mode); assertNull(confirmed); assertNull(intent)
-        compose.onNodeWithText("Entendi").performClick()
+        compose.onNodeWithContentDescription("Fechar explicação: Backup").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("tooltip").fetchSemanticsNodes().isEmpty() }
         compose.onNode(explanation).assertDoesNotExist()
-        compose.onNodeWithText(warning).assertDoesNotExist()
+        compose.onNode(hasText(warning, substring = true)).assertDoesNotExist()
         compose.onNodeWithText("Exportar backup").assertIsEnabled()
     }
     @Test fun importUsesOpenDocumentAndDoesNotConfirmBeforeExplicitAction() {

@@ -2,6 +2,8 @@
 
 UX-FB-34, com plano aprovado pelo Rhuan em 24/12/2026. Usa o Room v12, o [backup v12](treino-planejado.md#backup-v12) e o [catálogo v5](catalogo-e-busca.md). Em 26/12/2026, [mais oito grupos foram divididos](detalhes-do-exercicio-e-resumo.md#subgrupos-novos), com as mesmas regras.
 
+> A lista atual de músculos está na [UX-FB-60](regras-de-participacao.md#2-músculos). As regras de contagem abaixo continuam.
+
 ## Regras
 
 | Tema | Regra |
@@ -70,7 +72,7 @@ As 181 variações mantidas que usam Costas, Ombros ou Peito. A primeira parte r
 | Remada | Parte superior das costas, Dorsais | Remada cavalinho |
 | Remada alta para ombros | Lateral | todas |
 | Remo ergométrico | Dorsais, Parte superior das costas | todas |
-| Rotação de ombro | Ombros (sem subgrupo) | todas |
+| Rotação de ombro | Ombros (sem subgrupo). *Desde a UX-FB-56, [Manguito rotador](musculos-e-series-diretas.md)* | todas |
 | Supino | Médio e inferior, Superior, Anterior | as demais |
 | Supino | Superior, Médio e inferior, Anterior | Supino inclinado com barra, Supino inclinado com halteres, Supino inclinado na máquina, Supino inclinado no Smith, Supino inclinado unilateral com halter |
 | Supino | Médio e inferior, Anterior | Supino declinado com halteres, Supino declinado na máquina, Supino declinado no Smith |

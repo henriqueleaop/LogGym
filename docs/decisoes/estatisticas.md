@@ -4,6 +4,8 @@ UX-FB-35, etapas 2 a 5, e UX-FB-36. Plano aprovado pelo Rhuan em 25/12/2026. A t
 
 Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado a partir do que já estava gravado.
 
+> A [UX-FB-60](regras-de-participacao.md) acrescenta Por função e Participação usada na aba Músculos. Recordes só comparam cargas anotadas do mesmo jeito.
+
 ## Escolhas do Rhuan
 
 | Tema | Decisão |
@@ -31,7 +33,7 @@ Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado
 
 | Número | Regra |
 | --- | --- |
-| Séries diretas | Séries × participação, quando o grupo, ou um subgrupo dele, é o principal do exercício |
+| Séries diretas | Séries × participação, quando o grupo, ou um subgrupo dele, é o principal do exercício. *Desde a UX-FB-56, também quando [participa com 1](musculos-e-series-diretas.md)* |
 | Séries indiretas | Séries × participação nos demais casos. Diretas + indiretas = séries equivalentes do filtro do Histórico |
 | Por semana | Total ÷ semanas do período. Se o primeiro treino é mais recente que o período, divide pelo tempo desde ele, com mínimo de uma semana |
 | Grupo com subgrupos | Vale a maior participação entre eles ([regra](subgrupos-musculares.md)). As partes não somam o total |

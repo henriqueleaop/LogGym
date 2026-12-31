@@ -8,10 +8,10 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 
 | Item | Estado |
 | --- | --- |
-| Aplicativo | 1.1.0 / versionCode 17, publicada em 28/12/2026 |
+| Aplicativo | 1.2.0 / versionCode 18 no código, ainda não publicada. A última publicada é a 1.1.0, de 28/12/2026 |
 | Entregas | S1 a S21 e patch 0.6.1; [cronologia](SPRINTS.md) |
-| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0; v16 na 1.1.0, com migrações sequenciais de 1 a 16 |
-| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; exportação v16 e importação v2–v16 na 1.1.0; catálogo nativo v5 na 0.10.0, v8 na 1.0.0 e v11 na 1.1.0; backup automático (S19) |
+| Banco | Room v10 na 0.8.1; v11 na 0.9.0; v12 na 0.9.2 e na 0.10.0; v15 na 1.0.0; v16 na 1.1.0; v17 na 1.2.0, com migrações sequenciais de 1 a 17 |
+| Backup | Exportação v9 e importação v2–v9 na 0.8.1; exportação v10 e importação v2–v10 na 0.9.0; exportação v12 e importação v2–v12 na 0.9.2 e na 0.10.0; exportação v15 e importação v2–v15 na 1.0.0; exportação v16 e importação v2–v16 na 1.1.0; exportação v17 e importação v2–v17 na 1.2.0; catálogo nativo v5 na 0.10.0, v8 na 1.0.0, v11 na 1.1.0 e v12 na 1.2.0; backup automático (S19) |
 | Distribuição | Releases v0.2.0 a v0.6.1 publicadas no repositório de origem; a 0.6.1, de 19/12/2026, inclui o APK. A 0.7.0 foi a primeira neste repositório e a mais recente é a [1.1.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.1.0), de 28/12/2026 |
 | Próximas evoluções | [Backlog de UX e produto](BACKLOG-UX.md) |
 
@@ -27,6 +27,7 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | Área | Documentos |
 | --- | --- |
 | Produto | [Especificação funcional de referência](../especifica_o_funcional_loggym.md), [backlog de UX e produto](BACKLOG-UX.md) |
+| Músculos e exercícios | [Variações e ativação muscular](VARIACOES-E-ATIVACAO.md): todas as combinações e o que cada uma muda |
 | Planejamento e gestão | [Sprints](SPRINTS.md), [tarefas e política de integração](TAREFAS.md), [pauta S1-04](reunioes/S1-04-pauta.md) |
 | Engenharia | [Arquitetura](ARQUITETURA.md), [decisões por sprint](decisoes/), [rastreabilidade de requisitos](RASTREABILIDADE.md) |
 | Testes e CI | [Pipeline e testes](PIPELINE-TESTES.md) |
@@ -69,6 +70,11 @@ Referência local em 20/12/2026. A S17 (`feat/melhorias-backlog`) e a S18 (`clau
 | 1.0.0 | [Subgrupos, máquinas, observações e resumo](decisoes/detalhes-do-exercicio-e-resumo.md) | [Implementação](implementacao/DETALHES-DO-EXERCICIO-E-RESUMO-IMPLEMENTACAO.md) | [Homologação aprovada](homologacao/HOMOLOGACAO-DETALHES-DO-EXERCICIO-E-RESUMO.md) |
 | 1.1.0 | [Destino do backup](decisoes/S19-backup-automatico.md#destino-que-não-responde), [telas vazias e nomes](decisoes/telas-vazias-e-nomes.md) | [Backup e telas](implementacao/BACKUP-E-TELAS-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-BACKUP-E-TELAS.md) |
 | 1.1.0 | [Características da variação](decisoes/caracteristicas-da-variacao.md), [participação muscular](decisoes/participacao-muscular.md) | [Características da variação](implementacao/CARACTERISTICAS-DA-VARIACAO-IMPLEMENTACAO.md) | [Aprovada](homologacao/HOMOLOGACAO-CARACTERISTICAS-DA-VARIACAO.md) |
+| 1.2.0 | [Músculos e séries diretas](decisoes/musculos-e-series-diretas.md) | [Antes e depois por exercício](implementacao/UX-FB-56-ANTES-E-DEPOIS.md) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
+| 1.2.0 | [Regras de participação, músculos e carga](decisoes/regras-de-participacao.md) | [Implementação](implementacao/UX-FB-60-IMPLEMENTACAO.md), [antes e depois](implementacao/UX-FB-60-ANTES-E-DEPOIS.md) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
+| 1.2.0 | [Ordem das listas](decisoes/ordem-das-listas.md) | [Sprints](SPRINTS.md#ordem-das-listas) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
+| 1.2.0 | [Outro lado, meta no treino e volume do plano](decisoes/lado-meta-e-volume-do-plano.md) | [Sprints](SPRINTS.md#outro-lado-meta-no-treino-e-volume-do-plano) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
+| 1.2.0 | [Tela do exercício e Onde](decisoes/tela-do-exercicio-e-onde.md) | [Sprints](SPRINTS.md#tela-do-exercício-e-onde) | [Pendente](homologacao/HOMOLOGACAO-1.2.0.md) |
 
 ## Manutenção
 

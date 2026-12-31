@@ -1,5 +1,6 @@
 package com.loggym.ui.util
 
+import com.loggym.domain.logic.sortedByLabel
 import com.loggym.domain.model.Equipment.*
 import org.junit.Assert.assertEquals
 import org.junit.Test

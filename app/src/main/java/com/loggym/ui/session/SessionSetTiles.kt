@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -15,7 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -27,20 +30,28 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.loggym.R
+import com.loggym.domain.model.LoadMode
+import com.loggym.ui.util.formatLoad
 import com.loggym.domain.model.ExerciseTarget
 import com.loggym.domain.model.SetSide
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.loggym.domain.logic.SetValues
 import com.loggym.domain.model.*
+import com.loggym.ui.theme.LocalLogGymDarkTheme
 import com.loggym.ui.theme.LogGymSpacing
 
 internal val TileWidth = 76.dp
 private val TileShape = RoundedCornerShape(14.dp)
-private val ColumnGap = 6.dp
+private val TileGap = 6.dp
+private val SideGap = 8.dp
+private val LabelGap = 4.dp
+private val SideLabels = listOf(R.string.side_left_row, R.string.side_right_row)
 
 /** Meta curta exibida após a barra: "8", "8–12" ou (S16) "0:30". */
 internal fun ExerciseTarget.tileGoal(): String = when (this) {
@@ -58,14 +69,13 @@ internal data class SetTarget(val set: SessionSet, val side: SetSide? = null)
  * S18: no unilateral cada série é uma coluna com dois blocos, esquerdo em cima e direito embaixo, cada um
  * com ação, carga e confirmação próprias. Conclusão e escrita continuam no ViewModel.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>, busy: Boolean,
     onPrimary: (SetTarget) -> Unit, onEdit: (SetTarget) -> Unit,
     onRemove: (SessionSet) -> Unit, onAdd: () -> Unit, counting: SetTarget? = null) {
     val nextId = exercise.sets.firstOrNull { !it.isCompleted }?.id
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LogGymSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(if (exercise.isUnilateral) LogGymSpacing.medium else LogGymSpacing.small)) {
+    val addLabel = stringResource(R.string.ui_adicionar_serie)
+    TilesFlow(if (exercise.isUnilateral) LogGymSpacing.medium else LogGymSpacing.small, tiles = {
         exercise.sets.forEachIndexed { position, set ->
             val entry = entries[set.id] ?: SetEntry.from(set)
             val locked = busy
@@ -74,26 +84,21 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
             else SetTile(exercise, set, position + 1, entry, set.id == nextId, locked,
                 { onPrimary(SetTarget(set)) }, { onEdit(SetTarget(set)) }, { onRemove(set) })
         }
-        val addLabel = stringResource(R.string.ui_adicionar_serie)
-        Column(verticalArrangement = Arrangement.spacedBy(ColumnGap)) {
-            // Mesma linha do rótulo "Série N", para o botão começar junto dos blocos.
-            if (exercise.isUnilateral) Text("", style = MaterialTheme.typography.labelMedium, modifier = Modifier.clearAndSetSemantics {})
-            Box(Modifier.width(IntrinsicSize.Max).widthIn(min = TileWidth)) {
-                // Bloco invisível: dá ao botão o tamanho dos blocos em qualquer tamanho de fonte.
-                Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
-                    TileBody(top = tileText("0", exercise.target.tileGoal()), bottom = stringResource(R.string.set_tile_weight, "0"),
-                        completed = false, current = false, busy = true, primaryLabel = "", editLabel = "", description = "", state = null,
-                        badge = if (exercise.isUnilateral) "" else null, tag = "add-size", onPrimary = {}, onEdit = {})
-                }
-                OutlinedCard(onClick = onAdd, enabled = !busy, shape = TileShape,
-                    modifier = Modifier.matchParentSize().testTag("exercise-add-${exercise.id}").semantics { contentDescription = addLabel }) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
+    }, labels = {
+        // Um par por série: só aparecem os das primeiras de cada linha.
+        if (exercise.isUnilateral) exercise.sets.forEach { _ -> SideLabels.forEach {
+            Text(stringResource(it), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } }
+    }, add = {
+        val dark = LocalLogGymDarkTheme.current
+        Surface(onClick = onAdd, enabled = !busy, shape = TileShape, color = if (dark) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+            border = if (dark) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.testTag("exercise-add-${exercise.id}").semantics { contentDescription = addLabel }) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
             }
         }
-    }
+    })
     // Avisos continuam textuais, fora dos blocos, para não depender só de cor.
     exercise.sets.forEachIndexed { position, set ->
         val entry = entries[set.id] ?: SetEntry.from(set)
@@ -109,6 +114,42 @@ internal fun SetTilesRow(exercise: SessionExercise, entries: Map<Long, SetEntry>
     }
 }
 
+/**
+ * Séries lado a lado, quebrando a linha quando não cabem. No unilateral, [labels] nomeia a fileira de cada lado no começo de cada
+ * linha. UX-FB-52: o botão [add] é estreito, da altura da última série; sem espaço ao lado dela, desce como um botão pequeno.
+ */
+@Composable
+private fun TilesFlow(rowGap: Dp, tiles: @Composable () -> Unit, labels: @Composable () -> Unit, add: @Composable () -> Unit) =
+    Layout(listOf(tiles, labels, add), Modifier.fillMaxWidth()) { (tileItems, labelItems, addItems), constraints ->
+        val width = constraints.maxWidth
+        val loose = Constraints(maxWidth = width)
+        val gap = TileGap.roundToPx()
+        val touch = LogGymSpacing.touchTarget.roundToPx()
+        var x = 0; var y = 0; var lineHeight = 0
+        val placed = tileItems.map { item ->
+            val tile = item.measure(loose)
+            if (x > 0 && x + tile.width > width) { y += lineHeight + rowGap.roundToPx(); x = 0; lineHeight = 0 }
+            Triple(tile, x, y).also { x += tile.width + gap; lineHeight = maxOf(lineHeight, tile.height) }
+        }
+        val names = labelItems.map { it.measure(loose) }
+        // Os nomes dos lados ficam acima dos blocos; o botão começa junto deles.
+        val top = if (names.isEmpty()) 0 else names.first().height + LabelGap.roundToPx()
+        val beside = placed.isNotEmpty() && x + touch <= width
+        if (placed.isNotEmpty() && !beside) { y += lineHeight + rowGap.roundToPx(); x = 0; lineHeight = 0 }
+        val button = addItems.single().measure(if (beside) Constraints.fixed(touch, lineHeight - top) else Constraints.fixed(TileWidth.roundToPx(), touch))
+        val buttonY = if (beside) y + top else y
+        layout(width, maxOf(y + lineHeight, buttonY + button.height)) {
+            placed.forEachIndexed { index, (tile, tileX, tileY) ->
+                tile.placeRelative(tileX, tileY)
+                if (tileX == 0 && names.isNotEmpty()) {
+                    names[index * 2].placeRelative(0, tileY)
+                    names[index * 2 + 1].placeRelative(0, tileY + (tile.height + SideGap.roundToPx()) / 2)
+                }
+            }
+            button.placeRelative(x, buttonY)
+        }
+    }
+
 /** S18: uma série unilateral. O par continua sendo uma única série, também para o leitor de tela. */
 @Composable
 private fun SetColumn(exercise: SessionExercise, set: SessionSet, index: Int, entry: SetEntry, next: Boolean, busy: Boolean,
@@ -119,9 +160,7 @@ private fun SetColumn(exercise: SessionExercise, set: SessionSet, index: Int, en
     Column(Modifier.width(IntrinsicSize.Max).widthIn(min = TileWidth).testTag("set-row-${set.id}").semantics {
         isTraversalGroup = true
         if (!set.isCompleted && !busy) customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true })
-    }, verticalArrangement = Arrangement.spacedBy(ColumnGap)) {
-        Text(stringResource(R.string.set_number, index), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics {})
+    }, verticalArrangement = Arrangement.spacedBy(SideGap)) {
         SetSide.entries.forEach { side ->
             val value = entry.side(side)
             val confirmed = set.isConfirmed(side)
@@ -130,28 +169,32 @@ private fun SetColumn(exercise: SessionExercise, set: SessionSet, index: Int, en
             val amount = (if (timed) value.duration else value.reps).ifBlank { stringResource(R.string.set_side_blank) }
             val summary = stringResource(if (timed) R.string.set_side_summary_time else R.string.set_side_summary, index, sideName,
                 amount, exercise.target.spokenGoal()) +
-                (if (value.weight.isBlank()) "" else stringResource(R.string.set_side_summary_weight, value.weight)) + ", " + state
-            TileBody(
-                top = tileText(if (timed) com.loggym.ui.util.formatSetDurationText(value.duration) else value.reps,
-                    exercise.target.tileGoal()),
-                bottom = if (timed && value.weight.isBlank()) stringResource(R.string.set_tile_edit_short)
-                    else stringResource(R.string.set_tile_weight, value.weight.ifBlank { "–" }),
-                completed = confirmed,
-                current = side == expected,
-                busy = busy,
-                primaryLabel = stringResource(when {
-                    confirmed -> R.string.set_side_edit
-                    timed -> R.string.set_side_start_timer
-                    else -> R.string.set_side_confirm
-                }, sideName),
-                editLabel = stringResource(R.string.set_side_edit_of, index, sideName),
-                description = summary,
-                state = null,
-                badge = stringResource(if (side == SetSide.LEFT) R.string.side_left_letter else R.string.side_right_letter),
-                tag = "set-${set.id}-" + side.name.lowercase(),
-                onPrimary = { onPrimary(SetTarget(set, side)) },
-                onEdit = { onEdit(SetTarget(set, side)) },
-            )
+                (if (value.weight.isBlank()) "" else exercise.loadMode.let { if (it == LoadMode.NOT_KG) ", " + formatLoad(value.weight, it) else stringResource(R.string.set_side_summary_weight, value.weight) }) + ", " + state
+            Column(verticalArrangement = Arrangement.spacedBy(LabelGap)) {
+                // Espaço do nome do lado, que o TilesFlow escreve no começo da linha.
+                Text("", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium)
+                TileBody(
+                    top = tileText(if (timed) com.loggym.ui.util.formatSetDurationText(value.duration) else value.reps,
+                        exercise.target.tileGoal()),
+                    bottom = if (timed && value.weight.isBlank()) stringResource(R.string.set_tile_edit_short)
+                        else formatLoad(value.weight.ifBlank { "–" }, exercise.loadMode),
+                    completed = confirmed,
+                    current = side == expected,
+                    busy = busy,
+                    primaryLabel = stringResource(when {
+                        confirmed -> R.string.set_side_edit
+                        timed -> R.string.set_side_start_timer
+                        else -> R.string.set_side_confirm
+                    }, sideName),
+                    editLabel = stringResource(R.string.set_side_edit_of, index, sideName),
+                    description = summary,
+                    state = null,
+                    compact = true,
+                    tag = "set-${set.id}-" + side.name.lowercase(),
+                    onPrimary = { onPrimary(SetTarget(set, side)) },
+                    onEdit = { onEdit(SetTarget(set, side)) },
+                )
+            }
         }
     }
 }
@@ -177,7 +220,7 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
     val timedGoal = (exercise.target as? ExerciseTarget.Timed)?.durationSeconds?.toString().orEmpty()
     val summary = if (timed) stringResource(R.string.set_tile_summary_time, index, entry.duration.ifBlank { "–" }, timedGoal)
         else stringResource(R.string.set_tile_summary, index, entry.reps.ifBlank { "–" }, exercise.target.tileGoal(),
-            entry.weight.ifBlank { "–" })
+            formatLoad(entry.weight.ifBlank { "–" }, exercise.loadMode))
     // S16: em série de tempo pendente o toque inicia o cronômetro.
     val primaryLabel = stringResource(when {
         set.isCompleted -> R.string.set_edit
@@ -192,7 +235,7 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
             top = tileText(if (timed) com.loggym.ui.util.formatSetDurationText(entry.duration) else entry.reps, exercise.target.tileGoal()),
             // S16: série de tempo mostra a carga opcional quando houver.
             bottom = if (timed && entry.weight.isBlank()) stringResource(R.string.set_tile_edit_short)
-                else stringResource(R.string.set_tile_weight, entry.weight.ifBlank { "–" }),
+                else formatLoad(entry.weight.ifBlank { "–" }, exercise.loadMode),
             completed = set.isCompleted,
             current = current,
             busy = busy,
@@ -200,7 +243,6 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
             editLabel = stringResource(R.string.set_edit, index, exercise.name),
             description = primaryLabel,
             state = stringResource(if (set.isCompleted) R.string.set_completed else R.string.set_pending) + ". " + summary,
-            badge = null,
             tag = "set-${set.id}",
             onPrimary = onPrimary,
             onEdit = onEdit,
@@ -208,32 +250,45 @@ private fun SetTile(exercise: SessionExercise, set: SessionSet, index: Int, entr
     }
 }
 
-/** Bloco de duas áreas usado pela série bilateral e por cada lado da unilateral. */
+/**
+ * Bloco de duas áreas usado pela série bilateral e por cada lado da unilateral. UX-FB-71: no claro, os tons de container quase não se
+ * distinguem do fundo da tela; ali o bloco é branco com contorno, como os cartões.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TileBody(top: AnnotatedString, bottom: String, completed: Boolean, current: Boolean, busy: Boolean,
-    primaryLabel: String, editLabel: String, description: String, state: String?, badge: String?, tag: String,
-    onPrimary: () -> Unit, onEdit: () -> Unit) {
+    primaryLabel: String, editLabel: String, description: String, state: String?, tag: String,
+    onPrimary: () -> Unit, onEdit: () -> Unit, compact: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalLogGymDarkTheme.current
     val topColor by animateColorAsState(when {
         completed -> scheme.primary
         current -> scheme.primaryContainer
-        else -> scheme.surfaceContainerHigh
+        dark -> scheme.surfaceContainerHigh
+        else -> scheme.surface
     }, tween(150), label = "set-top")
     val topContent = when {
         completed -> scheme.onPrimary
         current -> scheme.onPrimaryContainer
         else -> scheme.onSurfaceVariant
     }
-    val bottomColor = if (completed || current) scheme.secondaryContainer else scheme.surfaceContainer
+    val bottomColor = when {
+        completed || current -> if (dark) scheme.secondaryContainer else scheme.primaryContainer
+        dark -> scheme.surfaceContainer
+        else -> scheme.surface
+    }
+    val outline = when {
+        current && !completed -> BorderStroke(2.dp, scheme.primary)
+        dark -> null
+        else -> BorderStroke(1.dp, if (completed) scheme.primary else scheme.outlineVariant)
+    }
     val bottomContent = if (completed || current) scheme.onSecondaryContainer else scheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().then(if (outline == null) Modifier else Modifier.border(outline, TileShape))) {
         Surface(color = topColor, contentColor = topContent,
             shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-            border = if (current && !completed) BorderStroke(2.dp, scheme.primary) else null,
             modifier = Modifier.fillMaxWidth()) {
             // Interação dentro do Surface para o ripple respeitar o recorte e o feedback visual aparecer ao segurar.
-            Box(Modifier.fillMaxWidth().heightIn(min = if (badge == null) 64.dp else 56.dp)
+            Box(Modifier.fillMaxWidth().heightIn(min = if (compact) 56.dp else 64.dp)
                 .combinedClickable(
                     enabled = !busy,
                     role = Role.Button,
@@ -249,16 +304,10 @@ private fun TileBody(top: AnnotatedString, bottom: String, completed: Boolean, c
                     selected = completed
                 },
                 contentAlignment = Alignment.Center) {
-                badge?.let {
-                    Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 3.dp).clearAndSetSemantics {})
-                }
                 FitSingleLineText(
                     text = top,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp),
-                    // Com a letra do lado, o valor desce para não dividir a linha com ela nem com o check.
-                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = if (badge == null) 10.dp else 18.dp,
-                        bottom = if (badge == null) 10.dp else 4.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                 )
                 if (completed) {
                     Icon(Icons.Filled.Check, null,
@@ -266,7 +315,7 @@ private fun TileBody(top: AnnotatedString, bottom: String, completed: Boolean, c
                 }
             }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.fillMaxWidth().height(2.dp).then(if (dark) Modifier else Modifier.background(if (completed) scheme.primary else scheme.outlineVariant)))
         Surface(color = bottomColor, contentColor = bottomContent,
             shape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp),
             modifier = Modifier.fillMaxWidth()) {
@@ -287,7 +336,7 @@ private fun TileBody(top: AnnotatedString, bottom: String, completed: Boolean, c
 
 /** Mantém o conteúdo em uma única linha; só reduz a fonte se exceder a largura máxima disponível. */
 @Composable
-private fun FitSingleLineText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+internal fun FitSingleLineText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
     val fontScale = LocalDensity.current.fontScale
     var scale by remember(text.text, style.fontSize, fontScale) { mutableFloatStateOf(1f) }
     Text(

@@ -17,7 +17,7 @@ import com.loggym.domain.model.NativeField
  *   personalizados se estiverem em uso ou saem;
  * - leva ao pai atual as variações de pais que foram reunidos (UX-FB-42), nativas ou criadas pela pessoa;
  * - dá pai e tipo a quem ainda não tem e desfaz combinações repetidas trocando só o tipo, nunca juntando históricos;
- * - 0.6.1: treinos já feitos acompanham a variação do exercício de origem (volume e histórico).
+ * - o treino em andamento acompanha equipamento e execução do cadastro; os concluídos ficam como foram feitos (UX-FB-60).
  */
 object NativeCatalogSync {
     private class Row(val id: Long, val name: String, val key: String?, val description: String?, val groups: String,
@@ -42,14 +42,14 @@ object NativeCatalogSync {
             """
             UPDATE session_exercises SET (is_unilateral, is_alternating, equipment) =
                 (SELECT e.is_unilateral, e.is_alternating, e.equipment FROM exercises e WHERE e.id = session_exercises.exercise_id)
-            WHERE EXISTS (SELECT 1 FROM exercises e WHERE e.id = session_exercises.exercise_id AND (
+            WHERE session_id IN (SELECT id FROM sessions WHERE status = 'DRAFT') AND EXISTS (SELECT 1 FROM exercises e WHERE e.id = session_exercises.exercise_id AND (
                 e.is_unilateral <> session_exercises.is_unilateral OR e.is_alternating <> session_exercises.is_alternating
                 OR e.equipment IS NOT session_exercises.equipment))
             """.trimIndent(),
         )
     }
 
-    private const val UNUSED = """user_note IS NULL AND overrides = '' AND prefill_override IS NULL
+    private const val UNUSED = """user_note IS NULL AND overrides = '' AND prefill_override IS NULL AND load_mode IS NULL
         AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM session_exercises WHERE exercise_id = ?1)
         AND NOT EXISTS (SELECT 1 FROM session_planned_exercises WHERE exercise_id = ?1)

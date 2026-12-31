@@ -1,5 +1,7 @@
 package com.loggym.ui.history
 
+import com.loggym.domain.logic.sortedByLabel
+import com.loggym.domain.logic.alphabetical
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,9 +67,6 @@ data class HistoryUiState(
     /** Grupos com participação em algum treino: mantêm no filtro os arquivados que ainda têm registros. */
     val usedGroups: Set<MuscleGroupId> = emptySet(),
 )
-
-private val PtBrCollator: Comparator<String> = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR"))
-    .let { collator -> Comparator { a, b -> collator.compare(a, b) } }
 
 /** Ações secundárias sobre um treino concluído, compartilhadas por lista e detalhe. */
 sealed interface HistorySessionDialog {
@@ -164,8 +163,8 @@ class HistoryViewModel @Inject constructor(
             filtered = if (filter.isActive) filter.apply(sessions, loaded.exercises, today, zone, loaded.weekStart, loaded.hierarchy) else null,
             // Do mais recente ao mais antigo: vale o último nome usado.
             exerciseOptions = loaded.exercises.filter { it.exerciseId != null && it.completedSets > 0 }.distinctBy { it.exerciseId }
-                .map { it.exerciseId!! to it.exerciseName }.sortedWith(compareBy(PtBrCollator) { it.second }),
-            workoutOptions = sessions.map { it.workoutName }.distinct().sortedWith(PtBrCollator),
+                .map { it.exerciseId!! to it.exerciseName }.sortedByLabel { it.second },
+            workoutOptions = sessions.map { it.workoutName }.distinct().sortedWith(alphabetical()),
             usedGroups = loaded.exercises.flatMapTo(HashSet()) { loaded.hierarchy.contributing(it.muscles) },
         )
     }

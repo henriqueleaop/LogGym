@@ -182,3 +182,15 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
         ExerciseBaseConversion.separateTraits(db)
     }
 }
+
+/**
+ * UX-FB-60: jeito de anotar a carga, no cadastro e em cada treino. Nulo é o que sempre valeu, então nenhum total muda. Equipamento e
+ * execução dos treinos feitos são acertados pela última vez e deixam de acompanhar o cadastro.
+ */
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `exercises` ADD COLUMN `load_mode` TEXT")
+        db.execSQL("ALTER TABLE `session_exercises` ADD COLUMN `load_mode` TEXT")
+        HistoryVariationAlignment.run(db)
+    }
+}

@@ -6,8 +6,11 @@ import androidx.compose.ui.res.stringResource
 import com.loggym.R
 import com.loggym.domain.model.Equipment
 import com.loggym.domain.model.Exercise
+import com.loggym.domain.model.SessionExercise
+import com.loggym.domain.model.TraitKind
 import com.loggym.domain.model.VariationTraits
 import com.loggym.ui.exercises.picker.detailRes
+import com.loggym.ui.exercises.picker.labelRes
 
 @StringRes
 internal fun Equipment.labelRes(): Int = when (this) {
@@ -29,6 +32,11 @@ internal fun Equipment.labelRes(): Int = when (this) {
     Equipment.PLATE -> R.string.equipment_plate
     Equipment.ANKLE_WEIGHT -> R.string.equipment_ankle_weight
     Equipment.BODYWEIGHT -> R.string.equipment_bodyweight
+    Equipment.TRAP_BAR -> R.string.equipment_trap_bar
+    Equipment.MULTI_GRIP_BAR -> R.string.equipment_multi_grip_bar
+    Equipment.SAFETY_BAR -> R.string.equipment_safety_bar
+    Equipment.LANDMINE -> R.string.equipment_landmine
+    Equipment.SUSPENSION -> R.string.equipment_suspension
 }
 
 /** "Aberta · Semipronada · Dois halteres · Alternada"; vazio quando não há nada a destacar (bilateral sem equipamento informado). */
@@ -36,11 +44,19 @@ internal fun Equipment.labelRes(): Int = when (this) {
 internal fun Exercise.variationLabel(): String = variationLabel(traits, equipment, isUnilateral, isAlternating)
 
 @Composable
-internal fun variationLabel(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): String = (traits.all.map { stringResource(it.detailRes()) } + listOfNotNull(
-    equipment?.let { stringResource(it.labelRes()) },
-    when {
-        isUnilateral -> stringResource(R.string.exercise_unilateral_badge)
-        isAlternating -> stringResource(R.string.exercise_alternating)
-        else -> null
-    },
-)).joinToString(" · ")
+internal fun variationLabel(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): String =
+    variationParts(traits, equipment, isUnilateral, isAlternating).map { stringResource(it) }.joinToString(" · ")
+
+internal fun variationParts(traits: VariationTraits, equipment: Equipment?, isUnilateral: Boolean, isAlternating: Boolean): List<Int> =
+    // "Pés baixos · Afastados": a palavra "pés" não se repete.
+    traits.all.map { if (it.kind == TraitKind.STANCE && traits[TraitKind.FEET] != null) it.labelRes() else it.detailRes() } + listOfNotNull(
+        equipment?.labelRes(),
+        when { isUnilateral -> R.string.exercise_unilateral_badge; isAlternating -> R.string.exercise_alternating; else -> null },
+    )
+
+/**
+ * UX-FB-52: o que cabe em uma linha durante o treino. Da máquina fica só a família, e "Unilateral" não entra porque os blocos E e D
+ * já mostram; "Alternada" não aparece em nenhum outro lugar da tela.
+ */
+internal fun SessionExercise.shortParts(traits: VariationTraits): List<Int> =
+    variationParts(traits, equipment?.family, isUnilateral = false, isAlternating = isAlternating && !isUnilateral)

@@ -11,6 +11,9 @@ import com.loggym.data.repository.ExerciseRepositoryImpl
 import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.TrackingType
+import com.loggym.domain.model.TraitKind
+import com.loggym.domain.model.VariationTrait
+import com.loggym.domain.model.VariationTraits
 import com.loggym.domain.repository.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -259,7 +262,7 @@ class ExerciseEditorViewModelTest {
         val martelo = library.base("rosca_de_biceps")!!.types.first { it.key == "martelo" }
         vm.update { it.copy(type = martelo, equipment = Equipment.KETTLEBELL, isUnilateral = false, isAlternating = false) }
         assertEquals("Rosca martelo com kettlebell", vm.editor.value.name)
-        assertTrue(MuscleGroup.FOREARM_EXTENSORS in vm.editor.value.factors)
+        assertTrue(MuscleGroup.BRACHIORADIALIS in vm.editor.value.factors)
         vm.update { it.copy(name = "Do meu jeito") }
         vm.update { it.copy(equipment = Equipment.DUMBBELLS) }
         assertEquals("Do meu jeito", vm.editor.value.name)
@@ -277,6 +280,39 @@ class ExerciseEditorViewModelTest {
         val saved = db.exerciseDao().getById(vm.savedId.awaitFirst { it != null }!!)!!
         assertEquals("cotovelo parado", saved.userNote)
         assertEquals(listOf("Do meu jeito", "rosca_de_biceps", null, "Com pausa", true), listOf(saved.name, saved.baseKey, saved.variationKey, saved.variationName, saved.inLibrary))
+    }
+
+    /** UX-FB-59 e UX-FB-60: quem está com a participação sugerida acompanha o cotovelo, na variação nova e na existente; quem ajustou fica com o ajuste. */
+    @Test
+    fun `cotovelo e um braco ajustam a participacao sugerida e nunca a escolhida`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val vm = ExerciseEditorViewModel(SavedStateHandle(mapOf("baseKey" to "remada")), repository)
+        vm.load.awaitFirst { it == EditorLoad.READY }
+        val low = vm.library.awaitFirst { it.bases.isNotEmpty() }.base("remada")!!.types.first { it.key == "baixa" }
+        val triangle = VariationTraits.of(VariationTrait.TRIANGLE)
+        vm.update { it.copy(type = low, equipment = Equipment.CABLE, isUnilateral = false, traits = triangle) }
+        vm.update { it.withExecution(com.loggym.domain.logic.Execution.UNILATERAL) }
+        assertTrue(vm.editor.value.isUnilateral); assertTrue(vm.editor.value.traits.isEmpty)
+        vm.update { it.copy(traits = VariationTraits.of(VariationTrait.SINGLE_HANDLE, VariationTrait.ELBOW_FLARED)) }
+        assertEquals(MuscleGroup.RHOMBOIDS to "0,5", vm.editor.value.let { it.primaryGroup to it.factors[MuscleGroup.LATS] })
+        assertEquals("Remada baixa unilateral com cotovelo aberto com manopla individual na polia", vm.editor.value.name)
+        vm.save()
+        val id = vm.savedId.awaitFirst { it != null }!!; val saved = db.exerciseDao().getById(id)!!
+        val edit = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to id)), repository)
+        edit.load.awaitFirst { it == EditorLoad.READY }; edit.library.awaitFirst { it.bases.isNotEmpty() }
+        edit.update { it.copy(traits = it.traits.with(TraitKind.ELBOW, VariationTrait.ELBOW_TUCKED)) }
+        assertEquals(MuscleGroup.LATS to "1", edit.editor.value.let { it.primaryGroup to it.factors[MuscleGroup.LATS] })
+        // Voltar atrás devolve a participação de antes.
+        edit.update { it.copy(traits = it.traits.with(TraitKind.ELBOW, VariationTrait.ELBOW_FLARED)) }
+        assertEquals(saved.muscles, edit.editor.value.toMuscles())
+        edit.update { it.withFactor(MuscleGroup.BICEPS, "0,25") }
+        val chosen = edit.editor.value.toMuscles()
+        edit.update { it.copy(traits = it.traits.with(TraitKind.ELBOW, VariationTrait.ELBOW_TUCKED)) }
+        assertEquals(chosen, edit.editor.value.toMuscles())
+        edit.save(); edit.savedId.awaitFirst { it != null }
+        assertEquals(chosen, db.exerciseDao().getById(id)!!.muscles)
+        assertEquals("elbow=tucked,handle=single", db.exerciseDao().getById(id)!!.traits.encode())
+        assertEquals(triangle, vm.editor.value.copy(editingId = 1, isUnilateral = false, traits = triangle).withExecution(com.loggym.domain.logic.Execution.UNILATERAL).traits)
     }
 
     @Test
@@ -299,5 +335,50 @@ class ExerciseEditorViewModelTest {
         val taken = ExerciseEditorViewModel(SavedStateHandle(), repository)
         taken.update { it.copy(name = "Rosca") }; taken.save()
         assertEquals(EditorError.DUPLICATE_BASE, taken.editor.awaitFirst { it.error != null }.error)
+    }
+
+    /** UX-FB-60 (R40): com treinos feitos, mudar o que eles significam pergunta antes; as três respostas fazem o que dizem. */
+    @Test
+    fun `mudar uma variacao com treinos feitos pergunta o que fazer com eles`() = runTest {
+        val repository = ExerciseRepositoryImpl(db, db.exerciseDao())
+        val traits = VariationTraits.of(VariationTrait.ELBOW_TUCKED)
+        suspend fun create(name: String, session: Long): Long {
+            val id = (repository.createCustom(ExerciseDraft(name, MuscleParticipations.of(MuscleGroup.LATS), equipment = Equipment.KETTLEBELL, baseKey = "remada",
+                type = com.loggym.domain.model.VariationType(null, name), traits = traits)) as SaveExerciseResult.Saved).exerciseId
+            db.openHelper.writableDatabase.run {
+                execSQL("INSERT INTO sessions (id,status,plan_name,workout_name,started_at,finished_at,is_partial,workout_color) VALUES ($session,'COMPLETED','P','A',1000,2000,0,1)")
+                execSQL("INSERT INTO session_exercises (id,session_id,exercise_id,exercise_name,muscle_groups,position,target_sets,rep_min,rep_max,rest_seconds,tracking_type,equipment) VALUES ($session,$session,$id,'X','',0,3,8,12,90,'WEIGHT_REPS','kettlebell')")
+            }
+            return id
+        }
+        fun done(session: Long) = db.openHelper.writableDatabase.query("SELECT exercise_id, equipment, is_unilateral FROM session_exercises WHERE id = $session").use { it.moveToFirst(); Triple(it.getLong(0), it.getString(1), it.getInt(2)) }
+        suspend fun open(id: Long) = ExerciseEditorViewModel(SavedStateHandle(mapOf("exerciseId" to id)), repository).also { vm ->
+            vm.load.awaitFirst { it == EditorLoad.READY }; vm.library.awaitFirst { it.bases.isNotEmpty() } }
+
+        val kept = create("Da casa A", 501)
+        // Nome, observação e uma característica que faltava só descrevem melhor o mesmo exercício.
+        open(kept).let { vm ->
+            vm.update { it.copy(note = "banco 3", traits = it.traits.with(TraitKind.GRIP, VariationTrait.NEUTRAL)) }; vm.save()
+            assertEquals(kept, vm.savedId.awaitFirst { it != null }); assertNull(vm.historyChange.value) }
+        // Trocar o cotovelo informado pode ser outro exercício, mas não há conta a refazer.
+        open(kept).let { vm ->
+            vm.update { it.copy(traits = it.traits.with(TraitKind.ELBOW, VariationTrait.ELBOW_FLARED)) }; vm.save()
+            assertEquals(HistoryChange(1, canCreate = true, canRecalculate = false), vm.historyChange.awaitFirst { it != null })
+            assertEquals("Nada gravado antes da resposta", VariationTrait.ELBOW_TUCKED, db.exerciseDao().getById(kept)!!.traits[TraitKind.ELBOW]); assertNull(vm.savedId.value)
+            vm.dismissHistoryChange(); assertNull(vm.historyChange.value)
+            vm.busy.awaitFirst { !it }; vm.save(HistoryDecision.CREATE)
+            val created = vm.savedId.awaitFirst { it != null }!!
+            assertNotEquals(kept, created); assertEquals(VariationTrait.ELBOW_FLARED, db.exerciseDao().getById(created)!!.traits[TraitKind.ELBOW])
+            assertEquals(VariationTrait.ELBOW_TUCKED, db.exerciseDao().getById(kept)!!.traits[TraitKind.ELBOW]); assertEquals(Triple(kept, "kettlebell", 0), done(501)) }
+        val forward = create("Da casa B", 502)
+        open(forward).let { vm ->
+            vm.update { it.copy(equipment = Equipment.DUMBBELLS) }; vm.save()
+            assertTrue(vm.historyChange.awaitFirst { it != null }!!.canRecalculate); vm.busy.awaitFirst { !it }
+            vm.save(HistoryDecision.FORWARD); assertEquals(forward, vm.savedId.awaitFirst { it != null })
+            assertEquals(Equipment.DUMBBELLS, db.exerciseDao().getById(forward)!!.equipment); assertEquals(Triple(forward, "kettlebell", 0), done(502)) }
+        val redone = create("Da casa C", 503)
+        open(redone).let { vm ->
+            vm.update { it.withExecution(com.loggym.domain.logic.Execution.UNILATERAL) }; vm.save(); vm.historyChange.awaitFirst { it != null }; vm.busy.awaitFirst { !it }
+            vm.save(HistoryDecision.RECALCULATE); assertEquals(redone, vm.savedId.awaitFirst { it != null }); assertEquals(Triple(redone, "kettlebell", 1), done(503)) }
     }
 }

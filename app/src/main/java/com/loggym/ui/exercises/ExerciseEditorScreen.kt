@@ -1,6 +1,7 @@
 package com.loggym.ui.exercises
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -8,13 +9,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loggym.ui.components.DialogAction
 import com.loggym.ui.components.LogGymDialog
 import com.loggym.R
+import com.loggym.ui.components.FormHelp
 import com.loggym.ui.components.LoadError
 import com.loggym.ui.components.LoadingState
 import com.loggym.ui.components.OperationError
@@ -33,6 +38,7 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
     val load by viewModel.load.collectAsStateWithLifecycle()
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    val historyChange by viewModel.historyChange.collectAsStateWithLifecycle()
     val source by viewModel.source.collectAsStateWithLifecycle()
     val leave = { if (viewModel.hasChanges) confirmLeave = true else onBack() }
     LaunchedEffect(saved) { saved?.let(onSaved) }
@@ -51,7 +57,7 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Margem interna menor para "Cancelar" caber inteiro com fonte grande.
                 OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) { Text(stringResource(R.string.ui_cancelar)) }
-                Button(onClick = viewModel::save, enabled = !busy && load == EditorLoad.READY && !editor.isIncomplete && conflict == null,
+                Button(onClick = { viewModel.save() }, enabled = !busy && load == EditorLoad.READY && !editor.isIncomplete && conflict == null,
                     modifier = Modifier.weight(1f)) { Text(stringResource(R.string.ui_salvar)) }
             }
         }
@@ -68,6 +74,7 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
             }
         }
     }
+    historyChange?.let { HistoryChangeDialog(it, viewModel::save, viewModel::dismissHistoryChange) }
     if (confirmRestore) LogGymDialog(
         onDismissRequest = { confirmRestore = false },
         title = stringResource(R.string.exercise_restore_title),
@@ -83,5 +90,30 @@ fun ExerciseEditorScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, onManageGr
         dismissButton = { DialogAction(stringResource(R.string.exercise_discard_keep), { confirmLeave = false }) },
     ) {
         Text(stringResource(R.string.exercise_discard_text))
+    }
+}
+
+/** UX-FB-60: nenhuma opção vem marcada; cancelar volta ao formulário sem gravar. */
+@Composable
+private fun HistoryChangeDialog(change: HistoryChange, onDecide: (HistoryDecision) -> Unit, onDismiss: () -> Unit) = LogGymDialog(
+    onDismissRequest = onDismiss,
+    title = stringResource(R.string.history_change_title),
+    confirmButton = {},
+    dismissButton = { DialogAction(stringResource(R.string.ui_cancelar), onDismiss) },
+) {
+    Text(pluralStringResource(R.plurals.history_change_text, change.sessions, change.sessions))
+    Column {
+        @Composable
+        fun option(title: Int, hint: Int, decision: HistoryDecision) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onDecide(decision) }.testTag("history-change-${decision.name.lowercase()}")
+                .heightIn(min = 48.dp).padding(vertical = 12.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                FormHelp(stringResource(hint))
+            }
+        }
+        if (change.canCreate) option(R.string.history_change_new, R.string.history_change_new_hint, HistoryDecision.CREATE)
+        option(R.string.history_change_forward, R.string.history_change_forward_hint, HistoryDecision.FORWARD)
+        if (change.canRecalculate) option(R.string.history_change_all, R.string.history_change_all_hint, HistoryDecision.RECALCULATE)
     }
 }

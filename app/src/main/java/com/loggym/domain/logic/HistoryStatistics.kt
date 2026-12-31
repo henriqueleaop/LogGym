@@ -44,6 +44,6 @@ object HistoryStatistics {
         if (timed.isEmpty()) return null
         return TrainingDurations(timed.sumOf { it.second }, timed.groupBy { it.first.workoutName.trim().lowercase() }.values.map { rows ->
             WorkoutDuration(rows.maxBy { it.first.startedAt }.first.workoutName.trim(), rows.sumOf { it.second } / rows.size, rows.size)
-        }.sortedWith(compareByDescending<WorkoutDuration> { it.count }.thenBy { it.workoutName }))
+        }.sortedWith(compareByDescending<WorkoutDuration> { it.count }.thenBy(alphabetical()) { it.workoutName }))
     }
 }

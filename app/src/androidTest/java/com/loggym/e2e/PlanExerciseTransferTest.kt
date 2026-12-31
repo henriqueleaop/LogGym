@@ -205,6 +205,7 @@ class PlanExerciseTransferTest {
 
     @Test fun divisionThatAlreadyHasItRefusesWithNotice() {
         val (a, b) = open(listOf("Supino", "Crucifixo"), listOf("Supino", "Remada"))
+        awayFromTheEdge()
         val item = id("Supino", a)
         grab(item)
         drag(bounds("plan-editor-workout-$b").center.y - bounds("plan-exercise-$item").center.y)

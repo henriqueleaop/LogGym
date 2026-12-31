@@ -76,6 +76,7 @@ internal object BackupData {
         listOf("side_rest_seconds", "set_timer_switch_seconds").forEach { key -> require(long(key) == null || long(key)!! in 0L..InputRules.REST_MAX_SECONDS) }
         listOf("confirmed_side", "set_timer_side").forEach { key -> row.values[key]?.takeIf { it != JsonNull }?.let { SetSide.valueOf(it.jsonPrimitive.content) } }
         row.values["equipment"]?.takeIf { it != JsonNull }?.let { require(Equipment.fromKey(it.jsonPrimitive.content) != null) }
+        row.values["load_mode"]?.takeIf { it != JsonNull }?.let { require(LoadMode.fromKey(it.jsonPrimitive.content) != null) { "Jeito de anotar a carga inválido" } }
         // UX-FB-25: até a v8 a cor era índice da paleta (nulo = automática); da v9 em diante, RGB obrigatório.
         for (key in listOf("color", "workout_color")) if (columns.any { it.name == key }) {
             val color = long(key)
@@ -138,6 +139,7 @@ internal object BackupData {
             if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) com.loggym.data.local.LegacyMuscleGroupConversion.convert(db)
             if (header.version < BackupFormat.BASES_SINCE) com.loggym.data.local.ExerciseBaseConversion.convert(db)
             if (header.version < BackupFormat.TRAITS_SINCE) com.loggym.data.local.ExerciseBaseConversion.separateTraits(db)
+            if (header.version < BackupFormat.LOAD_MODE_SINCE) com.loggym.data.local.HistoryVariationAlignment.run(db)
         }
     /** UX-FB-40: um arquivo sem versões começa o registro com o plano ativo dele, na data em que foi gravado. */
     fun startPlanVersions(db: SupportSQLiteDatabase, header: BackupHeader) {
@@ -178,8 +180,8 @@ internal object BackupData {
         val required = NativeExercises.all.filter { it.catalogVersion == 1 }.map { it.key }.toSet()
         val groupKeys = HashSet<String>()
         val groupParents = HashMap<String, String?>()
-        // Um personalizado pode ter o nome de um subgrupo nativo que ainda não existia quando ele foi criado.
-        val groupNames = MuscleGroup.roots.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
+        // Um personalizado pode ter o nome de um grupo nativo que ainda não existia quando ele foi criado.
+        val groupNames = MuscleGroup.original.mapTo(HashSet()) { MuscleGroupNames.key(nativeNames.nameOf(it)) }
         db.query("SELECT `key`, name, parent_key FROM custom_muscle_groups").use { c -> while(c.moveToNext()) {
             groupKeys += c.getString(0); groupParents[c.getString(0)] = c.optionalText("parent_key")
             require(groupNames.add(MuscleGroupNames.key(c.getString(1)))) { "Nome de grupo muscular repetido" }
@@ -216,10 +218,12 @@ internal object BackupData {
                 // outro exercício também pode: a sincronização espera ele ficar livre.
                 val edited=Converters.decodeOverrides(c.text("overrides"))
                 val factors=Converters.decodeFactors(c.text("muscle_groups"))
+                // Sem características no arquivo, a conversão já usou as do catálogo vigente.
+                val traits=(if (header.version < BackupFormat.TRAITS_SINCE) NativeExercises.byKey.getValue(native.key) else native).traits
                 require(c.text("tracking_type")==native.trackingType.key &&
                     (NativeField.NAME in edited || c.text("name")==native.name || ExerciseNames.comparisonKey(native.name) in exerciseNames) &&
                     (NativeField.DESCRIPTION in edited || c.optionalText("description")==native.description) &&
-                    (NativeField.TRAITS in edited || c.text("traits")==native.traits.encode()) &&
+                    (NativeField.TRAITS in edited || c.text("traits")==traits.encode()) &&
                     (NativeField.MUSCLES in edited || if (header.version < BackupFormat.MUSCLE_FACTORS_SINCE) factors.keys==native.muscleGroups
                         else factors==native.muscles.factors && c.optionalText("primary_group")==native.primaryGroup.key)) { "Exercício nativo diferente do catálogo" }
             } else require(c.optionalText("native_key")==null)

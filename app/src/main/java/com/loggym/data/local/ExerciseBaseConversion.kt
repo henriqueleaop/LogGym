@@ -75,8 +75,10 @@ object ExerciseBaseConversion {
      * Um nativo recebe o que o catálogo diz dele; uma variação criada pela pessoa, o que o tipo antigo dizia. Nada é unido.
      */
     fun separateTraits(db: SupportSQLiteDatabase) {
-        val custom = db.query("SELECT id, base_key, variation_key FROM exercises WHERE is_custom = 1 AND variation_key IS NOT NULL").use { c ->
-            buildList { while (c.moveToNext()) NativeExercises.traitsOfOldTypes[NativeExercise.Placement(c.getString(1), c.getString(2))]?.let { add(c.getLong(0) to it) } }
+        val custom = db.query("SELECT id, base_key, variation_key, is_unilateral FROM exercises WHERE is_custom = 1 AND variation_key IS NOT NULL").use { c ->
+            buildList { while (c.moveToNext()) NativeExercises.traitsOfOldTypes[NativeExercise.Placement(c.getString(1), c.getString(2))]
+                // UX-FB-59: o triângulo de "Baixa" é do exercício de dois braços; o tipo não diz o pegador.
+                ?.takeUnless { c.getInt(3) != 0 && it.first == c.getString(2) }?.let { add(c.getLong(0) to it) } }
         }
         custom.forEach { (id, now) -> db.execSQL("UPDATE exercises SET variation_key = ?, traits = ? WHERE id = ?", arrayOf<Any?>(now.first, now.second.encode(), id)) }
         val native = db.query("SELECT id, native_key FROM exercises WHERE is_custom = 0").use { c ->

@@ -52,4 +52,7 @@ data class UserSettings(
     val restSoundEnabled: Boolean = true,
     val weekStart: WeekStart = WeekStart.DEFAULT,
     val workoutOrder: WorkoutOrder = WorkoutOrder.DEFAULT,
+    val muscleClassification: MuscleClassification = MuscleClassification.DEFAULT,
+    /** UX-FB-62: ao marcar um lado, o outro já vem com a mesma carga e as mesmas repetições. */
+    val mirrorSidesEnabled: Boolean = true,
 )

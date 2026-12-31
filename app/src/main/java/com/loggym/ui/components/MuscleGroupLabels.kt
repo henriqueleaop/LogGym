@@ -1,5 +1,6 @@
 package com.loggym.ui.components
 
+import com.loggym.domain.logic.sortedByLabel
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -14,8 +15,6 @@ import com.loggym.domain.model.MuscleGroup
 import com.loggym.domain.model.MuscleGroupId
 import com.loggym.domain.model.MuscleHierarchy
 import com.loggym.domain.model.MuscleParticipations
-import java.text.Collator
-import java.util.Locale
 
 @StringRes
 fun MuscleGroup.labelRes(): Int = when (this) {
@@ -31,6 +30,7 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.FRONT_DELTS -> R.string.muscle_group_front_delts
     MuscleGroup.SIDE_DELTS -> R.string.muscle_group_side_delts
     MuscleGroup.REAR_DELTS -> R.string.muscle_group_rear_delts
+    MuscleGroup.ROTATOR_CUFF -> R.string.muscle_group_rotator_cuff
     MuscleGroup.BICEPS -> R.string.muscle_group_biceps
     MuscleGroup.TRICEPS -> R.string.muscle_group_triceps
     MuscleGroup.FOREARMS -> R.string.muscle_group_forearms
@@ -50,6 +50,7 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.TRICEPS_LATERAL_MEDIAL -> R.string.muscle_group_triceps_lateral_medial
     MuscleGroup.FOREARM_FLEXORS -> R.string.muscle_group_forearm_flexors
     MuscleGroup.FOREARM_EXTENSORS -> R.string.muscle_group_forearm_extensors
+    MuscleGroup.BRACHIORADIALIS -> R.string.muscle_group_brachioradialis
     MuscleGroup.RECTUS_ABDOMINIS -> R.string.muscle_group_rectus_abdominis
     MuscleGroup.OBLIQUES -> R.string.muscle_group_obliques
     MuscleGroup.DEEP_CORE -> R.string.muscle_group_deep_core
@@ -60,6 +61,17 @@ fun MuscleGroup.labelRes(): Int = when (this) {
     MuscleGroup.GASTROCNEMIUS -> R.string.muscle_group_gastrocnemius
     MuscleGroup.SOLEUS -> R.string.muscle_group_soleus
     MuscleGroup.TIBIALIS -> R.string.muscle_group_tibialis
+    MuscleGroup.RHOMBOIDS -> R.string.muscle_group_rhomboids
+    MuscleGroup.EXTERNAL_ROTATORS -> R.string.muscle_group_external_rotators
+    MuscleGroup.SUBSCAPULARIS -> R.string.muscle_group_subscapularis
+    MuscleGroup.SERRATUS -> R.string.muscle_group_serratus
+    MuscleGroup.PRONATORS -> R.string.muscle_group_pronators
+    MuscleGroup.SUPINATOR -> R.string.muscle_group_supinator
+    MuscleGroup.HIP_FLEXORS -> R.string.muscle_group_hip_flexors
+    MuscleGroup.HAMSTRINGS_BIARTICULAR -> R.string.muscle_group_hamstrings_biarticular
+    MuscleGroup.BICEPS_FEMORIS_SHORT -> R.string.muscle_group_biceps_femoris_short
+    MuscleGroup.ADDUCTOR_MAGNUS -> R.string.muscle_group_adductor_magnus
+    MuscleGroup.ADDUCTORS_OTHER -> R.string.muscle_group_adductors_other
 }
 
 /** Grupos personalizados cadastrados, com os arquivados. [loaded] distingue "ainda lendo" de "nenhum". */
@@ -88,21 +100,19 @@ fun MuscleGroupId.optionLabel(): String =
     if (LocalMuscleGroups.current.isArchived(this)) stringResource(R.string.muscle_group_archived_label, label()) else label()
 
 /** Ordem alfabética do rótulo em português (acentos não mudam a posição), para filtros e seletores. */
-fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.roots, label: (MuscleGroupId) -> String): List<MuscleGroupId> {
-    val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
-    return groups.sortedWith { a, b -> collator.compare(label(a), label(b)) }
-}
+fun sortedMuscleGroups(groups: Collection<MuscleGroupId> = MuscleGroup.roots, label: (MuscleGroupId) -> String): List<MuscleGroupId> =
+    groups.sortedByLabel(label)
 
 /** Grupo principal com os subgrupos disponíveis para escolha. */
 data class MuscleGroupOption(val group: MuscleGroupId, val subgroups: List<MuscleGroupId>)
 
-/** Nativos, personalizados ativos e os arquivados que estejam em [used], em dois níveis e em ordem alfabética. */
+/** Nativos, personalizados ativos e os que saíram das escolhas mas estão em [used], em dois níveis e em ordem alfabética. */
 @Composable
 fun rememberMuscleGroupOptions(used: Set<MuscleGroupId> = emptySet()): List<MuscleGroupOption> {
     val resources = LocalResources.current
     val catalog = LocalMuscleGroups.current
     return remember(resources, catalog, used) {
-        val groups = MuscleGroup.entries + catalog.custom.map { it.id }.filter { !catalog.isArchived(it) || it in used }
+        val groups = MuscleGroup.entries.filter { it in MuscleGroup.offered || it in used } + catalog.custom.map { it.id }.filter { !catalog.isArchived(it) || it in used }
         val children = groups.filter { catalog.hierarchy.parentOf(it) != null }.groupBy { catalog.hierarchy.rootOf(it) }
         val roots = groups.filter { catalog.hierarchy.parentOf(it) == null } + children.keys
         sortedMuscleGroups(roots.distinct()) { it.name(resources, catalog) }.map { root ->
@@ -111,8 +121,16 @@ fun rememberMuscleGroupOptions(used: Set<MuscleGroupId> = emptySet()): List<Musc
     }
 }
 
-private fun MuscleParticipations.ordered() =
-    groups.sortedWith(compareBy<MuscleGroupId> { it != primary }.then(MuscleGroupId.order))
+/** O principal, os demais da maior para a menor participação e, no empate, em ordem alfabética. */
+internal fun MuscleParticipations.ordered(name: (MuscleGroupId) -> String): List<MuscleGroupId> =
+    groups.sortedByLabel(name).sortedWith(compareBy<MuscleGroupId> { it != primary }.thenByDescending { factors[it] })
+
+@Composable
+internal fun MuscleParticipations.ordered(): List<MuscleGroupId> {
+    val resources = LocalResources.current
+    val catalog = LocalMuscleGroups.current
+    return remember(this, resources, catalog) { ordered { it.name(resources, catalog) } }
+}
 
 /** Grupos principais separados por vírgula, com o do exercício primeiro; os subgrupos ficam nos detalhes. */
 @Composable
