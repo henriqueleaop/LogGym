@@ -1,6 +1,8 @@
 # Catálogo de exercícios
 
-**Vigente: v8**, de 27/12/2026, só com exercícios de força: 35 exercícios pai e 288 variações comuns ([regras](exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força)).
+**Vigente: v12**, da 1.2.0, gerada pelas [regras de participação](regras-de-participacao.md), depois da v11, da 1.1.0 ([características](caracteristicas-da-variacao.md)).
+
+Antes delas, a v8, de 27/12/2026, só com exercícios de força: 35 exercícios pai e 288 variações comuns ([regras](exercicios-pai-e-variacoes.md#catálogo-v8-só-exercícios-de-força)).
 
 Antes dela, a v7, de 26/12/2026, que só acrescenta a [classificação por subgrupo](detalhes-do-exercicio-e-resumo.md#subgrupos-novos) à v6, de 25/12/2026, com 48 exercícios pai e 357 variações comuns ([regras](exercicios-pai-e-variacoes.md) e [lista](../implementacao/UX-FB-30-LISTA-DE-EXERCICIOS.md)). `families.tsv` deu lugar a `bases.tsv` e `variations.tsv`.
 
@@ -64,5 +66,5 @@ O conteúdo foi revisado editorialmente e os dados são validados por testes de 
 
 - Dados: 652 chaves e nomes únicos, 71 famílias, 103 tags distintas, 67 variações por tempo. As assinaturas dos catálogos v1 e v2 foram conferidas contra a versão publicada.
 - Windows, JDK 25: `assembleDebug` e `lintDebug` aprovados.
-- `testDebugUnitTest`: 353 testes, 348 aprovados, 1 ignorado e 4 falhas de renomeação de arquivos temporários em `DataStoreDraftTimerStoreTest`. Esse impedimento no Windows está registrado em [SPRINTS](../SPRINTS.md). Os 57 testes de catálogo, busca, repositório de exercícios, seed e backup foram aprovados.
+- `testDebugUnitTest`: 353 testes, 348 aprovados, 1 ignorado e 4 falhas de renomeação de arquivos temporários em `DataStoreDraftTimerStoreTest`. Esse impedimento no Windows está registrado em [SPRINTS](../projeto/SPRINTS.md). Os 57 testes de catálogo, busca, repositório de exercícios, seed e backup foram aprovados.
 - Android, emulador API 37: três cenários instrumentados executados separadamente e aprovados (`libraryFindsNativeVariationByFamilyEquipmentAndExecution`, `libraryScrollSurvivesTabSwitchAndActivityRecreation` e `libraryQueryFilterSurviveTabsBackAndRecreation`).

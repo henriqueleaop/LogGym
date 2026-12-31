@@ -1,12 +1,12 @@
 # S17 — Melhorias do backlog: variações, catálogo, troca de exercício, filtros e evolução
 
-Registro: 19/12/2026. Plano aprovado pelo responsável (Rhuan) e implementado na branch `feat/melhorias-backlog`, sobre a 0.6.1. A aprovação do plano não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 19/12/2026. Plano aprovado pelo responsável (Rhuan) e implementado na branch `feat/melhorias-backlog`, sobre a 0.6.1. A aprovação do plano não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../projeto/TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 > Biblioteca por grupo, botão de descanso entre lados e menu do plano foram substituídos pela [S18](S18-refinamentos-treino-catalogo.md). O texto abaixo preserva a entrega original.
 
 ## Decisões do responsável
 
-- **Fora do escopo:** RF-135 (fotos), RF-136 (distância) e RF-139 (kg/lb) continuam no [backlog](../BACKLOG-UX.md).
+- **Fora do escopo:** RF-135 (fotos), RF-136 (distância) e RF-139 (kg/lb) continuam no [backlog](../produto/BACKLOG-UX.md).
 - **Volume:** dois halteres, execução alternada e unilateral contam × 2, sem acumular. Vale também para treinos já feitos.
 - **Catálogo:** cerca de 200 exercícios nativos, agrupados por grupo muscular.
 - **Descanso entre lados:** opcional, configurado por exercício do plano.
@@ -87,4 +87,4 @@ Reavaliada nas capturas desta entrega, em tema claro e escuro. Com os redesenhos
 - Nomes, descrições, grupos e equipamentos dos 158 nativos novos **precisam de revisão humana** por alguém com conhecimento técnico.
 - Homologação humana com aprovação geral, sem resultado por grupo: [roteiro S17](../homologacao/HOMOLOGACAO-S17.md).
 
-Resultados de verificação em [SPRINTS](../SPRINTS.md#sprint-17--melhorias-do-backlog).
+Resultados de verificação em [SPRINTS](../projeto/SPRINTS.md#sprint-17--melhorias-do-backlog).

@@ -36,7 +36,7 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * Critério de pronto da Sprint 1 (docs/SPRINTS.md), no dispositivo:
+ * Critério de pronto da Sprint 1 (docs/projeto/SPRINTS.md), no dispositivo:
  * um plano personalizado é criado do zero e iniciado pela home, e os exercícios nativos
  * não podem ser editados nem excluídos.
  */

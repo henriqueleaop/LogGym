@@ -2,9 +2,9 @@
 
 ## Fontes de verdade
 
-- Leia [README](README.md), [sprints](docs/SPRINTS.md) e [tarefas/política de PRs](docs/TAREFAS.md).
-- Consulte a [especificação](especifica_o_funcional_loggym.md), as [decisões](docs/decisoes/) e os registros de implementação/homologação da sprint pertinente antes de alterar regras.
-- O [backlog de UX](docs/BACKLOG-UX.md) contém propostas, não autorização de implementação.
+- Leia [README](README.md), [sprints](docs/projeto/SPRINTS.md) e [tarefas/política de PRs](docs/projeto/TAREFAS.md).
+- Consulte a [especificação](docs/produto/ESPECIFICACAO-FUNCIONAL.md), as [decisões](docs/decisoes/) e os registros de implementação/homologação da sprint pertinente antes de alterar regras.
+- O [backlog de UX](docs/produto/BACKLOG-UX.md) contém propostas, não autorização de implementação.
 
 ## Arquitetura e dados
 
@@ -15,7 +15,7 @@
 
 ## Execução e verificação
 
-- Trabalhe autonomamente dentro do escopo autorizado, com commits lógicos em português no padrão Conventional Commits. Documentação e patches simples vão direto na `main`, sem branch nem PR; branch e PR ficam para features grandes e mudanças sensíveis ([critério](docs/TAREFAS.md#quando-usar-branch-e-pr)).
+- Trabalhe autonomamente dentro do escopo autorizado, com commits lógicos em português no padrão Conventional Commits. Documentação e patches simples vão direto na `main`, sem branch nem PR; branch e PR ficam para features grandes e mudanças sensíveis ([critério](docs/projeto/TAREFAS.md#quando-usar-branch-e-pr)).
 - Preserve alterações locais alheias à tarefa. Não versione credenciais, chaves, arquivos locais ou artefatos de build.
 - Execute build e testes pertinentes conforme README e [CI](.github/workflows/android.yml). Documente resultados, ambiente e impedimentos; não presuma sucesso nem ignore testes para ocultar falhas.
 - Separe automação, homologação humana, integração e entrega de release. Não atribua testes ou aprovação a pessoas sem confirmação.
@@ -26,4 +26,4 @@
 - Aprovação da implementação ou homologação manual **não** autoriza automaticamente `git push`, criação/atualização de PR ou merge. Quando o responsável aprovar sem especificar as operações no GitHub, pergunte explicitamente quais delas estão autorizadas e execute apenas as autorizadas.
 - Sem autorização explícita de merge, não execute merge nem habilite auto-merge. Mesmo com autorização, o merge exige homologação do responsável, verificações obrigatórias executadas, CI aprovada (quando aplicável), ausência de conflitos ou problemas conhecidos, convenção de merge do repositório (merge commit) e preservação de alterações locais; se qualquer condição falhar, interrompa e informe.
 - Não use force push, desative proteções ou simule revisões. Publicar release exige autorização própria.
-- Preserve os registros históricos; a política vigente detalhada fica em [TAREFAS.md](docs/TAREFAS.md), sem duplicá-la aqui.
+- Preserve os registros históricos; a política vigente detalhada fica em [TAREFAS.md](docs/projeto/TAREFAS.md), sem duplicá-la aqui.

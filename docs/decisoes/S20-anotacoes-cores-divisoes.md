@@ -1,6 +1,6 @@
 # S20: caderninho de anotações, cores e reordenação das divisões
 
-Registro: 20/12/2026. Pedidos UX-FB-24, 25 e 26 do responsável (Rhuan), com plano aprovado na mesma data. Implementado na branch `feature/S20-anotacoes-cores-divisoes`, criada de `origin/main` em `413e473` (0.8.0). Não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 20/12/2026. Pedidos UX-FB-24, 25 e 26 do responsável (Rhuan), com plano aprovado na mesma data. Implementado na branch `feature/S20-anotacoes-cores-divisoes`, criada de `origin/main` em `413e473` (0.8.0). Não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../projeto/TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 ## Decisões do responsável
 

@@ -17,7 +17,7 @@ Nada muda em Room (v12), backup (v12), catálogo ou DataStore: tudo é calculado
 | Incluídos | Recordes ao finalizar, aviso de topo da meta e duração por divisão |
 | Legenda do calendário do Histórico (UX-FB-36) | Entra na mesma versão |
 
-**Fora desta entrega:** 1RM estimado, não escolhido; queda entre séries e descanso real, para quando houver mais dados; comparação entre lados, histórico de mudanças do plano, RIR e peso corporal. Todos continuam no [backlog](../BACKLOG-UX.md). Volume total geral e calorias não serão feitos.
+**Fora desta entrega:** 1RM estimado, não escolhido; queda entre séries e descanso real, para quando houver mais dados; comparação entre lados, histórico de mudanças do plano, RIR e peso corporal. Todos continuam no [backlog](../produto/BACKLOG-UX.md). Volume total geral e calorias não serão feitos.
 
 ## Definição de cada número
 

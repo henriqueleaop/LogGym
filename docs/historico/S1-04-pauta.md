@@ -5,7 +5,7 @@
 | **Data** | ___/___/______ |
 | **Duração prevista** | 60 min |
 | **Participantes** | Dev 1 (condução), Dev 2, Dev 3 |
-| **Objetivo** | Fechar as lacunas da seção 17 da [especificação](../../especifica_o_funcional_loggym.md) e as regras de entrada que ela não define |
+| **Objetivo** | Fechar as lacunas da seção 17 da [especificação](../produto/ESPECIFICACAO-FUNCIONAL.md) e as regras de entrada que ela não define |
 | **Insumos** | [`NativeExercises.kt`](../../app/src/main/java/com/loggym/data/seed/NativeExercises.kt), [`PlanTemplates.kt`](../../app/src/main/java/com/loggym/data/seed/PlanTemplates.kt), [`ExerciseTarget.kt`](../../app/src/main/java/com/loggym/domain/model/ExerciseTarget.kt) |
 
 > **Por que decidir agora:** o banco está na versão 1 e nunca foi publicado. Até a primeira release, dá para mudar o esquema e o seed sem migração. Depois disso, cada mudança exige uma `Migration` do Room.

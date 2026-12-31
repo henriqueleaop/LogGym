@@ -2,8 +2,8 @@
 
 Como o LogGym organiza músculos, exercícios e variações, quais combinações existem e o que cada uma muda na conta das séries.
 
-- **Vale para** a versão 1.2.0, com o catálogo v12. Tabelas tiradas em 30/12/2026 das [regras do app](../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv), pelo mesmo cálculo que ele usa. Se as regras mudarem, este documento precisa ser refeito.
-- **Decisões por trás:** [regras de participação](decisoes/regras-de-participacao.md), [características](decisoes/caracteristicas-da-variacao.md) e [séries diretas](decisoes/musculos-e-series-diretas.md).
+- **Vale para** a versão 1.2.0, com o catálogo v12. Tabelas tiradas em 30/12/2026 das [regras do app](../../app/src/main/resources/com/loggym/data/seed/muscle_rules.tsv), pelo mesmo cálculo que ele usa. Se as regras mudarem, este documento precisa ser refeito.
+- **Decisões por trás:** [regras de participação](../decisoes/regras-de-participacao.md), [características](../decisoes/caracteristicas-da-variacao.md) e [séries diretas](../decisoes/musculos-e-series-diretas.md).
 
 | Quero saber | Vá para |
 | --- | --- |
@@ -116,7 +116,7 @@ Os grupos estão em negrito e as partes deles, com ↳. A tabela considera todas
 | **Características** | Ajustes finos, todos opcionais. São 28, com 137 opções | Cotovelo rente, puxada ao quadril |
 
 - **A mesma combinação é sempre a mesma variação**, com um histórico só. Mudar qualquer parte dá outra variação, com histórico próprio.
-- **Na Rosca e na Flexão de braços, Variação e Onde se combinam.** Martelo no Banco Scott e Scott com a pegada neutra são a mesma variação. [Regra](decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott).
+- **Na Rosca e na Flexão de braços, Variação e Onde se combinam.** Martelo no Banco Scott e Scott com a pegada neutra são a mesma variação. [Regra](../decisoes/tela-do-exercicio-e-onde.md#ux-fb-65-martelo-no-banco-scott).
 - **"Não informado" é diferente de qualquer opção.** O app não supõe a pegada nem o cotovelo.
 - **Cada exercício mostra só as características que fazem sentido nele.** As principais ficam à vista, e as outras, em "Mais características".
 - **Limites automáticos:** altura da polia e caminho do cabo só aparecem com polia; pegador, com polia, máquina, landmine ou elástico; trajeto, com máquina; abertura da pegada, fora do unilateral.
@@ -3015,5 +3015,5 @@ Saíram das escolhas, mas continuam valendo para quem já os tem em treinos ou p
 ## 9. Limites
 
 - A participação é uma estimativa para comparar séries. Não mede o corpo de cada pessoa nem prevê crescimento.
-- Boa parte das regras vem de anatomia, sem estudo específico. A [lista de estudos](decisoes/regras-de-participacao.md#evidência) diz o que foi conferido e o que não foi.
+- Boa parte das regras vem de anatomia, sem estudo específico. A [lista de estudos](../decisoes/regras-de-participacao.md#evidência) diz o que foi conferido e o que não foi.
 - **Falta a revisão por um profissional de educação física.**

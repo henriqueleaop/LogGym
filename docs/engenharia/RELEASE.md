@@ -1,6 +1,6 @@
 # APK assinado e custódia da chave
 
-A versão inicial foi `0.1.0` (`versionCode 1`); a primeira release publicada no GitHub é `0.2.0` (`versionCode 2`). Cada nova release incrementa `versionCode` e `versionName` em `app/build.gradle.kts`. A versão configurada no código é 1.2.0 (versionCode 18), ainda não publicada; a última publicada é a 1.1.0, de 28/12/2026; as releases v0.2.0 a v0.6.1 foram publicadas no repositório de origem e, a partir da v0.7.0, neste repositório. Consulte o [estado da entrega](README.md). A situação atual da chave definitiva e da custódia deve ser confirmada pelo responsável da equipe. Não envie senhas ou o keystore pela conversa, e não os coloque dentro do repositório. Não há publicação automática.
+A versão inicial foi `0.1.0` (`versionCode 1`); a primeira release publicada no GitHub é `0.2.0` (`versionCode 2`). Cada nova release incrementa `versionCode` e `versionName` em `app/build.gradle.kts`. A versão configurada no código e a última publicada são a 1.2.0 (versionCode 18), de 30/12/2026. As releases v0.2.0 a v0.6.1 foram publicadas no repositório de origem e, a partir da v0.7.0, neste repositório. Consulte o [estado da entrega](../README.md). A situação atual da chave definitiva e da custódia deve ser confirmada pelo responsável da equipe. Não envie senhas ou o keystore pela conversa, e não os coloque dentro do repositório. Não há publicação automática.
 
 ## Primeira chave
 
@@ -34,7 +34,7 @@ Use a versão de build-tools instalada no seu SDK. Verifique o certificado com o
 
 ## Evidência de assinatura de teste
 
-Um APK eventualmente gerado com chave temporária para verificar o pipeline fica identificado em `app/build/outputs/apk/signing-validation/`. Essa chave não é a chave definitiva da equipe e esse artefato não deve ser distribuído. O resultado executado, incluindo limitações, está em [S3-IMPLEMENTACAO.md](implementacao/S3-IMPLEMENTACAO.md).
+Um APK eventualmente gerado com chave temporária para verificar o pipeline fica identificado em `app/build/outputs/apk/signing-validation/`. Essa chave não é a chave definitiva da equipe e esse artefato não deve ser distribuído. O resultado executado, incluindo limitações, está em [S3-IMPLEMENTACAO.md](../implementacao/S3-IMPLEMENTACAO.md).
 
 ## Release no GitHub e atualização via Obtainium
 

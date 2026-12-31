@@ -1,11 +1,11 @@
 # Roteiro de demonstração
 
-Roteiro atualizado para o código 0.6.1, em modo offline. Duração sugerida de 8 a 10 minutos. Ensaios e aceite humano são registrados nos [documentos de homologação](README.md#verificações-e-pendências-registradas).
+Roteiro atualizado para o código 0.6.1, em modo offline. Duração sugerida de 8 a 10 minutos. Ensaios e aceite humano são registrados nos [documentos de homologação](../README.md#verificações-e-pendências-registradas).
 
 ## Preparação
 
 1. Instale o build em aparelho ou emulador Android 8.0+.
-2. Para apresentar histórico já preenchido, copie e importe o [backup de demonstração](demo/README.md) em um ambiente de teste. A importação substitui os dados existentes. Regenere a data final se precisar mostrar atividade nas janelas de 7 e 30 dias.
+2. Para apresentar histórico já preenchido, copie e importe o [backup de demonstração](README.md) em um ambiente de teste. A importação substitui os dados existentes. Regenere a data final se precisar mostrar atividade nas janelas de 7 e 30 dias.
 3. Mantenha o dispositivo offline e confira o tema adequado à projeção. Ative as notificações e a preferência de som para demonstrar o descanso.
 4. Para a recuperação de processo, tenha o `adb` e o serial do dispositivo disponíveis.
 
@@ -54,4 +54,4 @@ Roteiro atualizado para o código 0.6.1, em modo offline. Duração sugerida de 
 
 ## Encerramento
 
-Explique a relação entre exercício da biblioteca, prescrição e sessão registrada, o funcionamento offline e o backup local. Para as funcionalidades ainda em planejamento, consulte o [backlog](BACKLOG-UX.md), e para a situação da distribuição, consulte [release](RELEASE.md).
+Explique a relação entre exercício da biblioteca, prescrição e sessão registrada, o funcionamento offline e o backup local. Para as funcionalidades ainda em planejamento, consulte o [backlog](../produto/BACKLOG-UX.md), e para a situação da distribuição, consulte [release](../engenharia/RELEASE.md).

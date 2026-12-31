@@ -3,7 +3,7 @@
 UX-FB-60, pedido do Henrique em 29/12/2026: aplicar por inteiro a revisão externa que ele enviou, com atenção às mudanças da variação que alteram a participação e à organização dos músculos. Completa a [UX-FB-56](musculos-e-series-diretas.md), a 58 e a 59.
 
 - Resultado por exercício: [antes e depois](../implementacao/UX-FB-60-ANTES-E-DEPOIS.md) e [planilha com as 697 variações](../implementacao/UX-FB-60-CATALOGO.csv).
-- **Todas as combinações e o efeito de cada uma:** [variações e ativação muscular](../VARIACOES-E-ATIVACAO.md).
+- **Todas as combinações e o efeito de cada uma:** [variações e ativação muscular](../produto/VARIACOES-E-ATIVACAO.md).
 - O que foi feito e o que ficou de fora, item por item: [implementação](../implementacao/UX-FB-60-IMPLEMENTACAO.md).
 - Regras corrigidas pela segunda revisão científica: [UX-FB-68](#7-revisão-científica-ux-fb-68). As tabelas abaixo já estão com os valores novos; o antes e depois e a planilha são o retrato de 29/12/2026.
 
@@ -169,7 +169,7 @@ Seguem de 4 a 6 exercícios e de 12 a 20 séries por treino. Um plano já criado
 | Posteriores 0,5 no coice com joelho dobrado | Quase não cresceram na elevação pélvica, que é parecida (`GLUTE_01`) |
 | Trapézio superior na remada aberta, rotadores externos no crucifixo inverso neutro, lombar 0,5 no terra convencional | Sem estudo que justifique mudar |
 
-Série de aquecimento e músculos sem linha própria ficam no [backlog](../BACKLOG-UX.md).
+Série de aquecimento e músculos sem linha própria ficam no [backlog](../produto/BACKLOG-UX.md).
 
 ## Dados
 
@@ -177,7 +177,7 @@ Série de aquecimento e músculos sem linha própria ficam no [backlog](../BACKL
 | --- | --- |
 | Room 16→17 | Coluna `load_mode` em `exercises` e `session_exercises`, vazia para todos |
 | Backup v17 | Leva a carga e a participação usada. Importa v2 a v17. Versões anteriores do app não abrem arquivos v17 |
-| Catálogo v12 | Ainda não publicado. As assinaturas v1 a v11 não mudam |
+| Catálogo v12 | Sai na 1.2.0. As assinaturas v1 a v11 não mudam |
 | Códigos gravados | Nenhum publicado mudou |
 
 IDs, treinos, séries, planos e personalizações ficam. A participação ajustada pela pessoa também.

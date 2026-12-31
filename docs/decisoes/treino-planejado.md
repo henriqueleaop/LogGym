@@ -36,7 +36,7 @@ Leva a tabela, as duas colunas e o grupo principal dos [subgrupos próprios](sub
 
 ## Panorama das estatísticas
 
-Levantamento de 24/12/2026, a partir das decisões S10, S12, S15, S17 e S21, do registro do UX-FB-35 e da seção 18 da especificação. Em 25/12/2026, parte das propostas foi aprovada e implementada nas [telas de estatísticas](estatisticas.md); o restante continua no [backlog](../BACKLOG-UX.md).
+Levantamento de 24/12/2026, a partir das decisões S10, S12, S15, S17 e S21, do registro do UX-FB-35 e da seção 18 da especificação. Em 25/12/2026, parte das propostas foi aprovada e implementada nas [telas de estatísticas](estatisticas.md); o restante continua no [backlog](../produto/BACKLOG-UX.md).
 
 ### Já implementadas
 

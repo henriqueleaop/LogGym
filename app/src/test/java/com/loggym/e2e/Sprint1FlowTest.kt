@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 import javax.inject.Inject
 
 /**
- * Critério de pronto da Sprint 1 (docs/SPRINTS.md), dirigido pela interface:
+ * Critério de pronto da Sprint 1 (docs/projeto/SPRINTS.md), dirigido pela interface:
  * um plano personalizado é criado do zero e iniciado pela home, e os nativos ficam protegidos.
  */
 @HiltAndroidTest

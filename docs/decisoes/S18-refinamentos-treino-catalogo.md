@@ -1,6 +1,6 @@
 # S18 — Refinamentos: execução por lado, catálogo por exercício pai e reordenação
 
-Registro: 20/12/2026. Pedido do responsável (Rhuan), implementado na branch `claude/refinamentos-treino-catalogo`, sobre a [S17](S17-melhorias-backlog.md). Não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 20/12/2026. Pedido do responsável (Rhuan), implementado na branch `claude/refinamentos-treino-catalogo`, sobre a [S17](S17-melhorias-backlog.md). Não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../projeto/TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 Este registro substitui a S17 em quatro pontos: seções por grupo muscular na biblioteca, botão "Descansar entre lados", opções "Ver exercício" e "Editar meta" no menu do plano, e descanso entre lados vazio como valor à parte.
 

@@ -2,7 +2,7 @@
 
 Abaixo encontra-se a especificação funcional consolidada do aplicativo **LogGym**, estruturada para organizar as premissas, requisitos funcionais, regras arquiteturais e lacunas de produto. 
 
-Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.8.1, consulte também as [decisões por sprint](docs/decisoes/), a [arquitetura atual](docs/ARQUITETURA.md) e a [rastreabilidade](docs/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17) reviu o equipamento, o volume por variação e o tamanho do catálogo.
+Este documento preserva a especificação de referência do MVP e seus refinamentos iniciais. Para o comportamento vigente na versão 0.8.1, consulte também as [decisões por sprint](../decisoes/), a [arquitetura atual](../engenharia/ARQUITETURA.md) e a [rastreabilidade](../projeto/RASTREABILIDADE.md). Em particular, a S12 moveu as estatísticas gerais para uma aba dedicada, a S15 reviu o RF-128 para permitir edição/exclusão de histórico e a S16 acrescentou cronômetro de série, unilateral e as evoluções do patch 0.6.1. A [S17](#melhorias-do-backlog--s17) reviu o equipamento, o volume por variação e o tamanho do catálogo.
 
 Para facilitar a leitura e o rastreio das decisões, foram utilizadas as seguintes marcações de origem:
 * **[D]** = Definido explicitamente no contexto original.
@@ -326,7 +326,7 @@ Primeiro Acesso
 
 ## 17. Lacunas Pendentes (Decisões de Produto)
 
-Itens que não possuem resposta óbvia por senso comum e dependem de diretrizes de escopo. Os itens 1 a 3 foram decididos na reunião da S1-04 ([registro da decisão](docs/decisoes/S1-04.md)); os requisitos resultantes estão na seção 20.
+Itens que não possuem resposta óbvia por senso comum e dependem de diretrizes de escopo. Os itens 1 a 3 foram decididos na reunião da S1-04 ([registro da decisão](../decisoes/S1-04.md)); os requisitos resultantes estão na seção 20.
 
 1. **Conteúdo da biblioteca nativa [D]:** cerca de 60 exercícios nativos. Grupos musculares vêm de uma lista fixa, e cada exercício pode ter um ou mais. Cada exercício tem descrição/instrução e uma observação curta do usuário; os nativos também têm foto. Não há campo de equipamento: o nome segue o padrão "Movimento + variação + equipamento". Exercícios por tempo ou distância passam a fazer parte do MVP.
 2. **Conteúdo exato dos planos pré-definidos [D]:** PPL, Upper/Lower, Bro Split e Full Body 3x, para público iniciante a intermediário, com 4 a 6 exercícios e 12 a 20 séries por treino. O conteúdo é definido pela equipe.
@@ -348,7 +348,7 @@ Para evitar o crescimento descontrolado do projeto, os seguintes itens estão de
 * Métodos avançados (Supersets, Drop sets, RPE/RIR, notas por série)
 * Edição retroativa de histórico
 
-> **Atualização de 25/12/2026:** volume semanal, estatísticas musculares e recordes deixaram de estar fora do escopo com as [telas de estatísticas](docs/decisoes/estatisticas.md). Cálculo de 1RM, RPE/RIR e agenda semanal obrigatória continuam fora. A importação e exportação de dados e a edição do histórico já tinham sido incluídas por decisões anteriores.
+> **Atualização de 25/12/2026:** volume semanal, estatísticas musculares e recordes deixaram de estar fora do escopo com as [telas de estatísticas](../decisoes/estatisticas.md). Cálculo de 1RM, RPE/RIR e agenda semanal obrigatória continuam fora. A importação e exportação de dados e a edição do histórico já tinham sido incluídas por decisões anteriores.
 
 ---
 
@@ -366,7 +366,7 @@ O domínio do LogGym resume-se a três conceitos fundamentais que **jamais** dev
 
 ## 20. Requisitos Adicionados pela Decisão S1-04
 
-Origem: [registro da decisão S1-04](docs/decisoes/S1-04.md). Os itens marcados com *(pendente)* têm detalhes ainda em esclarecimento, listados na seção 3 daquele registro.
+Origem: [registro da decisão S1-04](../decisoes/S1-04.md). Os itens marcados com *(pendente)* têm detalhes ainda em esclarecimento, listados na seção 3 daquele registro.
 
 | ID | Requisito | Origem |
 | :--- | :--- | :---: |
@@ -398,7 +398,7 @@ RF-73/RF-74 descrevem os campos disponíveis para carga/repetições; exercício
 
 Marcar campos incompletos é permitido com aviso persistente na série e snackbar. Nulos são preservados; zero não representa ausência. Duração preenchida deve ser positiva; carga/repetições preenchidas seguem ≥ 0. Finalização confirma tanto séries pendentes quanto marcadas incompletas. Entrada inválida impede check e saída/finalização até correção ou descarte.
 
-Carga continua em kg na S2 e significa peso de um halter/lado conforme o equipamento. RF-139/kg-lb segue pendente de refinamento posterior, sem inclusão automática na S3. Recuperação garante dados já persistidos; digitação interrompida antes de debounce/commit pode não ser recuperada. Contratos e testes estão em [registro de implementação S2](docs/implementacao/S2-IMPLEMENTACAO.md).
+Carga continua em kg na S2 e significa peso de um halter/lado conforme o equipamento. RF-139/kg-lb segue pendente de refinamento posterior, sem inclusão automática na S3. Recuperação garante dados já persistidos; digitação interrompida antes de debounce/commit pode não ser recuperada. Contratos e testes estão em [registro de implementação S2](../implementacao/S2-IMPLEMENTACAO.md).
 
 ## 22. Entrega e limites da Sprint 3
 
@@ -423,7 +423,7 @@ Backup completo/sem histórico permanece planejado para S5, sem criptografia e c
 
 ## 24. Backup e restauração — Sprint 5
 
-Refinamento aprovado em 25/10/2026. Regras e limites na [decisão S5](docs/decisoes/S5-backup.md), preservando o escopo histórico das sprints anteriores.
+Refinamento aprovado em 25/10/2026. Regras e limites na [decisão S5](../decisoes/S5-backup.md), preservando o escopo histórico das sprints anteriores.
 
 | ID | Requisito |
 | --- | --- |
@@ -443,7 +443,7 @@ Refinamento aprovado em 25/10/2026. Regras e limites na [decisão S5](docs/decis
 | RF-161 | Consultar histórico por identidade original/tipo em painel sobre a execução, paginado em 25 sessões e agrupado por ocorrência, usando snapshots sem alterar buffers/posição/descanso. |
 | RF-162 | Preferência persistente de conclusão automática, desativada por padrão. Uma alteração efetiva basta; todos os valores aplicáveis devem estar preenchidos/válidos. Concluído ou foco em outra série podem concluir; pré-preenchimento, blur, histórico, debounce e ciclo de vida não. Desmarcação exige nova edição; duplicações/limpeza não podem produzir check/reinício indevido. **Removida na S19 (RF-212).** |
 
-Refinamento de RF-154 a RF-160: formato público vigente v2, com preferência automática obrigatória booleana. Sem leitor público v1/conversão; versões incompatíveis são rejeitadas antes de modificar dados. Adaptador privado de undo v1 existe apenas para recuperação de journal S5 pendente, com SHA validado. Manter integralmente os limites, validações, substituição e recuperação entre Room/DataStore. Room v3 e dados locais existentes permanecem preservados. [Decisão S6](docs/decisoes/S6-execucao.md).
+Refinamento de RF-154 a RF-160: formato público vigente v2, com preferência automática obrigatória booleana. Sem leitor público v1/conversão; versões incompatíveis são rejeitadas antes de modificar dados. Adaptador privado de undo v1 existe apenas para recuperação de journal S5 pendente, com SHA validado. Manter integralmente os limites, validações, substituição e recuperação entre Room/DataStore. Room v3 e dados locais existentes permanecem preservados. [Decisão S6](../decisoes/S6-execucao.md).
 
 
 ## 26. Navegação e usabilidade — Sprint 7
@@ -455,7 +455,7 @@ Refinamento de RF-154 a RF-160: formato público vigente v2, com preferência au
 | RF-165 | Hierarquia, espaçamentos, superfícies e estados de carregamento/vazio/erro consistentes, preservando temas, cores dinâmicas, formatos históricos e acessibilidade. |
 | RF-166 | Fade de 120 ms apenas entre raízes e cor de conclusão em 150 ms, respeitando escala de movimento, sem bloquear comandos nem efeitos adicionais em recuperação. |
 
-Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabilidade.md). Estatísticas e demais expansões permanecem fora desta entrega.
+Plano B aprovado: 33 pontos e 6 de reserva; [contratos](../decisoes/S7-usabilidade.md). Estatísticas e demais expansões permanecem fora desta entrega.
 
 ## Refinamento de apresentação S8 — A5
 
@@ -464,7 +464,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-167 | A interface usa a identidade A5 e paleta Índigo técnico aprovada, preservando Sistema/Claro/Escuro, estados acessíveis e funcionalidades existentes. Cores dinâmicas não substituem a marca; não há nova preferência persistente. |
 | RF-168 | O launcher usa A5 adaptativo com camada monocromática própria, proporções/margens/escala aprovadas e recursos redondos. Mudança de escala exige aprovação. Marca interna restrita ao onboarding e Home. |
 
-[Contrato e limites S8](docs/decisoes/S8-identidade-a5.md). Refinamento visual, sem novas regras, Room/DataStore/backup ou animações. Homologação humana e release continuam separadas.
+[Contrato e limites S8](../decisoes/S8-identidade-a5.md). Refinamento visual, sem novas regras, Room/DataStore/backup ou animações. Homologação humana e release continuam separadas.
 
 ## Estatísticas básicas no Histórico — S10
 
@@ -473,7 +473,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-169 | A aba Histórico apresenta, acima da lista, resumo fixo com total de treinos concluídos, quantidade iniciada nos últimos 7 e 30 dias (janelas móveis), duração média e último treino, calculados apenas sobre sessões finalizadas. Sem sessões finalizadas, prevalece o estado vazio. |
 | RF-170 | O painel de histórico individual apresenta quantidade de sessões e última execução do exercício por identidade/tipo, considerando apenas sessões finalizadas com ao menos uma série concluída. |
 
-[Contrato S10](docs/decisoes/S10-estatisticas.md). Somente leitura; seção 18 inalterada (sem recordes, gráficos, volume ou estatísticas musculares). Sem Room/DataStore/backup novos.
+[Contrato S10](../decisoes/S10-estatisticas.md). Somente leitura; seção 18 inalterada (sem recordes, gráficos, volume ou estatísticas musculares). Sem Room/DataStore/backup novos.
 
 ## Melhorias do backlog — S17
 
@@ -491,7 +491,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-190 | O pré-preenchimento pode ser definido por exercício: preferência geral, sempre ou nunca. |
 | RF-191 | Tocar em um dia treinado do mapa de frequência abre o histórico nesse dia. |
 
-[Contrato S17](docs/decisoes/S17-melhorias-backlog.md). A S18 substitui o RF-182 e complementa o RF-185. RF-135, RF-136 (distância) e RF-139 não foram implementados e saíram do backlog em 20/12/2026, por decisão do responsável.
+[Contrato S17](../decisoes/S17-melhorias-backlog.md). A S18 substitui o RF-182 e complementa o RF-185. RF-135, RF-136 (distância) e RF-139 não foram implementados e saíram do backlog em 20/12/2026, por decisão do responsável.
 
 ## Refinamentos — S18
 
@@ -508,7 +508,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-200 | A cor identifica a divisão à esquerda do nome. Nome e cor são editados juntos, pelo lápis ou, desde a S20, pelo toque no círculo da cor. |
 | RF-201 | A paleta de divisões tem 20 cores em 5 colunas e 4 linhas, por matiz. As cores já escolhidas e as automáticas não mudam. Substituída na S20 pelas RF-216 a RF-218. |
 
-[Contrato S18](docs/decisoes/S18-refinamentos-treino-catalogo.md).
+[Contrato S18](../decisoes/S18-refinamentos-treino-catalogo.md).
 
 ## Backup automático — S19
 
@@ -526,7 +526,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-211 | O arquivo de backup inclui a preferência do som do descanso (formato v8). Arquivos v2–v7 continuam importáveis. |
 | RF-212 | A conclusão de uma série é sempre explícita, por "Concluir série" ou pelo toque de conclusão. Salvar ou fechar a edição guarda os valores sem concluir. A opção de conclusão automática (RF-162) foi removida. |
 
-[Contrato S19](docs/decisoes/S19-backup-automatico.md). O RF-211 complementa o backup da S5. A seção 18 continua valendo para sincronização: o backup automático é de mão única.
+[Contrato S19](../decisoes/S19-backup-automatico.md). O RF-211 complementa o backup da S5. A seção 18 continua valendo para sincronização: o backup automático é de mão única.
 
 ## Anotações, cores e reordenação das divisões — S20
 
@@ -541,7 +541,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-219 | Ao mover uma divisão no editor de plano, ela desliza para a nova posição, fica destacada por alguns segundos e a lista rola até ela, só depois que a nova ordem é gravada. |
 | RF-220 | O equipamento "Duas polias" identifica o exercício feito com um cabo independente em cada mão. A carga anotada é a de uma polia, e o volume conta as duas (carga × repetições × 2, sem acumular com unilateral ou alternada), também nos treinos já feitos. Uma polia só continua contando carga × repetições. |
 
-[Contrato S20](docs/decisoes/S20-anotacoes-cores-divisoes.md). A RF-220 complementa a RF-181 ([duas polias](docs/decisoes/duas-polias.md)). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo, com o círculo da cor também abrindo a edição.
+[Contrato S20](../decisoes/S20-anotacoes-cores-divisoes.md). A RF-220 complementa a RF-181 ([duas polias](../decisoes/duas-polias.md)). As RF-216 a RF-218 substituem a RF-201; a RF-200 continua valendo, com o círculo da cor também abrindo a edição.
 
 ## Exercícios, grupos musculares e tipo do backup — S21
 
@@ -558,7 +558,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-229 | O seletor de período do histórico mostra início e fim legíveis em telas estreitas e com fonte grande. |
 | RF-230 | Ao confirmar um lado de um exercício unilateral de repetições, o usuário pode levar as repetições ao outro lado da mesma série, que continua por confirmar. A opção vem ligada só quando o outro lado está sem repetições. *Substituída pela RF-314.* |
 
-[Contrato S21](docs/decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.
+[Contrato S21](../decisoes/S21-exercicios-grupos-backup.md). As RF-221 e RF-222 complementam as RF-202 e RF-204.
 
 ## Reordenação de exercícios e ajustes de interface
 
@@ -569,7 +569,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-233 | No treino em andamento, o exercício arrastado acompanha o dedo do início ao fim, inclusive durante a rolagem automática, e desliza até o lugar final ao ser solto. Os demais exercícios continuam abertos, e as séries do arrastado mostram onde ele vai entrar. |
 | RF-234 | "Descartar treino", no menu do treino em andamento, tem ícone de lixeira. |
 
-[Decisão](docs/decisoes/reordenacao-exercicios.md).
+[Decisão](../decisoes/reordenacao-exercicios.md).
 
 ## Início da semana e exercícios entre divisões
 
@@ -584,7 +584,7 @@ Plano B aprovado: 33 pontos e 6 de reserva; [contratos](docs/decisoes/S7-usabili
 | RF-241 | O menu do exercício permite movê-lo para o fim de outra divisão sem arrastar, quando o plano tem mais de uma. |
 | RF-242 | Ao mover um exercício da divisão do treino em andamento, ou para ela, o app pergunta se a mudança vale também para o treino. |
 
-Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](docs/decisoes/exercicio-entre-divisoes.md). A RF-239 revê, no plano, o limite da divisão adotado com a RF-232.
+Decisões sobre a [semana](../decisoes/inicio-da-semana.md) e as [divisões](../decisoes/exercicio-entre-divisoes.md). A RF-239 revê, no plano, o limite da divisão adotado com a RF-232.
 
 ## Treino planejado, catálogo e subgrupos
 
@@ -602,7 +602,7 @@ Decisões sobre a [semana](docs/decisoes/inicio-da-semana.md) e as [divisões](d
 | RF-252 | Um grupo próprio pode ser excluído mesmo em uso. Antes de confirmar, o app lista os subgrupos que saem junto e os exercícios afetados, com os planos, os treinos e a classificação que cada um terá. Se algo mudar até a confirmação, nada é excluído, e o aviso é refeito. |
 | RF-253 | Ao excluir um grupo próprio, os exercícios continuam cadastrados. O fator de um subgrupo excluído passa para o grupo principal sem alterar o total dele. Ao excluir um grupo principal, a participação nele sai, sem alterar as demais. A mudança vale também para os treinos já feitos. |
 
-Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e busca](docs/decisoes/catalogo-e-busca.md) e [subgrupos](docs/decisoes/subgrupos-musculares.md).
+Decisões: [treino planejado](../decisoes/treino-planejado.md), [catálogo e busca](../decisoes/catalogo-e-busca.md) e [subgrupos](../decisoes/subgrupos-musculares.md).
 
 ## Estatísticas
 
@@ -623,7 +623,7 @@ Decisões: [treino planejado](docs/decisoes/treino-planejado.md), [catálogo e b
 | RF-266 | Das Estatísticas, o Histórico filtrado e o histórico de um exercício abrem em telas com retorno ao ponto de origem, sem perder período, filtros e posição. |
 | RF-267 | Nas barras de séries diretas e indiretas, só as pontas externas são arredondadas. |
 
-Decisão: [telas de estatísticas](docs/decisoes/estatisticas.md).
+Decisão: [telas de estatísticas](../decisoes/estatisticas.md).
 
 ## Seletor de datas
 
@@ -634,7 +634,7 @@ Decisão: [telas de estatísticas](docs/decisoes/estatisticas.md).
 | RF-270 | O seletor permite limpar a escolha. Se havia um filtro aplicado, ele sai na hora, sem outra confirmação. |
 | RF-271 | O calendário do Histórico permite ir a um mês pelas rodas de mês e ano, entre o primeiro treino e o mês atual. |
 
-Decisão: [seletor de datas](docs/decisoes/seletor-de-datas.md).
+Decisão: [seletor de datas](../decisoes/seletor-de-datas.md).
 
 ## Interação das estatísticas e janelas
 
@@ -650,7 +650,7 @@ Decisão: [seletor de datas](docs/decisoes/seletor-de-datas.md).
 | RF-279 | O detalhe do músculo separa os exercícios de séries diretas e indiretas e mostra a conta de cada um. |
 | RF-280 | A evolução de um exercício pode ser limitada a um período de datas escolhidas. |
 
-Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-interacao-e-dialogos.md).
+Decisão: [interação das estatísticas e janelas](../decisoes/estatisticas-interacao-e-dialogos.md).
 
 ## Versões do plano, ordem dos treinos e Configurações
 
@@ -666,7 +666,7 @@ Decisão: [interação das estatísticas e janelas](docs/decisoes/estatisticas-i
 | RF-288 | Janelas e folhas inferiores têm o mesmo canto, margens e posição das ações. |
 | RF-289 | A tela inicial mostra as divisões na ordem do plano, com as concluídas na semana por último, a partir da que está há mais tempo sem treino ou em ordem alfabética, sem alterar o plano. A escolha também aparece em Configurações e vai no backup. |
 
-Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos treinos](docs/decisoes/ordem-dos-treinos.md), [Configurações e janelas](docs/decisoes/configuracoes-e-janelas.md).
+Decisões: [versões do plano](../decisoes/versoes-do-plano.md), [ordem dos treinos](../decisoes/ordem-dos-treinos.md), [Configurações e janelas](../decisoes/configuracoes-e-janelas.md).
 
 ## Exercícios pai e variações
 
@@ -704,4 +704,4 @@ Decisões: [versões do plano](docs/decisoes/versoes-do-plano.md), [ordem dos tr
 | RF-319 | Cada opção de equipamento, orientação da pegada, pegador, caminho do cotovelo e posição e abertura dos pés traz um desenho ao lado do nome. O leitor de tela lê só o nome. |
 | RF-320 | Na remada, pegada fechada e neutra, ou triângulo, vale como cotovelo rente enquanto a pessoa não informa o caminho. A dedução aparece no campo e na participação, não é gravada e não muda a identidade da variação. |
 
-Decisões: [exercícios pai e variações](docs/decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](docs/decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](docs/decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](docs/decisoes/ordem-das-listas.md). Os RF-314 a RF-316 estão em [outro lado, meta no treino e volume do plano](docs/decisoes/lado-meta-e-volume-do-plano.md).
+Decisões: [exercícios pai e variações](../decisoes/exercicios-pai-e-variacoes.md), [subgrupos, máquinas, observações e resumo](../decisoes/detalhes-do-exercicio-e-resumo.md) e, dos RF-305 a RF-312, [regras de participação](../decisoes/regras-de-participacao.md) e, do RF-313, [ordem das listas](../decisoes/ordem-das-listas.md). Os RF-314 a RF-316 estão em [outro lado, meta no treino e volume do plano](../decisoes/lado-meta-e-volume-do-plano.md).

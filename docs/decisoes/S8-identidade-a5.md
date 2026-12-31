@@ -1,6 +1,6 @@
 # S8 — identidade A5 / Índigo técnico
 
-Plano B aprovado em 27/10/2026: 32 pontos, reserva 7; distribuição e aceite em [S8-IMPLEMENTACAO](../implementacao/S8-IMPLEMENTACAO.md). Originais A5 em `docs/loggym identidade visual`, preservados em commit separado da regularização S7 e do código S8.
+Plano B aprovado em 27/10/2026: 32 pontos, reserva 7; distribuição e aceite em [S8-IMPLEMENTACAO](../implementacao/S8-IMPLEMENTACAO.md). Originais A5 em `docs/identidade-visual`, preservados em commit separado da regularização S7 e do código S8.
 
 ## Contrato visual
 

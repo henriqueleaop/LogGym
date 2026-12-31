@@ -24,7 +24,7 @@ Use um plano ativo com um exercício de carga/repetições e outro de tempo manu
 | Isolamento | Renomear/excluir os exercícios e alterar/excluir o plano; consultar o treino concluído | Nomes, metas e execução históricos permanecem iguais | S3-03; RF-123 a RF-129 |
 | Release | Instalar APK assinado em AVD separado e repetir o fluxo offline | Assinatura verificada, ícone presente, app abre sem rede e mantém dados após reabertura | S3-05/10 |
 
-“Don't keep activities” verifica recriação de Activity, não morte de processo. Para processo, enviar o app ao fundo e usar `adb -s <serial> shell am kill com.loggym`; confirmar que o PID desapareceu antes de reabrir. Para interrupção abrupta, `am force-stop` exige reabertura pelo launcher. Valores ainda não confirmados pelo debounce podem ser perdidos; valores confirmados e o rascunho devem sobreviver. O roteiro detalhado anterior continua em [S2-06](S2-06-recuperacao.md).
+“Don't keep activities” verifica recriação de Activity, não morte de processo. Para processo, enviar o app ao fundo e usar `adb -s <serial> shell am kill com.loggym`; confirmar que o PID desapareceu antes de reabrir. Para interrupção abrupta, `am force-stop` exige reabertura pelo launcher. Valores ainda não confirmados pelo debounce podem ser perdidos; valores confirmados e o rascunho devem sobreviver. O roteiro detalhado anterior continua em [S2-06](HOMOLOGACAO-S2-RECUPERACAO.md).
 
 Falhas de carregamento e de escrita também têm testes automatizados. Se aparecer erro durante o uso, confirmar que o formulário permanece preenchido e que repetir a ação funciona; não provocar corrupção do banco para simular essa condição manualmente.
 

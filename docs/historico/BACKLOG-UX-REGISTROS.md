@@ -1,6 +1,6 @@
 # Histórico de propostas e feedbacks de UX
 
-Registro cronológico preservado. O [backlog atualizado](../BACKLOG-UX.md) acompanha o estado dos itens e as próximas decisões.
+Registro cronológico preservado. O [backlog atualizado](../produto/BACKLOG-UX.md) acompanha o estado dos itens e as próximas decisões.
 
 ## UX-NAV-01 — navegação principal inferior
 
@@ -546,7 +546,7 @@ A tela teria as áreas Visão geral, Músculos e Exercícios. A quarta área sug
 - **Treinos parciais.** Definir onde entram. Sugestão: contam no volume por músculo e na aderência, e ficam fora da evolução, como hoje.
 - **Recordes.** Comparar só a mesma variação. Definir a regra para séries por lado, carga zero e tempo.
 - **1RM estimado.** Definir se entra, com qual fórmula e até quantas repetições. Se entrar, identificar como estimativa.
-- **Especificação.** A [seção 18](../../especifica_o_funcional_loggym.md#18-escopo-explicitamente-fora-do-mvp) deixa fora do MVP volume semanal, estatísticas musculares, 1RM, recordes e RIR. Aprovar este item exige registrar a mudança.
+- **Especificação.** A [seção 18](../produto/ESPECIFICACAO-FUNCIONAL.md#18-escopo-explicitamente-fora-do-mvp) deixa fora do MVP volume semanal, estatísticas musculares, 1RM, recordes e RIR. Aprovar este item exige registrar a mudança.
 
 Impacto previsto nos dados: músculos, recordes e comparação de séries usam o que já está gravado. Guardar o planejado deve exigir migração do Room e nova versão do backup, com treinos antigos marcados como sem dado. RIR, peso corporal e descanso efetivo também exigiriam novos campos.
 

@@ -61,7 +61,7 @@ A revisão é um arquivo pessoal dele e não está no repositório. As seções 
 | Fibulares, pescoço, levantador da escápula, tensor da fáscia lata, quadrado lombar, redondo maior e supraespinal | Sem exercício oferecido que os treine sozinhos, ou sem estudo para o fator |
 | Rotação do ombro durante o exercício e plano do movimento | A revisão os trata como derivados. O tipo já diz, como em Rotação de ombro |
 | Séries de aquecimento e esforço (RIR) | A revisão só pede se o app tiver esses campos |
-| Volume por ciclo do plano | A meta semanal já segue a versão do plano. Outra unidade depende da [UX-FB-53](../BACKLOG-UX.md) |
+| Volume por ciclo do plano | A meta semanal já segue a versão do plano. Outra unidade depende da [UX-FB-53](../produto/BACKLOG-UX.md) |
 
 ## Comparação com o plano dele
 

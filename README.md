@@ -37,12 +37,12 @@ No Windows, use `gradlew.bat`.
 
 ## Documentação
 
-- [Arquitetura e dados](docs/ARQUITETURA.md)
-- [Testes e CI](docs/PIPELINE-TESTES.md)
-- [Especificação funcional](especifica_o_funcional_loggym.md)
+- [Arquitetura e dados](docs/engenharia/ARQUITETURA.md)
+- [Testes e CI](docs/engenharia/PIPELINE-TESTES.md)
+- [Especificação funcional](docs/produto/ESPECIFICACAO-FUNCIONAL.md)
 - [Índice completo](docs/README.md), com sprints, decisões, backlog e release
 
-Para contribuir, leia a [política de tarefas e PRs](docs/TAREFAS.md).
+Para contribuir, leia a [política de tarefas e PRs](docs/projeto/TAREFAS.md).
 
 ## Autores
 

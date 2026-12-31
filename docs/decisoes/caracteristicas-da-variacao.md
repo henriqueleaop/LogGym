@@ -87,7 +87,7 @@ UX-FB-59, pedido do Henrique em 29/12/2026, a partir da mesma revisão externa.
 
 - "Inclinado" e "Peito apoiado" passam a inclinação e apoio, com os mesmos códigos gravados (`position=inclined` e `position=chest_supported`). As outras partes ficam sem informar.
 - Quem já usou os dois exercícios corrigidos mantém ID, treinos, cargas e recordes. Só some o pegador dos detalhes, também nos treinos feitos. Um pegador informado pela pessoa fica.
-- Room e backup continuam na v16. A correção entra no catálogo v12, ainda não publicado. As assinaturas v1–v11 não mudam, e `exercises.tsv` guarda o valor antigo em `traits_before_handles`.
+- Room e backup continuam na v16. A correção entra no catálogo v12, da 1.2.0. As assinaturas v1–v11 não mudam, e `exercises.tsv` guarda o valor antigo em `traits_before_handles`.
 
 O que esta etapa tinha deixado de fora da revisão entrou na [UX-FB-60](regras-de-participacao.md). Nela, o cotovelo passou a usar as regras, com ou sem treinos, e quem já tem treinos feitos escolhe o que mudar.
 

@@ -66,9 +66,9 @@ Três pedidos do Henrique em 29/12/2026, para a 1.2.0: UX-FB-62, UX-FB-63 e a im
 | --- | --- |
 | Room | Nenhuma. Continua v17 |
 | Preferências | `mirror_sides_enabled`, ligada quando ausente |
-| Backup | A opção entra na **v17**, ainda não publicada. Arquivos até a v16 importam com ela ligada |
+| Backup | A opção entra na **v17**, da 1.2.0. Arquivos até a v16 importam com ela ligada |
 | Histórico | Nada muda em treinos feitos |
 
 ## Verificação
 
-Resultados em [Sprints](../SPRINTS.md#outro-lado-meta-no-treino-e-volume-do-plano). Homologação pendente, com [roteiro](../homologacao/HOMOLOGACAO-1.2.0.md).
+Resultados em [Sprints](../projeto/SPRINTS.md#outro-lado-meta-no-treino-e-volume-do-plano). Homologação pendente, com [roteiro](../homologacao/HOMOLOGACAO-1.2.0.md).

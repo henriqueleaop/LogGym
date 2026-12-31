@@ -19,7 +19,7 @@ val validateReleaseCredentials = tasks.register("validateReleaseCredentials") {
     doLast {
         val credentials = releaseVariables.associateWith { System.getenv(it) }
         if (!releaseRequested || credentials.values.any { it.isNullOrBlank() }) {
-            throw GradleException("Assinatura indisponível. Configure as variáveis LOGGYM_RELEASE_* e execute assembleRelease --no-configuration-cache. Consulte docs/RELEASE.md.")
+            throw GradleException("Assinatura indisponível. Configure as variáveis LOGGYM_RELEASE_* e execute assembleRelease --no-configuration-cache. Consulte docs/engenharia/RELEASE.md.")
         }
         val keyFile = rootProject.file(credentials.getValue("LOGGYM_RELEASE_STORE_FILE")!!).canonicalFile
         if (!keyFile.isFile || keyFile.toPath().startsWith(rootProject.projectDir.canonicalFile.toPath())) {

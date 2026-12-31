@@ -1,6 +1,6 @@
 # S19: backup automático
 
-Registro: 20/12/2026. Pedido do responsável (Rhuan), com plano aprovado e cinco refinamentos na mesma data. Implementado na branch `feature/S19-backup-automatico`, criada de `origin/main` em `7bbf9c7` (0.7.0). Não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 20/12/2026. Pedido do responsável (Rhuan), com plano aprovado e cinco refinamentos na mesma data. Implementado na branch `feature/S19-backup-automatico`, criada de `origin/main` em `7bbf9c7` (0.7.0). Não inclui push, PR, merge, mudança de versão ou release (ver [TAREFAS](../projeto/TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 O backup automático grava uma cópia `.loggym` em um destino escolhido pela pessoa: uma pasta do aparelho ou um arquivo em um app de armazenamento, como o Google Drive. O envio é de mão única. Editar e restaurar continuam no app. Tudo nasce **desligado**.
 

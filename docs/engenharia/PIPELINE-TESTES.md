@@ -59,4 +59,4 @@ Não houve homologação manual nesta etapa, e o código do aplicativo não mudo
 
 - O backup automático usa `work-testing` para conferir trabalhos, restrições e substituições sem esperar o tempo real, e um provedor de documentos com falhas sob Robolectric para os destinos SAF.
 - No Windows, fora do aparelho, `AtomicFile` não substitui um arquivo existente ao renomear. Testes e código que regravam o mesmo arquivo devem apagá-lo antes, para não depender desse comportamento.
-- Resultados da S19 no [registro de implementação](implementacao/S19-IMPLEMENTACAO.md).
+- Resultados da S19 no [registro de implementação](../implementacao/S19-IMPLEMENTACAO.md).

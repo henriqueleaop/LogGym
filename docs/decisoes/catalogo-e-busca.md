@@ -47,7 +47,7 @@ Os resultados seguem agrupados por família, com a mais compatível primeiro. Se
 ## O que substitui
 
 - [S18](S18-refinamentos-treino-catalogo.md): a busca por etiqueta e a biblioteca com 652 variações.
-- O [UX-FB-30](../BACKLOG-UX.md) continuava em aberto; esta entrega não muda a tela de prescrição.
+- O [UX-FB-30](../produto/BACKLOG-UX.md) continuava em aberto; esta entrega não muda a tela de prescrição.
 
 ## Variações retiradas
 

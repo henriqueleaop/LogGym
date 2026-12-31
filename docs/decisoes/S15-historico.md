@@ -1,6 +1,6 @@
 # S15 — Histórico 2.0: calendário, registro parcial e exclusão
 
-Registro: 18/12/2026. Primeira entrega do roadmap S15–S20 aprovado pelo responsável, com implementação autorizada na branch `feature/S15-historico`. Push, PR e merge dependem de autorização própria (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 18/12/2026. Primeira entrega do roadmap S15–S20 aprovado pelo responsável, com implementação autorizada na branch `feature/S15-historico`. Push, PR e merge dependem de autorização própria (ver [TAREFAS](../projeto/TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 ## Motivação
 

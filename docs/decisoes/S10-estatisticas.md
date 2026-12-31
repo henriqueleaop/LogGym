@@ -10,7 +10,7 @@ O histórico mostra sessões e séries individualmente (RF-116 a RF-128, RF-161)
 
 ## Relação com a especificação
 
-A [seção 18](../../especifica_o_funcional_loggym.md) exclui do MVP gráficos complexos, 1RM, recordes pessoais (PRs), volume semanal, estatísticas musculares e calendário. O escopo abaixo se limita a contagens, frequência e duração, compatíveis com essa seção sem emenda.
+A [seção 18](../produto/ESPECIFICACAO-FUNCIONAL.md) exclui do MVP gráficos complexos, 1RM, recordes pessoais (PRs), volume semanal, estatísticas musculares e calendário. O escopo abaixo se limita a contagens, frequência e duração, compatíveis com essa seção sem emenda.
 
 ## Escopo aprovado
 

@@ -4,7 +4,7 @@ Implementação autorizada pelo responsável em 25/10/2026. Base: `cd9d8ea624c34
 
 ## Compromisso
 
-Alternativa A, 34 pontos e 5 de reserva. Dev 1/2/3 são áreas técnicas, não três pessoas necessariamente simultâneas. Sem histórico individual, marcação automática, navegação inferior ou criptografia. O planejamento detalhado é preservado em [TAREFAS](../TAREFAS.md); os contratos/protocolo estão na [decisão S5](../decisoes/S5-backup.md).
+Alternativa A, 34 pontos e 5 de reserva. Dev 1/2/3 são áreas técnicas, não três pessoas necessariamente simultâneas. Sem histórico individual, marcação automática, navegação inferior ou criptografia. O planejamento detalhado é preservado em [TAREFAS](../projeto/TAREFAS.md); os contratos/protocolo estão na [decisão S5](../decisoes/S5-backup.md).
 
 | ID | Entrega | Pontos | Área técnica |
 | --- | --- | ---: | --- |

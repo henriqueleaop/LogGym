@@ -1,6 +1,6 @@
 # S16 — Treino em andamento: reordenação, séries de tempo, unilateral, fim do treino e cor por divisão
 
-Registro: 19/12/2026. Implementação autorizada pelo responsável (plano aprovado) na branch `feature/S16-treino`, a partir do feedback do Rhuan e do Henrique sobre a 0.5.0. Push, PR, merge e release dependem de autorização própria (ver [TAREFAS](../TAREFAS.md#aprovação-e-integração-de-pull-requests)).
+Registro: 19/12/2026. Implementação autorizada pelo responsável (plano aprovado) na branch `feature/S16-treino`, a partir do feedback do Rhuan e do Henrique sobre a 0.5.0. Push, PR, merge e release dependem de autorização própria (ver [TAREFAS](../projeto/TAREFAS.md#aprovação-e-integração-de-pull-requests)).
 
 ## Motivação
 
@@ -77,7 +77,7 @@ A seção do [patch 0.6.1](#ajustes-da-061-feedback-do-henrique-19122026) atuali
 - **`NativeCatalogSync`:** roda na criação, na abertura e após restauração. Insere os nativos ausentes, salvo quando o nome já pertence a um exercício personalizado, e atualiza só a marcação unilateral dos nativos. Nunca muda o tipo de registro de um exercício existente.
 
 ## Verificação
-Os resultados de automação e do emulador ficam registrados na seção S16 de [SPRINTS](../SPRINTS.md). A homologação manual é do responsável.
+Os resultados de automação e do emulador ficam registrados na seção S16 de [SPRINTS](../projeto/SPRINTS.md). A homologação manual é do responsável.
 
 ## Ajustes da 0.6.1 (feedback do Henrique, 19/12/2026)
 
