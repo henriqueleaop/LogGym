@@ -22,7 +22,7 @@ Comece aqui. Para o comportamento atual, valem as decisões mais recentes e o c�
 
 | Item | Estado |
 | --- | --- |
-| Código | 1.2.0 (versionCode 18), integrada na `main` em 30/12/2026 pelo [PR #14](https://github.com/henriqueleaop/LogGym/pull/14) |
+| Código | 1.2.1 (versionCode 19), em preparação na `main` local, sem envio nem publicação |
 | Última release | [1.2.0](https://github.com/henriqueleaop/LogGym/releases/tag/v1.2.0), de 30/12/2026 |
 | Dados | Room v17, backup v17 (importa v2 a v17) e catálogo v12. [Histórico por versão](engenharia/ARQUITETURA.md) |
 | Repositório | Até a 0.6.1, no [repositório de origem](https://github.com/antonio-carlosjr/LogGym); a partir da 0.7.0, neste |
@@ -74,6 +74,7 @@ Comece aqui. Para o comportamento atual, valem as decisões mais recentes e o c�
 | 1.2.0 | [Outro lado, meta no treino e volume do plano](decisoes/lado-meta-e-volume-do-plano.md) | [Sprints](projeto/SPRINTS.md#outro-lado-meta-no-treino-e-volume-do-plano) | [Lançamento autorizado](homologacao/HOMOLOGACAO-1.2.0.md) |
 | 1.2.0 | [Tela do exercício e Onde](decisoes/tela-do-exercicio-e-onde.md) | [Sprints](projeto/SPRINTS.md#tela-do-exercício-e-onde) | [Lançamento autorizado](homologacao/HOMOLOGACAO-1.2.0.md) |
 | 1.2.0 | [Cores do treino](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) e [textos de Ajustes](decisoes/configuracoes-e-janelas.md#explicações-e-avisos) | [Sprints](projeto/SPRINTS.md#cores-do-treino-e-textos-de-ajustes) | [Lançamento autorizado](homologacao/HOMOLOGACAO-1.2.0.md) |
+| 1.2.1 | [Menos ajuda é evolução](decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73), [volume do plano](decisoes/lado-meta-e-volume-do-plano.md#escolher-mais-de-uma-divisão-ux-fb-74) e [falhas do backup](decisoes/configuracoes-e-janelas.md#falhas-do-backup) | [Sprints](projeto/SPRINTS.md#patch-121) | [Pendente](homologacao/HOMOLOGACAO-1.2.1.md) |
 
 ## Manutenção
 
