@@ -620,4 +620,4 @@ UX-FB-73 a 78, pedidas pelo Henrique em 30 e 31/12/2026. Direto na `main` local,
 - **Verificação em 31/12/2026, no Windows 11:** suíte JVM com 914 casos, 1 falha e 3 ignorados previstos (`DemoBackupGenerator`). A falha era do próprio teste novo, que dava o mesmo id a duas divisões; corrigido, `PlanVolumeTest` passou inteiro, e a suíte completa não foi repetida. Lint com 0 erros e 29 avisos, 1 a mais que na 1.2.0 (`PluralsCandidate`).
 - **Telas:** 15 classes ligadas às mudanças, 101 casos, todos aprovados em um emulador Android 17 (API 37), 320 × 640 dp, tema claro. Volume e avisos do backup também passaram no tema escuro com fonte 1,5×. A suíte de tela completa não foi repetida.
 - **Mutação manual:** 9 quebras nas regras da ajuda e do volume, todas detectadas.
-- **Homologação humana:** pendente, com [roteiro](../homologacao/HOMOLOGACAO-1.2.1.md).
+- **Homologação humana:** aprovada pelo Henrique em 31/12/2026, no emulador, sem resultado por passo ([roteiro](../homologacao/HOMOLOGACAO-1.2.1.md)).

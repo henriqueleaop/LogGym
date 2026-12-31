@@ -1,6 +1,6 @@
 # Homologação: 1.2.1
 
-Situação: **pendente**. Reúne as UX-FB-73 a 78. Os dados não mudam: um backup da 1.2.0 abre na 1.2.1 e vice-versa.
+Situação: **aprovada e com lançamento autorizado pelo Henrique em 31/12/2026**, depois de testar no emulador, sem resultado por passo. Reúne as UX-FB-73 a 78. Os dados não mudam: um backup da 1.2.0 abre na 1.2.1 e vice-versa.
 
 | # | Passo | Esperado |
 | --- | --- | --- |

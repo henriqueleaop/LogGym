@@ -74,7 +74,7 @@ Comece aqui. Para o comportamento atual, valem as decisões mais recentes e o c�
 | 1.2.0 | [Outro lado, meta no treino e volume do plano](decisoes/lado-meta-e-volume-do-plano.md) | [Sprints](projeto/SPRINTS.md#outro-lado-meta-no-treino-e-volume-do-plano) | [Lançamento autorizado](homologacao/HOMOLOGACAO-1.2.0.md) |
 | 1.2.0 | [Tela do exercício e Onde](decisoes/tela-do-exercicio-e-onde.md) | [Sprints](projeto/SPRINTS.md#tela-do-exercício-e-onde) | [Lançamento autorizado](homologacao/HOMOLOGACAO-1.2.0.md) |
 | 1.2.0 | [Cores do treino](decisoes/caracteristicas-da-variacao.md#no-treino-em-andamento) e [textos de Ajustes](decisoes/configuracoes-e-janelas.md#explicações-e-avisos) | [Sprints](projeto/SPRINTS.md#cores-do-treino-e-textos-de-ajustes) | [Lançamento autorizado](homologacao/HOMOLOGACAO-1.2.0.md) |
-| 1.2.1 | [Menos ajuda é evolução](decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73), [volume do plano](decisoes/lado-meta-e-volume-do-plano.md#escolher-mais-de-uma-divisão-ux-fb-74) e [falhas do backup](decisoes/configuracoes-e-janelas.md#falhas-do-backup) | [Sprints](projeto/SPRINTS.md#patch-121) | [Pendente](homologacao/HOMOLOGACAO-1.2.1.md) |
+| 1.2.1 | [Menos ajuda é evolução](decisoes/regras-de-participacao.md#menos-ajuda-é-evolução-ux-fb-73), [volume do plano](decisoes/lado-meta-e-volume-do-plano.md#escolher-mais-de-uma-divisão-ux-fb-74) e [falhas do backup](decisoes/configuracoes-e-janelas.md#falhas-do-backup) | [Sprints](projeto/SPRINTS.md#patch-121) | [Aprovada](homologacao/HOMOLOGACAO-1.2.1.md) |
 
 ## Manutenção
 
