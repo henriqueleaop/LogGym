@@ -86,8 +86,9 @@ class MuscleGroupsViewModelTest {
         val state = vm.uiState.awaitFirst { it.custom.isNotEmpty() }
         assertTrue(state.native.none { it.name == "Abdutores" }); assertTrue(state.native.any { it.name == "Braquial" })
         vm.openEdit(state.custom.single())
-        val form = vm.form.awaitFirst { it?.id == id }!!
-        assertTrue(form.canSave); assertEquals(MuscleGroup.ABDUCTORS, form.parent)
+        // Nome, grupo e id chegam um de cada vez: espera o formulário completo.
+        val form = vm.form.awaitFirst { it?.id == id && it.canSave }!!
+        assertEquals(MuscleGroup.ABDUCTORS, form.parent)
         vm.closeForm(); vm.form.awaitFirst { it == null }
         vm.openCreate()
         assertFalse(MuscleGroup.ABDUCTORS in vm.form.awaitFirst { it?.id == null && it != null }!!.parents)
